@@ -3,7 +3,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false },
 });
-const secret = Deno.env.get("STRIPE_WEBHOOK_SECRET")!;
+// The membership webhook has its own signing secret. STRIPE_WEBHOOK_SECRET belongs to the credit-pack webhook (payments function).
+const secret = (Deno.env.get("STRIPE_BILLING_WEBHOOK_SECRET") || "").trim();
 const encoder = new TextEncoder();
 
 function hex(bytes: Uint8Array) {
@@ -17,7 +18,12 @@ async function verify(raw: string, header: string) {
   if (!timestamp || !signatures.length || Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return false;
   const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const digest = hex(new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(timestamp + "." + raw))));
-  return signatures.some((s) => s === digest);
+  return signatures.some((s) => {
+    if (s.length !== digest.length) return false;
+    let r = 0;
+    for (let i = 0; i < s.length; i++) r |= s.charCodeAt(i) ^ digest.charCodeAt(i);
+    return r === 0;
+  });
 }
 function iso(unix: number | null | undefined) {
   return unix ? new Date(unix * 1000).toISOString() : null;
@@ -39,8 +45,9 @@ async function upsertSubscription(sub: any) {
     stripe_subscription_id: sub.id,
     stripe_price_id: price,
     status: sub.status || "inactive",
-    current_period_start: iso(sub.current_period_start),
-    current_period_end: iso(sub.current_period_end),
+    // Newer Stripe API versions keep the billing period on the subscription item.
+    current_period_start: iso(sub.items?.data?.[0]?.current_period_start ?? sub.current_period_start),
+    current_period_end: iso(sub.items?.data?.[0]?.current_period_end ?? sub.current_period_end),
     cancel_at_period_end: !!sub.cancel_at_period_end,
     updated_at: new Date().toISOString(),
   });

@@ -14,7 +14,7 @@
 4. Set Edge Function secrets (never put these in index.html):
    - `STRIPE_SECRET_KEY` — restricted Stripe secret key with customer, checkout session, subscription, and billing portal permissions.
    - `STORYVERSE_PLUS_PRICE_ID` — recurring Price ID for the CAD $6.99/month StoryVerse Plus plan.
-   - `STRIPE_WEBHOOK_SECRET` — signing secret for the Stripe webhook endpoint.
+   - `STRIPE_BILLING_WEBHOOK_SECRET` — signing secret for the membership webhook endpoint. (`STRIPE_WEBHOOK_SECRET` is the separate credit-pack webhook used by the `payments` function.)
    - `APP_ORIGIN` — exact production site origin, e.g. the deployed StoryVerse domain.
    - Existing `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` must remain configured by Supabase.
 
@@ -34,7 +34,7 @@
    - `charge.dispute.created`
    - `charge.refunded`
    - `radar.early_fraud_warning.created`
-6. Copy the webhook signing secret into Supabase as `STRIPE_WEBHOOK_SECRET`.
+6. Copy the webhook signing secret into Supabase as `STRIPE_BILLING_WEBHOOK_SECRET`.
 
 ## Safety status
 - The UI and server-side function code are committed, but functions are not deployed from this repository automatically.

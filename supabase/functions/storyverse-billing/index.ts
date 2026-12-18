@@ -44,7 +44,7 @@ Deno.serve(async (req) => {
     const action = body?.action;
 
     if (action === "checkout") {
-      if (!priceId) return reply({ error: "StoryVerse Plus is not configured yet. No payment was taken." }, 503);
+      if (!priceId || !stripeKey) return reply({ error: "StoryVerse Plus is not configured yet. No payment was taken." }, 503);
       const { data: existing } = await admin.from("storyverse_subscriptions")
         .select("stripe_customer_id,status").eq("user_id", user.id).maybeSingle();
       if (existing?.status === "active" || existing?.status === "trialing") {
@@ -74,10 +74,6 @@ Deno.serve(async (req) => {
       p.set("client_reference_id", user.id);
       p.set("metadata[supabase_user_id]", user.id);
       p.set("subscription_data[metadata][supabase_user_id]", user.id);
-      p.set("subscription_data[billing_mode][type]", "flexible");
-      // Tag this checkout flow for Stripe Dashboard comparison.
-      const suffix = Array.from({length:8}, () => String.fromCharCode(97 + crypto.getRandomValues(new Uint8Array(1))[0] % 26)).join("");
-      p.set("integration_identifier", "storyverse_plus_web_" + suffix);
       const session = await stripe("checkout/sessions", p, "storyverse_checkout_" + user.id + "_" + Math.floor(Date.now()/60000));
       return reply({ url: session.url });
     }

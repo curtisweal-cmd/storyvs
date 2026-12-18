@@ -1,8 +1,13 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-// StoryVerse "Take over writing" — runs on Google Gemini.
-// Needs a Supabase secret named GEMINI_API_KEY (free key from aistudio.google.com).
-// Optional secret AI_MODEL to pick a different Gemini model.
+// StoryVerse "Take over writing".
+// Tries free AI services in order and only falls back to Gemini (billed) last.
+// Add any of these Supabase secrets; services with no key are skipped:
+//   GROQ_API_KEY        (console.groq.com)        optional GROQ_MODEL
+//   OPENROUTER_API_KEY  (openrouter.ai)           optional OPENROUTER_MODEL
+//   MISTRAL_API_KEY     (console.mistral.ai)      optional MISTRAL_MODEL
+//   GEMINI_API_KEY      (aistudio.google.com)     optional AI_MODEL  <- last
+// Optional AI_ORDER, e.g. "groq,openrouter,mistral,gemini".
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -20,7 +25,85 @@ function env(name: string) {
   const k = Object.keys(all).find((x) => x.trim().toUpperCase() === name);
   return k ? all[k].trim() : undefined;
 }
-const MODEL = env("AI_MODEL") || "gemini-3.8-flash";
+
+const SYSTEM = "You are a skilled co-writer helping an author keep their story going while they take a break. You write only story prose.";
+
+type Provider = { id: string; key?: string; run: (prompt: string, maxTokens: number) => Promise<string> };
+
+function openAiStyle(id: string, url: string, keyName: string, modelName: string, defModel: string): Provider {
+  const key = env(keyName);
+  return {
+    id,
+    key,
+    run: async (prompt, maxTokens) => {
+      const model = env(modelName) || defModel;
+      const reasoning = /gpt-oss/i.test(model);
+      const body: Record<string, unknown> = {
+        model,
+        messages: [{ role: "system", content: SYSTEM }, { role: "user", content: prompt }],
+        max_tokens: reasoning ? maxTokens + 1500 : maxTokens,
+        temperature: 0.9,
+      };
+      if (reasoning) body.reasoning_effort = "low";
+      const headers: Record<string, string> = { "content-type": "application/json", authorization: `Bearer ${key}` };
+      if (id === "openrouter") { headers["HTTP-Referer"] = "https://curtisweal-cmd.github.io/storyvs"; headers["X-Title"] = "StoryVerse"; }
+      const r = await fetchWithTimeout(url, { method: "POST", headers, body: JSON.stringify(body) });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(`${id} ${r.status}: ${data?.error?.message || JSON.stringify(data).slice(0, 200)}`);
+      return String(data?.choices?.[0]?.message?.content || "");
+    },
+  };
+}
+
+function gemini(): Provider {
+  const key = env("GEMINI_API_KEY");
+  return {
+    id: "gemini",
+    key,
+    run: async (prompt, maxTokens) => {
+      const model = env("AI_MODEL") || "gemini-3.8-flash";
+      const r = await fetchWithTimeout(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-goog-api-key": key! },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: SYSTEM }] },
+            contents: [{ role: "user", parts: [{ text: prompt }] }],
+            generationConfig: { maxOutputTokens: maxTokens, temperature: 0.9 },
+          }),
+        },
+      );
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(`gemini ${r.status}: ${data?.error?.message || "error"}`);
+      const parts = data?.candidates?.[0]?.content?.parts || [];
+      return parts.map((p: { text?: string }) => p.text || "").join("");
+    },
+  };
+}
+
+async function fetchWithTimeout(url: string, init: RequestInit, ms = 45000) {
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), ms);
+  try { return await fetch(url, { ...init, signal: c.signal }); } finally { clearTimeout(t); }
+}
+
+function clean(t: string) {
+  return t.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+}
+
+function providers(): Provider[] {
+  const all: Record<string, Provider> = {
+    groq: openAiStyle("groq", "https://api.groq.com/openai/v1/chat/completions", "GROQ_API_KEY", "GROQ_MODEL", "openai/gpt-oss-120b"),
+    openrouter: openAiStyle("openrouter", "https://openrouter.ai/api/v1/chat/completions", "OPENROUTER_API_KEY", "OPENROUTER_MODEL", "openrouter/free"),
+    mistral: openAiStyle("mistral", "https://api.mistral.ai/v1/chat/completions", "MISTRAL_API_KEY", "MISTRAL_MODEL", "mistral-small-latest"),
+    gemini: gemini(),
+  };
+  const order = (env("AI_ORDER") || "groq,openrouter,mistral,gemini").split(",").map((s) => s.trim().toLowerCase());
+  const list = order.filter((id) => id !== "gemini" && all[id]).map((id) => all[id]);
+  list.push(all.gemini); // Gemini always last
+  return list.filter((p) => p.key);
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -31,8 +114,8 @@ Deno.serve(async (req) => {
   const user = u?.user;
   if (!user) return json({ error: "Log in to use AI writing." }, 401);
 
-  const key = env("GEMINI_API_KEY");
-  if (!key) return json({ error: "AI writing isn't switched on yet. Check back soon." }, 503);
+  const list = providers();
+  if (!list.length) return json({ error: "AI writing isn't switched on yet. Check back soon." }, 503);
 
   let b: Record<string, unknown>;
   try { b = await req.json(); } catch { return json({ error: "Bad request." }, 400); }
@@ -43,6 +126,7 @@ Deno.serve(async (req) => {
   const story = String(b.story || "");
   const soFar = story.length > 12000 ? "…" + story.slice(-12000) : story;
 
+  // StoryVerse Plus members use their monthly allowance first; everyone else spends a wallet credit.
   let memberUse = false;
   let bal: number | null = null;
   const { data: plus, error: plusErr } = await admin.rpc("sv_spend_plus_credit", { p_user: user.id });
@@ -52,8 +136,8 @@ Deno.serve(async (req) => {
     if (!plus.allowed) return json({ error: "You've used your 100 Plus AI generations for this billing month. Your allowance resets with your next renewal.", credits: null, plusMember: true, plusRemaining: 0 }, 402);
     bal = Number(plus.remaining);
   } else {
-    const { data, error } = await admin.rpc("sv_spend_credit", { p_user: user.id });
-    if (error) return json({ error: "Could not check your credits. Try again." }, 500);
+    const { data, error: spendErr } = await admin.rpc("sv_spend_credit", { p_user: user.id });
+    if (spendErr) return json({ error: "Could not check your credits. Try again." }, 500);
     bal = data;
     if (bal === null) return json({ error: "You're out of credits. Grab a pack in Profile to keep going.", credits: 0 }, 402);
   }
@@ -63,33 +147,26 @@ Deno.serve(async (req) => {
       ? `Here is the story so far:\n<story>\n${soFar}\n</story>\n\nContinue the story from exactly where it stops. If it stops mid-sentence, finish that sentence first. Write about ${words} words.`
       : `The author hasn't started yet. Write the opening of this story, about ${words} words.`) +
     `\nMatch the author's voice, tense, point of view, pacing and vocabulary so it reads like they wrote it. Output only the new story text — no title, headings, notes or quotation marks around it.`;
+  const maxTokens = Math.ceil(words * 2.2) + 200;
 
-  try {
-    const r = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`,
-      {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-goog-api-key": key },
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [{ text: "You are a skilled co-writer helping an author keep their story going while they take a break. You write only story prose." }],
-          },
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: { maxOutputTokens: Math.ceil(words * 2.2) + 200, temperature: 0.9 },
-        }),
-      },
-    );
-    const data = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(data?.error?.message || "AI error " + r.status);
-    const parts = data?.candidates?.[0]?.content?.parts || [];
-    const text = parts.map((p: { text?: string }) => p.text || "").join("").trim();
-    if (!text) throw new Error("The AI sent back nothing (" + (data?.candidates?.[0]?.finishReason || data?.promptFeedback?.blockReason || "empty") + ").");
-    return json({ text, credits: memberUse ? null : bal, plusMember: memberUse, plusRemaining: memberUse ? bal : null });
-  } catch (e) {
-    console.error("story-ai failed:", (e as Error).message);
-    const { data: back } = memberUse
-      ? await admin.rpc("sv_refund_plus_credit", { p_user: user.id })
-      : await admin.rpc("sv_refund_credit", { p_user: user.id });
-    return json({ error: "AI writing failed, so your credit was given back. Try again in a minute.", credits: memberUse ? null : back, plusMember: memberUse, plusRemaining: memberUse ? Math.max(0, 100 - Number(back ?? 0)) : null }, 502);
+  const errors: string[] = [];
+  for (const p of list) {
+    try {
+      const text = clean(await p.run(prompt, maxTokens));
+      if (!text) throw new Error(`${p.id}: empty reply`);
+      console.log("story-ai ok via", p.id);
+      return json({ text, credits: memberUse ? null : bal, plusMember: memberUse, plusRemaining: memberUse ? bal : null, provider: p.id });
+    } catch (e) {
+      const msg = (e as Error).message;
+      errors.push(msg);
+      console.error("story-ai provider failed:", msg);
+    }
   }
+
+  console.error("story-ai all providers failed:", errors.join(" | "));
+  const { data: back } = memberUse
+    ? await admin.rpc("sv_refund_plus_credit", { p_user: user.id })
+    : await admin.rpc("sv_refund_credit", { p_user: user.id });
+  return json({ error: "AI writing failed, so your credit was given back. Try again in a minute.", credits: memberUse ? null : back, plusMember: memberUse, plusRemaining: memberUse ? Math.max(0, 100 - Number(back ?? 0)) : null }, 502);
 });
+
