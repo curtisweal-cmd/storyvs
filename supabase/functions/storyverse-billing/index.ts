@@ -56,7 +56,7 @@ Deno.serve(async (req) => {
         cp.set("email", user.email || "");
         cp.set("metadata[supabase_user_id]", user.id);
         cp.set("metadata[app]", "StoryVerse");
-        const customer = await stripe("customers", cp);
+        const customer = await stripe("customers", cp, "storyverse_customer_" + user.id);
         customerId = customer.id;
         const { error } = await admin.from("storyverse_subscriptions").upsert({
           user_id: user.id, stripe_customer_id: customerId, status: "inactive", updated_at: new Date().toISOString()
@@ -74,6 +74,7 @@ Deno.serve(async (req) => {
       p.set("client_reference_id", user.id);
       p.set("metadata[supabase_user_id]", user.id);
       p.set("subscription_data[metadata][supabase_user_id]", user.id);
+      p.set("subscription_data[billing_mode][type]", "flexible");
       // Tag this checkout flow for Stripe Dashboard comparison.
       const suffix = Array.from({length:8}, () => String.fromCharCode(97 + crypto.getRandomValues(new Uint8Array(1))[0] % 26)).join("");
       p.set("integration_identifier", "storyverse_plus_web_" + suffix);
