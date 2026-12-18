@@ -91,12 +91,12 @@ img{max-width:100%}
 </div>
 <div id="acctIn" style="display:none">
 <div class="balance"><div><div class="small">Signed in as</div><div id="acctWho" style="font-weight:700;word-break:break-all"></div></div><div style="text-align:right"><div class="small">AI credits</div><div class="bignum" id="creditCount">–</div></div></div>
-<p class="small" style="margin:12px 0 6px">Each tap of ✨ Take over writing uses 1 credit. New accounts start with 5 free.</p>
+<p class="small" style="margin:12px 0 6px">Free accounts start with 5 AI credits. Plus includes 100 AI writing generations per billing period.</p>
 <div class="packs" id="packList"><p class="small">Loading credit packs…</p></div>
 <p class="small" id="payNote" style="margin-top:8px">Checkout opens in a new tab. When you're done, come back here and your credits update on their own.</p>
 <div class="profilebox" style="margin-top:14px;background:linear-gradient(135deg,#30264a,#1d1930)">
 <h3 style="margin:0 0 6px">⭐ StoryVerse Plus</h3>
-<p class="muted">More room to create. Keep free reading and publishing, then unlock expanded AI writing benefits with Plus.</p>
+<p class="muted">Keep free reading and publishing. Plus adds 100 AI writing generations every monthly billing period.</p>
 <div class="balance" style="margin:12px 0"><div><b>Plus membership</b><div class="small">Monthly · cancel any time</div></div><div class="bignum">$6.99<small style="font-size:11px"> CAD/mo</small></div></div>
 <p class="small" id="membershipStatus">Checking your membership…</p>
 <button class="btn" id="membershipBuy" style="width:100%" onclick="startMembership()">Join StoryVerse Plus</button>
@@ -453,7 +453,7 @@ function buyPack(id){if(!me){showToast('Log in first so the credits land on your
  let p=(window._packs||[]).find(x=>x.id===id);if(!p||!p.url)return;
  let u=p.url+'?client_reference_id='+encodeURIComponent(me.id)+(me.email?'&prefilled_email='+encodeURIComponent(me.email):'');
  window.open(u,'_blank','noopener');showToast('Checkout opened. Your credits show up here once it goes through.')}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me)loadWallet(true)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me){loadWallet(true);loadMembership()}});
 function openCredits(){go('profile');setTimeout(()=>$('creditsBox').scrollIntoView({behavior:'smooth',block:'start'}),50)}
 async function loadProfile(){if(!me)return;
  let {data,error}=await sb.from('profiles').select('*').eq('id',me.id).maybeSingle();if(error)throw error;
@@ -530,6 +530,10 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 try{localStorage.removeItem('sv_ai_key');localStorage.removeItem('sv_ai_on')}catch(e){}
 $('displayName').value=localStorage.getItem('sv_name')||'';$('aboutMe').value=localStorage.getItem('sv_about')||'';
 renderHome();renderStories();renderIdeas();renderArts();initAcct();
+const membershipResult=new URLSearchParams(location.search).get('membership');
+if(membershipResult==='success'){showToast('Checkout returned successfully. Stripe is confirming your membership.');setTimeout(()=>{if(me)loadMembership()},2500)}
+else if(membershipResult==='cancelled')showToast('Checkout cancelled. You are still on the free plan.');
+if(membershipResult)history.replaceState({},'',location.pathname);
 window.addEventListener('unhandledrejection',e=>{console.error('StoryVerse error:',e.reason);showToast('Something went wrong. Please refresh and try again.')});
 </script>
 </body>
