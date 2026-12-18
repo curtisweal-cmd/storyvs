@@ -98,7 +98,7 @@ img{max-width:100%}
 </div>
 <h3 style="margin:16px 0 4px">✨ AI writing studio</h3>
 <p class="small">AI writing runs through a secure Supabase Edge Function. Your AI provider key stays on the server and is never stored in this page or in your browser.</p>
-<div class="notice" id="aiStatus">AI setup required: deploy the included <b>story-ai</b> function and add your Anthropic key as a Supabase secret. Then the writing button will work.</div>
+<div class="notice" id="aiStatus">Log in to use AI writing. Each write uses 1 credit.</div>
 </div>
 <div class="section" style="padding:0"><h2>Creator earnings & subscriptions</h2><p class="muted">AI writing credits can be bought in Profile. Creator payments, paid chapters, memberships and payouts are not active yet.</p><div class="notice">Your stories and artwork can be published, but creators can't earn money in this version yet.</div></div></section>
 </main>
@@ -395,7 +395,8 @@ function renderAcct(){let on=!!sb;
 /* ---------- Credits ---------- */
 let packsLoaded=false,payOn=false;
 function setCredits(n){if(n===null||n===undefined)return;$('creditCount').textContent=n}
-async function loadWallet(){if(!sb||!me)return;
+let walletAt=0;
+async function loadWallet(force){if(!sb||!me)return;if(!force&&Date.now()-walletAt<3000)return;walletAt=Date.now();
  let {data,error}=await sb.from('wallets').select('balance').eq('user_id',me.id).maybeSingle();
  if(!error)setCredits(data?data.balance:0)}
 async function loadPacks(){if(packsLoaded)return;
@@ -410,7 +411,7 @@ function buyPack(id){if(!me){showToast('Log in first so the credits land on your
  let p=(window._packs||[]).find(x=>x.id===id);if(!p||!p.url)return;
  let u=p.url+'?client_reference_id='+encodeURIComponent(me.id)+(me.email?'&prefilled_email='+encodeURIComponent(me.email):'');
  window.open(u,'_blank','noopener');showToast('Checkout opened. Your credits show up here once it goes through.')}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me)loadWallet()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me)loadWallet(true)});
 function openCredits(){go('profile');setTimeout(()=>$('creditsBox').scrollIntoView({behavior:'smooth',block:'start'}),50)}
 async function loadProfile(){if(!me)return;
  let {data,error}=await sb.from('profiles').select('*').eq('id',me.id).maybeSingle();if(error)throw error;
@@ -422,13 +423,13 @@ async function loadCloud(){if(!sb)return;
   sb.from('ideas').select('*').order('created_at',{ascending:false}).limit(100),
   sb.from('art').select('*').order('created_at',{ascending:false}).limit(100)]);
  let err=st.error||id.error||ar.error;
- if(err){showToast('Could not load the community: '+err.message);$('aiStatus').textContent='Supabase is connected, but the database setup or row security policies need attention.'}
- else $('aiStatus').textContent='AI is ready when the secure story-ai function is deployed and configured.';
+ if(err){showToast(/fetch|network/i.test(err.message||'')?"Couldn't connect to StoryVerse. Check your internet and refresh.":'Could not load the community: '+err.message)}
+ else $('aiStatus').textContent=me?'AI writing is ready. Each write uses 1 credit — buy more in Profile.':'Log in to use AI writing. Each write uses 1 credit.';
  cloud=(st.data||[]).map(r=>({id:'db'+r.id,dbId:r.id,cloud:true,user_id:r.user_id,author:r.author,title:r.title,genre:r.genre||'Other',desc:r.description||'',body:r.body||'',published:r.published}));
  cloudIdeas=id.data||[];cloudArts=ar.data||[];
  if(me){try{await loadProfile()}catch(e){showToast('Profile could not load: '+e.message)}}
  renderAcct();renderHome();renderStories();renderIdeas();renderArts()}
-function initAcct(){renderAcct();if(!sb){$('aiStatus').textContent='Supabase is not connected. Check the project URL and publishable key in this file.';return}
+function initAcct(){renderAcct();if(!sb){$('aiStatus').textContent="AI writing isn't available right now.";return}
  sb.auth.getSession().then(({data,error})=>{if(error)throw error;me=data?.session?.user||null;renderAcct();loadCloud()}).catch(e=>showToast('Account check failed: '+e.message));
  sb.auth.onAuthStateChange((ev,session)=>{me=session?.user||null;renderAcct();if(ev!=='TOKEN_REFRESHED'&&ev!=='USER_UPDATED')setTimeout(loadCloud,0)})}
 
