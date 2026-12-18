@@ -15,12 +15,12 @@ StoryVerse is a mobile-first writing and reading community. The current frontend
 
 ## Backend setup
 
-Apply migrations in timestamp order:
+Choose one setup path:
 
-1. `supabase/migrations/202612180001_storyverse_subscriptions.sql`
-2. `supabase/migrations/202612180002_storyverse_core_schema.sql`
+- **Supabase Dashboard:** paste the entire [`SUPABASE_SETUP.sql`](SUPABASE_SETUP.sql) file into the SQL Editor and run it once.
+- **Supabase CLI:** apply the timestamped migrations in order with `supabase db push`.
 
-The second migration creates the core profiles, stories, ideas, art, wallet and storage policies expected by the frontend. It also creates the five-credit starter wallet and the server-only credit spending/refund RPCs.
+Do not run the combined SQL file as well as the CLI migrations. The core schema creates profiles, stories, ideas, art, wallets, the five-credit starter balance, storage policies and server-only credit spending/refund RPCs.
 
 Deploy the Edge Functions from a checkout containing this repository:
 
