@@ -1,0 +1,46 @@
+# StoryVerse
+
+StoryVerse is a mobile-first writing and reading community. The current frontend is a single-page `index.html` backed by Supabase.
+
+## Current app features
+
+- Email/password accounts through Supabase Auth
+- Public stories and private author drafts
+- Creator profiles
+- Public suggestion board
+- Public artwork gallery backed by Supabase Storage
+- Browser read-aloud controls
+- AI story continuation through the authenticated `story-ai` Edge Function
+- Free AI credit wallet and StoryVerse Plus billing foundation
+
+## Backend setup
+
+Apply migrations in timestamp order:
+
+1. `supabase/migrations/202612180001_storyverse_subscriptions.sql`
+2. `supabase/migrations/202612180002_storyverse_core_schema.sql`
+
+The second migration creates the core profiles, stories, ideas, art, wallet and storage policies expected by the frontend. It also creates the five-credit starter wallet and the server-only credit spending/refund RPCs.
+
+Deploy the Edge Functions from a checkout containing this repository:
+
+```sh
+supabase login
+supabase link --project-ref zneearpfdxhtongxzynd
+supabase db push
+supabase functions deploy story-ai
+supabase functions deploy storyverse-billing
+supabase functions deploy storyverse-billing-webhook
+```
+
+Set the server-side secrets in Supabase before enabling AI or billing. Never place a service-role key, Gemini key, Stripe secret key, or Stripe webhook secret in `index.html`.
+
+For billing configuration and test-mode checks, see [BILLING_SETUP.md](BILLING_SETUP.md).
+
+## Validation
+
+GitHub Actions checks the inline JavaScript in `index.html` for syntax errors on pushes and pull requests. This is a parse check, not a browser or live-backend integration test.
+
+## Launch status
+
+The repository contains the app and backend setup code. A code commit does not automatically apply database migrations or deploy Edge Functions to the hosted Supabase project. Do not enable live subscriptions until test-mode checkout and webhook flows have been verified.
