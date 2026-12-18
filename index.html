@@ -486,9 +486,9 @@ async function takeOver(){
  try{
   let {data,error}=await sb.functions.invoke('story-ai',{body:{title,genre,description:desc,story:body,words}});
   if(error){
-   let msg='',status=error.context&&error.context.status;
-   try{let j=await error.context.json();msg=j&&j.error;if(Number.isInteger(j?.credits))setCredits(j.credits)}catch(_){}
-   if(status===402){setCredits(0);showToast(msg||"You're out of credits. Grab a pack in Profile.");openCredits();return}
+   let msg='',status=error.context&&error.context.status,j=null;
+   try{j=await error.context.json();msg=j&&j.error;if(Number.isInteger(j?.credits))setCredits(j.credits);if(j?.plusMember&&Number.isInteger(j?.plusRemaining))$('aiStatus').textContent='StoryVerse Plus: '+j.plusRemaining+' AI generations left this billing period.'}catch(_){}
+   if(status===402){if(!j?.plusMember)setCredits(0);showToast(msg||(j?.plusMember?'Your monthly Plus AI allowance is used up.':'You are out of credits.'));openCredits();return}
    if(status===401){showToast(msg||'Log in to use AI writing.');go('profile');return}
    throw new Error(msg||"Couldn't reach the AI writer. Check your connection and try again.");
   }
