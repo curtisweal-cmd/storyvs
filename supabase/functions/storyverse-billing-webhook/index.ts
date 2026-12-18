@@ -55,16 +55,31 @@ Deno.serve(async (req) => {
   const { error: insertError } = await admin.from("storyverse_billing_events").insert({
     stripe_event_id: event.id, event_type: event.type, handled: false
   });
-  if (insertError?.code === "23505") return new Response("Already processed", { status: 200 });
-  if (insertError) {
+  if (insertError?.code === "23505") {
+    const { data: prior } = await admin.from("storyverse_billing_events")
+      .select("handled").eq("stripe_event_id", event.id).maybeSingle();
+    if (prior?.handled) return new Response("Already processed", { status: 200 });
+    // An earlier attempt recorded the event but failed before completion; retry it.
+  } else if (insertError) {
     console.error("Could not record Stripe event", insertError);
     return new Response("Webhook storage error", { status: 500 });
   }
 
   try {
     const obj = event.data?.object;
-    if (event.type.startsWith("customer.subscription.") && obj) {
-      await upsertSubscription(obj);
+    if (event.type === "checkout.session.completed" && obj?.mode === "subscription" && obj?.subscription) {
+      const subId = typeof obj.subscription === "string" ? obj.subscription : obj.subscription.id;
+      const r = await fetch("https://api.stripe.com/v1/subscriptions/" + subId, {
+        headers: { Authorization: "Bearer " + Deno.env.get("STRIPE_SECRET_KEY") }
+      });
+      if (!r.ok) throw new Error("Could not retrieve the completed subscription.");
+      await upsertSubscription(await r.json());
+    } else if (event.type.startsWith("customer.subscription.") && obj?.id) {
+      const r = await fetch("https://api.stripe.com/v1/subscriptions/" + obj.id, {
+        headers: { Authorization: "Bearer " + Deno.env.get("STRIPE_SECRET_KEY") }
+      });
+      if (!r.ok) throw new Error("Could not retrieve the current subscription state.");
+      await upsertSubscription(await r.json());
     } else if (event.type === "invoice.paid" && obj?.customer) {
       const { data: row } = await admin.from("storyverse_subscriptions")
         .select("user_id,stripe_subscription_id").eq("stripe_customer_id", obj.customer).maybeSingle();
