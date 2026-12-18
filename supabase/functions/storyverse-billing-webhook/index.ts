@@ -39,6 +39,7 @@ async function upsertSubscription(sub: any) {
     stripe_subscription_id: sub.id,
     stripe_price_id: price,
     status: sub.status || "inactive",
+    current_period_start: iso(sub.current_period_start),
     current_period_end: iso(sub.current_period_end),
     cancel_at_period_end: !!sub.cancel_at_period_end,
     updated_at: new Date().toISOString(),
