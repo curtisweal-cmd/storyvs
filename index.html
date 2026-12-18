@@ -90,14 +90,17 @@ img{max-width:100%}
 <button class="btn" id="acctBtn" style="width:100%" onclick="acctSubmit()">Log in</button>
 </div>
 <div id="acctIn" style="display:none">
-<div class="balance"><div><div class="small">Signed in as</div><div id="acctWho" style="font-weight:700;word-break:break-all"></div></div></div>
+<div class="balance"><div><div class="small">Signed in as</div><div id="acctWho" style="font-weight:700;word-break:break-all"></div></div><div style="text-align:right"><div class="small">AI credits</div><div class="bignum" id="creditCount">–</div></div></div>
+<p class="small" style="margin:12px 0 6px">Each tap of ✨ Take over writing uses 1 credit. New accounts start with 5 free.</p>
+<div class="packs" id="packList"><p class="small">Loading credit packs…</p></div>
+<p class="small" id="payNote" style="margin-top:8px">Checkout opens in a new tab. When you're done, come back here and your credits update on their own.</p>
 <button class="btn ghost" onclick="logout()">Log out</button>
 </div>
 <h3 style="margin:16px 0 4px">✨ AI writing studio</h3>
 <p class="small">AI writing runs through a secure Supabase Edge Function. Your AI provider key stays on the server and is never stored in this page or in your browser.</p>
 <div class="notice" id="aiStatus">AI setup required: deploy the included <b>story-ai</b> function and add your Anthropic key as a Supabase secret. Then the writing button will work.</div>
 </div>
-<div class="section" style="padding:0"><h2>Creator earnings & subscriptions</h2><p class="muted">Creator payments, paid chapters, memberships and payouts are not active yet. They need a payment provider and server-side purchase verification before real money is accepted.</p><div class="notice">No fake balances or pretend purchases. Your stories and artwork can be published, but this build does not collect payments or promise creator earnings.</div></div></section>
+<div class="section" style="padding:0"><h2>Creator earnings & subscriptions</h2><p class="muted">AI writing credits can be bought in Profile. Creator payments, paid chapters, memberships and payouts are not active yet.</p><div class="notice">Your stories and artwork can be published, but creators can't earn money in this version yet.</div></div></section>
 </main>
 
 <nav class="nav">
@@ -387,8 +390,27 @@ async function logout(){if(sb)await sb.auth.signOut();me=null;cloud=[];cloudIdea
 function renderAcct(){let on=!!sb;
  $('notConnected').style.display=on?'none':'block';
  $('acctOut').style.display=on&&!me?'block':'none';$('acctIn').style.display=on&&me?'block':'none';
- if(me)$('acctWho').textContent=me.email||myName();
+ if(me){$('acctWho').textContent=me.email||myName();loadWallet();loadPacks()}
  $('coinCount').textContent=me?myName():'Log in';setSaveLabel()}
+/* ---------- Credits ---------- */
+let packsLoaded=false,payOn=false;
+function setCredits(n){if(n===null||n===undefined)return;$('creditCount').textContent=n}
+async function loadWallet(){if(!sb||!me)return;
+ let {data,error}=await sb.from('wallets').select('balance').eq('user_id',me.id).maybeSingle();
+ if(!error)setCredits(data?data.balance:0)}
+async function loadPacks(){if(packsLoaded)return;
+ try{let r=await fetch(SUPABASE_URL+'/functions/v1/payments/packs',{headers:{apikey:SUPABASE_KEY}});
+  let j=await r.json();payOn=!!j.payments;let cur=(j.currency||'cad').toUpperCase();
+  $('packList').innerHTML=(j.packs||[]).map(p=>`<button class="pack${p.best?' best':''}" onclick="buyPack('${p.id}')"><span>${p.best?'<span class="badge">BEST VALUE</span>':''}<b>${escapeHtml(p.name)}</b><span class="small">${p.credits} credits</span></span><span class="price">$${(p.price/100).toFixed(2)} ${cur}</span></button>`).join('');
+  window._packs=j.packs||[];packsLoaded=true;
+  if(!payOn)$('payNote').textContent='Buying credits is switched off right now. Check back soon.';
+ }catch(e){$('packList').innerHTML='<p class="small">Credit packs could not load. Check your connection.</p>'}}
+function buyPack(id){if(!me){showToast('Log in first so the credits land on your account.');return}
+ if(!payOn){showToast('Buying credits is switched off right now.');return}
+ let p=(window._packs||[]).find(x=>x.id===id);if(!p||!p.url)return;
+ let u=p.url+'?client_reference_id='+encodeURIComponent(me.id)+(me.email?'&prefilled_email='+encodeURIComponent(me.email):'');
+ window.open(u,'_blank','noopener');showToast('Checkout opened. Your credits show up here once it goes through.')}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me)loadWallet()});
 function openCredits(){go('profile');setTimeout(()=>$('creditsBox').scrollIntoView({behavior:'smooth',block:'start'}),50)}
 async function loadProfile(){if(!me)return;
  let {data,error}=await sb.from('profiles').select('*').eq('id',me.id).maybeSingle();if(error)throw error;
@@ -423,12 +445,12 @@ async function takeOver(){
   if(error){
    let msg='',status=error.context&&error.context.status;
    try{let j=await error.context.json();msg=j&&j.error}catch(_){}
-   if(status===402){showToast(msg||"You're out of credits. Grab a pack in Profile.");openCredits();return}
+   if(status===402){setCredits(0);showToast(msg||"You're out of credits. Grab a pack in Profile.");openCredits();return}
    if(status===401){showToast(msg||'Log in to use AI writing.');go('profile');return}
    throw new Error(msg||"Couldn't reach the AI writer. Check your connection and try again.");
   }
   let text=(data?.text||'').trim();if(!text)throw new Error(data?.error||'The AI returned an empty response.');
-  addAiText(body,text);showToast('Added. Edit it however you like, or tap Undo.');
+  setCredits(data?.credits);addAiText(body,text);showToast('Added. Edit it however you like, or tap Undo.');
  }catch(e){showToast(e.message||'AI writing is unavailable right now. Try again soon.')}
  finally{btn.disabled=false;btn.textContent='✨ Take over writing'}
 }
