@@ -1,0 +1,91 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+  auth: { persistSession: false },
+});
+const secret = Deno.env.get("STRIPE_WEBHOOK_SECRET")!;
+const encoder = new TextEncoder();
+
+function hex(bytes: Uint8Array) {
+  return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+async function verify(raw: string, header: string) {
+  if (!secret || !header) return false;
+  const parts = Object.fromEntries(header.split(",").map((p) => p.trim().split("=", 2)));
+  const timestamp = parts.t;
+  const signatures = header.split(",").map((p) => p.trim()).filter((p) => p.startsWith("v1=")).map((p) => p.slice(3));
+  if (!timestamp || !signatures.length || Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return false;
+  const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const digest = hex(new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(timestamp + "." + raw))));
+  return signatures.some((s) => s === digest);
+}
+function iso(unix: number | null | undefined) {
+  return unix ? new Date(unix * 1000).toISOString() : null;
+}
+async function upsertSubscription(sub: any) {
+  const customer = typeof sub.customer === "string" ? sub.customer : sub.customer?.id;
+  if (!customer) return;
+  const { data: row } = await admin.from("storyverse_subscriptions")
+    .select("user_id").eq("stripe_customer_id", customer).maybeSingle();
+  const userId = row?.user_id || sub.metadata?.supabase_user_id;
+  if (!userId) {
+    console.error("Subscription has no matching StoryVerse user", sub.id);
+    return;
+  }
+  const price = sub.items?.data?.[0]?.price?.id || null;
+  const { error } = await admin.from("storyverse_subscriptions").upsert({
+    user_id: userId,
+    stripe_customer_id: customer,
+    stripe_subscription_id: sub.id,
+    stripe_price_id: price,
+    status: sub.status || "inactive",
+    current_period_end: iso(sub.current_period_end),
+    cancel_at_period_end: !!sub.cancel_at_period_end,
+    updated_at: new Date().toISOString(),
+  });
+  if (error) throw error;
+}
+Deno.serve(async (req) => {
+  if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
+  const raw = await req.text();
+  if (!await verify(raw, req.headers.get("Stripe-Signature") || "")) {
+    return new Response("Invalid signature", { status: 400 });
+  }
+  const event = JSON.parse(raw);
+  const { error: insertError } = await admin.from("storyverse_billing_events").insert({
+    stripe_event_id: event.id, event_type: event.type, handled: false
+  });
+  if (insertError?.code === "23505") return new Response("Already processed", { status: 200 });
+  if (insertError) {
+    console.error("Could not record Stripe event", insertError);
+    return new Response("Webhook storage error", { status: 500 });
+  }
+
+  try {
+    const obj = event.data?.object;
+    if (event.type.startsWith("customer.subscription.") && obj) {
+      await upsertSubscription(obj);
+    } else if (event.type === "invoice.paid" && obj?.customer) {
+      const { data: row } = await admin.from("storyverse_subscriptions")
+        .select("user_id,stripe_subscription_id").eq("stripe_customer_id", obj.customer).maybeSingle();
+      if (row?.stripe_subscription_id) {
+        const r = await fetch("https://api.stripe.com/v1/subscriptions/" + row.stripe_subscription_id, {
+          headers: { Authorization: "Bearer " + Deno.env.get("STRIPE_SECRET_KEY") }
+        });
+        if (r.ok) await upsertSubscription(await r.json());
+      }
+    } else if (event.type === "invoice.payment_failed" && obj?.customer) {
+      await admin.from("storyverse_subscriptions").update({ status: "past_due", updated_at: new Date().toISOString() })
+        .eq("stripe_customer_id", obj.customer);
+    }
+    // Risk events are recorded for review; they do not silently erase a paid entitlement.
+    await admin.from("storyverse_billing_events").update({ handled: true, note: "Processed " + event.type })
+      .eq("stripe_event_id", event.id);
+    return new Response("ok", { status: 200 });
+  } catch (e) {
+    console.error("Webhook handler failed", event.id, (e as Error).message);
+    await admin.from("storyverse_billing_events").update({ note: "Processing failed; Stripe will retry." })
+      .eq("stripe_event_id", event.id);
+    return new Response("Webhook processing failed", { status: 500 });
+  }
+});
