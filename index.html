@@ -103,6 +103,7 @@ img{max-width:100%}
 <button class="btn secondary" id="membershipManage" style="width:100%;display:none;margin-top:8px" onclick="manageMembership()">Manage membership</button>
 <p class="small">Secure checkout and subscription controls are handled by Stripe. You can cancel through Manage membership.</p>
 </div>
+<button class="btn secondary" id="adminBtn" style="width:100%;display:none;margin:12px 0 8px" onclick="openAdmin()">🛠 Admin panel</button>
 <button class="btn ghost" onclick="logout()">Log out</button>
 </div>
 <h3 style="margin:16px 0 4px">✨ AI writing studio</h3>
@@ -110,6 +111,10 @@ img{max-width:100%}
 <div class="notice" id="aiStatus">Log in to use AI writing. Each write uses 1 credit.</div>
 </div>
 <div class="section" style="padding:0"><h2>Creator earnings</h2><p class="muted">Author memberships, paid chapters and creator payouts are planned for a later release. StoryVerse Plus is the platform membership and does not yet pay individual authors.</p><div class="notice">We are building reader-to-creator subscriptions separately so writers can set their own supporter tiers and keep clear earnings records.</div></div></section>
+<section id="admin" class="page"><div class="section-head"><h2>🛠 Admin panel</h2><button class="btn ghost" onclick="go('profile')">Back</button></div>
+<p class="small">Only admins can see this. Changes here are live for everyone.</p>
+<div class="tabs" id="adminTabs"><button class="tabbtn on" data-at="overview" onclick="adminTab('overview')">Overview</button><button class="tabbtn" data-at="people" onclick="adminTab('people')">People</button><button class="tabbtn" data-at="stories" onclick="adminTab('stories')">Stories</button><button class="tabbtn" data-at="posts" onclick="adminTab('posts')">Posts</button><button class="tabbtn" data-at="sales" onclick="adminTab('sales')">Sales</button></div>
+<div id="adminBody"><p class="small">Loading…</p></div></section>
 </main>
 
 <nav class="nav">
@@ -399,7 +404,7 @@ async function logout(){if(sb)await sb.auth.signOut();me=null;cloud=[];cloudIdea
 function renderAcct(){let on=!!sb;
  $('notConnected').style.display=on?'none':'block';
  $('acctOut').style.display=on&&!me?'block':'none';$('acctIn').style.display=on&&me?'block':'none';
- if(me){$('acctWho').textContent=me.email||myName();loadWallet();loadPacks();loadMembership()}
+ if(me){$('acctWho').textContent=me.email||myName();loadWallet();loadPacks();loadMembership();checkAdmin()}else{isAdmin=false;$('adminBtn').style.display='none'}
  $('coinCount').textContent=me?myName():'Log in';setSaveLabel()}
 /* ---------- Credits ---------- */
 let packsLoaded=false,payOn=false;
@@ -525,6 +530,51 @@ function renderArts(){let all=[...cloudArts.map(a=>({title:a.title,type:(a.type|
 async function saveProfile(){store('sv_name',$('displayName').value);store('sv_about',$('aboutMe').value);
  if(me&&sb){let {error}=await sb.from('profiles').upsert({id:me.id,name:$('displayName').value.trim(),about:$('aboutMe').value});if(error){showToast('Could not save: '+error.message);return}renderAcct();showToast('Profile saved to your account.');return}
  showToast('Profile saved on this phone.')}
+/* ---------- Admin panel (only works for accounts in the admins table) ---------- */
+let isAdmin=false,adminAt='overview',adminData=null;
+async function checkAdmin(){if(!sb||!me){isAdmin=false;return}
+ try{const {data,error}=await sb.rpc('is_admin');isAdmin=!error&&data===true}catch(e){isAdmin=false}
+ $('adminBtn').style.display=isAdmin?'block':'none'}
+async function openAdmin(){if(!isAdmin){showToast('Admins only.');return}go('admin');await adminLoad()}
+async function adminLoad(){$('adminBody').innerHTML='<p class="small">Loading…</p>';
+ const [pr,wa,st,id,ar,pu]=await Promise.all([
+  sb.from('profiles').select('*').order('created_at',{ascending:false}).limit(500),
+  sb.from('wallets').select('*').limit(500),
+  sb.from('stories').select('id,user_id,author,title,genre,published,updated_at').order('updated_at',{ascending:false}).limit(500),
+  sb.from('ideas').select('*').order('created_at',{ascending:false}).limit(300),
+  sb.from('art').select('*').order('created_at',{ascending:false}).limit(300),
+  sb.from('purchases').select('*').order('created_at',{ascending:false}).limit(300)]);
+ const err=[pr,wa,st,id,ar,pu].find(r=>r.error);
+ if(err){$('adminBody').innerHTML='<div class="notice">Could not load admin data: '+escapeHtml(err.error.message)+'</div>';return}
+ adminData={profiles:pr.data,wallets:wa.data,stories:st.data,ideas:id.data,art:ar.data,purchases:pu.data};adminRender()}
+function adminTab(t){adminAt=t;document.querySelectorAll('#adminTabs .tabbtn').forEach(b=>b.classList.toggle('on',b.dataset.at===t));adminRender()}
+function aName(uid){const p=(adminData.profiles||[]).find(x=>x.id===uid);return p&&p.name?p.name:'(no name) '+String(uid).slice(0,8)}
+function aDate(d){return d?new Date(d).toLocaleDateString():''}
+function aRow(main,sub,btns){return `<div class="card" style="padding:11px;margin-top:8px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div style="min-width:0"><b style="word-break:break-word">${main}</b><div class="small">${sub}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${btns||''}</div></div></div>`}
+function aBtn(label,call,danger){return `<button class="btn ${danger?'ghost':'secondary'}" style="padding:7px 10px;margin:0;font-size:13px${danger?';color:#ff9b9b':''}" onclick="${call}">${label}</button>`}
+function adminRender(){if(!adminData)return;const d=adminData,b=$('adminBody');
+ if(adminAt==='overview'){const sold=d.purchases.reduce((n,x)=>n+(x.amount||0),0),cr=d.wallets.reduce((n,x)=>n+(x.balance||0),0);
+  const tile=(n,l)=>`<div class="card" style="padding:12px;text-align:center"><div class="bignum">${n}</div><div class="small">${l}</div></div>`;
+  b.innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${tile(d.profiles.length,'People')}${tile(d.stories.length,'Stories')}${tile(d.stories.filter(s=>s.published).length,'Published')}${tile(d.ideas.length,'Ideas')}${tile(d.art.length,'Art posts')}${tile(d.purchases.length,'Purchases')}${tile('$'+(sold/100).toFixed(2),'Credit sales')}${tile(cr,'Credits held')}</div>${aBtn('↻ Refresh','adminLoad()')}`;return}
+ if(adminAt==='people'){b.innerHTML=d.profiles.length?d.profiles.map(p=>{const w=d.wallets.find(x=>x.user_id===p.id);const bal=w?w.balance:0;
+   return aRow(escapeHtml(p.name||'(no name)'),`${bal} credits · joined ${aDate(p.created_at)} · ${d.stories.filter(s=>s.user_id===p.id).length} stories`,aBtn('Set credits',`adminCredits('${p.id}',${bal})`))}).join(''):'<div class="empty">No profiles yet.</div>';return}
+ if(adminAt==='stories'){b.innerHTML=d.stories.length?d.stories.map(s=>aRow(escapeHtml(s.title||'Untitled'),`${escapeHtml(s.author||aName(s.user_id))} · ${escapeHtml(s.genre||'')} · ${s.published?'Published':'Draft'} · ${aDate(s.updated_at)}`,
+   aBtn(s.published?'Unpublish':'Publish',`adminPublish(${s.id},${!s.published})`)+aBtn('Delete',`adminDelete('stories',${s.id})`,1))).join(''):'<div class="empty">No stories yet.</div>';return}
+ if(adminAt==='posts'){b.innerHTML='<h3>Ideas</h3>'+(d.ideas.length?d.ideas.map(i=>aRow(escapeHtml(i.text),`${escapeHtml(i.author||aName(i.user_id))} · ${aDate(i.created_at)}`,aBtn('Delete',`adminDelete('ideas',${i.id})`,1))).join(''):'<div class="empty">No ideas yet.</div>')+
+   '<h3 style="margin-top:16px">Art</h3>'+(d.art.length?d.art.map(a=>aRow((/^https:\/\//i.test(a.image_url||'')?`<img src="${escapeHtml(a.image_url)}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:8px;vertical-align:middle;margin-right:8px">`:'')+escapeHtml(a.title),`${escapeHtml(a.author||aName(a.user_id))} · ${escapeHtml(a.type||'')} · ${aDate(a.created_at)}`,aBtn('Delete',`adminDelete('art',${a.id})`,1))).join(''):'<div class="empty">No art yet.</div>');return}
+ if(adminAt==='sales'){b.innerHTML=d.purchases.length?d.purchases.map(x=>aRow(`${escapeHtml(x.pack||'pack')} · ${x.credits} credits`,`${escapeHtml(aName(x.user_id))} · $${((x.amount||0)/100).toFixed(2)} ${escapeHtml((x.currency||'').toUpperCase())} · ${aDate(x.created_at)}`)).join(''):'<div class="empty">No purchases yet.</div>'}}
+async function adminCredits(uid,cur){const v=prompt('New credit balance for '+aName(uid)+':',cur);if(v===null)return;const n=parseInt(v,10);
+ if(!(n>=0)){showToast('Enter a number 0 or higher.');return}
+ const {data,error}=await sb.from('wallets').update({balance:n,updated_at:new Date().toISOString()}).eq('user_id',uid).select('user_id');
+ if(error){showToast('Could not change credits: '+error.message);return}if(!data||!data.length){showToast('That person has no wallet yet.');return}showToast('Credits set to '+n+'.');if(uid===me.id)loadWallet(true);await adminLoad()}
+async function adminPublish(id,on){const {error}=await sb.from('stories').update({published:on,updated_at:new Date().toISOString()}).eq('id',id);
+ if(error){showToast('Could not change it: '+error.message);return}showToast(on?'Story published.':'Story hidden.');await adminLoad();loadCloud()}
+async function adminDelete(table,id){const what={stories:'story',ideas:'idea',art:'art post'}[table];
+ if(!confirm('Delete this '+what+' for good? This can\'t be undone.'))return;
+ let path=null;if(table==='art'){const a=adminData.art.find(x=>x.id===id);const m=a&&String(a.image_url||'').match(/\/object\/public\/art\/(.+)$/);if(m)path=decodeURIComponent(m[1])}
+ const {error}=await sb.from(table).delete().eq('id',id);if(error){showToast('Could not delete: '+error.message);return}
+ if(path){const r=await sb.storage.from('art').remove([path]);if(r.error)console.warn('Image not removed:',r.error.message)}
+ showToast('Deleted.');await adminLoad();loadCloud()}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
 try{localStorage.removeItem('sv_ai_key');localStorage.removeItem('sv_ai_on')}catch(e){}
