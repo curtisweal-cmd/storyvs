@@ -1,0 +1,5 @@
+[functions.storyverse-billing]
+verify_jwt = true
+
+[functions.storyverse-billing-webhook]
+verify_jwt = false
