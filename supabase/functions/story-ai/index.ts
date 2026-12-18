@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
   if (plusErr) return json({ error: "Could not check your membership allowance. Try again." }, 500);
   if (plus?.member) {
     memberUse = true;
-    if (!plus.allowed) return json({ error: "You've used your 100 Plus AI generations for this billing month. Your allowance resets with your next renewal.", credits: 0, plusRemaining: 0 }, 402);
+    if (!plus.allowed) return json({ error: "You've used your 100 Plus AI generations for this billing month. Your allowance resets with your next renewal.", credits: null, plusRemaining: 0 }, 402);
     bal = Number(plus.remaining);
   } else {
     const { data, error } = await admin.rpc("sv_spend_credit", { p_user: user.id });
@@ -84,7 +84,7 @@ Deno.serve(async (req) => {
     const parts = data?.candidates?.[0]?.content?.parts || [];
     const text = parts.map((p: { text?: string }) => p.text || "").join("").trim();
     if (!text) throw new Error("The AI sent back nothing (" + (data?.candidates?.[0]?.finishReason || data?.promptFeedback?.blockReason || "empty") + ").");
-    return json({ text, credits: bal, plusMember: memberUse, plusRemaining: memberUse ? bal : null });
+    return json({ text, credits: memberUse ? null : bal, plusMember: memberUse, plusRemaining: memberUse ? bal : null });
   } catch (e) {
     console.error("story-ai failed:", (e as Error).message);
     const { data: back } = memberUse
