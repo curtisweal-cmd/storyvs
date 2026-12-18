@@ -43,9 +43,20 @@ Deno.serve(async (req) => {
   const story = String(b.story || "");
   const soFar = story.length > 12000 ? "…" + story.slice(-12000) : story;
 
-  const { data: bal, error: spendErr } = await admin.rpc("sv_spend_credit", { p_user: user.id });
-  if (spendErr) return json({ error: "Could not check your credits. Try again." }, 500);
-  if (bal === null) return json({ error: "You're out of credits. Grab a pack in Profile to keep going.", credits: 0 }, 402);
+  let memberUse = false;
+  let bal: number | null = null;
+  const { data: plus, error: plusErr } = await admin.rpc("sv_spend_plus_credit", { p_user: user.id });
+  if (plusErr) return json({ error: "Could not check your membership allowance. Try again." }, 500);
+  if (plus?.member) {
+    memberUse = true;
+    if (!plus.allowed) return json({ error: "You've used your 100 Plus AI generations for this billing month. Your allowance resets with your next renewal.", credits: 0, plusRemaining: 0 }, 402);
+    bal = Number(plus.remaining);
+  } else {
+    const { data, error } = await admin.rpc("sv_spend_credit", { p_user: user.id });
+    if (error) return json({ error: "Could not check your credits. Try again." }, 500);
+    bal = data;
+    if (bal === null) return json({ error: "You're out of credits. Grab a pack in Profile to keep going.", credits: 0 }, 402);
+  }
 
   const prompt = `Story title: ${title}\nGenre: ${genre}\n${desc ? "What it is about: " + desc + "\n" : ""}\n` +
     (soFar.trim()
@@ -73,10 +84,12 @@ Deno.serve(async (req) => {
     const parts = data?.candidates?.[0]?.content?.parts || [];
     const text = parts.map((p: { text?: string }) => p.text || "").join("").trim();
     if (!text) throw new Error("The AI sent back nothing (" + (data?.candidates?.[0]?.finishReason || data?.promptFeedback?.blockReason || "empty") + ").");
-    return json({ text, credits: bal });
+    return json({ text, credits: bal, plusMember: memberUse, plusRemaining: memberUse ? bal : null });
   } catch (e) {
     console.error("story-ai failed:", (e as Error).message);
-    const { data: back } = await admin.rpc("sv_refund_credit", { p_user: user.id });
+    const { data: back } = memberUse
+      ? await admin.rpc("sv_refund_plus_credit", { p_user: user.id })
+      : await admin.rpc("sv_refund_credit", { p_user: user.id });
     return json({ error: "AI writing failed, so your credit was given back. Try again in a minute.", credits: back }, 502);
   }
 });
