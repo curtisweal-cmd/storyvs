@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
   if (plusErr) return json({ error: "Could not check your membership allowance. Try again." }, 500);
   if (plus?.member) {
     memberUse = true;
-    if (!plus.allowed) return json({ error: "You've used your 100 Plus AI generations for this billing month. Your allowance resets with your next renewal.", credits: null, plusRemaining: 0 }, 402);
+    if (!plus.allowed) return json({ error: "You've used your 100 Plus AI generations for this billing month. Your allowance resets with your next renewal.", credits: null, plusMember: true, plusRemaining: 0 }, 402);
     bal = Number(plus.remaining);
   } else {
     const { data, error } = await admin.rpc("sv_spend_credit", { p_user: user.id });
@@ -90,6 +90,6 @@ Deno.serve(async (req) => {
     const { data: back } = memberUse
       ? await admin.rpc("sv_refund_plus_credit", { p_user: user.id })
       : await admin.rpc("sv_refund_credit", { p_user: user.id });
-    return json({ error: "AI writing failed, so your credit was given back. Try again in a minute.", credits: back }, 502);
+    return json({ error: "AI writing failed, so your credit was given back. Try again in a minute.", credits: memberUse ? null : back, plusMember: memberUse, plusRemaining: memberUse ? Math.max(0, 100 - Number(back ?? 0)) : null }, 502);
   }
 });
