@@ -1,7 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const cors = {
-  "Access-Control-Allow-Origin": Deno.env.get("APP_ORIGIN") || "*",
+  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
@@ -13,6 +13,8 @@ const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
 const priceId = Deno.env.get("STORYVERSE_PLUS_PRICE_ID");
 const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
+// Where Stripe sends people back to (the full app address, including /storyvs).
+const APP_URL = (Deno.env.get("APP_URL") || "https://curtisweal-cmd.github.io/storyvs").replace(/\/+$/, "");
 
 async function stripe(path: string, params: URLSearchParams, idempotencyKey?: string) {
   if (!stripeKey) throw new Error("Stripe is not configured on the server.");
@@ -63,7 +65,7 @@ Deno.serve(async (req) => {
         });
         if (error) throw error;
       }
-      const origin = Deno.env.get("APP_ORIGIN") || req.headers.get("origin") || "https://curtisweal-cmd.github.io/storyvs";
+      const origin = APP_URL;
       const p = new URLSearchParams();
       p.set("mode", "subscription");
       p.set("customer", customerId);
@@ -82,7 +84,7 @@ Deno.serve(async (req) => {
       const { data: existing } = await admin.from("storyverse_subscriptions")
         .select("stripe_customer_id").eq("user_id", user.id).maybeSingle();
       if (!existing?.stripe_customer_id) return reply({ error: "No billing profile was found yet." }, 404);
-      const origin = Deno.env.get("APP_ORIGIN") || req.headers.get("origin") || "https://curtisweal-cmd.github.io/storyvs";
+      const origin = APP_URL;
       const p = new URLSearchParams();
       p.set("customer", existing.stripe_customer_id);
       p.set("return_url", origin + "/?membership=managed");

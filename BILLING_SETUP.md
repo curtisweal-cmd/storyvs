@@ -15,7 +15,7 @@
    - `STRIPE_SECRET_KEY` — restricted Stripe secret key with customer, checkout session, subscription, and billing portal permissions.
    - `STORYVERSE_PLUS_PRICE_ID` — recurring Price ID for the CAD $6.99/month StoryVerse Plus plan.
    - `STRIPE_BILLING_WEBHOOK_SECRET` — signing secret for the membership webhook endpoint. (`STRIPE_WEBHOOK_SECRET` is the separate credit-pack webhook used by the `payments` function.)
-   - `APP_ORIGIN` — exact production site origin, e.g. the deployed StoryVerse domain.
+   - `APP_URL` (optional) — full app address Stripe returns people to. Defaults to https://curtisweal-cmd.github.io/storyvs.
    - Existing `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` must remain configured by Supabase.
 
 ## Required Stripe setup
