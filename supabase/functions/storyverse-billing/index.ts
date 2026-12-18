@@ -14,11 +14,11 @@ const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
 const priceId = Deno.env.get("STORYVERSE_PLUS_PRICE_ID");
 const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
 
-async function stripe(path: string, params: URLSearchParams) {
+async function stripe(path: string, params: URLSearchParams, idempotencyKey?: string) {
   if (!stripeKey) throw new Error("Stripe is not configured on the server.");
   const r = await fetch("https://api.stripe.com/v1/" + path, {
     method: "POST",
-    headers: { Authorization: "Bearer " + stripeKey, "Content-Type": "application/x-www-form-urlencoded" },
+    headers: { Authorization: "Bearer " + stripeKey, "Content-Type": "application/x-www-form-urlencoded", ...(idempotencyKey ? {"Idempotency-Key": idempotencyKey} : {}) },
     body: params.toString(),
   });
   const data = await r.json().catch(() => ({}));
@@ -75,8 +75,9 @@ Deno.serve(async (req) => {
       p.set("metadata[supabase_user_id]", user.id);
       p.set("subscription_data[metadata][supabase_user_id]", user.id);
       // Tag this checkout flow for Stripe Dashboard comparison.
-      p.set("integration_identifier", "storyverse_plus_web_a1b2c3d4");
-      const session = await stripe("checkout/sessions", p);
+      const suffix = Array.from({length:8}, () => String.fromCharCode(97 + crypto.getRandomValues(new Uint8Array(1))[0] % 26)).join("");
+      p.set("integration_identifier", "storyverse_plus_web_" + suffix);
+      const session = await stripe("checkout/sessions", p, "storyverse_checkout_" + user.id + "_" + Math.floor(Date.now()/60000));
       return reply({ url: session.url });
     }
 
@@ -88,7 +89,7 @@ Deno.serve(async (req) => {
       const p = new URLSearchParams();
       p.set("customer", existing.stripe_customer_id);
       p.set("return_url", origin + "/?membership=managed");
-      const session = await stripe("billing_portal/sessions", p);
+      const session = await stripe("billing_portal/sessions", p, "storyverse_portal_" + user.id + "_" + Math.floor(Date.now()/60000));
       return reply({ url: session.url });
     }
 
