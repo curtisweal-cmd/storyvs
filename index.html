@@ -94,13 +94,22 @@ img{max-width:100%}
 <p class="small" style="margin:12px 0 6px">Each tap of ✨ Take over writing uses 1 credit. New accounts start with 5 free.</p>
 <div class="packs" id="packList"><p class="small">Loading credit packs…</p></div>
 <p class="small" id="payNote" style="margin-top:8px">Checkout opens in a new tab. When you're done, come back here and your credits update on their own.</p>
+<div class="profilebox" style="margin-top:14px;background:linear-gradient(135deg,#30264a,#1d1930)">
+<h3 style="margin:0 0 6px">⭐ StoryVerse Plus</h3>
+<p class="muted">More room to create. Keep free reading and publishing, then unlock expanded AI writing benefits with Plus.</p>
+<div class="balance" style="margin:12px 0"><div><b>Plus membership</b><div class="small">Monthly · cancel any time</div></div><div class="bignum">$6.99<small style="font-size:11px"> CAD/mo</small></div></div>
+<p class="small" id="membershipStatus">Checking your membership…</p>
+<button class="btn" id="membershipBuy" style="width:100%" onclick="startMembership()">Join StoryVerse Plus</button>
+<button class="btn secondary" id="membershipManage" style="width:100%;display:none;margin-top:8px" onclick="manageMembership()">Manage membership</button>
+<p class="small">Secure checkout and subscription controls are handled by Stripe. You can cancel through Manage membership.</p>
+</div>
 <button class="btn ghost" onclick="logout()">Log out</button>
 </div>
 <h3 style="margin:16px 0 4px">✨ AI writing studio</h3>
 <p class="small">AI writing runs through a secure Supabase Edge Function. Your AI provider key stays on the server and is never stored in this page or in your browser.</p>
 <div class="notice" id="aiStatus">Log in to use AI writing. Each write uses 1 credit.</div>
 </div>
-<div class="section" style="padding:0"><h2>Creator earnings & subscriptions</h2><p class="muted">AI writing credits can be bought in Profile. Creator payments, paid chapters, memberships and payouts are not active yet.</p><div class="notice">Your stories and artwork can be published, but creators can't earn money in this version yet.</div></div></section>
+<div class="section" style="padding:0"><h2>Creator earnings</h2><p class="muted">Author memberships, paid chapters and creator payouts are planned for a later release. StoryVerse Plus is the platform membership and does not yet pay individual authors.</p><div class="notice">We are building reader-to-creator subscriptions separately so writers can set their own supporter tiers and keep clear earnings records.</div></div></section>
 </main>
 
 <nav class="nav">
@@ -390,12 +399,45 @@ async function logout(){if(sb)await sb.auth.signOut();me=null;cloud=[];cloudIdea
 function renderAcct(){let on=!!sb;
  $('notConnected').style.display=on?'none':'block';
  $('acctOut').style.display=on&&!me?'block':'none';$('acctIn').style.display=on&&me?'block':'none';
- if(me){$('acctWho').textContent=me.email||myName();loadWallet();loadPacks()}
+ if(me){$('acctWho').textContent=me.email||myName();loadWallet();loadPacks();loadMembership()}
  $('coinCount').textContent=me?myName():'Log in';setSaveLabel()}
 /* ---------- Credits ---------- */
 let packsLoaded=false,payOn=false;
 function setCredits(n){if(n===null||n===undefined)return;$('creditCount').textContent=n}
-let walletAt=0;
+let walletAt=0,membershipActive=false;
+async function loadMembership(){
+ if(!sb||!me){membershipActive=false;return}
+ try{
+  const {data,error}=await sb.from('storyverse_subscriptions').select('status,current_period_end,cancel_at_period_end,stripe_customer_id').eq('user_id',me.id).maybeSingle();
+  if(error)throw error;
+  membershipActive=!!data&&['active','trialing'].includes(data.status);
+  const status=$('membershipStatus'),buy=$('membershipBuy'),manage=$('membershipManage');
+  if(!status)return;
+  if(membershipActive){
+   const end=data.current_period_end?new Date(data.current_period_end).toLocaleDateString():'';
+   status.textContent='Plus is active'+(end?' until '+end:'')+(data.cancel_at_period_end?' · set to end after this period':'')+'.';
+   buy.style.display='none';manage.style.display='block';
+  }else{
+   status.textContent=data?.status==='past_due'?'Your last membership payment needs attention. Manage billing to update it.':'You are on the free plan.';
+   buy.style.display='block';buy.textContent=data?.status==='past_due'?'Update membership payment':'Join StoryVerse Plus';
+   manage.style.display=data?.stripe_customer_id?'block':'none';
+  }
+ }catch(e){const s=$('membershipStatus');if(s)s.textContent='Membership status could not load. Refresh and try again.';console.warn('Membership lookup:',e.message)}
+}
+async function billingAction(action){
+ if(!sb||!me){showToast('Log in first.');openCredits();return}
+ const btn=action==='checkout'?$('membershipBuy'):$('membershipManage');
+ if(btn){btn.disabled=true;btn.dataset.old=btn.textContent;btn.textContent='Connecting securely…'}
+ try{
+  const {data,error}=await sb.functions.invoke('storyverse-billing',{body:{action}});
+  if(error)throw error;
+  if(data?.error)throw new Error(data.error);
+  if(!data?.url)throw new Error('Stripe did not return a checkout link.');
+  window.location.href=data.url;
+ }catch(e){showToast(e.message||'Billing is not ready yet.');if(btn){btn.disabled=false;btn.textContent=btn.dataset.old||'Try again'}}
+}
+function startMembership(){billingAction('checkout')}
+function manageMembership(){billingAction('portal')}
 async function loadWallet(force){if(!sb||!me)return;if(!force&&Date.now()-walletAt<3000)return;walletAt=Date.now();
  let {data,error}=await sb.from('wallets').select('balance').eq('user_id',me.id).maybeSingle();
  if(!error)setCredits(data?data.balance:0)}
