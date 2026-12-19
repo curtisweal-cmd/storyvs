@@ -567,19 +567,6 @@ async function generateStoryAnimation(){
  }catch(e){status.textContent=e.message||'Animation could not be started.';showToast(e.message||'Animation failed.')}
  finally{btn.disabled=false;btn.textContent='🎬 Animate a scene'}
 }
-async function searchHeyGenMusic(){
- const catalog=$('musicCatalog');$('soundDock').classList.add('on');catalog.style.display='block';catalog.textContent='Finding music…';
- try{const d=await heygenAction({action:'music',query:'gentle cinematic instrumental storytelling background music'}),tracks=d.sounds||[];
-  catalog.innerHTML='';tracks.slice(0,8).forEach(t=>{const url=t.download_url||t.audio_url||t.url||t.sound_url;if(!url)return;
-   const b=document.createElement('button');b.type='button';b.className='pack';b.style.marginTop='6px';const name=t.name||t.title||'Instrumental track';b.textContent='▶ '+name;b.onclick=()=>selectHeyGenMusic(url,name);catalog.appendChild(b)});
-  if(!catalog.children.length)catalog.textContent='No playable music tracks were returned.';
- }catch(e){catalog.textContent=e.message||'Could not load music.'}
-}
-async function selectHeyGenMusic(url,name){
- const a=$('backgroundMusic');try{a.pause();a.src=url;a.load();setMusicVolume($('musicVolume').value);await a.play();musicOn=true;selectedMusicUrl=url;$('dockStatus').textContent='♫ '+name;updateSoundDock();showToast('Background music playing.')}
- catch(e){showToast('That track could not play. Choose another one.')}
-}
-
 /* ---------- Reader + read aloud ---------- */
 const canSpeak='speechSynthesis' in window;
 let chunks=[],chunkInfo=[],ci=0,speaking=false,runId=0,voices=[];
