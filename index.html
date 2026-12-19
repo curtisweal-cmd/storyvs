@@ -924,7 +924,7 @@ function installStoryHoldMenu(){
  });
  ['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev,()=>clearTimeout(storyMenuTimer),{passive:true}));
  document.addEventListener('pointermove',e=>{if(Math.abs(e.movementX||0)>12||Math.abs(e.movementY||0)>12)clearTimeout(storyMenuTimer)},{passive:true});
- document.addEventListener('click',e=>{if(!suppressStoryClick)return;const card=e.target.closest('.story');if(card){e.preventDefault();e.stopImmediatePropagation();suppressStoryClick=false}},true);
+ document.addEventListener('click',e=>{if(!suppressStoryClick)return;suppressStoryClick=false;e.preventDefault();e.stopImmediatePropagation()},true);
  document.addEventListener('contextmenu',e=>{const card=e.target.closest('.story');if(!card)return;e.preventDefault();const id=(card.getAttribute('onclick')||'').match(/(?:editStory|openStory)\('([^']+)'\)/)?.[1];if(id)openStoryMenu(id)});
 }
 let autosaveInFlight=false,autosavePending=false;
