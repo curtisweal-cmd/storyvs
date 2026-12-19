@@ -27,6 +27,7 @@ function env(name: string) {
 }
 
 const SYSTEM = "You are a skilled co-writer helping an author keep their story going while they take a break. You write only story prose.";
+const TEACHER_SYSTEM = "You are StoryVerse Writing Teacher, a patient, encouraging, practical writing instructor. Teach the user to write rather than taking over their story. Use plain language, short steps and original examples. If a draft is provided, identify one thing working well, then one high-impact improvement and explain why. Structure every answer with LESSON, EXAMPLE, TRY IT and NEXT STEP. Never shame the writer or claim there is only one correct style. Do not rewrite the whole draft unless explicitly asked. Keep the answer focused and actionable.";
 
 type Provider = { id: string; key?: string; run: (prompt: string, maxTokens: number) => Promise<string> };
 
@@ -35,12 +36,12 @@ function openAiStyle(id: string, url: string, keyName: string, modelName: string
   return {
     id,
     key,
-    run: async (prompt, maxTokens) => {
+    run: async (prompt, maxTokens, systemPrompt = SYSTEM) => {
       const model = env(modelName) || defModel;
       const reasoning = /gpt-oss/i.test(model);
       const body: Record<string, unknown> = {
         model,
-        messages: [{ role: "system", content: SYSTEM }, { role: "user", content: prompt }],
+        messages: [{ role: "system", content: systemPrompt }, { role: "user", content: prompt }],
         max_tokens: reasoning ? maxTokens + 1500 : maxTokens,
         temperature: 0.9,
       };
@@ -60,7 +61,7 @@ function gemini(): Provider {
   return {
     id: "gemini",
     key,
-    run: async (prompt, maxTokens) => {
+    run: async (prompt, maxTokens, systemPrompt = SYSTEM) => {
       const model = env("AI_MODEL") || "gemini-3.8-flash";
       const r = await fetchWithTimeout(
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
@@ -68,7 +69,7 @@ function gemini(): Provider {
           method: "POST",
           headers: { "content-type": "application/json", "x-goog-api-key": key! },
           body: JSON.stringify({
-            systemInstruction: { parts: [{ text: SYSTEM }] },
+            systemInstruction: { parts: [{ text: systemPrompt }] },
             contents: [{ role: "user", parts: [{ text: prompt }] }],
             generationConfig: { maxOutputTokens: maxTokens, temperature: 0.9 },
           }),
@@ -120,6 +121,9 @@ Deno.serve(async (req) => {
   let b: Record<string, unknown>;
   try { b = await req.json(); } catch { return json({ error: "Bad request." }, 400); }
   const words = [150, 350, 700].includes(Number(b.words)) ? Number(b.words) : 350;
+  const teaching = b.mode === "teach";
+  const question = String(b.question || "").slice(0, 2000);
+  if (teaching && !question.trim()) return json({ error: "Tell your writing teacher what you want to learn." }, 400);
   const title = String(b.title || "Untitled").slice(0, 200);
   const genre = String(b.genre || "Other").slice(0, 60);
   const desc = String(b.description || "").slice(0, 1500);
@@ -144,17 +148,21 @@ Deno.serve(async (req) => {
   }
 
   const planText = Object.entries(plan).map(([k, v]) => String(k) + ": " + String(v || "").slice(0, 3000)).filter((x) => !x.endsWith(": ")).join("\n");
-  const prompt = "Story title: " + title + "\nGenre: " + genre + "\n" + (desc ? "What it is about: " + desc + "\n" : "") + (planText ? "AUTHOR STORY PLAN (follow this closely; preserve the author’s choices):\n" + planText + "\n" : "") + "\n" +
-    (soFar.trim()
-      ? `Here is the story so far:\n<story>\n${soFar}\n</story>\n\nContinue the story from exactly where it stops. If it stops mid-sentence, finish that sentence first. Write about ${words} words.`
-      : `The author hasn't started yet. Write the opening of this story, about ${words} words.`) +
-    `\nMatch the author's voice, tense, point of view, pacing and vocabulary so it reads like they wrote it. Output only the new story text — no title, headings, notes or quotation marks around it.`;
-  const maxTokens = Math.ceil(words * 2.2) + 200;
-
+  const prompt = teaching
+    ? "The author wants to learn: " + question + "\nStory title: " + title + "\nGenre: " + genre + "\n" +
+      (soFar.trim() ? "Their draft (for feedback only):\n<story>\n" + soFar.slice(-6000) + "\n</story>\n" : "No draft was shared. Teach the requested skill from the beginning.\n") +
+      "Teach the skill. Do not continue or replace the story. Follow the LESSON, EXAMPLE, TRY IT and NEXT STEP structure. Keep it practical and supportive."
+    : "Story title: " + title + "\nGenre: " + genre + "\n" + (desc ? "What it is about: " + desc + "\n" : "") + (planText ? "AUTHOR STORY PLAN (follow this closely; preserve the author choices):\n" + planText + "\n" : "") + "\n" +
+      (soFar.trim()
+        ? "Here is the story so far:\n<story>\n" + soFar + "\n</story>\n\nContinue the story from exactly where it stops. If it stops mid-sentence, finish that sentence first. Write about " + words + " words."
+        : "The author has not started yet. Write the opening of this story, about " + words + " words.") +
+      "\nMatch the author voice, tense, point of view, pacing and vocabulary so it reads like they wrote it. Output only the new story text — no title, headings, notes or quotation marks around it.";
+  const maxTokens = teaching ? 1400 : Math.ceil(words * 2.2) + 200;
+  const systemPrompt = teaching ? TEACHER_SYSTEM : SYSTEM;
   const errors: string[] = [];
   for (const p of list) {
     try {
-      const text = clean(await p.run(prompt, maxTokens));
+      const text = clean(await p.run(prompt, maxTokens, systemPrompt));
       if (!text) throw new Error(`${p.id}: empty reply`);
       console.log("story-ai ok via", p.id);
       return json({ text, credits: memberUse ? null : bal, plusMember: memberUse, plusRemaining: memberUse ? bal : null, provider: p.id });
