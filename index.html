@@ -43,6 +43,14 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 .sv-box{padding:12px!important;margin:10px 0!important;border-radius:11px!important;background:var(--panel)!important}
 .sv-box-head{margin-bottom:8px}.sv-box-title{font-size:14px}.sv-box-toggle{font-size:11px;padding:5px 8px}
 @media(min-width:520px){.grid{grid-template-columns:1fr 1fr}.tile{display:block}.tile-art{width:auto;height:76px;margin:0}.tile-body{padding:10px}}
+
+/* Persistent quick AI teacher */
+.quick-ai-launch{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(78px + env(safe-area-inset-bottom));z-index:30;border:1px solid #76649a;border-radius:999px;padding:12px 16px;background:#a88bff;color:#171326;font-weight:850;box-shadow:0 6px 22px #0008}
+.quick-ai-panel{display:none;position:fixed;right:12px;bottom:calc(138px + env(safe-area-inset-bottom));z-index:31;width:min(390px,calc(100vw - 24px));max-height:min(68vh,560px);overflow:auto;padding:14px;background:#211c31;border:1px solid #76649a;border-radius:16px;box-shadow:0 12px 38px #000b}
+.quick-ai-panel.on{display:block}.quick-ai-panel textarea{min-height:84px}.quick-ai-panel .quick-ai-answer{white-space:pre-wrap;line-height:1.55;max-height:34vh;overflow:auto;color:var(--text);font-size:14px;margin-top:10px}
+#backgroundMusic{display:none}
+@media(max-width:380px){.quick-ai-launch{right:10px;padding:10px 13px;font-size:13px}.quick-ai-panel{right:8px;width:calc(100vw - 16px)}}
+
 </style>
 </head>
 <body>
@@ -173,13 +181,27 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 <button data-page="stories" onclick="go('stories')"><b>▤</b>Library</button>
 <button data-page="school" onclick="go('school')"><b>🎓</b>Writing School</button>
 </nav>
-<div id="soundDock" class="sound-dock" aria-live="polite">
+<div id="soundDock" class="sound-dock" aria-live="polite"><div class="small">Dream Piano by Alexander Blu · CC BY 4.0 · <a href="https://orangefreesounds.com/dream-piano-free-ambient-music/" target="_blank" rel="noopener" style="color:var(--gold)">Music credit</a></div>
  <div class="sound-row"><span id="dockStatus">StoryVerse audio</span><div class="sound-actions">
  <button class="btn secondary" id="dockReadBtn" onclick="playPause()">▶ Read</button>
  <button class="btn secondary" id="musicBtn" onclick="toggleMusic()">♫ Music off</button>
  </div></div>
- <div class="sound-row"><label for="musicVolume">Music volume</label><input id="musicVolume" type="range" min="0" max="0.35" step="0.01" value="0.10" oninput="setMusicVolume(this.value)" aria-label="Background music volume"></div>
+ <div class="sound-row"><label for="musicVolume">Music volume</label><input id="musicVolume" type="range" min="0" max="0.35" step="0.01" value="0.08" oninput="setMusicVolume(this.value)" aria-label="Background music volume"></div>
 </div>
+
+<audio id="backgroundMusic" preload="none" loop crossorigin="anonymous">
+ <source src="https://orangefreesounds.com/wp-content/uploads/2022/10/Dream-piano-free-ambient-music.mp3" type="audio/mpeg">
+</audio>
+<div class="quick-ai-panel" id="quickAiPanel" role="dialog" aria-label="StoryVerse AI writing teacher" aria-modal="false">
+ <div class="section-head"><strong>✨ Your AI writing teacher</strong><button class="btn ghost" onclick="toggleQuickAI(false)" aria-label="Close AI teacher">✕</button></div>
+ <p class="small">Ask for help with your story, a scene, characters, dialogue or writing skills.</p>
+ <textarea class="field" id="quickAiQuestion" placeholder="What are you working on? What would you like help with?"></textarea>
+ <div class="toolbar"><button class="btn" id="quickAiSend" onclick="quickAskAI()">Ask my teacher</button><button class="btn secondary" onclick="quickAskAI(true)">Feedback on my draft</button></div>
+ <div class="quick-ai-answer" id="quickAiAnswer" aria-live="polite">Your teacher is ready whenever you need help.</div>
+ <p class="small">AI suggestions never replace your original story unless you choose to use them.</p>
+</div>
+<button class="quick-ai-launch" id="quickAiLaunch" onclick="toggleQuickAI()">✨ AI Assist</button>
+
 <div id="toast" class="toast"></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -200,8 +222,42 @@ let ideas=load('sv_ideas',[]);
 let arts=load('sv_arts',[]);
 let editingId=null,currentId=null,readerVersion='edited';
 
-function go(page){if(page==='profile'||page==='art'||page==='community')page='home';if(page!=='read'&&page!=='write')stopReading();document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(page).classList.add('active');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page||(page==='read'&&b.dataset.page==='stories')));if(page==='stories')renderStories();if(page==='home')renderHome();window.scrollTo(0,0)}
+function go(page){
+ const aliases={profile:'home',account:'home',art:'home',community:'home',library:'stories',drafts:'stories',teacher:'school'};
+ const requested=page;page=aliases[page]||page;
+ const target=$(page);
+ if(!target||!target.classList.contains('page')){showToast('That section is not available yet.');return}
+ if(page!=='read'&&page!=='write')stopReading();
+ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+ target.classList.add('active');
+ document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page||(page==='read'&&b.dataset.page==='stories')));
+ if(page==='stories')renderStories();if(page==='home')renderHome();
+ window.scrollTo({top:0,behavior:'auto'});
+ if(requested==='profile'||requested==='account')setTimeout(()=>{const box=$('creditsBox')||$('accountSection');if(box)box.scrollIntoView({behavior:'smooth',block:'start'})},80);
+}
 function showToast(msg){let t=$('toast');t.textContent=msg;t.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.style.display='none',3200)}
+
+
+/* ---------- Always-available AI writing helper ---------- */
+function toggleQuickAI(force){
+ const panel=$('quickAiPanel'),open=typeof force==='boolean'?force:!panel.classList.contains('on');
+ panel.classList.toggle('on',open);$('quickAiLaunch').style.display=open?'none':'block';
+ if(open)setTimeout(()=>$('quickAiQuestion').focus(),80);
+}
+async function quickAskAI(feedback=false){
+ if(!sb){$('quickAiAnswer').textContent='AI is temporarily unavailable because the secure connection is not ready.';return}
+ const question=feedback?'Please give me specific, constructive feedback on my current draft. Explain what is working, identify the biggest improvement, and show a short example.':$('quickAiQuestion').value.trim();
+ if(!question){$('quickAiQuestion').focus();showToast('Tell your AI teacher what you need help with.');return}
+ const btn=$('quickAiSend'),answer=$('quickAiAnswer');btn.disabled=true;answer.textContent='Your AI teacher is thinking…';
+ try{
+  const draft=$('storyBody')?.value?.trim()||'';
+  const {data,error}=await sb.functions.invoke('story-ai',{body:{mode:'teach',question,story:feedback?draft:'',title:$('storyTitle')?.value?.trim()||'My story',genre:$('storyGenre')?.value||'Other',words:180}});
+  if(error){let msg='';try{const j=await error.context.json();msg=j?.error;if(Number.isInteger(j?.credits))setCredits(j.credits)}catch(_){}throw new Error(msg||'Your AI teacher could not be reached.')}
+  const result=String(data?.text||'').trim();if(!result)throw new Error(data?.error||'The AI returned an empty lesson.');
+  setCredits(data?.credits);answer.textContent=result;
+ }catch(e){answer.textContent=e.message||'AI help is unavailable right now.'}
+ finally{btn.disabled=false}
+}
 
 /* ---------- Classic tales (public domain, retold for StoryVerse) ---------- */
 const CLASSICS=[
@@ -464,10 +520,18 @@ function buildReader(s){chunks=[];chunkInfo=[];ci=0;castMap={};let html='',recen
    chunkInfo.push(sys?{role:'system'}:(seg.q&&who!=='Narrator')?{role:'char',name:who||'?'}:{role:'narrator'});
    let i=chunks.length-1;return `<span id="ck${i}" onclick="readFrom(${i})">${escapeHtml(m)}</span>`}).join(' ')).join(' ')+'</p>'});
  $('readBody').innerHTML=html||'<div class="empty">This story has no chapter text yet. Tap “Edit this story” to write some.</div>';setPlayLabel()}
+function voiceQuality(v){
+ const n=(v.name||'').toLowerCase();
+ if(/natural|neural|enhanced|premium|google us english|microsoft.*(aria|jenny|guy|sonia|ryan)|samantha|ava|allison|joanna|daniel|karen|moira|tessa/.test(n))return 0;
+ if(/google|microsoft|apple/.test(n))return 1;
+ return 2;
+}
 function loadVoices(){if(!canSpeak)return;voices=speechSynthesis.getVoices();let sel=$('voiceSel'),saved=localStorage.getItem('sv_voice')||'';
  let list=voices.filter(v=>/^en/i.test(v.lang));if(!list.length)list=voices;
- sel.innerHTML='<option value="">Default voice</option>'+list.map(v=>`<option value="${escapeHtml(v.name)}">${escapeHtml(v.name)} (${v.lang})</option>`).join('');
- if(saved&&list.some(v=>v.name===saved))sel.value=saved}
+ list.sort((a,b)=>voiceQuality(a)-voiceQuality(b)||a.name.localeCompare(b.name));
+ sel.innerHTML='<option value="">Best available device voice</option>'+list.map(v=>`<option value="${escapeHtml(v.name)}">${escapeHtml(v.name)} · ${v.lang}${voiceQuality(v)===0?' · natural / enhanced':''}</option>`).join('');
+ if(saved&&list.some(v=>v.name===saved))sel.value=saved;
+}
 if(canSpeak){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
 try{if(localStorage.getItem('sv_multivoice')==='0')$('multiVoice').checked=false}catch(e){}
 function setPlayLabel(){$('playBtn').textContent=speaking?'⏸ Pause':(ci>0&&ci<chunks.length?'▶ Resume':'▶ Read aloud');updateSoundDock()}
@@ -489,33 +553,27 @@ function readFrom(i){if(!canSpeak)return;ci=i;startSpeaking()}
 function stopReading(){runId++;speaking=false;ci=0;if(canSpeak)speechSynthesis.cancel();mark(-1);if($('playBtn'))setPlayLabel()}
 function rateChanged(){store('sv_voice',$('voiceSel').value);if(speaking)startSpeaking()}
 
-/* ---------- Background music + persistent listening dock ---------- */
-let musicCtx=null,musicNodes=[],musicOn=false;
+/* ---------- Real background music + persistent listening dock ---------- */
+let musicOn=false;
 function updateSoundDock(){
  const dock=$('soundDock');if(!dock)return;
- const visible=speaking||musicOn;
- dock.classList.toggle('on',visible);
+ const visible=speaking||musicOn;dock.classList.toggle('on',visible);
  $('dockStatus').textContent=speaking?(musicOn?'Reading + music playing':'Reading aloud — you can keep writing'):(musicOn?'Background music playing':'StoryVerse audio');
  $('dockReadBtn').textContent=speaking?'⏸ Pause reading':(ci>0&&ci<chunks.length?'▶ Resume reading':'▶ Read aloud');
  $('musicBtn').textContent=musicOn?'♫ Music on':'♫ Music off';
 }
-function setMusicVolume(v){if(musicCtx&&musicGain)musicGain.gain.setTargetAtTime(Number(v),musicCtx.currentTime,.08);try{localStorage.setItem('sv_music_volume',String(v))}catch(e){}}
-let musicGain=null;
+function setMusicVolume(v){const a=$('backgroundMusic');if(a)a.volume=Math.max(0,Math.min(.35,Number(v)));try{localStorage.setItem('sv_music_volume',String(v))}catch(e){}}
 async function toggleMusic(){
- if(musicOn){musicOn=false;musicNodes.forEach(n=>{try{n.stop()}catch(e){}});musicNodes=[];if(musicCtx){try{await musicCtx.close()}catch(e){}musicCtx=null;musicGain=null}updateSoundDock();return}
- const AC=window.AudioContext||window.webkitAudioContext;if(!AC){showToast('Background music is not supported in this browser.');return}
+ const a=$('backgroundMusic');if(!a){showToast('The background music player is unavailable.');return}
+ if(musicOn){a.pause();musicOn=false;updateSoundDock();return}
  try{
-  musicCtx=new AC();await musicCtx.resume();musicGain=musicCtx.createGain();
-  let vol=localStorage.getItem('sv_music_volume');$('musicVolume').value=vol===null?'0.10':vol;musicGain.gain.value=Number($('musicVolume').value);musicGain.connect(musicCtx.destination);
-  // Original, procedurally generated soft ambient chord. No copyrighted recording.
-  const notes=[110,164.81,220,261.63,329.63];notes.forEach((hz,i)=>{
-   const osc=musicCtx.createOscillator(),gain=musicCtx.createGain(),filter=musicCtx.createBiquadFilter();
-   osc.type=i===0?'sine':'triangle';osc.frequency.value=hz;filter.type='lowpass';filter.frequency.value=750;
-   gain.gain.value=[.34,.13,.12,.08,.05][i];osc.connect(filter);filter.connect(gain);gain.connect(musicGain);osc.start();musicNodes.push(osc);
-  });
-  musicOn=true;updateSoundDock();
- }catch(e){musicOn=false;showToast('Could not start music. Tap Music again.');updateSoundDock()}
+  const vol=localStorage.getItem('sv_music_volume');$('musicVolume').value=vol===null?'0.08':vol;setMusicVolume($('musicVolume').value);
+  await a.play();musicOn=true;updateSoundDock();
+ }catch(e){musicOn=false;showToast('Music could not load. Check your connection and try again.');updateSoundDock()}
 }
+$('backgroundMusic')?.addEventListener('ended',()=>{musicOn=false;updateSoundDock()});
+$('backgroundMusic')?.addEventListener('error',()=>{musicOn=false;updateSoundDock();showToast('The music track could not be loaded right now.')});
+
 
 /* ---------- Accounts and Supabase data ---------- */
 let acctMode='login';
