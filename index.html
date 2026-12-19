@@ -781,7 +781,7 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 
 try{localStorage.removeItem('sv_ai_key');localStorage.removeItem('sv_ai_on')}catch(e){}
 $('displayName').value=localStorage.getItem('sv_name')||'';$('aboutMe').value=localStorage.getItem('sv_about')||'';
-renderHome();renderStories();renderIdeas();renderArts();initAcct();showWritingLesson();$('storyBody').addEventListener('input',updateDraftStats);updateDraftStats();installEditorHistory();addSectionAiTools();setupWritingBoxes();installEditorHistory();addSectionAiTools();
+renderHome();renderStories();renderIdeas();renderArts();initAcct();showWritingLesson();$('storyBody').addEventListener('input',updateDraftStats);updateDraftStats();installEditorHistory();addSectionAiTools();setupWritingBoxes();
 const membershipResult=new URLSearchParams(location.search).get('membership');
 if(membershipResult==='success'){showToast('Checkout returned successfully. Stripe is confirming your membership.');setTimeout(()=>{if(me)loadMembership()},2500)}
 else if(membershipResult==='cancelled')showToast('Checkout cancelled. You are still on the free plan.');
