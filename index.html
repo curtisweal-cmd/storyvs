@@ -48,7 +48,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 .quick-ai-launch{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(78px + env(safe-area-inset-bottom));z-index:30;border:1px solid #76649a;border-radius:999px;padding:12px 16px;background:#a88bff;color:#171326;font-weight:850;box-shadow:0 6px 22px #0008}
 .quick-ai-panel{display:none;position:fixed;right:12px;bottom:calc(138px + env(safe-area-inset-bottom));z-index:31;width:min(390px,calc(100vw - 24px));max-height:min(68vh,560px);overflow:auto;padding:14px;background:#211c31;border:1px solid #76649a;border-radius:16px;box-shadow:0 12px 38px #000b}
 .quick-ai-panel.on{display:block}.quick-ai-panel textarea{min-height:84px}.quick-ai-panel .quick-ai-answer{white-space:pre-wrap;line-height:1.55;max-height:34vh;overflow:auto;color:var(--text);font-size:14px;margin-top:10px}
-#backgroundMusic{display:none}
+
 @media(max-width:380px){.quick-ai-launch{right:10px;padding:10px 13px;font-size:13px}.quick-ai-panel{right:8px;width:calc(100vw - 16px)}}
 
 
@@ -176,7 +176,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 <div id="coachAnswer" class="notice coach-answer" aria-live="polite">Your teacher will explain the idea, show a short example, and give you one exercise to practise.</div>
 <div class="small" style="margin-top:8px">Your draft is only sent when you choose the feedback button. You stay in control of every change.</div>
 </div>
-<label>Chapter 1 — write your story</label><div class="toolbar" style="margin:6px 0 8px"><button class="btn secondary" id="editorUndo" onclick="undoEdit()" disabled>↶ Undo</button><button class="btn secondary" id="editorRedo" onclick="redoEdit()" disabled>↷ Redo</button></div><div class="toolbar" style="margin:6px 0 8px"><button class="btn secondary" onclick="readDraftAloud()">▶ Read my draft while I write</button><button class="btn secondary" onclick="toggleMusic()">♫ Background music</button><span class="small">Reading uses your selected voice and speed.</span></div><textarea class="field" id="storyBody" rows="12" placeholder="Start writing here, or ask StoryVerse to write the opening using your plan…"></textarea>
+<label>Chapter 1 — write your story</label><div class="toolbar" style="margin:6px 0 8px"><button class="btn secondary" id="editorUndo" onclick="undoEdit()" disabled>↶ Undo</button><button class="btn secondary" id="editorRedo" onclick="redoEdit()" disabled>↷ Redo</button></div><div class="toolbar" style="margin:6px 0 8px"><button class="btn secondary" onclick="readDraftAloud()">▶ Read my draft while I write</button><span class="small">Reading uses your selected voice and speed.</span></div><textarea class="field" id="storyBody" rows="12" placeholder="Start writing here, or ask StoryVerse to write the opening using your plan…"></textarea>
 <div class="card" style="padding:12px;margin:8px 0 14px"><div class="row" style="justify-content:space-between"><b>Draft progress</b><span class="small" id="draftStats">0 words · 0 characters</span></div><div class="small" id="draftTip" style="margin-top:5px">A first draft doesn't need to be perfect. Keep going.</div></div>
 <div class="ai-box">
 <div class="toolbar">
@@ -490,8 +490,8 @@ function renderStories(){let q=($('storySearch')?.value||'').toLowerCase();let m
  $('storyList').innerHTML=html}
 function renderHome(){let drafts=[...cloud.filter(s=>me&&s.user_id===me.id&&!s.published),...stories].sort((a,b)=>new Date(b.updated_at||b.updated||b.date||0)-new Date(a.updated_at||a.updated||a.date||0));$('homeDrafts').innerHTML=drafts.length?drafts.map(draftCard).join(''):'<div class="empty">Your drafts will show up here. Start writing and save a draft to pick up where you left off.</div>';let recent=cloud.filter(s=>s.published).slice(0,3);$('homeStories').innerHTML=recent.length?recent.map(storyCard).join(''):'<div class="empty">No shared stories yet. Your own drafts stay private until you choose to publish.</div>';$('homeClassics').innerHTML=CLASSICS.slice(0,3).map(storyCard).join('')+"<button class='btn secondary' style='width:100%' onclick=\"go('stories')\">See all "+CLASSICS.length+" classic tales</button>"}
 
-/* ---------- HeyGen narration, animation and music ---------- */
-let heygenVoices=[],heygenVideoTimer=null,selectedMusicUrl='';
+/* ---------- HeyGen narration and animation ---------- */
+let heygenVoices=[],heygenVideoTimer=null;
 async function heygenAction(body){
  if(!sb||!me)throw new Error('Log in to use HeyGen media tools.');
  const {data,error}=await sb.functions.invoke('story-media',{body});
