@@ -152,17 +152,20 @@ Deno.serve(async (req) => {
   }
 
   const planText = Object.entries(plan).map(([k, v]) => String(k) + ": " + String(v || "").slice(0, 3000)).filter((x) => !x.endsWith(": ")).join("\n");
-  const prompt = assisting
+  const continuing = assisting && action === "continue";
+  const prompt = continuing
+    ? "Continue the author's manuscript. Use the current chapter text as the exact starting point and write only the next passage; never rewrite, repeat, summarize or replace existing text.\\nTITLE: " + title + "\\nGENRE: " + genre + "\\nDESCRIPTION: " + desc + "\\nAUTHOR PLAN:\\n" + planText + "\\nCURRENT CHAPTER ENDING:\\n<chapter>\\n" + content + "\\n</chapter>\\nFULL STORY CONTEXT FOR CONTINUITY:\\n" + soFar.slice(-10000) + "\\nContinue from the final moment, preserving established character voices, point of view, tense, chronology, setting, plot facts and emotional tone. Advance the scene with purposeful action, believable dialogue and meaningful consequences. Avoid generic filler, recap, repeated lines and sudden unearned twists. Write about " + words + " words. Output only new prose."
+    : assisting
     ? "Work on only this part of the manuscript: " + section + ". Requested operation: " + action + ".\\nMANUSCRIPT SECTION:\\n<section>\\n" + content + "\\n</section>\\nBOOK CONTEXT: " + title + " | " + genre + "\\nAUTHOR PLAN:\\n" + planText + "\\nFULLER CONTEXT (for continuity only):\\n" + soFar.slice(-8000) + "\\nReturn a polished replacement for this section only. Keep the author's intent, voice, point of view and tense. Repair awkward phrasing, repetition, weak transitions and logic gaps where possible. Do not invent new plot facts. No commentary, headings or quotation marks."
     : teaching
     ? "The author wants to learn: " + question + "\\nStory title: " + title + "\\nGenre: " + genre + "\\n" +
       (soFar.trim() ? "Their draft (for feedback only):\\n<story>\\n" + soFar.slice(-6000) + "\\n</story>\\n" : "No draft was shared. Teach the requested skill from the beginning.\\n") +
       "Teach the skill. Do not continue or replace the story. Follow the WHAT WORKS, WHAT TO IMPROVE, WHY IT MATTERS, EXAMPLE and YOUR TURN structure. Keep it practical and supportive."
-    : "Story title: " + title + "\nGenre: " + genre + "\n" + (desc ? "What it is about: " + desc + "\n" : "") + (planText ? "AUTHOR STORY PLAN (follow this closely; preserve the author choices):\n" + planText + "\n" : "") + "\n" +
+    : "Story title: " + title + "\\nGenre: " + genre + "\\n" + (desc ? "What it is about: " + desc + "\\n" : "") + (planText ? "AUTHOR STORY PLAN (follow this closely; preserve the author choices):\\n" + planText + "\\n" : "") + "\\n" +
       (soFar.trim()
-        ? "Here is the story so far:\n<story>\n" + soFar + "\n</story>\n\nContinue the story from exactly where it stops. If it stops mid-sentence, finish that sentence first. Write about " + words + " words."
+        ? "Here is the story so far:\\n<story>\\n" + soFar + "\\n</story>\\n\\nContinue the story from exactly where it stops. If it stops mid-sentence, finish that sentence first. Write about " + words + " words."
         : "The author has not started yet. Write the opening of this story, about " + words + " words.") +
-      "\nWrite a complete, well-shaped scene rather than padding the word count. Give the scene a clear immediate goal, meaningful action, natural dialogue where appropriate, emotional subtext and a satisfying beat or transition. Use varied paragraph lengths and let important moments breathe. Every paragraph must move the scene forward or deepen character. Match the author's voice, tense, point of view, pacing and vocabulary. Stay close to the requested length; quality and coherence matter more than hitting an exact count. Output only the new story text — no title, headings, notes or quotation marks around it.";
+      "\\nWrite a complete, well-shaped scene rather than padding the word count. Give the scene a clear immediate goal, meaningful action, natural dialogue where appropriate, emotional subtext and a satisfying beat or transition. Use varied paragraph lengths and let important moments breathe. Every paragraph must move the scene forward or deepen character. Match the author's voice, tense, point of view, pacing and vocabulary. Stay close to the requested length; quality and coherence matter more than hitting an exact count. Output only the new story text — no title, headings, notes or quotation marks around it.";
   const maxTokens = teaching ? 1400 : assisting ? Math.ceil(words * 2.2) + 250 : Math.ceil(words * 2.2) + 200;
   const systemPrompt = teaching ? TEACHER_SYSTEM : assisting ? "You are a supportive story editor. Return only the requested section text, preserving the writer intent and voice." : SYSTEM;
   const errors: string[] = [];
