@@ -122,6 +122,10 @@ Deno.serve(async (req) => {
   try { b = await req.json(); } catch { return json({ error: "Bad request." }, 400); }
   const words = [150, 350, 700].includes(Number(b.words)) ? Number(b.words) : 350;
   const teaching = b.mode === "teach";
+  const assisting = b.mode === "assist";
+  const section = String(b.section || "writing section").slice(0, 80);
+  const action = String(b.action || "help").slice(0, 40);
+  const content = String(b.content || "").slice(0, 6000);
   const question = String(b.question || "").slice(0, 2000);
   if (teaching && !question.trim()) return json({ error: "Tell your writing teacher what you want to learn." }, 400);
   const title = String(b.title || "Untitled").slice(0, 200);
@@ -148,7 +152,9 @@ Deno.serve(async (req) => {
   }
 
   const planText = Object.entries(plan).map(([k, v]) => String(k) + ": " + String(v || "").slice(0, 3000)).filter((x) => !x.endsWith(": ")).join("\n");
-  const prompt = teaching
+  const prompt = assisting
+    ? "Help the author with only this section: " + section + ". Requested action: " + action + ". Current text: <section>\\n" + content + "\\n</section>\\nStory title: " + title + "\\nGenre: " + genre + "\\n" + planText + "\\nReturn only suggested replacement text for this one section. Preserve the author's intent and voice. Do not add commentary, headings or quotation marks."
+    : teaching
     ? "The author wants to learn: " + question + "\nStory title: " + title + "\nGenre: " + genre + "\n" +
       (soFar.trim() ? "Their draft (for feedback only):\n<story>\n" + soFar.slice(-6000) + "\n</story>\n" : "No draft was shared. Teach the requested skill from the beginning.\n") +
       "Teach the skill. Do not continue or replace the story. Follow the LESSON, EXAMPLE, TRY IT and NEXT STEP structure. Keep it practical and supportive."
@@ -157,8 +163,8 @@ Deno.serve(async (req) => {
         ? "Here is the story so far:\n<story>\n" + soFar + "\n</story>\n\nContinue the story from exactly where it stops. If it stops mid-sentence, finish that sentence first. Write about " + words + " words."
         : "The author has not started yet. Write the opening of this story, about " + words + " words.") +
       "\nMatch the author voice, tense, point of view, pacing and vocabulary so it reads like they wrote it. Output only the new story text — no title, headings, notes or quotation marks around it.";
-  const maxTokens = teaching ? 1400 : Math.ceil(words * 2.2) + 200;
-  const systemPrompt = teaching ? TEACHER_SYSTEM : SYSTEM;
+  const maxTokens = teaching ? 1400 : assisting ? Math.ceil(words * 2.2) + 250 : Math.ceil(words * 2.2) + 200;
+  const systemPrompt = teaching ? TEACHER_SYSTEM : assisting ? "You are a supportive story editor. Return only the requested section text, preserving the writer intent and voice." : SYSTEM;
   const errors: string[] = [];
   for (const p of list) {
     try {
