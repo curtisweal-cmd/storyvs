@@ -449,7 +449,7 @@ function offerStoryTextCopy(story){
  if(!body){return}
  const yes=window.confirm('Your story is saved in your library. Would you like to send a copy by text message?');
  if(!yes)return;
- const message=title+' — StoryVerse\\n\\n'+body;
+ const message=title+' — StoryVerse\n\n'+body;
  const smsUrl='sms:?body='+encodeURIComponent(message);
  try{
   const link=document.createElement('a');link.href=smsUrl;link.style.display='none';document.body.appendChild(link);link.click();link.remove();
