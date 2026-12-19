@@ -79,7 +79,7 @@ img{max-width:100%}
 <div class="small">Tip: rough notes are perfect. You can leave boxes blank and let the AI help fill the gaps.</div>
 </div>
 <div class="card" style="padding:16px;margin:16px 0;background:var(--panel);border:1px solid var(--line)" id="writingSchool">
-<h3 style="margin:0 0 5px">🎓 StoryVerse Writing School</h3><p class="small">Learn the craft one small step at a time. Choose a lesson, see an example, then practise in your own story.</p>
+<h3 style="margin:0 0 5px">🎓 Learn how to write</h3><p class="small">Learn the craft one small step at a time. Choose a lesson, see an example, then practise in your own story.</p>
 <label for="writingLesson">Choose a lesson</label><select class="field" id="writingLesson" onchange="showWritingLesson()">
 <option value="idea">1 · Turn an idea into a story</option><option value="character">2 · Create memorable characters</option><option value="setting">3 · Build a vivid setting</option><option value="conflict">4 · Give your story a problem</option><option value="plot">5 · Shape a beginning, middle and end</option><option value="scene">6 · Write a strong scene</option><option value="dialogue">7 · Write natural dialogue</option><option value="show">8 · Show, don't just tell</option><option value="revision">9 · Edit and improve your writing</option>
 </select><div id="writingLessonBody" class="notice" style="margin-top:0"></div>
@@ -88,7 +88,7 @@ img{max-width:100%}
 </div>
 <div class="card" style="padding:16px;margin:16px 0;background:var(--panel);border:1px solid var(--line)" id="aiWritingCoach">
 <h3 style="margin:0 0 5px">🤖 Your personal AI writing teacher</h3>
-<p class="small">Ask how to write a scene, build characters, improve dialogue, strengthen descriptions or understand a writing technique. The coach teaches you instead of taking over your story.</p>
+<p class="small">Your AI teacher helps you learn story craft step by step, with clear explanations and examples you can practise.</p>
 <label for="coachQuestion">What would you like to learn?</label>
 <textarea class="field" id="coachQuestion" rows="3" placeholder="Example: Teach me how to write a suspenseful opening."></textarea>
 <div class="toolbar"><button class="btn" id="coachBtn" onclick="askWritingCoach()">🎓 Teach me</button><button class="btn secondary" onclick="coachUseDraft()">Get feedback on my draft</button></div>
