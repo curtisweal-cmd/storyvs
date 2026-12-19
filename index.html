@@ -25,6 +25,24 @@ img{max-width:100%}
 .sound-dock{position:fixed;left:50%;transform:translateX(-50%);bottom:68px;width:min(500px,calc(100% - 20px));z-index:9;padding:9px 11px;border:1px solid #514366;border-radius:14px;background:#211c31f5;box-shadow:0 5px 24px #0008;backdrop-filter:blur(12px);display:none}.sound-dock.on{display:block}.sound-row{display:flex;align-items:center;justify-content:space-between;gap:10px}.sound-row+.sound-row{margin-top:6px}.sound-row label,.sound-row span{font-size:11px;color:var(--muted)}.sound-actions{display:flex;gap:6px}.sound-actions .btn{padding:7px 10px;font-size:12px}.sound-row input[type=range]{width:55%;accent-color:var(--gold)}@media(max-width:370px){.sound-actions .btn{padding:6px;font-size:11px}}.sv-box{border-radius:14px}.sv-box-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}.sv-box-title{font-size:15px;color:var(--text)}.sv-box-toggle{white-space:nowrap;padding:6px 10px;font-size:12px}.sv-box-content[hidden]{display:none!important}.sv-box-content>*:first-child{margin-top:0}.sv-box-content>*:last-child{margin-bottom:0}/* Keep the writing workspace focused: remove duplicate teaching panels; keep the story planner and one AI Assist action. */
 #writingSchool,#aiWritingCoach{display:block!important}
 #community,.tile[onclick="go('community')"]{display:none!important}
+/* Simple, consistent mobile-first layout */
+:root{--bg:#111018;--panel:#1b1922;--panel2:#25222d;--line:#373340;--gold:#e7c77e;--purple:#a99bc8;--muted:#bdb8c7}
+body{background:var(--bg)}.app{max-width:600px;background:var(--bg);padding-bottom:82px}
+header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--line)}.logo{font-size:21px}
+.hero{margin:12px 14px;padding:16px;border-radius:14px;background:#211e2a;border:1px solid var(--line)}.hero h1{font-size:22px}.hero p{color:var(--muted)}
+.section{padding:0 14px;margin:18px 0}.section h2,.page h2{font-size:17px}
+.grid{grid-template-columns:1fr;gap:8px}.tile{display:flex;align-items:center;min-height:72px;border-radius:12px}
+.tile-art{width:62px;height:62px;flex:none;font-size:26px;border-radius:10px;margin:6px}.tile-body{padding:8px}
+.tile p,.card p{font-size:13px}.page{padding:14px}.page .section{padding:0;margin:16px 0}
+.card,.profilebox,.story,.ai-box{border-radius:12px;box-shadow:none}.story{padding:10px;margin-bottom:8px}.cover{width:52px;height:64px}
+.field{border-radius:9px;padding:11px;margin:5px 0 11px;background:#15131a}textarea.field{min-height:105px}#storyBody{min-height:220px}
+.btn{border-radius:9px;padding:10px 13px}.btn.secondary{background:#25222d}
+.nav{width:min(600px,100%);background:#17151df5;padding:6px 4px max(6px,env(safe-area-inset-bottom))}.nav button{font-size:11px}.nav button b{font-size:18px}
+.tabs{margin:10px 0}.notice{border-radius:9px;background:#211e28}.empty{padding:18px;border-radius:10px}
+.player{top:76px;border-radius:10px}.sound-dock{bottom:66px}
+.sv-box{padding:12px!important;margin:10px 0!important;border-radius:11px!important;background:var(--panel)!important}
+.sv-box-head{margin-bottom:8px}.sv-box-title{font-size:14px}.sv-box-toggle{font-size:11px;padding:5px 8px}
+@media(min-width:520px){.grid{grid-template-columns:1fr 1fr}.tile{display:block}.tile-art{width:auto;height:76px;margin:0}.tile-body{padding:10px}}
 </style>
 </head>
 <body>
@@ -34,11 +52,6 @@ img{max-width:100%}
 <main>
 <section id="home" class="page active" style="padding:0">
 <div class="hero"><h1>Learn to write your story.</h1><p>Build your ideas, learn the craft and write with a helpful AI teacher beside you.</p><button class="btn cta" onclick="newStory()">＋ Start writing</button></div>
-<div class="section"><div class="section-head"><h2>Explore the universe</h2><span class="muted">Make it yours</span></div><div class="grid">
-<div class="tile" onclick="go('stories')"><div class="tile-art">📚</div><div class="tile-body"><h3>Stories</h3><p>Discover and read new worlds.</p></div></div>
-<div class="tile" onclick="go('art')"><div class="tile-art">🎨</div><div class="tile-body"><h3>Art studio</h3><p>Show your work and creativity.</p></div></div>
-<div class="tile" onclick="go('profile')"><div class="tile-art">🌙</div><div class="tile-body"><h3>Your space</h3><p>Your profile and creations.</p></div></div>
-</div></div>
 <div class="section"><div class="section-head"><h2>My drafts</h2><button class="btn ghost" onclick="go('stories')">View all drafts →</button></div><div id="homeDrafts"></div></div>
 <div class="section"><div class="section-head"><h2>Recently shared stories</h2><button class="btn ghost" onclick="go('stories')">See all →</button></div><div id="homeStories"></div></div>
 <div class="section"><div class="section-head"><h2>Classic tales</h2><span class="muted">Free to read · tap to listen</span></div><div id="homeClassics"></div></div>
