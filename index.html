@@ -56,7 +56,9 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 #packList,#payNote,#acctIn .profilebox:has(#membershipBuy){display:none!important}
 
 /* Focused writing experience */
-#homeStories,#homeClassics,#accountSection,.quick-ai-launch{display:none!important}
+#homeStories,#homeClassics,#accountSection{display:none!important}
+/* Keep the AI teacher reachable from every screen without scrolling. */
+.quick-ai-launch{display:block!important}
 #write #writingSchool,#write #aiWritingCoach,#write #storyPlanBox{display:none!important}
 #write .toolbar:has(button[aria-label^="Get AI help"]){display:none!important}
 #write .sv-box{display:none!important}
