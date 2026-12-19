@@ -101,6 +101,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 <h2 id="readTitle" style="margin:8px 0 4px"></h2>
 <span class="tag" id="readGenre"></span>
 <p class="muted" id="readDesc"></p>
+<div id="readerVersionTabs" class="tabs" style="display:none"><button class="tabbtn on" id="readEditedTab" onclick="showStoryVersion('edited')">Edited version</button><button class="tabbtn" id="readOriginalTab" onclick="showStoryVersion('original')">Original version</button></div>
 <div class="card player">
 <div class="toolbar">
 <button class="btn" id="playBtn" onclick="playPause()">▶ Read aloud</button>
@@ -197,7 +198,7 @@ function store(k,v){try{localStorage.setItem(k,typeof v==='string'?v:JSON.string
 let stories=load('sv_stories',[]);
 let ideas=load('sv_ideas',[]);
 let arts=load('sv_arts',[]);
-let editingId=null,currentId=null;
+let editingId=null,currentId=null,readerVersion='edited';
 
 function go(page){if(page==='profile'||page==='art'||page==='community')page='home';if(page!=='read'&&page!=='write')stopReading();document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(page).classList.add('active');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page||(page==='read'&&b.dataset.page==='stories')));if(page==='stories')renderStories();if(page==='home')renderHome();window.scrollTo(0,0)}
 function showToast(msg){let t=$('toast');t.textContent=msg;t.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.style.display='none',3200)}
@@ -374,7 +375,7 @@ async function saveStory(){let title=$('storyTitle').value.trim();if(!title){sho
  let data={title,genre:$('storyGenre').value,desc:$('storyDesc').value,body:$('storyBody').value,plan:readStoryPlan()};
  let s=editingId!==null?findStory(editingId):null;
  if(me&&sb&&(!s||s.cloud)){
-  let row={title,genre:data.genre,description:data.desc,body:data.body,story_plan:data.plan,published:$('storyPublish').checked,author:myName(),user_id:me.id,updated_at:new Date().toISOString()};
+  let row={title,genre:data.genre,description:data.desc,body:data.body,original_body:s?(s.originalBody??s.body??''):data.body,edited_body:data.body,story_plan:data.plan,published:$('storyPublish').checked,author:myName(),user_id:me.id,updated_at:new Date().toISOString()};
   let btn=$('saveBtn');btn.disabled=true;
   try{let q=s?sb.from('stories').update(row).eq('id',s.dbId).eq('user_id',me.id).select().single():sb.from('stories').insert(row).select().single();
    let {data:r,error}=await q;if(error)throw error;
@@ -382,13 +383,13 @@ async function saveStory(){let title=$('storyTitle').value.trim();if(!title){sho
   catch(e){showToast('Could not save: '+e.message)}finally{btn.disabled=false}
   return}
  let loc=editingId!==null&&stories.find(x=>String(x.id)===String(editingId));
- if(loc){Object.assign(loc,data,{updated:new Date().toLocaleDateString()})}
- else{loc={id:Date.now(),...data,date:new Date().toLocaleDateString()};stories.unshift(loc)}
+ if(loc){if(loc.originalBody===undefined)loc.originalBody=loc.body||'';loc.editedBody=data.body;Object.assign(loc,data,{updated:new Date().toLocaleDateString()})}
+ else{loc={id:Date.now(),...data,originalBody:data.body,editedBody:data.body,date:new Date().toLocaleDateString()};stories.unshift(loc)}
  store('sv_stories',stories);clearEditor();renderHome();showToast('Draft saved on this phone.');openStory(loc.id)}
 function clearEditor(){Object.keys(editHistory).forEach(k=>delete editHistory[k]);activeEditId='storyBody';editingId=null;$('storyTitle').value='';$('storyDesc').value='';$('storyBody').value='';writeStoryPlan();$('storyGenre').selectedIndex=0;$('storyPublish').checked=false;$('editorTitle').textContent='Create a story';setSaveLabel();hideUndo()}
 function setSaveLabel(){let s=editingId!==null?findStory(editingId):null;let cloudSave=me&&sb&&(!s||s.cloud);$('publishWrap').style.display=cloudSave?'flex':'none';$('saveBtn').textContent=s?'Save changes':(cloudSave?'Save story':'Save draft on this phone')}
 function canEdit(s){return s&&!s.classic&&(!s.cloud||(me&&s.user_id===me.id))}
-function editStory(id){let s=findStory(id);if(!canEdit(s))return;editingId=s.id;$('storyTitle').value=s.title;$('storyGenre').value=s.genre;$('storyDesc').value=s.desc||'';$('storyBody').value=s.body||'';writeStoryPlan(s.plan||{});$('storyPublish').checked=!!s.published;$('editorTitle').textContent='Edit story';hideUndo();go('write');setSaveLabel()}
+function editStory(id){let s=findStory(id);if(!canEdit(s))return;editingId=s.id;$('storyTitle').value=s.title;$('storyGenre').value=s.genre;$('storyDesc').value=s.desc||'';$('storyBody').value=s.editedBody||s.body||'';writeStoryPlan(s.plan||{});$('storyPublish').checked=!!s.published;$('editorTitle').textContent='Edit story';hideUndo();go('write');setSaveLabel()}
 function findStory(id){id=String(id);return stories.find(x=>String(x.id)===id)||cloud.find(x=>x.id===id)||CLASSICS.find(x=>x.id===id)}
 function storyLabel(s){return s.classic?'Classic':s.ai?'✦ AI-written':s.cloud?(s.published?'by '+(s.author||'a creator'):'Private'):'Draft on phone'}
 function storyCard(s){let sid=String(s.id).replace(/[^a-zA-Z0-9_-]/g,'');return `<div class="story" role="button" tabindex="0" onclick="openStory('${sid}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openStory('${sid}')}"><div class="cover">${escapeHtml(s.icon||'📖')}</div><div class="story-info"><h3>${escapeHtml(s.title)}</h3><p>${escapeHtml(s.desc||'A new story is beginning…')}</p><span class="tag">${escapeHtml(s.genre||'Other')} · ${escapeHtml(storyLabel(s))}</span></div></div>`}
@@ -439,9 +440,10 @@ function pickVoice(info){const base=voices.find(v=>v.name===$('voiceSel').value)
  let pick=null;for(let k=0;k<list.length*pitches.length;k++){const v=list[(h+k)%list.length],p=pitches[(Math.floor(h/7)+k)%pitches.length];if(!used.includes((v&&v.name)+'|'+p)){pick={v,pitch:p,rate:fem?1.02:0.96};break}}
  if(!pick)pick={v:list[h%list.length],pitch:pitches[h%pitches.length],rate:1};
  return castMap[key]=pick}
-function openStory(id){let s=findStory(id);if(!s)return;currentId=s.id;$('readTitle').textContent=s.title;$('readGenre').textContent=(s.genre||'Other')+' · '+storyLabel(s);$('editBtn').style.display=canEdit(s)?'':'none';$('classicNote').style.display=s.classic?'':'none';$('readDesc').textContent=s.desc||'';buildReader(s);go('read');
+function openStory(id){let s=findStory(id);if(!s)return;currentId=s.id;readerVersion='edited';$('readTitle').textContent=s.title;$('readGenre').textContent=(s.genre||'Other')+' · '+storyLabel(s);$('editBtn').style.display=canEdit(s)?'':'none';$('classicNote').style.display=s.classic?'':'none';$('readDesc').textContent=s.desc||'';const original=String(s.originalBody??s.body??''),edited=String(s.editedBody??s.body??'');const tabs=$('readerVersionTabs');tabs.style.display=!s.classic&&original!==edited?'flex':'none';$('readEditedTab').classList.add('on');$('readOriginalTab').classList.remove('on');buildReader({...s,body:edited});go('read');
  try{const u=new URL(location.href);u.searchParams.set('story',String(s.dbId||s.id));history.replaceState(null,'',u);document.title=s.title+' · StoryVerse'}catch(e){}
  if(s.dbId&&sb){sb.rpc('sv_log_view',{p_story:s.dbId}).then(()=>{},()=>{})}}
+function showStoryVersion(which){const s=findStory(currentId);if(!s)return;readerVersion=which==='original'?'original':'edited';const original=String(s.originalBody??s.body??''),edited=String(s.editedBody??s.body??'');$('readOriginalTab').classList.toggle('on',readerVersion==='original');$('readEditedTab').classList.toggle('on',readerVersion==='edited');stopReading();buildReader({...s,body:readerVersion==='original'?original:edited});}
 let deepLinkDone=false;
 function openDeepLink(){if(deepLinkDone)return;let q='';try{q=new URLSearchParams(location.search).get('story')||''}catch(e){}if(!q)return;
  let s=/^\d+$/.test(q)?findStory('db'+q):findStory(q);if(!s){if(me||!sb)deepLinkDone=true;return}deepLinkDone=true;openStory(s.id)}
@@ -606,7 +608,7 @@ async function loadCloud(){if(!sb)return;
  let err=st.error||id.error||ar.error;
  if(err){showToast(/fetch|network/i.test(err.message||'')?"Couldn't connect to StoryVerse. Check your internet and refresh.":'Could not load the community: '+err.message)}
  else $('aiStatus').textContent=me?'AI writing is ready. Each write uses 1 credit — buy more in Profile.':'Log in to use AI writing. Each write uses 1 credit.';
- cloud=(st.data||[]).map(r=>({id:'db'+r.id,dbId:r.id,cloud:true,ai:!!r.ai_generated,user_id:r.user_id,author:r.author,title:r.title,genre:r.genre||'Other',desc:r.description||'',body:r.body||'',plan:r.story_plan||{},published:r.published}));
+ cloud=(st.data||[]).map(r=>({id:'db'+r.id,dbId:r.id,cloud:true,ai:!!r.ai_generated,user_id:r.user_id,author:r.author,title:r.title,genre:r.genre||'Other',desc:r.description||'',body:r.edited_body||r.body||'',editedBody:r.edited_body||r.body||'',originalBody:r.original_body??r.body??'',plan:r.story_plan||{},published:r.published}));
  cloudIdeas=id.data||[];cloudArts=ar.data||[];
  if(me){try{await loadProfile()}catch(e){showToast('Profile could not load: '+e.message)}}
  renderAcct();renderHome();renderStories();renderIdeas();renderArts();openDeepLink()}
