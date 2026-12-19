@@ -697,7 +697,6 @@ async function toggleMusic(){
   if(!selectedMusicUrl){await searchHeyGenMusic();return}
   try{const vol=localStorage.getItem('sv_music_volume');$('musicVolume').value=vol===null?'0.08':vol;setMusicVolume($('musicVolume').value);await a.play();musicOn=true;updateSoundDock()}
   catch(e){musicOn=false;showToast('Music could not load. Choose another track.');updateSoundDock()}
- }catch(e){musicOn=false;showToast('Music could not load. Check your connection and try again.');updateSoundDock()}
 }
 $('backgroundMusic')?.addEventListener('ended',()=>{musicOn=false;updateSoundDock()});
 $('backgroundMusic')?.addEventListener('error',()=>{musicOn=false;updateSoundDock();showToast('The music track could not be loaded right now.')});
