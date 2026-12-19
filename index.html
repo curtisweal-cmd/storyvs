@@ -22,7 +22,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .story:hover,.tile:hover{border-color:#74618f}
 img{max-width:100%}
 @media(min-width:700px){.app{box-shadow:0 0 50px #0008}}.ai-box p{margin:6px 0 0}
-.sound-dock{position:fixed;left:50%;transform:translateX(-50%);bottom:68px;width:min(500px,calc(100% - 20px));z-index:9;padding:9px 11px;border:1px solid #514366;border-radius:14px;background:#211c31f5;box-shadow:0 5px 24px #0008;backdrop-filter:blur(12px);display:none}.sound-dock.on{display:block}.sound-row{display:flex;align-items:center;justify-content:space-between;gap:10px}.sound-row+.sound-row{margin-top:6px}.sound-row label,.sound-row span{font-size:11px;color:var(--muted)}.sound-actions{display:flex;gap:6px}.sound-actions .btn{padding:7px 10px;font-size:12px}.sound-row input[type=range]{width:55%;accent-color:var(--gold)}@media(max-width:370px){.sound-actions .btn{padding:6px;font-size:11px}}</style>
+.sound-dock{position:fixed;left:50%;transform:translateX(-50%);bottom:68px;width:min(500px,calc(100% - 20px));z-index:9;padding:9px 11px;border:1px solid #514366;border-radius:14px;background:#211c31f5;box-shadow:0 5px 24px #0008;backdrop-filter:blur(12px);display:none}.sound-dock.on{display:block}.sound-row{display:flex;align-items:center;justify-content:space-between;gap:10px}.sound-row+.sound-row{margin-top:6px}.sound-row label,.sound-row span{font-size:11px;color:var(--muted)}.sound-actions{display:flex;gap:6px}.sound-actions .btn{padding:7px 10px;font-size:12px}.sound-row input[type=range]{width:55%;accent-color:var(--gold)}@media(max-width:370px){.sound-actions .btn{padding:6px;font-size:11px}}.sv-box{border-radius:14px}.sv-box-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}.sv-box-title{font-size:15px;color:var(--text)}.sv-box-toggle{white-space:nowrap;padding:6px 10px;font-size:12px}.sv-box-content[hidden]{display:none!important}.sv-box-content>*:first-child{margin-top:0}.sv-box-content>*:last-child{margin-bottom:0}</style>
 </head>
 <body>
 <div class="app">
@@ -649,6 +649,33 @@ function installEditorHistory(){document.querySelectorAll('#write textarea,#writ
 const SECTION_AI_ACTIONS=[['Help me write','help'],['Continue this part','continue'],['Improve my writing','improve'],['Fix spelling & grammar','grammar'],['Expand my ideas','expand'],['Make it more interesting','engaging']];
 function addSectionAiTools(){['storyTitle','storyDesc','planIdea','planHero','planConflict','planSetting','planPlot','planCast','planChapters','storyBody'].forEach(id=>{const el=$(id);if(!el||el.dataset.aiToolsReady)return;el.dataset.aiToolsReady='1';const w=document.createElement('div');w.className='toolbar';w.style.margin='-5px 0 12px';const s=document.createElement('select');s.className='field';s.innerHTML=SECTION_AI_ACTIONS.map(v=>'<option value="'+v[1]+'">'+v[0]+'</option>').join('');const btn=document.createElement('button');btn.className='btn secondary';btn.type='button';btn.textContent='✨ AI help';btn.onclick=()=>assistSection(id,s.value,btn);w.append(s,btn);el.insertAdjacentElement('afterend',w)})}
 async function assistSection(id,action,btn){if(!sb){showToast('AI connection is not ready.');return}const el=$(id),content=el.value.trim();if(!content&&action!=='help'){showToast('Add a few notes first, or choose Help me write.');return}const labels={storyTitle:'Story title',storyDesc:'Story description',planIdea:'Big idea',planHero:'Main character',planConflict:'Conflict',planSetting:'Setting',planPlot:'Plot',planCast:'Supporting characters',planChapters:'Chapter ideas',storyBody:'Chapter 1'};btn.disabled=true;btn.textContent='✨ Working…';try{const {data,error}=await sb.functions.invoke('story-ai',{body:{mode:'assist',section:labels[id],action,content,title:$('storyTitle').value.trim()||'Untitled',genre:$('storyGenre').value,description:$('storyDesc').value,story:$('storyBody').value,plan:readStoryPlan(),words:id==='storyBody'?350:180}});if(error){let msg='';try{const j=await error.context.json();msg=j?.error;if(Number.isInteger(j?.credits))setCredits(j.credits)}catch(_){}throw new Error(msg||'Could not reach the AI.')}const suggestion=String(data?.text||'').trim();if(!suggestion)throw new Error('The AI returned an empty suggestion.');setCredits(data?.credits);if(confirm('AI suggestion for '+labels[id]+':\\n\\n'+suggestion+'\\n\\nOK replaces this section. Cancel keeps your writing.')){recordEdit(id,el.value,suggestion);el.value=suggestion;el.dispatchEvent(new Event('input',{bubbles:true}));showToast('Section updated. You can Undo it.')}else showToast('Your original writing is unchanged.')}catch(err){showToast(err.message||'AI help is unavailable.')}finally{btn.disabled=false;btn.textContent='✨ AI help'}}
+
+/* Consistent show/hide controls for every writing workspace box. */
+function makeHideableBox(box,title,collapsed=false){
+ if(!box||box.dataset.hideReady)return;box.dataset.hideReady='1';
+ box.classList.add('sv-box');
+ const head=document.createElement('div');head.className='sv-box-head';
+ const heading=document.createElement('strong');heading.className='sv-box-title';heading.textContent=title;
+ const toggle=document.createElement('button');toggle.type='button';toggle.className='btn ghost sv-box-toggle';
+ const content=document.createElement('div');content.className='sv-box-content';
+ while(box.firstChild)content.appendChild(box.firstChild);
+ head.append(heading,toggle);box.append(head,content);
+ function setHidden(hidden){content.hidden=hidden;toggle.textContent=hidden?'＋ Show':'－ Hide';toggle.setAttribute('aria-expanded',String(!hidden))}
+ toggle.addEventListener('click',()=>setHidden(!content.hidden));setHidden(collapsed);
+}
+function setupWritingBoxes(){
+ const page=$('write');if(!page||page.dataset.boxesReady)return;page.dataset.boxesReady='1';
+ const planner=$('storyPlanner')||page.querySelector('.card');
+ if(planner)makeHideableBox(planner,'Story planner',true);
+ const school=$('writingSchool');if(school)makeHideableBox(school,'Writing lessons',true);
+ const coach=$('aiWritingCoach');if(coach)makeHideableBox(coach,'AI writing teacher',true);
+ const ai=page.querySelector('.ai-box');if(ai)makeHideableBox(ai,'AI writing assistant',true);
+ const progress=page.querySelector('#draftStats')?.closest('.card');if(progress)makeHideableBox(progress,'Draft progress',false);
+ const titleInput=$('storyTitle');
+ if(titleInput){const first=titleInput.closest('label')||titleInput;const card=document.createElement('div');card.className='card sv-box';card.style.cssText='padding:14px;margin:12px 0;background:var(--card);border:1px solid var(--line)';page.insertBefore(card,planner||first);let node=first;while(node&&node!==planner){const next=node.nextSibling;card.appendChild(node);node=next}makeHideableBox(card,'Story details',false)}
+ const chapter=$('storyBody');
+ if(chapter&&!chapter.closest('.sv-box')){const label=Array.from(page.querySelectorAll('label')).find(x=>x.textContent.includes('Chapter 1'));if(label){const card=document.createElement('div');card.className='card';card.style.cssText='padding:14px;margin:12px 0;background:var(--card);border:1px solid var(--line)';page.insertBefore(card,label);let node=label;while(node&&node!==progress?.parentElement){const next=node.nextSibling;if(node===progress)break;card.appendChild(node);node=next;if(node&&node.id==='publishWrap')break}makeHideableBox(card,'Chapter writing',false)}}
+}
 /* ---------- Secure AI writing ---------- */
 let undoText=null;
 function hideUndo(){undoText=null;$('undoBtn').style.display='none'}
@@ -754,7 +781,7 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 
 try{localStorage.removeItem('sv_ai_key');localStorage.removeItem('sv_ai_on')}catch(e){}
 $('displayName').value=localStorage.getItem('sv_name')||'';$('aboutMe').value=localStorage.getItem('sv_about')||'';
-renderHome();renderStories();renderIdeas();renderArts();initAcct();showWritingLesson();$('storyBody').addEventListener('input',updateDraftStats);updateDraftStats();installEditorHistory();addSectionAiTools();
+renderHome();renderStories();renderIdeas();renderArts();initAcct();showWritingLesson();$('storyBody').addEventListener('input',updateDraftStats);updateDraftStats();installEditorHistory();addSectionAiTools();setupWritingBoxes();installEditorHistory();addSectionAiTools();
 const membershipResult=new URLSearchParams(location.search).get('membership');
 if(membershipResult==='success'){showToast('Checkout returned successfully. Stripe is confirming your membership.');setTimeout(()=>{if(me)loadMembership()},2500)}
 else if(membershipResult==='cancelled')showToast('Checkout cancelled. You are still on the free plan.');
