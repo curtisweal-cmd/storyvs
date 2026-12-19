@@ -203,19 +203,8 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 <button data-page="stories" onclick="go('stories')"><b>▤</b>Library</button>
 <button data-page="school" onclick="go('school')"><b>🎓</b>Writing School</button>
 </nav>
-<div id="soundDock" class="sound-dock" aria-live="polite"><div class="small">Dream Piano by Alexander Blu · CC BY 4.0 · <a href="https://orangefreesounds.com/dream-piano-free-ambient-music/" target="_blank" rel="noopener" style="color:var(--gold)">Music credit</a></div>
- <div class="sound-row"><span id="dockStatus">StoryVerse audio</span><div class="sound-actions">
- <button class="btn secondary" id="dockReadBtn" onclick="playPause()">▶ Read</button>
- <button class="btn secondary" id="musicBtn" onclick="toggleMusic()">♫ Music off</button>
- </div></div>
- <div class="sound-row"><label for="musicVolume">Music volume</label><input id="musicVolume" type="range" min="0" max="0.35" step="0.01" value="0.08" oninput="setMusicVolume(this.value)" aria-label="Background music volume"></div>
-  <div class="sound-row"><button class="btn secondary" onclick="searchHeyGenMusic()">♫ Find background music</button><span class="small">Choose a real music track</span></div>
-  <div id="musicCatalog" style="display:none;margin-top:8px"></div>
-</div>
+<div id="soundDock" class="sound-dock" aria-live="polite"><div class="sound-row"><span id="dockStatus">StoryVerse audio</span><div class="sound-actions"><button class="btn secondary" id="dockReadBtn" onclick="playPause()">▶ Read</button></div></div></div>
 
-<audio id="backgroundMusic" preload="none" loop crossorigin="anonymous">
- <source src="https://orangefreesounds.com/wp-content/uploads/2022/10/Dream-piano-free-ambient-music.mp3" type="audio/mpeg">
-</audio>
 <div class="quick-ai-panel" id="quickAiPanel" role="dialog" aria-label="StoryVerse AI writing teacher" aria-modal="false">
  <div class="section-head"><strong>✨ Your AI writing teacher</strong><button class="btn ghost" onclick="toggleQuickAI(false)" aria-label="Close AI teacher">✕</button></div>
  <p class="small">Ask for help with your story, a scene, characters, dialogue or writing skills.</p>
@@ -663,7 +652,7 @@ function loadVoices(){if(!canSpeak)return;voices=speechSynthesis.getVoices();let
  sel.innerHTML='<option value="">Best available device voice</option>'+list.map(v=>`<option value="${escapeHtml(v.name)}">${escapeHtml(v.name)} · ${v.lang}${voiceQuality(v)===0?' · natural / enhanced':''}</option>`).join('');
  if(saved&&list.some(v=>v.name===saved))sel.value=saved;else if(list.length)sel.value=list[0].name;
 }
-if(canSpeak){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+if(canSpeak){loadVoices();speechSynthesis.onvoiceschanged=()=>{loadVoices();if(speaking)startSpeaking()}}
 try{if(localStorage.getItem('sv_multivoice')==='0')$('multiVoice').checked=false}catch(e){}
 function setPlayLabel(){$('playBtn').textContent=speaking?'⏸ Pause':(ci>0&&ci<chunks.length?'▶ Resume':'▶ Read aloud');updateSoundDock()}
 function mark(i){document.querySelectorAll('.reader-body span.now').forEach(e=>e.classList.remove('now'));let el=$('ck'+i);if(el){el.classList.add('now');if($('read').classList.contains('active'))el.scrollIntoView({block:'center',behavior:'smooth'})}}
@@ -674,7 +663,7 @@ function speakNext(id){if(id!==runId||!speaking)return;
  u.onend=()=>{if(id!==runId)return;ci++;speakNext(id)};
  u.onerror=e=>{if(id!==runId)return;if(e.error==='interrupted'||e.error==='canceled')return;ci++;speakNext(id)};
  mark(ci);speechSynthesis.speak(u)}
-function startSpeaking(){runId++;speechSynthesis.cancel();speaking=true;setPlayLabel();let id=runId;setTimeout(()=>speakNext(id),60)}
+function startSpeaking(){if(!voices.length)loadVoices();runId++;speechSynthesis.cancel();speaking=true;setPlayLabel();let id=runId;setTimeout(()=>speakNext(id),100)}
 function playPause(){
  if(!canSpeak){showToast('This browser has no built-in voice. Try opening StoryVerse in Chrome.');return}
  if(!chunks.length){showToast('Nothing to read yet.');return}
@@ -684,26 +673,13 @@ function readFrom(i){if(!canSpeak)return;ci=i;startSpeaking()}
 function stopReading(){runId++;speaking=false;ci=0;if(canSpeak)speechSynthesis.cancel();mark(-1);if($('playBtn'))setPlayLabel()}
 function rateChanged(){store('sv_voice',$('voiceSel').value);if(speaking)startSpeaking()}
 
-/* ---------- Real background music + persistent listening dock ---------- */
-let musicOn=false;
+/* ---------- Compact read-aloud dock ---------- */
 function updateSoundDock(){
  const dock=$('soundDock');if(!dock)return;
- const visible=speaking||musicOn;dock.classList.toggle('on',visible);
- $('dockStatus').textContent=speaking?(musicOn?'Reading + music playing':'Reading aloud — you can keep writing'):(musicOn?'Background music playing':'StoryVerse audio');
+ dock.classList.toggle('on',speaking);
+ $('dockStatus').textContent=speaking?'Reading aloud — you can keep writing':'StoryVerse audio';
  $('dockReadBtn').textContent=speaking?'⏸ Pause reading':(ci>0&&ci<chunks.length?'▶ Resume reading':'▶ Read aloud');
- $('musicBtn').textContent=musicOn?'♫ Music on':'♫ Music off';
 }
-function setMusicVolume(v){const a=$('backgroundMusic');if(a)a.volume=Math.max(0,Math.min(.35,Number(v)));try{localStorage.setItem('sv_music_volume',String(v))}catch(e){}}
-async function toggleMusic(){
-  const a=$('backgroundMusic');if(!a){showToast('The background music player is unavailable.');return}
-  if(musicOn){a.pause();musicOn=false;updateSoundDock();return}
-  if(!selectedMusicUrl){await searchHeyGenMusic();return}
-  try{const vol=localStorage.getItem('sv_music_volume');$('musicVolume').value=vol===null?'0.08':vol;setMusicVolume($('musicVolume').value);await a.play();musicOn=true;updateSoundDock()}
-  catch(e){musicOn=false;showToast('Music could not load. Choose another track.');updateSoundDock()}
-}
-$('backgroundMusic')?.addEventListener('ended',()=>{musicOn=false;updateSoundDock()});
-$('backgroundMusic')?.addEventListener('error',()=>{musicOn=false;updateSoundDock();showToast('The music track could not be loaded right now.')});
-
 
 /* ---------- Accounts and Supabase data ---------- */
 let acctMode='login';
