@@ -22,7 +22,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .story:hover,.tile:hover{border-color:#74618f}
 img{max-width:100%}
 @media(min-width:700px){.app{box-shadow:0 0 50px #0008}}.ai-box p{margin:6px 0 0}
-</style>
+.sound-dock{position:fixed;left:50%;transform:translateX(-50%);bottom:68px;width:min(500px,calc(100% - 20px));z-index:9;padding:9px 11px;border:1px solid #514366;border-radius:14px;background:#211c31f5;box-shadow:0 5px 24px #0008;backdrop-filter:blur(12px);display:none}.sound-dock.on{display:block}.sound-row{display:flex;align-items:center;justify-content:space-between;gap:10px}.sound-row+.sound-row{margin-top:6px}.sound-row label,.sound-row span{font-size:11px;color:var(--muted)}.sound-actions{display:flex;gap:6px}.sound-actions .btn{padding:7px 10px;font-size:12px}.sound-row input[type=range]{width:55%;accent-color:var(--gold)}@media(max-width:370px){.sound-actions .btn{padding:6px;font-size:11px}}</style>
 </head>
 <body>
 <div class="app">
@@ -137,6 +137,13 @@ img{max-width:100%}
 <button data-page="community" onclick="go('community')"><b>♡</b>Community</button>
 <button data-page="profile" onclick="go('profile')"><b>☻</b>Profile</button>
 </nav>
+<div id="soundDock" class="sound-dock" aria-live="polite">
+ <div class="sound-row"><span id="dockStatus">StoryVerse audio</span><div class="sound-actions">
+ <button class="btn secondary" id="dockReadBtn" onclick="playPause()">▶ Read</button>
+ <button class="btn secondary" id="musicBtn" onclick="toggleMusic()">♫ Music off</button>
+ </div></div>
+ <div class="sound-row"><label for="musicVolume">Music volume</label><input id="musicVolume" type="range" min="0" max="0.35" step="0.01" value="0.10" oninput="setMusicVolume(this.value)" aria-label="Background music volume"></div>
+</div>
 <div id="toast" class="toast"></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -157,7 +164,7 @@ let ideas=load('sv_ideas',[]);
 let arts=load('sv_arts',[]);
 let editingId=null,currentId=null;
 
-function go(page){if(page!=='read')stopReading();document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(page).classList.add('active');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page||(page==='read'&&b.dataset.page==='stories')));if(page==='stories')renderStories();if(page==='home')renderHome();if(page==='community')renderIdeas();if(page==='art')renderArts();window.scrollTo(0,0)}
+function go(page){if(page!=='read'&&page!=='write')stopReading();document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(page).classList.add('active');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page||(page==='read'&&b.dataset.page==='stories')));if(page==='stories')renderStories();if(page==='home')renderHome();if(page==='community')renderIdeas();if(page==='art')renderArts();window.scrollTo(0,0)}
 function showToast(msg){let t=$('toast');t.textContent=msg;t.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.style.display='none',3200)}
 
 /* ---------- Classic tales (public domain, retold for StoryVerse) ---------- */
@@ -424,8 +431,8 @@ function loadVoices(){if(!canSpeak)return;voices=speechSynthesis.getVoices();let
  if(saved&&list.some(v=>v.name===saved))sel.value=saved}
 if(canSpeak){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
 try{if(localStorage.getItem('sv_multivoice')==='0')$('multiVoice').checked=false}catch(e){}
-function setPlayLabel(){$('playBtn').textContent=speaking?'⏸ Pause':(ci>0&&ci<chunks.length?'▶ Resume':'▶ Read aloud')}
-function mark(i){document.querySelectorAll('.reader-body span.now').forEach(e=>e.classList.remove('now'));let el=$('ck'+i);if(el){el.classList.add('now');el.scrollIntoView({block:'center',behavior:'smooth'})}}
+function setPlayLabel(){$('playBtn').textContent=speaking?'⏸ Pause':(ci>0&&ci<chunks.length?'▶ Resume':'▶ Read aloud');updateSoundDock()}
+function mark(i){document.querySelectorAll('.reader-body span.now').forEach(e=>e.classList.remove('now'));let el=$('ck'+i);if(el){el.classList.add('now');if($('read').classList.contains('active'))el.scrollIntoView({block:'center',behavior:'smooth'})}}
 function speakNext(id){if(id!==runId||!speaking)return;
  if(ci>=chunks.length){speaking=false;ci=0;mark(-1);setPlayLabel();return}
  let u=new SpeechSynthesisUtterance(chunks[ci].replace(/^\[|\]$/g,''));let pv=pickVoice(chunkInfo[ci]||{role:'narrator'});
@@ -443,7 +450,34 @@ function readFrom(i){if(!canSpeak)return;ci=i;startSpeaking()}
 function stopReading(){runId++;speaking=false;ci=0;if(canSpeak)speechSynthesis.cancel();mark(-1);if($('playBtn'))setPlayLabel()}
 function rateChanged(){store('sv_voice',$('voiceSel').value);if(speaking)startSpeaking()}
 
-/* ---------- Accounts and Supabase data ---------- */
+/* ---------- Background music + persistent listening dock ---------- */
+let musicCtx=null,musicNodes=[],musicOn=false;
+function updateSoundDock(){
+ const dock=$('soundDock');if(!dock)return;
+ const visible=speaking||musicOn;
+ dock.classList.toggle('on',visible);
+ $('dockStatus').textContent=speaking?(musicOn?'Reading + music playing':'Reading aloud — you can keep writing'):(musicOn?'Background music playing':'StoryVerse audio');
+ $('dockReadBtn').textContent=speaking?'⏸ Pause reading':(ci>0&&ci<chunks.length?'▶ Resume reading':'▶ Read aloud');
+ $('musicBtn').textContent=musicOn?'♫ Music on':'♫ Music off';
+}
+function setMusicVolume(v){if(musicCtx&&musicGain)musicGain.gain.setTargetAtTime(Number(v),musicCtx.currentTime,.08);try{localStorage.setItem('sv_music_volume',String(v))}catch(e){}}
+let musicGain=null;
+async function toggleMusic(){
+ if(musicOn){musicOn=false;musicNodes.forEach(n=>{try{n.stop()}catch(e){}});musicNodes=[];if(musicCtx){try{await musicCtx.close()}catch(e){}musicCtx=null;musicGain=null}updateSoundDock();return}
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC){showToast('Background music is not supported in this browser.');return}
+ try{
+  musicCtx=new AC();await musicCtx.resume();musicGain=musicCtx.createGain();
+  let vol=localStorage.getItem('sv_music_volume');$('musicVolume').value=vol===null?'0.10':vol;musicGain.gain.value=Number($('musicVolume').value);musicGain.connect(musicCtx.destination);
+  // Original, procedurally generated soft ambient chord. No copyrighted recording.
+  const notes=[110,164.81,220,261.63,329.63];notes.forEach((hz,i)=>{
+   const osc=musicCtx.createOscillator(),gain=musicCtx.createGain(),filter=musicCtx.createBiquadFilter();
+   osc.type=i===0?'sine':'triangle';osc.frequency.value=hz;filter.type='lowpass';filter.frequency.value=750;
+   gain.gain.value=[.34,.13,.12,.08,.05][i];osc.connect(filter);filter.connect(gain);gain.connect(musicGain);osc.start();musicNodes.push(osc);
+  });
+  musicOn=true;updateSoundDock();
+ }catch(e){musicOn=false;showToast('Could not start music. Tap Music again.');updateSoundDock()}
+}
+\n/* ---------- Accounts and Supabase data ---------- */
 let acctMode='login';
 function myName(){return $('displayName').value.trim()||me?.user_metadata?.name||(me?.email||'').split('@')[0]||'A creator'}
 function acctTab(m){acctMode=m;$('tabLogin').classList.toggle('on',m==='login');$('tabSignup').classList.toggle('on',m==='signup');$('nameWrap').style.display=m==='signup'?'block':'none';$('acctBtn').textContent=m==='signup'?'Create account':'Log in';$('acctPass').autocomplete=m==='signup'?'new-password':'current-password'}
