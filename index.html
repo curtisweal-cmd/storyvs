@@ -37,9 +37,9 @@ img{max-width:100%}
 <div class="section"><div class="section-head"><h2>Explore the universe</h2><span class="muted">Make it yours</span></div><div class="grid">
 <div class="tile" onclick="go('stories')"><div class="tile-art">📚</div><div class="tile-body"><h3>Stories</h3><p>Discover and read new worlds.</p></div></div>
 <div class="tile" onclick="go('art')"><div class="tile-art">🎨</div><div class="tile-body"><h3>Art studio</h3><p>Show your work and creativity.</p></div></div>
->
 <div class="tile" onclick="go('profile')"><div class="tile-art">🌙</div><div class="tile-body"><h3>Your space</h3><p>Your profile and creations.</p></div></div>
 </div></div>
+<div class="section"><div class="section-head"><h2>My drafts</h2><button class="btn ghost" onclick="go('stories')">View all drafts →</button></div><div id="homeDrafts"></div></div>
 <div class="section"><div class="section-head"><h2>Recently shared stories</h2><button class="btn ghost" onclick="go('stories')">See all →</button></div><div id="homeStories"></div></div>
 <div class="section"><div class="section-head"><h2>Classic tales</h2><span class="muted">Free to read · tap to listen</span></div><div id="homeClassics"></div></div>
 </section>
@@ -150,7 +150,7 @@ img{max-width:100%}
 </main>
 
 <nav class="nav">
-<button class="active" data-page="home" onclick="go('home')"><b>⌂</b>Home</button>
+<button class="active" data-page="home" onclick="go('home')"><b>⌂</b>Homepage</button>
 <button data-page="stories" onclick="go('stories')"><b>▤</b>Stories</button>
 <button data-page="art" onclick="go('art')"><b>✿</b>Art</button>
 
@@ -376,6 +376,7 @@ function editStory(id){let s=findStory(id);if(!canEdit(s))return;editingId=s.id;
 function findStory(id){id=String(id);return stories.find(x=>String(x.id)===id)||cloud.find(x=>x.id===id)||CLASSICS.find(x=>x.id===id)}
 function storyLabel(s){return s.classic?'Classic':s.ai?'✦ AI-written':s.cloud?(s.published?'by '+(s.author||'a creator'):'Private'):'Draft on phone'}
 function storyCard(s){let sid=String(s.id).replace(/[^a-zA-Z0-9_-]/g,'');return `<div class="story" role="button" tabindex="0" onclick="openStory('${sid}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openStory('${sid}')}"><div class="cover">${escapeHtml(s.icon||'📖')}</div><div class="story-info"><h3>${escapeHtml(s.title)}</h3><p>${escapeHtml(s.desc||'A new story is beginning…')}</p><span class="tag">${escapeHtml(s.genre||'Other')} · ${escapeHtml(storyLabel(s))}</span></div></div>`}
+function draftCard(s){let sid=String(s.id).replace(/[^a-zA-Z0-9_-]/g,'');return `<div class="story" role="button" tabindex="0" onclick="editStory('${sid}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();editStory('${sid}')}"><div class="cover">✍️</div><div class="story-info"><h3>${escapeHtml(s.title||'Untitled draft')}</h3><p>${escapeHtml(s.desc||'Continue writing where you left off.')}</p><span class="tag">${escapeHtml(s.genre||'Other')} · Draft — tap to continue</span></div></div>`}
 function renderStories(){let q=($('storySearch')?.value||'').toLowerCase();let match=s=>(s.title+(s.genre||'')+(s.desc||'')+(s.author||'')).toLowerCase().includes(q);
  let drafts=[...cloud.filter(s=>me&&s.user_id===me.id&&!s.published),...stories].filter(match);
  let cl=cloud.filter(s=>s.published).filter(match),cls=CLASSICS.filter(match);let html='';
@@ -384,7 +385,7 @@ function renderStories(){let q=($('storySearch')?.value||'').toLowerCase();let m
  if(cl.length)html+='<h3 style="margin:20px 0 10px">Community stories</h3>'+cl.map(storyCard).join('');
  if(cls.length)html+='<h3 style="margin:20px 0 10px">Classic tales</h3>'+cls.map(storyCard).join('');
  $('storyList').innerHTML=html}
-function renderHome(){let recent=[...cloud.filter(s=>s.published),...stories].slice(0,3);$('homeStories').innerHTML=recent.length?recent.map(storyCard).join(''):'<div class="empty">Your reading universe starts here. Create the first story!</div>';$('homeClassics').innerHTML=CLASSICS.slice(0,3).map(storyCard).join('')+`<button class="btn secondary" style="width:100%" onclick="go('stories')">See all ${CLASSICS.length} classic tales</button>`}
+function renderHome(){let drafts=[...cloud.filter(s=>me&&s.user_id===me.id&&!s.published),...stories].sort((a,b)=>new Date(b.updated_at||b.updated||b.date||0)-new Date(a.updated_at||a.updated||a.date||0));$('homeDrafts').innerHTML=drafts.length?drafts.map(draftCard).join(''):'<div class="empty">Your drafts will show up here. Start writing and save a draft to pick up where you left off.</div>';let recent=cloud.filter(s=>s.published).slice(0,3);$('homeStories').innerHTML=recent.length?recent.map(storyCard).join(''):'<div class="empty">No shared stories yet. Your own drafts stay private until you choose to publish.</div>';$('homeClassics').innerHTML=CLASSICS.slice(0,3).map(storyCard).join('')+"<button class='btn secondary' style='width:100%' onclick=\"go('stories')\">See all "+CLASSICS.length+" classic tales</button>"}
 
 /* ---------- Reader + read aloud ---------- */
 const canSpeak='speechSynthesis' in window;
