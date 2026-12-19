@@ -124,6 +124,7 @@ Deno.serve(async (req) => {
   const genre = String(b.genre || "Other").slice(0, 60);
   const desc = String(b.description || "").slice(0, 1500);
   const story = String(b.story || "");
+  const plan = b.plan && typeof b.plan === "object" ? b.plan as Record<string, unknown> : {};
   const soFar = story.length > 12000 ? "…" + story.slice(-12000) : story;
 
   // StoryVerse Plus members use their monthly allowance first; everyone else spends a wallet credit.
@@ -142,7 +143,8 @@ Deno.serve(async (req) => {
     if (bal === null) return json({ error: "You're out of credits. Grab a pack in Profile to keep going.", credits: 0 }, 402);
   }
 
-  const prompt = `Story title: ${title}\nGenre: ${genre}\n${desc ? "What it is about: " + desc + "\n" : ""}\n` +
+  const planText = Object.entries(plan).map(([k, v]) => String(k) + ": " + String(v || "").slice(0, 3000)).filter((x) => !x.endsWith(": ")).join("\n");
+  const prompt = "Story title: " + title + "\nGenre: " + genre + "\n" + (desc ? "What it is about: " + desc + "\n" : "") + (planText ? "AUTHOR STORY PLAN (follow this closely; preserve the author’s choices):\n" + planText + "\n" : "") + "\n" +
     (soFar.trim()
       ? `Here is the story so far:\n<story>\n${soFar}\n</story>\n\nContinue the story from exactly where it stops. If it stops mid-sentence, finish that sentence first. Write about ${words} words.`
       : `The author hasn't started yet. Write the opening of this story, about ${words} words.`) +

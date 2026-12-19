@@ -22,7 +22,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .story:hover,.tile:hover{border-color:#74618f}
 img{max-width:100%}
 @media(min-width:700px){.app{box-shadow:0 0 50px #0008}}.ai-box p{margin:6px 0 0}
-</style>
+.sound-dock{position:fixed;left:50%;transform:translateX(-50%);bottom:68px;width:min(500px,calc(100% - 20px));z-index:9;padding:9px 11px;border:1px solid #514366;border-radius:14px;background:#211c31f5;box-shadow:0 5px 24px #0008;backdrop-filter:blur(12px);display:none}.sound-dock.on{display:block}.sound-row{display:flex;align-items:center;justify-content:space-between;gap:10px}.sound-row+.sound-row{margin-top:6px}.sound-row label,.sound-row span{font-size:11px;color:var(--muted)}.sound-actions{display:flex;gap:6px}.sound-actions .btn{padding:7px 10px;font-size:12px}.sound-row input[type=range]{width:55%;accent-color:var(--gold)}@media(max-width:370px){.sound-actions .btn{padding:6px;font-size:11px}}</style>
 </head>
 <body>
 <div class="app">
@@ -63,7 +63,28 @@ img{max-width:100%}
 <p class="small" id="classicNote" style="display:none">A public-domain classic, retold for StoryVerse.</p>
 </section>
 
-<section id="write" class="page"><h2 id="editorTitle">Create a story</h2><p class="muted">Start with an idea. You can edit your draft anytime on this device.</p><label>Story title</label><input class="field" id="storyTitle" placeholder="Give your story a name"><label>Genre</label><select class="field" id="storyGenre"><option>Fantasy</option><option>Romance</option><option>Mystery</option><option>Science fiction</option><option>Horror</option><option>Adventure</option><option>Other</option></select><label>Short description</label><textarea class="field" id="storyDesc" placeholder="What is your story about?"></textarea><label>Chapter 1</label><textarea class="field" id="storyBody" placeholder="Once upon a time…"></textarea>
+<section id="write" class="page"><h2 id="editorTitle">Create a story</h2><p class="muted">Start with an idea. You can edit your draft anytime on this device.</p><label>Story title</label><input class="field" id="storyTitle" placeholder="Give your story a name"><label>Genre</label><select class="field" id="storyGenre"><option>Fantasy</option><option>Romance</option><option>Mystery</option><option>Science fiction</option><option>Horror</option><option>Adventure</option><option>Other</option></select><label>Short description</label><textarea class="field" id="storyDesc" placeholder="Give the reader the one-sentence hook."></textarea>
+<div class="card" style="padding:16px;margin:16px 0;background:var(--card);border:1px solid var(--line)">
+<h3 style="margin:0 0 6px">🧭 Build your story step by step</h3><p class="small">You don't need to know everything. Answer a few prompts and StoryVerse will turn your ideas into a story plan.</p>
+<label>1. The big idea</label><textarea class="field" id="planIdea" placeholder="A young mechanic discovers the abandoned train can travel through time…"></textarea>
+<label>2. Main character</label><textarea class="field" id="planHero" placeholder="Who are they? What do they want? What are they afraid of?"></textarea>
+<label>3. The problem / conflict</label><textarea class="field" id="planConflict" placeholder="What goes wrong? Who or what stands in their way?"></textarea>
+<label>4. The world and setting</label><textarea class="field" id="planSetting" placeholder="Where and when does it happen? What makes this place special?"></textarea>
+<label>5. The plot — beginning, middle and end</label><textarea class="field" id="planPlot" rows="4" placeholder="Beginning: How does it start?&#10;Middle: What challenges and twists happen?&#10;Ending: How might it finish?"></textarea>
+<label>6. Important characters</label><textarea class="field" id="planCast" placeholder="Friends, family, rivals, villains…"></textarea>
+<label>7. Chapter ideas (optional)</label><textarea class="field" id="planChapters" rows="3" placeholder="Chapter 1 — The discovery&#10;Chapter 2 — The first setback&#10;Chapter 3 — The secret is revealed"></textarea>
+<div class="small">Tip: rough notes are perfect. You can leave boxes blank and let the AI help fill the gaps.</div>
+</div>
+<div class="card" style="padding:16px;margin:16px 0;background:var(--panel);border:1px solid var(--line)" id="writingSchool">
+<h3 style="margin:0 0 5px">🎓 StoryVerse Writing School</h3><p class="small">Learn the craft one small step at a time. Choose a lesson, see an example, then practise in your own story.</p>
+<label for="writingLesson">Choose a lesson</label><select class="field" id="writingLesson" onchange="showWritingLesson()">
+<option value="idea">1 · Turn an idea into a story</option><option value="character">2 · Create memorable characters</option><option value="setting">3 · Build a vivid setting</option><option value="conflict">4 · Give your story a problem</option><option value="plot">5 · Shape a beginning, middle and end</option><option value="scene">6 · Write a strong scene</option><option value="dialogue">7 · Write natural dialogue</option><option value="show">8 · Show, don't just tell</option><option value="revision">9 · Edit and improve your writing</option>
+</select><div id="writingLessonBody" class="notice" style="margin-top:0"></div>
+<div class="toolbar" style="margin-top:10px"><button class="btn secondary" onclick="insertWritingExercise()">＋ Add exercise to my draft</button><button class="btn ghost" onclick="nextWritingLesson()">Next lesson →</button></div>
+<div class="small" style="margin-top:8px">Your practice belongs to you. Nothing is published unless you choose to share your story.</div>
+</div>
+<label>Chapter 1 — write your story</label><div class="toolbar" style="margin:6px 0 8px"><button class="btn secondary" onclick="readDraftAloud()">▶ Read my draft while I write</button><button class="btn secondary" onclick="toggleMusic()">♫ Background music</button><span class="small">Reading uses your selected voice and speed.</span></div><textarea class="field" id="storyBody" rows="12" placeholder="Start writing here, or ask StoryVerse to write the opening using your plan…"></textarea>
+<div class="card" style="padding:12px;margin:8px 0 14px"><div class="row" style="justify-content:space-between"><b>Draft progress</b><span class="small" id="draftStats">0 words · 0 characters</span></div><div class="small" id="draftTip" style="margin-top:5px">A first draft doesn't need to be perfect. Keep going.</div></div>
 <div class="ai-box">
 <div class="toolbar">
 <button class="btn secondary" id="takeBtn" onclick="takeOver()">✨ Take over writing</button>
@@ -125,6 +146,13 @@ img{max-width:100%}
 <button data-page="community" onclick="go('community')"><b>♡</b>Community</button>
 <button data-page="profile" onclick="go('profile')"><b>☻</b>Profile</button>
 </nav>
+<div id="soundDock" class="sound-dock" aria-live="polite">
+ <div class="sound-row"><span id="dockStatus">StoryVerse audio</span><div class="sound-actions">
+ <button class="btn secondary" id="dockReadBtn" onclick="playPause()">▶ Read</button>
+ <button class="btn secondary" id="musicBtn" onclick="toggleMusic()">♫ Music off</button>
+ </div></div>
+ <div class="sound-row"><label for="musicVolume">Music volume</label><input id="musicVolume" type="range" min="0" max="0.35" step="0.01" value="0.10" oninput="setMusicVolume(this.value)" aria-label="Background music volume"></div>
+</div>
 <div id="toast" class="toast"></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -145,7 +173,7 @@ let ideas=load('sv_ideas',[]);
 let arts=load('sv_arts',[]);
 let editingId=null,currentId=null;
 
-function go(page){if(page!=='read')stopReading();document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(page).classList.add('active');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page||(page==='read'&&b.dataset.page==='stories')));if(page==='stories')renderStories();if(page==='home')renderHome();if(page==='community')renderIdeas();if(page==='art')renderArts();window.scrollTo(0,0)}
+function go(page){if(page!=='read'&&page!=='write')stopReading();document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(page).classList.add('active');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page||(page==='read'&&b.dataset.page==='stories')));if(page==='stories')renderStories();if(page==='home')renderHome();if(page==='community')renderIdeas();if(page==='art')renderArts();window.scrollTo(0,0)}
 function showToast(msg){let t=$('toast');t.textContent=msg;t.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.style.display='none',3200)}
 
 /* ---------- Classic tales (public domain, retold for StoryVerse) ---------- */
@@ -312,12 +340,15 @@ With the golden eggs and the singing harp, Jack and his mother were never poor a
 ];
 
 /* ---------- Stories ---------- */
+function readStoryPlan(){return {idea:$('planIdea').value,hero:$('planHero').value,conflict:$('planConflict').value,setting:$('planSetting').value,plot:$('planPlot').value,cast:$('planCast').value,chapters:$('planChapters').value}}
+function writeStoryPlan(p={}){const ids={idea:'planIdea',hero:'planHero',conflict:'planConflict',setting:'planSetting',plot:'planPlot',cast:'planCast',chapters:'planChapters'};for(const [k,id] of Object.entries(ids))$(id).value=p?.[k]||''}
+
 function newStory(){clearEditor();go('write')}
 async function saveStory(){let title=$('storyTitle').value.trim();if(!title){showToast('Add a title first.');return}
- let data={title,genre:$('storyGenre').value,desc:$('storyDesc').value,body:$('storyBody').value};
+ let data={title,genre:$('storyGenre').value,desc:$('storyDesc').value,body:$('storyBody').value,plan:readStoryPlan()};
  let s=editingId!==null?findStory(editingId):null;
  if(me&&sb&&(!s||s.cloud)){
-  let row={title,genre:data.genre,description:data.desc,body:data.body,published:$('storyPublish').checked,author:myName(),user_id:me.id,updated_at:new Date().toISOString()};
+  let row={title,genre:data.genre,description:data.desc,body:data.body,story_plan:data.plan,published:$('storyPublish').checked,author:myName(),user_id:me.id,updated_at:new Date().toISOString()};
   let btn=$('saveBtn');btn.disabled=true;
   try{let q=s?sb.from('stories').update(row).eq('id',s.dbId).eq('user_id',me.id).select().single():sb.from('stories').insert(row).select().single();
    let {data:r,error}=await q;if(error)throw error;
@@ -328,10 +359,10 @@ async function saveStory(){let title=$('storyTitle').value.trim();if(!title){sho
  if(loc){Object.assign(loc,data,{updated:new Date().toLocaleDateString()})}
  else{loc={id:Date.now(),...data,date:new Date().toLocaleDateString()};stories.unshift(loc)}
  store('sv_stories',stories);clearEditor();renderHome();showToast('Draft saved on this phone.');openStory(loc.id)}
-function clearEditor(){editingId=null;$('storyTitle').value='';$('storyDesc').value='';$('storyBody').value='';$('storyGenre').selectedIndex=0;$('storyPublish').checked=false;$('editorTitle').textContent='Create a story';setSaveLabel();hideUndo()}
+function clearEditor(){editingId=null;$('storyTitle').value='';$('storyDesc').value='';$('storyBody').value='';writeStoryPlan();$('storyGenre').selectedIndex=0;$('storyPublish').checked=false;$('editorTitle').textContent='Create a story';setSaveLabel();hideUndo()}
 function setSaveLabel(){let s=editingId!==null?findStory(editingId):null;let cloudSave=me&&sb&&(!s||s.cloud);$('publishWrap').style.display=cloudSave?'flex':'none';$('saveBtn').textContent=s?'Save changes':(cloudSave?'Save story':'Save draft on this phone')}
 function canEdit(s){return s&&!s.classic&&(!s.cloud||(me&&s.user_id===me.id))}
-function editStory(id){let s=findStory(id);if(!canEdit(s))return;editingId=s.id;$('storyTitle').value=s.title;$('storyGenre').value=s.genre;$('storyDesc').value=s.desc||'';$('storyBody').value=s.body||'';$('storyPublish').checked=!!s.published;$('editorTitle').textContent='Edit story';hideUndo();go('write');setSaveLabel()}
+function editStory(id){let s=findStory(id);if(!canEdit(s))return;editingId=s.id;$('storyTitle').value=s.title;$('storyGenre').value=s.genre;$('storyDesc').value=s.desc||'';$('storyBody').value=s.body||'';writeStoryPlan(s.plan||{});$('storyPublish').checked=!!s.published;$('editorTitle').textContent='Edit story';hideUndo();go('write');setSaveLabel()}
 function findStory(id){id=String(id);return stories.find(x=>String(x.id)===id)||cloud.find(x=>x.id===id)||CLASSICS.find(x=>x.id===id)}
 function storyLabel(s){return s.classic?'Classic':s.ai?'✦ AI-written':s.cloud?(s.published?'by '+(s.author||'a creator'):'Private'):'Draft on phone'}
 function storyCard(s){let sid=String(s.id).replace(/[^a-zA-Z0-9_-]/g,'');return `<div class="story" role="button" tabindex="0" onclick="openStory('${sid}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openStory('${sid}')}"><div class="cover">${escapeHtml(s.icon||'📖')}</div><div class="story-info"><h3>${escapeHtml(s.title)}</h3><p>${escapeHtml(s.desc||'A new story is beginning…')}</p><span class="tag">${escapeHtml(s.genre||'Other')} · ${escapeHtml(storyLabel(s))}</span></div></div>`}
@@ -409,8 +440,8 @@ function loadVoices(){if(!canSpeak)return;voices=speechSynthesis.getVoices();let
  if(saved&&list.some(v=>v.name===saved))sel.value=saved}
 if(canSpeak){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
 try{if(localStorage.getItem('sv_multivoice')==='0')$('multiVoice').checked=false}catch(e){}
-function setPlayLabel(){$('playBtn').textContent=speaking?'⏸ Pause':(ci>0&&ci<chunks.length?'▶ Resume':'▶ Read aloud')}
-function mark(i){document.querySelectorAll('.reader-body span.now').forEach(e=>e.classList.remove('now'));let el=$('ck'+i);if(el){el.classList.add('now');el.scrollIntoView({block:'center',behavior:'smooth'})}}
+function setPlayLabel(){$('playBtn').textContent=speaking?'⏸ Pause':(ci>0&&ci<chunks.length?'▶ Resume':'▶ Read aloud');updateSoundDock()}
+function mark(i){document.querySelectorAll('.reader-body span.now').forEach(e=>e.classList.remove('now'));let el=$('ck'+i);if(el){el.classList.add('now');if($('read').classList.contains('active'))el.scrollIntoView({block:'center',behavior:'smooth'})}}
 function speakNext(id){if(id!==runId||!speaking)return;
  if(ci>=chunks.length){speaking=false;ci=0;mark(-1);setPlayLabel();return}
  let u=new SpeechSynthesisUtterance(chunks[ci].replace(/^\[|\]$/g,''));let pv=pickVoice(chunkInfo[ci]||{role:'narrator'});
@@ -428,7 +459,34 @@ function readFrom(i){if(!canSpeak)return;ci=i;startSpeaking()}
 function stopReading(){runId++;speaking=false;ci=0;if(canSpeak)speechSynthesis.cancel();mark(-1);if($('playBtn'))setPlayLabel()}
 function rateChanged(){store('sv_voice',$('voiceSel').value);if(speaking)startSpeaking()}
 
-/* ---------- Accounts and Supabase data ---------- */
+/* ---------- Background music + persistent listening dock ---------- */
+let musicCtx=null,musicNodes=[],musicOn=false;
+function updateSoundDock(){
+ const dock=$('soundDock');if(!dock)return;
+ const visible=speaking||musicOn;
+ dock.classList.toggle('on',visible);
+ $('dockStatus').textContent=speaking?(musicOn?'Reading + music playing':'Reading aloud — you can keep writing'):(musicOn?'Background music playing':'StoryVerse audio');
+ $('dockReadBtn').textContent=speaking?'⏸ Pause reading':(ci>0&&ci<chunks.length?'▶ Resume reading':'▶ Read aloud');
+ $('musicBtn').textContent=musicOn?'♫ Music on':'♫ Music off';
+}
+function setMusicVolume(v){if(musicCtx&&musicGain)musicGain.gain.setTargetAtTime(Number(v),musicCtx.currentTime,.08);try{localStorage.setItem('sv_music_volume',String(v))}catch(e){}}
+let musicGain=null;
+async function toggleMusic(){
+ if(musicOn){musicOn=false;musicNodes.forEach(n=>{try{n.stop()}catch(e){}});musicNodes=[];if(musicCtx){try{await musicCtx.close()}catch(e){}musicCtx=null;musicGain=null}updateSoundDock();return}
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC){showToast('Background music is not supported in this browser.');return}
+ try{
+  musicCtx=new AC();await musicCtx.resume();musicGain=musicCtx.createGain();
+  let vol=localStorage.getItem('sv_music_volume');$('musicVolume').value=vol===null?'0.10':vol;musicGain.gain.value=Number($('musicVolume').value);musicGain.connect(musicCtx.destination);
+  // Original, procedurally generated soft ambient chord. No copyrighted recording.
+  const notes=[110,164.81,220,261.63,329.63];notes.forEach((hz,i)=>{
+   const osc=musicCtx.createOscillator(),gain=musicCtx.createGain(),filter=musicCtx.createBiquadFilter();
+   osc.type=i===0?'sine':'triangle';osc.frequency.value=hz;filter.type='lowpass';filter.frequency.value=750;
+   gain.gain.value=[.34,.13,.12,.08,.05][i];osc.connect(filter);filter.connect(gain);gain.connect(musicGain);osc.start();musicNodes.push(osc);
+  });
+  musicOn=true;updateSoundDock();
+ }catch(e){musicOn=false;showToast('Could not start music. Tap Music again.');updateSoundDock()}
+}
+\n/* ---------- Accounts and Supabase data ---------- */
 let acctMode='login';
 function myName(){return $('displayName').value.trim()||me?.user_metadata?.name||(me?.email||'').split('@')[0]||'A creator'}
 function acctTab(m){acctMode=m;$('tabLogin').classList.toggle('on',m==='login');$('tabSignup').classList.toggle('on',m==='signup');$('nameWrap').style.display=m==='signup'?'block':'none';$('acctBtn').textContent=m==='signup'?'Create account':'Log in';$('acctPass').autocomplete=m==='signup'?'new-password':'current-password'}
@@ -519,7 +577,7 @@ async function loadCloud(){if(!sb)return;
  let err=st.error||id.error||ar.error;
  if(err){showToast(/fetch|network/i.test(err.message||'')?"Couldn't connect to StoryVerse. Check your internet and refresh.":'Could not load the community: '+err.message)}
  else $('aiStatus').textContent=me?'AI writing is ready. Each write uses 1 credit — buy more in Profile.':'Log in to use AI writing. Each write uses 1 credit.';
- cloud=(st.data||[]).map(r=>({id:'db'+r.id,dbId:r.id,cloud:true,ai:!!r.ai_generated,user_id:r.user_id,author:r.author,title:r.title,genre:r.genre||'Other',desc:r.description||'',body:r.body||'',published:r.published}));
+ cloud=(st.data||[]).map(r=>({id:'db'+r.id,dbId:r.id,cloud:true,ai:!!r.ai_generated,user_id:r.user_id,author:r.author,title:r.title,genre:r.genre||'Other',desc:r.description||'',body:r.body||'',plan:r.story_plan||{},published:r.published}));
  cloudIdeas=id.data||[];cloudArts=ar.data||[];
  if(me){try{await loadProfile()}catch(e){showToast('Profile could not load: '+e.message)}}
  renderAcct();renderHome();renderStories();renderIdeas();renderArts();openDeepLink()}
@@ -527,16 +585,37 @@ function initAcct(){renderAcct();if(!sb){$('aiStatus').textContent="AI writing i
  sb.auth.getSession().then(({data,error})=>{if(error)throw error;me=data?.session?.user||null;renderAcct();loadCloud()}).catch(e=>showToast('Account check failed: '+e.message));
  sb.auth.onAuthStateChange((ev,session)=>{me=session?.user||null;renderAcct();if(ev!=='TOKEN_REFRESHED'&&ev!=='USER_UPDATED')setTimeout(loadCloud,0)})}
 
+/* ---------- Writing School: beginner-friendly lessons and practice ---------- */
+const WRITING_LESSONS={
+ idea:{title:'Turn an idea into a story',teach:'A story begins with a person who wants something. Give them a goal, then add something that makes getting it difficult. That creates a reason for the reader to keep turning pages.',example:'A lonely lighthouse keeper wants to find the source of a mysterious signal, but every night it moves closer to shore.',exercise:'Write one sentence: Who is your main character, what do they want, and what makes it difficult?'},
+ character:{title:'Create memorable characters',teach:'Give each important character a want, a fear, a strength and a flaw. Characters become interesting when those traits affect the choices they make.',example:'Mira wants to prove she is brave. She is clever and loyal, but hides the truth whenever she is frightened.',exercise:'Describe your main character’s goal, biggest fear, best quality and biggest flaw.'},
+ setting:{title:'Build a vivid setting',teach:'Choose a few specific details that appeal to the senses. Let the setting affect what characters can do instead of listing facts about the place.',example:'Rain tapped the rusted roof. Salt filled the air, and the old pier groaned beneath every wave.',exercise:'Describe your scene using one sight, one sound, one smell and one physical sensation.'},
+ conflict:{title:'Give your story a problem',teach:'Conflict is the obstacle between a character and what they want. It can come from another person, nature, a mystery, a difficult choice or the character themselves.',example:'The map shows the way home, but every time Jonah follows it, someone he loves disappears.',exercise:'Write what your character wants, what stands in the way, and what happens if they fail.'},
+ plot:{title:'Shape a beginning, middle and end',teach:'Beginning: introduce the character, world and problem. Middle: make the problem harder and force choices. End: let the choices cause a meaningful result. You can change this outline as your story grows.',example:'Beginning: a courier finds a forbidden letter. Middle: the city hunts them as they uncover the truth. End: they must decide whether to reveal it and risk everything.',exercise:'Write one sentence for the beginning, one for the biggest middle complication, and one for a possible ending.'},
+ scene:{title:'Write a strong scene',teach:'A scene works best when someone wants something right now. Give the scene a goal, resistance and a change by the end. Start close to the action and leave when something has shifted.',example:'Instead of “They argued for hours,” write the moment one character puts the key on the table and walks away.',exercise:'Write a short scene where your character tries to get something and meets resistance.'},
+ dialogue:{title:'Write natural dialogue',teach:'Give each speaker a different purpose and way of talking. Use actions and pauses between lines. People often avoid saying exactly what they mean, especially when emotions are high.',example:'“You kept it?” Mara asked.\nJon hid the letter behind his back. “I was going to tell you.”\n“When?”\n“Before you found it.”',exercise:'Write a conversation where two characters want different things but neither says their real reason.'},
+ show:{title:'Show, don’t just tell',teach:'Telling names an emotion. Showing gives the reader clues through action, dialogue, body language and sensory detail. Use both: telling can be useful when you need to move quickly.',example:'Tell: “He was nervous.”\nShow: “He rubbed his thumb raw against the edge of the ticket and checked the door again.”',exercise:'Choose one emotion in your story and rewrite it using an action, a physical detail or dialogue.'},
+ revision:{title:'Edit and improve your writing',teach:'Revision is not just fixing spelling. First check whether the scene makes sense and moves the story forward. Then strengthen vague verbs, remove repeated ideas, read dialogue aloud and check punctuation.',example:'First draft: “She quickly ran fast down the long hallway.”\nTighter: “She sprinted down the hallway.”',exercise:'Pick one paragraph. Remove repeated words, replace one vague verb, and read it aloud to check the rhythm.'}
+};
+function showWritingLesson(){const l=WRITING_LESSONS[$('writingLesson').value];$('writingLessonBody').innerHTML='<b>'+escapeHtml(l.title)+'</b><p>'+escapeHtml(l.teach)+'</p><p><b>Example:</b><br>'+escapeHtml(l.example).replace(/\n/g,'<br>')+'</p><p><b>Your exercise:</b> '+escapeHtml(l.exercise)+'</p>'}
+function insertWritingExercise(){const l=WRITING_LESSONS[$('writingLesson').value],ta=$('storyBody');const text='\n\n[Writing exercise — '+l.title+']\n'+l.exercise+'\n';ta.value+=(ta.value?'':'')+text;ta.focus();updateDraftStats();showToast('Exercise added to your draft. Write your answer beneath it.')}
+function nextWritingLesson(){const el=$('writingLesson');el.selectedIndex=(el.selectedIndex+1)%el.options.length;showWritingLesson()}
+function updateDraftStats(){const t=$('storyBody').value,words=t.trim()?t.trim().split(/\s+/).length:0;$('draftStats').textContent=words+' words · '+t.length+' characters';$('draftTip').textContent=words<100?'Keep drafting. A rough beginning is a real beginning.':words<500?'Good start. Add a goal, an obstacle and a change in the scene.':'You have material to shape. Try the revision lesson before polishing every sentence.'}
+function readDraftAloud(){if(!canSpeak){showToast('Open StoryVerse in Chrome to use read aloud.');return}const t=$('storyBody').value.trim();if(!t){showToast('Write a little first, then tap Read my draft.');return}chunks=splitSentences(t.replace(/\n+/g,' '));chunkInfo=chunks.map(()=>({role:'narrator'}));ci=0;if($('voiceSel')&&$('voiceSel').value)store('sv_voice',$('voiceSel').value);startSpeaking();updateSoundDock()}
 /* ---------- Secure AI writing ---------- */
 let undoText=null;
 function hideUndo(){undoText=null;$('undoBtn').style.display='none'}
 async function takeOver(){
  if(!sb){showToast('Connect Supabase before using AI writing.');return}
  let body=$('storyBody').value,words=Number($('takeLen').value)||350;
- let title=$('storyTitle').value.trim()||'Untitled',genre=$('storyGenre').value,desc=$('storyDesc').value.trim();
+ let title=$('storyTitle').value.trim()||'Untitled',genre=$('storyGenre').value;
+ let desc=$('storyDesc').value.trim();
+ const plan=[['Big idea','planIdea'],['Main character','planHero'],['Conflict','planConflict'],['Setting','planSetting'],['Plot: beginning, middle and end','planPlot'],['Important characters','planCast'],['Chapter ideas','planChapters']]
+ .map(([label,id])=>{const value=$(id)?.value.trim();return value?label+': '+value:''}).filter(Boolean).join('\n\n');
+ if(plan)desc=(desc?desc+'\n\n':'')+'AUTHOR STORY PLAN\n'+plan;
  let btn=$('takeBtn');btn.disabled=true;btn.textContent='✍ Writing…';
  try{
-  let {data,error}=await sb.functions.invoke('story-ai',{body:{title,genre,description:desc,story:body,words}});
+  let {data,error}=await sb.functions.invoke('story-ai',{body:{title,genre,description:desc,story:body,plan:readStoryPlan(),words}});
   if(error){
    let msg='',status=error.context&&error.context.status,j=null;
    try{j=await error.context.json();msg=j&&j.error;if(Number.isInteger(j?.credits))setCredits(j.credits);if(j?.plusMember&&Number.isInteger(j?.plusRemaining))$('aiStatus').textContent='StoryVerse Plus: '+j.plusRemaining+' AI generations left this billing period.'}catch(_){}
@@ -628,7 +707,7 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 
 try{localStorage.removeItem('sv_ai_key');localStorage.removeItem('sv_ai_on')}catch(e){}
 $('displayName').value=localStorage.getItem('sv_name')||'';$('aboutMe').value=localStorage.getItem('sv_about')||'';
-renderHome();renderStories();renderIdeas();renderArts();initAcct();
+renderHome();renderStories();renderIdeas();renderArts();initAcct();showWritingLesson();$('storyBody').addEventListener('input',updateDraftStats);updateDraftStats();
 const membershipResult=new URLSearchParams(location.search).get('membership');
 if(membershipResult==='success'){showToast('Checkout returned successfully. Stripe is confirming your membership.');setTimeout(()=>{if(me)loadMembership()},2500)}
 else if(membershipResult==='cancelled')showToast('Checkout cancelled. You are still on the free plan.');
