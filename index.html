@@ -484,7 +484,7 @@ function isFemale(name){return FEMALE_NAMES.test(name)||name==='Woman'}
 function pickVoice(info){const base=voices.find(v=>v.name===$('voiceSel').value);
  const on=$('multiVoice')&&$('multiVoice').checked;const en=voices.filter(v=>/^en/i.test(v.lang));
  if(!on||info.role==='narrator')return {v:base,pitch:1,rate:1};
- if(info.role==='system')return {v:base||en[0],pitch:1.45,rate:1.1};
+ if(info.role==='system')return {v:base||en[0],pitch:1,rate:1};
  const name=(info.name||'?');const key=name.toLowerCase();
  if(castMap[key])return castMap[key];
  const pool=en.length?en:voices;const fem=isFemale(name);
@@ -492,7 +492,7 @@ function pickVoice(info){const base=voices.find(v=>v.name===$('voiceSel').value)
  const maleV=pool.filter(v=>/male|man\b|daniel|alex|fred|tom|oliver|arthur|aaron|gordon|rishi|guy|ryan|eric|brian|matthew|justin|joey|russell|george|james|david|mark|thomas|christopher|roger|ralph/i.test(v.name)&&!/female/i.test(v.name));
  const used=Object.values(castMap).map(c=>c.v&&c.v.name+'|'+c.pitch);
  let list=(fem?femV:maleV);if(!list.length)list=pool.filter(v=>v!==base);if(!list.length)list=pool;
- const pitches=fem?[1.25,1.12,1.38,1.05]:[0.78,0.9,0.68,1.0];const h=hashName(name);
+ const pitches=fem?[1.02,1.04,1.0]:[0.98,0.96,1.0];const h=hashName(name);
  let pick=null;for(let k=0;k<list.length*pitches.length;k++){const v=list[(h+k)%list.length],p=pitches[(Math.floor(h/7)+k)%pitches.length];if(!used.includes((v&&v.name)+'|'+p)){pick={v,pitch:p,rate:fem?1.02:0.96};break}}
  if(!pick)pick={v:list[h%list.length],pitch:pitches[h%pitches.length],rate:1};
  return castMap[key]=pick}
@@ -530,7 +530,7 @@ function loadVoices(){if(!canSpeak)return;voices=speechSynthesis.getVoices();let
  let list=voices.filter(v=>/^en/i.test(v.lang));if(!list.length)list=voices;
  list.sort((a,b)=>voiceQuality(a)-voiceQuality(b)||a.name.localeCompare(b.name));
  sel.innerHTML='<option value="">Best available device voice</option>'+list.map(v=>`<option value="${escapeHtml(v.name)}">${escapeHtml(v.name)} · ${v.lang}${voiceQuality(v)===0?' · natural / enhanced':''}</option>`).join('');
- if(saved&&list.some(v=>v.name===saved))sel.value=saved;
+ if(saved&&list.some(v=>v.name===saved))sel.value=saved;else if(list.length)sel.value=list[0].name;
 }
 if(canSpeak){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
 try{if(localStorage.getItem('sv_multivoice')==='0')$('multiVoice').checked=false}catch(e){}
