@@ -435,13 +435,30 @@ async function saveStory(){let title=$('storyTitle').value.trim();if(!title){sho
   let btn=$('saveBtn');btn.disabled=true;
   try{let q=s?sb.from('stories').update(row).eq('id',s.dbId).eq('user_id',me.id).select().single():sb.from('stories').insert(row).select().single();
    let {data:r,error}=await q;if(error)throw error;
-   await loadCloud();clearEditor();showToast(row.published?'Published for everyone!':'Saved to your account (private).');openStory('db'+r.id)}
+   await loadCloud();const savedCopy={title:data.title,body:data.body};clearEditor();showToast(row.published?'Published for everyone!':'Saved to your account (private).');openStory('db'+r.id);offerStoryTextCopy(savedCopy)}
   catch(e){showToast('Could not save: '+e.message)}finally{btn.disabled=false}
   return}
  let loc=editingId!==null&&stories.find(x=>String(x.id)===String(editingId));
  if(loc){if(loc.originalBody===undefined)loc.originalBody=loc.body||'';loc.editedBody=data.body;Object.assign(loc,data,{updated:new Date().toLocaleDateString()})}
  else{loc={id:Date.now(),...data,originalBody:data.body,editedBody:data.body,date:new Date().toLocaleDateString()};stories.unshift(loc)}
- store('sv_stories',stories);clearEditor();renderHome();showToast('Draft saved on this phone.');openStory(loc.id)}
+ store('sv_stories',stories);const savedCopy={title:data.title,body:data.body};clearEditor();renderHome();showToast('Draft saved on this phone.');openStory(loc.id);offerStoryTextCopy(savedCopy)}
+/* ---------- Send a saved story by text message ---------- */
+function offerStoryTextCopy(story){
+ const title=String(story?.title||'My StoryVerse story').trim();
+ const body=String(story?.body||'').trim();
+ if(!body){return}
+ const yes=window.confirm('Your story is saved in your library. Would you like to send a copy by text message?');
+ if(!yes)return;
+ const message=title+' — StoryVerse\\n\\n'+body;
+ const smsUrl='sms:?body='+encodeURIComponent(message);
+ try{
+  const link=document.createElement('a');link.href=smsUrl;link.style.display='none';document.body.appendChild(link);link.click();link.remove();
+ }catch(e){
+  if(navigator.clipboard?.writeText){
+   navigator.clipboard.writeText(message).then(()=>showToast('Story copied. Paste it into your text message.'),()=>showToast('Could not open your messaging app.'));
+  }else showToast('Could not open your messaging app on this device.');
+ }
+}
 function clearEditor(){Object.keys(editHistory).forEach(k=>delete editHistory[k]);activeEditId='storyBody';editingId=null;$('storyTitle').value='';$('storyDesc').value='';$('storyBody').value='';writeStoryPlan();$('storyGenre').selectedIndex=0;$('storyPublish').checked=false;$('editorTitle').textContent='Create a story';setSaveLabel();hideUndo()}
 function setSaveLabel(){let s=editingId!==null?findStory(editingId):null;let cloudSave=me&&sb&&(!s||s.cloud);$('publishWrap').style.display=cloudSave?'flex':'none';$('saveBtn').textContent=s?'Save changes':(cloudSave?'Save story':'Save draft on this phone')}
 function canEdit(s){return s&&!s.classic&&(!s.cloud||(me&&s.user_id===me.id))}
