@@ -7,7 +7,6 @@ const cors = {
 };
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
-
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const heygenKey = Deno.env.get("HEYGEN_API_KEY");
 
@@ -15,7 +14,7 @@ async function heygen(path: string, init: RequestInit = {}) {
   if (!heygenKey) throw new Error("HeyGen is not connected yet. Add HEYGEN_API_KEY to the StoryVerse Supabase Edge Function secrets.");
   const response = await fetch("https://api.heygen.com" + path, {
     ...init,
-    headers: { "X-Api-Key": heygenKey, "Content-Type": "application/json", ...(init.headers || {}) },
+    headers: { "X-Api-Key": heygenKey, ...(init.body instanceof FormData ? {} : { "Content-Type": "application/json" }), ...(init.headers || {}) },
   });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
@@ -28,24 +27,56 @@ async function heygen(path: string, init: RequestInit = {}) {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Use POST." }, 405);
-  const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  const token = (req.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
   const { data: authData } = await admin.auth.getUser(token);
   if (!authData?.user) return json({ error: "Log in to use HeyGen features." }, 401);
-  let body: Record<string, unknown>;
-  try { body = await req.json(); } catch { return json({ error: "Invalid request body." }, 400); }
+
+  const isForm = (req.headers.get("content-type") || "").includes("multipart/form-data");
+  let body: Record<string, unknown> = {};
+  let form: FormData | null = null;
+  try {
+    if (isForm) {
+      form = await req.formData();
+      body.action = String(form.get("action") || "");
+    } else body = await req.json();
+  } catch { return json({ error: "Invalid request body." }, 400); }
 
   try {
     const action = String(body.action || "");
+    if (action === "clone_voice") {
+      if (!form) return json({ error: "Upload a WAV or MP3 voice recording." }, 400);
+      const recording = form.get("recording");
+      const name = String(form.get("name") || "My StoryVerse voice").trim().slice(0, 64);
+      if (!(recording instanceof File)) return json({ error: "Choose a voice recording first." }, 400);
+      if (!["audio/mpeg", "audio/mp3", "audio/wav", "audio/x-wav"].includes(recording.type)) return json({ error: "Use an MP3 or WAV recording." }, 400);
+      if (recording.size > 50 * 1024 * 1024) return json({ error: "The recording must be under 50 MB." }, 400);
+      const upload = new FormData(); upload.append("file", recording, recording.name || "voice-recording.wav");
+      const asset = await heygen("/v3/assets", { method: "POST", body: upload });
+      const assetId = asset?.asset_id || asset?.id;
+      if (!assetId) throw new Error("HeyGen accepted the recording but did not return an asset ID.");
+      const created = await heygen("/v3/models/audio/voices", {
+        method: "POST",
+        headers: { "Idempotency-Key": crypto.randomUUID() },
+        body: JSON.stringify({ mode: "instant", name, language: "en", similarity: "extra_high", remove_background_noise: true, audio: [{ type: "asset_id", asset_id: assetId }] }),
+      });
+      return json({ voiceId: created?.voice_id, status: created?.status || "PENDING", name: created?.name || name });
+    }
+
+    if (action === "voice_status") {
+      const id = String(body.voiceId || "").trim();
+      if (!id) return json({ error: "Missing voice ID." }, 400);
+      const result = await heygen("/v3/models/audio/voices/" + encodeURIComponent(id));
+      return json({ voiceId: result?.voice_id || id, status: result?.status, failureReason: result?.failure_reason });
+    }
     if (action === "voices") {
       const type = body.type === "private" ? "private" : "public";
       const result = await heygen(`/v3/models/audio/voices?type=${type}&limit=50${type === "public" ? "&language=en" : ""}`);
-      return json({ voices: result?.voices || result?.items || [] });
+      return json({ voices: Array.isArray(result) ? result : (result?.voices || result?.items || []) });
     }
     if (action === "speak") {
       const text = String(body.text || "").trim(), voiceId = String(body.voiceId || "").trim();
       if (!text || text.length > 10000) return json({ error: "Narration must be between 1 and 10,000 characters." }, 400);
       if (!voiceId) return json({ error: "Choose a HeyGen voice first." }, 400);
-      // Free test model only. Paid narration is never selected automatically.
       const result = await heygen("/v3/models/audio/tts", { method: "POST", body: JSON.stringify({
         model: "heygen-voice-1-turbo-free", voice_id: voiceId, text, expressiveness_boost: 0.8,
       }) });
@@ -69,7 +100,7 @@ Deno.serve(async (req) => {
     if (action === "music") {
       const query = String(body.query || "gentle cinematic instrumental storytelling").trim().slice(0, 200);
       const result = await heygen("/v3/audio/sounds?type=music&query=" + encodeURIComponent(query) + "&limit=10");
-      return json({ sounds: result?.sounds || result?.items || [] });
+      return json({ sounds: Array.isArray(result) ? result : (result?.sounds || result?.items || []) });
     }
     return json({ error: "Unknown HeyGen action." }, 400);
   } catch (error) {
