@@ -891,7 +891,7 @@ if(membershipResult)history.replaceState({},'',location.pathname);
 window.addEventListener('unhandledrejection',e=>{console.error('StoryVerse error:',e.reason);showToast('Something went wrong. Please refresh and try again.')});
 
 /* Simple story-first actions and autosave */
-let storyMenuTimer=null,storyMenuId=null,suppressStoryClick=false,autosaveTimer=null;
+let storyMenuTimer=null,storyMenuId=null,suppressStoryClick=false,storyMenuClickReset=null,autosaveTimer=null;
 function closeStoryMenu(){const n=$('storyMenuBackdrop');if(n)n.remove();storyMenuId=null}
 function openStoryMenu(id){
  const s=findStory(id);if(!s||s.classic)return;closeStoryMenu();storyMenuId=String(id);
@@ -920,7 +920,7 @@ function installStoryHoldMenu(){
  document.addEventListener('pointerdown',e=>{
   const card=e.target.closest('.story');if(!card)return;
   const id=(card.getAttribute('onclick')||'').match(/(?:editStory|openStory)\('([^']+)'\)/)?.[1];if(!id)return;
-  clearTimeout(storyMenuTimer);storyMenuTimer=setTimeout(()=>{suppressStoryClick=true;openStoryMenu(id);if(navigator.vibrate)navigator.vibrate(25)},560);
+  clearTimeout(storyMenuTimer);storyMenuTimer=setTimeout(()=>{suppressStoryClick=true;clearTimeout(storyMenuClickReset);storyMenuClickReset=setTimeout(()=>{suppressStoryClick=false},900);openStoryMenu(id);if(navigator.vibrate)navigator.vibrate(25)},560);
  });
  ['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev,()=>clearTimeout(storyMenuTimer),{passive:true}));
  document.addEventListener('pointermove',e=>{if(Math.abs(e.movementX||0)>12||Math.abs(e.movementY||0)>12)clearTimeout(storyMenuTimer)},{passive:true});
