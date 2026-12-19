@@ -23,7 +23,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 img{max-width:100%}
 @media(min-width:700px){.app{box-shadow:0 0 50px #0008}}.ai-box p{margin:6px 0 0}
 .sound-dock{position:fixed;left:50%;transform:translateX(-50%);bottom:68px;width:min(500px,calc(100% - 20px));z-index:9;padding:9px 11px;border:1px solid #514366;border-radius:14px;background:#211c31f5;box-shadow:0 5px 24px #0008;backdrop-filter:blur(12px);display:none}.sound-dock.on{display:block}.sound-row{display:flex;align-items:center;justify-content:space-between;gap:10px}.sound-row+.sound-row{margin-top:6px}.sound-row label,.sound-row span{font-size:11px;color:var(--muted)}.sound-actions{display:flex;gap:6px}.sound-actions .btn{padding:7px 10px;font-size:12px}.sound-row input[type=range]{width:55%;accent-color:var(--gold)}@media(max-width:370px){.sound-actions .btn{padding:6px;font-size:11px}}.sv-box{border-radius:14px}.sv-box-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}.sv-box-title{font-size:15px;color:var(--text)}.sv-box-toggle{white-space:nowrap;padding:6px 10px;font-size:12px}.sv-box-content[hidden]{display:none!important}.sv-box-content>*:first-child{margin-top:0}.sv-box-content>*:last-child{margin-bottom:0}/* Keep the writing workspace focused: remove duplicate teaching panels; keep the story planner and one AI Assist action. */
-#writingSchool,#aiWritingCoach{display:block!important}
+#writingSchool,#aiWritingCoach,#school{display:none!important}
 #community,#art,.tile[onclick="go('community')"],.tile[onclick="go('art')"]{display:none!important}
 /* Simple, consistent mobile-first layout */
 :root{--bg:#111018;--panel:#1b1922;--panel2:#25222d;--line:#373340;--gold:#e7c77e;--purple:#a99bc8;--muted:#bdb8c7}
@@ -37,7 +37,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 .card,.profilebox,.story,.ai-box{border-radius:12px;box-shadow:none}.story{padding:10px;margin-bottom:8px}.cover{width:52px;height:64px}
 .field{border-radius:9px;padding:11px;margin:5px 0 11px;background:#15131a}textarea.field{min-height:105px}#storyBody{min-height:220px}
 .btn{border-radius:9px;padding:10px 13px}.btn.secondary{background:#25222d}
-.nav{width:min(600px,100%);grid-template-columns:repeat(3,1fr);background:#17151df5;padding:6px 4px max(6px,env(safe-area-inset-bottom))}.nav button{font-size:11px}.nav button b{font-size:18px}
+.nav{width:min(600px,100%);grid-template-columns:repeat(2,1fr);background:#17151df5;padding:6px 4px max(6px,env(safe-area-inset-bottom))}.nav button{font-size:11px}.nav button b{font-size:18px}
 .tabs{margin:10px 0}.notice{border-radius:9px;background:#211e28}.empty{padding:18px;border-radius:10px}
 .player{top:76px;border-radius:10px}.sound-dock{bottom:66px}
 .sv-box{padding:12px!important;margin:10px 0!important;border-radius:11px!important;background:var(--panel)!important}
@@ -988,7 +988,7 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 
 try{localStorage.removeItem('sv_ai_key');localStorage.removeItem('sv_ai_on')}catch(e){}
 $('displayName').value=localStorage.getItem('sv_name')||'';$('aboutMe').value=localStorage.getItem('sv_about')||'';
-moveWritingSchool();renderStories();renderIdeas();renderArts();initAcct();showWritingLesson();$('storyBody').addEventListener('input',updateDraftStats);updateDraftStats();installEditorHistory();setupWritingBoxes();addSimpleAutosaveStatus();restoreWorkingBackup();installStoryHoldMenu();go('write');
+moveWritingSchool();renderStories();renderIdeas();renderArts();initAcct();$('storyBody').addEventListener('input',updateDraftStats);updateDraftStats();installEditorHistory();setupWritingBoxes();addSimpleAutosaveStatus();restoreWorkingBackup();installStoryHoldMenu();go('write');
 const membershipResult=new URLSearchParams(location.search).get('membership');
 if(membershipResult==='success'){showToast('Checkout returned successfully. Stripe is confirming your membership.');setTimeout(()=>{if(me)loadMembership()},2500)}
 else if(membershipResult==='cancelled')showToast('Checkout cancelled. You are still on the free plan.');
