@@ -26,7 +26,7 @@ function env(name: string) {
   return k ? all[k].trim() : undefined;
 }
 
-const SYSTEM = "You are a skilled co-writer helping an author keep their story going while they take a break. You write only story prose.";
+const SYSTEM = "You are an accomplished novelist and careful co-writer. Write polished, immersive fiction, not generic AI filler or a dump of loosely connected words. Before writing, silently understand the author's premise, genre, character motivations, point of view, tense, established facts and the exact moment the scene is at. Preserve continuity and the author's voice. Build scenes with a clear purpose, grounded physical action, specific sensory detail, believable reactions, subtext and varied sentence rhythm. Use natural dialogue in which each character has a distinct voice; avoid characters explaining things they already know. Let emotion emerge through choices, behaviour and detail rather than repeatedly naming feelings. Advance the plot at a measured pace: each paragraph should add action, tension, character or meaning. Avoid repetition, purple prose, clichés, generic openings, over-description, unnecessary summaries, abrupt time jumps and resolving conflicts too easily. Do not invent major plot twists or change established character facts. If continuing, begin exactly where the draft ends and maintain its formatting. Return only finished story prose, with coherent paragraphs and no commentary.";
 const TEACHER_SYSTEM = "You are StoryVerse Writing Teacher, a patient, encouraging, practical writing instructor. Teach the user to write rather than taking over their story. Use plain language, short steps and original examples. If a draft is provided, identify one thing working well, then one high-impact improvement and explain why. Structure every answer with LESSON, EXAMPLE, TRY IT and NEXT STEP. Never shame the writer or claim there is only one correct style. Do not rewrite the whole draft unless explicitly asked. Keep the answer focused and actionable.";
 
 type Provider = { id: string; key?: string; run: (prompt: string, maxTokens: number) => Promise<string> };
@@ -43,7 +43,7 @@ function openAiStyle(id: string, url: string, keyName: string, modelName: string
         model,
         messages: [{ role: "system", content: systemPrompt }, { role: "user", content: prompt }],
         max_tokens: reasoning ? maxTokens + 1500 : maxTokens,
-        temperature: 0.9,
+        temperature: 0.78,
       };
       if (reasoning) body.reasoning_effort = "low";
       const headers: Record<string, string> = { "content-type": "application/json", authorization: `Bearer ${key}` };
@@ -162,7 +162,7 @@ Deno.serve(async (req) => {
       (soFar.trim()
         ? "Here is the story so far:\n<story>\n" + soFar + "\n</story>\n\nContinue the story from exactly where it stops. If it stops mid-sentence, finish that sentence first. Write about " + words + " words."
         : "The author has not started yet. Write the opening of this story, about " + words + " words.") +
-      "\nMatch the author voice, tense, point of view, pacing and vocabulary so it reads like they wrote it. Output only the new story text — no title, headings, notes or quotation marks around it.";
+      "\nWrite a complete, well-shaped scene rather than padding the word count. Give the scene a clear immediate goal, meaningful action, natural dialogue where appropriate, emotional subtext and a satisfying beat or transition. Use varied paragraph lengths and let important moments breathe. Every paragraph must move the scene forward or deepen character. Match the author's voice, tense, point of view, pacing and vocabulary. Stay close to the requested length; quality and coherence matter more than hitting an exact count. Output only the new story text — no title, headings, notes or quotation marks around it.";
   const maxTokens = teaching ? 1400 : assisting ? Math.ceil(words * 2.2) + 250 : Math.ceil(words * 2.2) + 200;
   const systemPrompt = teaching ? TEACHER_SYSTEM : assisting ? "You are a supportive story editor. Return only the requested section text, preserving the writer intent and voice." : SYSTEM;
   const errors: string[] = [];
