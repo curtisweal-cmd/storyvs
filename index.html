@@ -128,9 +128,9 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
   <h3 style="margin:0 0 6px">🎙 Natural AI narration & animation</h3>
   <p class="small">Choose a natural HeyGen voice, then turn a short excerpt into an animated scene.</p>
   <div class="toolbar" style="margin:10px 0">
-   <select class="field" id="heygenVoiceSel" aria-label="HeyGen narration voice"><option value="83548de556df48ba8c09c42a57c51d85">Nadine · English narrator</option></select>
+   <select class="field" id="heygenVoiceSel" aria-label="HeyGen narration voice"><option value="">Load HeyGen voices to begin</option></select>
    <button class="btn secondary" onclick="loadHeyGenVoices('public')">Public voices</button>
-   <button class="btn secondary" onclick="loadHeyGenVoices('private')">My voice clones</button>
+   <button class="btn secondary" onclick="loadHeyGenVoices('private')">My voice clones</button><button class="btn secondary" onclick="previewHeyGenVoice()">Preview voice</button>
   </div>
   <div class="card" style="padding:11px;margin:12px 0;background:#17151d">
   <b>Use your own voice</b>
@@ -139,7 +139,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
   <label for="heygenVoiceFile">Your voice recording (MP3 or WAV)</label><input class="field" id="heygenVoiceFile" type="file" accept="audio/mpeg,audio/mp3,audio/wav,.mp3,.wav">
   <button class="btn secondary" id="heygenCloneBtn" onclick="cloneMyVoice()">Create my voice clone</button>
  </div><div class="toolbar"><button class="btn" id="heygenNarrateBtn" onclick="heygenSpeakCurrentStory()">▶ Generate natural narration</button><button class="btn secondary" id="heygenVideoBtn" onclick="generateStoryAnimation()">🎬 Animate a scene</button></div>
-  <audio id="heygenAudio" controls style="width:100%;margin-top:10px;display:none"></audio>
+  <audio id="heygenPreviewAudio" controls style="width:100%;margin-top:10px;display:none" aria-label="HeyGen voice preview"></audio><audio id="heygenAudio" controls style="width:100%;margin-top:10px;display:none" aria-label="Generated story narration"></audio>
   <div id="heygenStatus" class="notice" aria-live="polite">Choose a voice and generate narration. Your original story stays unchanged.</div>
   <video id="heygenVideo" controls playsinline style="display:none;width:100%;border-radius:12px;margin-top:10px"></video>
  </div>
@@ -500,14 +500,23 @@ async function heygenAction(body){
 }
 async function loadHeyGenVoices(type='public'){
  const sel=$('heygenVoiceSel');if(!sel)return;sel.disabled=true;
+ const status=$('heygenStatus');if(status)status.textContent=type==='private'?'Loading your voice clones…':'Loading HeyGen voices…';
  try{
-  const d=await heygenAction({action:'voices',type}),list=(d.voices||[]).filter(v=>(v.voice_id||v.id)&&(!v.status||v.status==='ACTIVE')&&(type!=='private'||v.mode!=='professional'));
+  const d=await heygenAction({action:'voices',type});
+  const list=(d.voices||[]).filter(v=>(v.voice_id||v.id)&&v.status==='ACTIVE'&&(type!=='private'||v.mode==='instant'));
   heygenVoices=list;const current=sel.value;sel.innerHTML='';
-  if(!list.length){sel.innerHTML='<option value="83548de556df48ba8c09c42a57c51d85">Nadine · English narrator</option>';showToast(type==='private'?'No private voice clones found.':'No voices returned; using Nadine.');return}
-  list.forEach(v=>{const o=document.createElement('option');o.value=v.voice_id||v.id;o.textContent=(v.name||v.display_name||'HeyGen voice')+(v.locale?' · '+v.locale:'');sel.appendChild(o)});
+  if(!list.length){const o=document.createElement('option');o.value='';o.textContent=type==='private'?'No active instant clones yet':'No active English voices returned';sel.appendChild(o);if(status)status.textContent=type==='private'?'No ready instant voice clones found yet. Create one below.':'No active public voices were returned. Try again in a moment.';return}
+  list.forEach(v=>{const o=document.createElement('option');o.value=v.voice_id||v.id;o.textContent=(v.name||'HeyGen voice')+(v.locale?' · '+v.locale:'');sel.appendChild(o)});
   if([...sel.options].some(o=>o.value===current))sel.value=current;
-  showToast(type==='private'?'Private HeyGen voices loaded.':'HeyGen voices loaded.');
- }catch(e){showToast(e.message||'Could not load voices.')}finally{sel.disabled=false}
+  if(status)status.textContent=(type==='private'?'Your instant voice clones are ready.':'Natural HeyGen voices are ready.')+' Select a voice and preview it before generating narration.';
+ }catch(e){if(status)status.textContent=e.message||'Could not load voices.';showToast(e.message||'Could not load voices.')}
+ finally{sel.disabled=false}
+}
+function previewHeyGenVoice(){
+ const id=$('heygenVoiceSel')?.value,voice=heygenVoices.find(v=>(v.voice_id||v.id)===id),audio=$('heygenPreviewAudio');
+ if(!voice){showToast('Choose an available voice first.');return}
+ if(!voice.preview_audio_url){showToast('A preview is not available for this voice yet.');return}
+ audio.src=voice.preview_audio_url;audio.style.display='block';audio.play().catch(()=>showToast('Tap the audio player to hear the preview.'));
 }
 async function cloneMyVoice(){
  if(!sb||!me){showToast('Log in to create your voice clone.');return}
@@ -523,11 +532,11 @@ async function cloneMyVoice(){
   const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'HeyGen could not create the voice clone.');
   const id=result.voiceId;if(!id)throw new Error('HeyGen did not return a voice ID.');
   status.textContent='HeyGen is preparing your voice…';
-  const poll=async(n)=>{if(n>20){status.textContent='Your voice is still processing. Tap My voice clones in a moment.';return}
+  const poll=async(n)=>{if(n>10){status.textContent='Your voice is still processing. Tap My voice clones in a moment.';return}
    const state=await heygenAction({action:'voice_status',voiceId:id});
    if(state.status==='ACTIVE'){await loadHeyGenVoices('private');const sel=$('heygenVoiceSel');if([...sel.options].some(o=>o.value===id))sel.value=id;status.textContent='Your voice clone is ready. It is selected for narration.';return}
    if(state.status==='FAILED'){status.textContent='Voice clone failed: '+(state.failureReason||'The recording could not be processed.');return}
-   status.textContent='Preparing your voice…';setTimeout(()=>poll(n+1),3000);
+   status.textContent='Preparing your voice…';setTimeout(()=>poll(n+1),30000);
   };await poll(1);
  }catch(e){status.textContent=e.message||'Voice cloning failed.';showToast(e.message||'Voice cloning failed.')}
  finally{btn.disabled=false;btn.textContent='Create my voice clone'}
@@ -538,7 +547,7 @@ async function heygenSpeakText(text){
  const btn=$('heygenNarrateBtn'),status=$('heygenStatus'),audio=$('heygenAudio');
  if(btn){btn.disabled=true;btn.textContent='Generating narration…'}if(status)status.textContent='Creating natural voice narration…';
  try{
-  const voice=$('heygenVoiceSel').value||'83548de556df48ba8c09c42a57c51d85';
+  const voice=$('heygenVoiceSel').value;if(!voice)throw new Error('Load and select an active HeyGen voice first.');
   const d=await heygenAction({action:'speak',text:clean,voiceId:voice});
   if(!d.audioUrl)throw new Error('HeyGen did not return an audio file.');
   audio.src=d.audioUrl;audio.style.display='block';await audio.play();
