@@ -41,7 +41,7 @@ img{max-width:100%}
 <div class="section"><div class="section-head"><h2>Classic tales</h2><span class="muted">Free to read · tap to listen</span></div><div id="homeClassics"></div></div>
 </section>
 
-<section id="stories" class="page"><div class="section-head"><h2>Discover stories</h2><button class="btn" onclick="newStory()">＋ Write</button></div><input class="field" id="storySearch" placeholder="Search stories or genres…" oninput="renderStories()"><div id="storyList"></div></section>
+<section id="stories" class="page"><div class="section-head"><h2>Drafts & stories</h2><button class="btn" onclick="newStory()">＋ New story</button></div><p class="small">Your saved stories in progress appear first. Published stories and classics are below.</p><input class="field" id="storySearch" placeholder="Search stories or genres…" oninput="renderStories()"><div id="storyList"></div></section>
 
 <section id="read" class="page">
 <button class="btn ghost" onclick="go('stories')">← Back to stories</button>
@@ -376,12 +376,13 @@ function findStory(id){id=String(id);return stories.find(x=>String(x.id)===id)||
 function storyLabel(s){return s.classic?'Classic':s.ai?'✦ AI-written':s.cloud?(s.published?'by '+(s.author||'a creator'):'Private'):'Draft on phone'}
 function storyCard(s){let sid=String(s.id).replace(/[^a-zA-Z0-9_-]/g,'');return `<div class="story" role="button" tabindex="0" onclick="openStory('${sid}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openStory('${sid}')}"><div class="cover">${escapeHtml(s.icon||'📖')}</div><div class="story-info"><h3>${escapeHtml(s.title)}</h3><p>${escapeHtml(s.desc||'A new story is beginning…')}</p><span class="tag">${escapeHtml(s.genre||'Other')} · ${escapeHtml(storyLabel(s))}</span></div></div>`}
 function renderStories(){let q=($('storySearch')?.value||'').toLowerCase();let match=s=>(s.title+(s.genre||'')+(s.desc||'')+(s.author||'')).toLowerCase().includes(q);
- let cl=cloud.filter(match),mine=stories.filter(match),cls=CLASSICS.filter(match);let html='';
- if(cl.length)html+='<h3 style="margin:4px 0 10px">Community stories</h3>'+cl.map(storyCard).join('');
- if(mine.length)html+='<h3 style="margin:20px 0 10px">On this phone</h3>'+mine.map(storyCard).join('');
- if(!cl.length&&!mine.length&&!q)html+='<div class="empty">No stories yet. Be the first to create one.</div>';
+ let drafts=[...cloud.filter(s=>me&&s.user_id===me.id&&!s.published),...stories].filter(match);
+ let cl=cloud.filter(s=>s.published).filter(match),cls=CLASSICS.filter(match);let html='';
+ html+='<h3 style="margin:4px 0 10px">My drafts</h3>';
+ html+=drafts.length?drafts.map(storyCard).join(''):'<div class="empty">Your stories in progress will appear here. Tap ＋ Write, then Save draft.</div>';
+ if(cl.length)html+='<h3 style="margin:20px 0 10px">Community stories</h3>'+cl.map(storyCard).join('');
  if(cls.length)html+='<h3 style="margin:20px 0 10px">Classic tales</h3>'+cls.map(storyCard).join('');
- $('storyList').innerHTML=html||'<div class="empty">Nothing matches that search.</div>'}
+ $('storyList').innerHTML=html}
 function renderHome(){let recent=[...cloud.filter(s=>s.published),...stories].slice(0,3);$('homeStories').innerHTML=recent.length?recent.map(storyCard).join(''):'<div class="empty">Your reading universe starts here. Create the first story!</div>';$('homeClassics').innerHTML=CLASSICS.slice(0,3).map(storyCard).join('')+`<button class="btn secondary" style="width:100%" onclick="go('stories')">See all ${CLASSICS.length} classic tales</button>`}
 
 /* ---------- Reader + read aloud ---------- */
