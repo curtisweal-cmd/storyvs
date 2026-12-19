@@ -486,7 +486,8 @@ async function toggleMusic(){
   musicOn=true;updateSoundDock();
  }catch(e){musicOn=false;showToast('Could not start music. Tap Music again.');updateSoundDock()}
 }
-\n/* ---------- Accounts and Supabase data ---------- */
+
+/* ---------- Accounts and Supabase data ---------- */
 let acctMode='login';
 function myName(){return $('displayName').value.trim()||me?.user_metadata?.name||(me?.email||'').split('@')[0]||'A creator'}
 function acctTab(m){acctMode=m;$('tabLogin').classList.toggle('on',m==='login');$('tabSignup').classList.toggle('on',m==='signup');$('nameWrap').style.display=m==='signup'?'block':'none';$('acctBtn').textContent=m==='signup'?'Create account':'Log in';$('acctPass').autocomplete=m==='signup'?'new-password':'current-password'}
