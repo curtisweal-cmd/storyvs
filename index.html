@@ -1037,11 +1037,12 @@ function installStoryHoldMenu(){
   const id=(card.getAttribute('onclick')||'').match(/(?:editStory|openStory)\('([^']+)'\)/)?.[1];if(!id)return;
   clearTimeout(storyMenuTimer);storyMenuTimer=setTimeout(()=>{suppressStoryClick=true;openStoryMenu(id);if(navigator.vibrate)navigator.vibrate(25)},560);
  });
- ['pointerup','pointercancel','pointermove'].forEach(ev=>document.addEventListener(ev,()=>clearTimeout(storyMenuTimer),{passive:true}));
+ ['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev,()=>clearTimeout(storyMenuTimer),{passive:true}));
+ document.addEventListener('pointermove',e=>{if(Math.abs(e.movementX||0)>12||Math.abs(e.movementY||0)>12)clearTimeout(storyMenuTimer)},{passive:true});
  document.addEventListener('click',e=>{if(!suppressStoryClick)return;const card=e.target.closest('.story');if(card){e.preventDefault();e.stopImmediatePropagation();suppressStoryClick=false}},true);
  document.addEventListener('contextmenu',e=>{const card=e.target.closest('.story');if(!card)return;e.preventDefault();const id=(card.getAttribute('onclick')||'').match(/(?:editStory|openStory)\('([^']+)'\)/)?.[1];if(id)openStoryMenu(id)});
 }
-let autosaveInFlight=false;
+let autosaveInFlight=false,autosavePending=false;
 async function autosaveWorkingText(){
  const title=$('storyTitle').value.trim(),body=$('storyBody').value,desc=$('storyDesc').value;
  if(!title&&!body.trim()&&!desc.trim())return;
@@ -1054,7 +1055,7 @@ async function autosaveWorkingText(){
   Object.assign(draft,{title:title||'Untitled draft',genre:backup.genre,desc,body,editedBody:body,plan:backup.plan,updated:new Date().toLocaleDateString()});
   store('sv_stories',stories);renderHome();renderStories();return;
  }
- if(autosaveInFlight)return;
+ if(autosaveInFlight){autosavePending=true;return}
  autosaveInFlight=true;
  try{
   const existing=findStory(editingId);
@@ -1069,7 +1070,7 @@ async function autosaveWorkingText(){
   store('sv_editor_backup',{...backup,id:editingId});if(status)status.textContent='Saved to your account';
   renderHome();renderStories();
  }catch(e){if(status)status.textContent='Saved on this device · sync will retry';console.warn('Story autosave:',e)}
- finally{autosaveInFlight=false}
+ finally{autosaveInFlight=false;if(autosavePending){autosavePending=false;scheduleStoryAutosave()}}
 }
 function scheduleStoryAutosave(){const status=$('autosaveStatus');if(status)status.textContent='Saving…';clearTimeout(autosaveTimer);autosaveTimer=setTimeout(autosaveWorkingText,450)}
 function restoreWorkingBackup(){
