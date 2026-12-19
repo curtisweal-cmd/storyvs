@@ -121,6 +121,19 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 <div class="small" style="margin-top:6px">Tap any sentence to start reading from there. To keep this story on your phone: open your browser menu and tap “Add to Home screen”.</div>
 </div>
 <div id="readBody" class="reader-body"></div>
+ <div class="card" id="heygenPanel" style="padding:14px;margin-top:14px">
+  <h3 style="margin:0 0 6px">🎙 Natural AI narration & animation</h3>
+  <p class="small">Choose a natural HeyGen voice, then turn a short excerpt into an animated scene.</p>
+  <div class="toolbar" style="margin:10px 0">
+   <select class="field" id="heygenVoiceSel" aria-label="HeyGen narration voice"><option value="83548de556df48ba8c09c42a57c51d85">Nadine · English narrator</option></select>
+   <button class="btn secondary" onclick="loadHeyGenVoices('public')">Public voices</button>
+   <button class="btn secondary" onclick="loadHeyGenVoices('private')">My voice clones</button>
+  </div>
+  <div class="toolbar"><button class="btn" id="heygenNarrateBtn" onclick="heygenSpeakCurrentStory()">▶ Generate natural narration</button><button class="btn secondary" id="heygenVideoBtn" onclick="generateStoryAnimation()">🎬 Animate a scene</button></div>
+  <audio id="heygenAudio" controls style="width:100%;margin-top:10px;display:none"></audio>
+  <div id="heygenStatus" class="notice" aria-live="polite">Choose a voice and generate narration. Your original story stays unchanged.</div>
+  <video id="heygenVideo" controls playsinline style="display:none;width:100%;border-radius:12px;margin-top:10px"></video>
+ </div>
 <button class="btn secondary" id="editBtn" style="margin-top:8px" onclick="editStory(currentId)">✎ Edit this story</button>
 <p class="small" id="classicNote" style="display:none">A public-domain classic, retold for StoryVerse.</p>
 </section>
@@ -187,6 +200,8 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
  <button class="btn secondary" id="musicBtn" onclick="toggleMusic()">♫ Music off</button>
  </div></div>
  <div class="sound-row"><label for="musicVolume">Music volume</label><input id="musicVolume" type="range" min="0" max="0.35" step="0.01" value="0.08" oninput="setMusicVolume(this.value)" aria-label="Background music volume"></div>
+  <div class="sound-row"><button class="btn secondary" onclick="searchHeyGenMusic()">♫ Find background music</button><span class="small">Choose a real music track</span></div>
+  <div id="musicCatalog" style="display:none;margin-top:8px"></div>
 </div>
 
 <audio id="backgroundMusic" preload="none" loop crossorigin="anonymous">
@@ -477,6 +492,73 @@ function renderStories(){let q=($('storySearch')?.value||'').toLowerCase();let m
  $('storyList').innerHTML=html}
 function renderHome(){let drafts=[...cloud.filter(s=>me&&s.user_id===me.id&&!s.published),...stories].sort((a,b)=>new Date(b.updated_at||b.updated||b.date||0)-new Date(a.updated_at||a.updated||a.date||0));$('homeDrafts').innerHTML=drafts.length?drafts.map(draftCard).join(''):'<div class="empty">Your drafts will show up here. Start writing and save a draft to pick up where you left off.</div>';let recent=cloud.filter(s=>s.published).slice(0,3);$('homeStories').innerHTML=recent.length?recent.map(storyCard).join(''):'<div class="empty">No shared stories yet. Your own drafts stay private until you choose to publish.</div>';$('homeClassics').innerHTML=CLASSICS.slice(0,3).map(storyCard).join('')+"<button class='btn secondary' style='width:100%' onclick=\"go('stories')\">See all "+CLASSICS.length+" classic tales</button>"}
 
+/* ---------- HeyGen narration, animation and music ---------- */
+let heygenVoices=[],heygenVideoTimer=null,selectedMusicUrl='';
+async function heygenAction(body){
+ if(!sb||!me)throw new Error('Log in to use HeyGen media tools.');
+ const {data,error}=await sb.functions.invoke('story-media',{body});
+ if(error){let m='';try{m=(await error.context.json())?.error||''}catch(_){}throw new Error(m||'HeyGen could not be reached.')}
+ if(data?.error)throw new Error(data.error);return data||{};
+}
+async function loadHeyGenVoices(type='public'){
+ const sel=$('heygenVoiceSel');if(!sel)return;sel.disabled=true;
+ try{
+  const d=await heygenAction({action:'voices',type}),list=(d.voices||[]).filter(v=>v.voice_id||v.id);
+  heygenVoices=list;const current=sel.value;sel.innerHTML='';
+  if(!list.length){sel.innerHTML='<option value="83548de556df48ba8c09c42a57c51d85">Nadine · English narrator</option>';showToast(type==='private'?'No private voice clones found.':'No voices returned; using Nadine.');return}
+  list.forEach(v=>{const o=document.createElement('option');o.value=v.voice_id||v.id;o.textContent=(v.name||v.display_name||'HeyGen voice')+(v.locale?' · '+v.locale:'');sel.appendChild(o)});
+  if([...sel.options].some(o=>o.value===current))sel.value=current;
+  showToast(type==='private'?'Private HeyGen voices loaded.':'HeyGen voices loaded.');
+ }catch(e){showToast(e.message||'Could not load voices.')}finally{sel.disabled=false}
+}
+async function heygenSpeakText(text){
+ const clean=String(text||'').trim();if(!clean){showToast('There is no story text to narrate yet.');return}
+ if(clean.length>10000){showToast('For this first test, use an excerpt up to 10,000 characters.');return}
+ const btn=$('heygenNarrateBtn'),status=$('heygenStatus'),audio=$('heygenAudio');
+ if(btn){btn.disabled=true;btn.textContent='Generating narration…'}if(status)status.textContent='Creating natural voice narration…';
+ try{
+  const voice=$('heygenVoiceSel').value||'83548de556df48ba8c09c42a57c51d85';
+  const d=await heygenAction({action:'speak',text:clean,voiceId:voice});
+  if(!d.audioUrl)throw new Error('HeyGen did not return an audio file.');
+  audio.src=d.audioUrl;audio.style.display='block';await audio.play();
+  status.textContent='Narration ready'+(d.duration?' · '+Math.round(d.duration)+' seconds':'')+'.';
+ }catch(e){if(status)status.textContent=e.message||'Narration failed.';showToast(e.message||'Narration failed.')}
+ finally{if(btn){btn.disabled=false;btn.textContent='▶ Generate natural narration'}}
+}
+function heygenSpeakCurrentStory(){const s=findStory(currentId);heygenSpeakText(s?.editedBody||s?.body||chunks.join(' '))}
+function heygenSpeakDraft(){heygenSpeakText($('storyBody')?.value||'')}
+async function generateStoryAnimation(){
+ const s=findStory(currentId),body=String(s?.editedBody||s?.body||chunks.join(' ')).trim();
+ if(!body){showToast('Open a story first.');return}
+ const prompt='Create one visually coherent animated story scene inspired by this original fiction excerpt. Show the most striking moment, with expressive character acting, cinematic framing, storybook lighting and a polished animated-film look. No captions, subtitles, logos or readable text. Excerpt: '+body.slice(0,1800);
+ const btn=$('heygenVideoBtn'),status=$('heygenStatus'),video=$('heygenVideo');
+ btn.disabled=true;btn.textContent='Submitting…';status.textContent='Submitting your animated scene to HeyGen…';video.style.display='none';
+ try{
+  const job=await heygenAction({action:'video',prompt,duration:10});if(!job.videoId)throw new Error('HeyGen did not return a video ID.');
+  status.textContent='Animation is rendering…';
+  const poll=async(n)=>{if(n>15){status.textContent='Still rendering. Reopen the story to check again.';return}
+   try{const st=await heygenAction({action:'video_status',videoId:job.videoId});
+    if(st.status==='completed'&&st.videoUrl){video.src=st.videoUrl;video.style.display='block';status.textContent='Your animated scene is ready.';return}
+    if(st.status==='failed'||st.status==='cancelled'){status.textContent='Animation failed: '+(st.failureMessage||st.status);return}
+    status.textContent='Rendering animation… '+(st.status||'pending');heygenVideoTimer=setTimeout(()=>poll(n+1),20000);
+   }catch(e){status.textContent=e.message||'Could not check video status.'}};
+  poll(1);
+ }catch(e){status.textContent=e.message||'Animation could not be started.';showToast(e.message||'Animation failed.')}
+ finally{btn.disabled=false;btn.textContent='🎬 Animate a scene'}
+}
+async function searchHeyGenMusic(){
+ const catalog=$('musicCatalog');$('soundDock').classList.add('on');catalog.style.display='block';catalog.textContent='Finding music…';
+ try{const d=await heygenAction({action:'music',query:'gentle cinematic instrumental storytelling background music'}),tracks=d.sounds||[];
+  catalog.innerHTML='';tracks.slice(0,8).forEach(t=>{const url=t.download_url||t.audio_url||t.url||t.sound_url;if(!url)return;
+   const b=document.createElement('button');b.type='button';b.className='pack';b.style.marginTop='6px';const name=t.name||t.title||'Instrumental track';b.textContent='▶ '+name;b.onclick=()=>selectHeyGenMusic(url,name);catalog.appendChild(b)});
+  if(!catalog.children.length)catalog.textContent='No playable music tracks were returned.';
+ }catch(e){catalog.textContent=e.message||'Could not load music.'}
+}
+async function selectHeyGenMusic(url,name){
+ const a=$('backgroundMusic');try{a.pause();a.src=url;a.load();setMusicVolume($('musicVolume').value);await a.play();musicOn=true;selectedMusicUrl=url;$('dockStatus').textContent='♫ '+name;updateSoundDock();showToast('Background music playing.')}
+ catch(e){showToast('That track could not play. Choose another one.')}
+}
+
 /* ---------- Reader + read aloud ---------- */
 const canSpeak='speechSynthesis' in window;
 let chunks=[],chunkInfo=[],ci=0,speaking=false,runId=0,voices=[];
@@ -581,11 +663,11 @@ function updateSoundDock(){
 }
 function setMusicVolume(v){const a=$('backgroundMusic');if(a)a.volume=Math.max(0,Math.min(.35,Number(v)));try{localStorage.setItem('sv_music_volume',String(v))}catch(e){}}
 async function toggleMusic(){
- const a=$('backgroundMusic');if(!a){showToast('The background music player is unavailable.');return}
- if(musicOn){a.pause();musicOn=false;updateSoundDock();return}
- try{
-  const vol=localStorage.getItem('sv_music_volume');$('musicVolume').value=vol===null?'0.08':vol;setMusicVolume($('musicVolume').value);
-  await a.play();musicOn=true;updateSoundDock();
+  const a=$('backgroundMusic');if(!a){showToast('The background music player is unavailable.');return}
+  if(musicOn){a.pause();musicOn=false;updateSoundDock();return}
+  if(!selectedMusicUrl){await searchHeyGenMusic();return}
+  try{const vol=localStorage.getItem('sv_music_volume');$('musicVolume').value=vol===null?'0.08':vol;setMusicVolume($('musicVolume').value);await a.play();musicOn=true;updateSoundDock()}
+  catch(e){musicOn=false;showToast('Music could not load. Choose another track.');updateSoundDock()}
  }catch(e){musicOn=false;showToast('Music could not load. Check your connection and try again.');updateSoundDock()}
 }
 $('backgroundMusic')?.addEventListener('ended',()=>{musicOn=false;updateSoundDock()});
