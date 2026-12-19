@@ -57,7 +57,8 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 
 /* Focused writing experience */
 #homeStories,#homeClassics,#accountSection,.quick-ai-launch{display:none!important}
-#write #writingSchool,#write #aiWritingCoach{display:none!important}
+#write #writingSchool,#write #aiWritingCoach,#write #storyPlanBox{display:none!important}
+#write .toolbar:has(button[aria-label^="Get AI help"]){display:none!important}
 #write .sv-box{display:none!important}
 #write #storyBody{min-height:58vh;font:18px/1.7 Georgia,serif;padding:16px}
 #storyList .story,#homeDrafts .story{touch-action:pan-y;user-select:none;-webkit-user-select:none}
@@ -160,7 +161,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 </section>
 
 <section id="write" class="page"><h2 id="editorTitle">Create a story</h2><p class="muted">Start with an idea. You can edit your draft anytime on this device.</p><label>Story title</label><input class="field" id="storyTitle" placeholder="Give your story a name"><label>Genre</label><select class="field" id="storyGenre"><option>Fantasy</option><option>Romance</option><option>Mystery</option><option>Science fiction</option><option>Horror</option><option>Adventure</option><option>Other</option></select><label>Short description</label><textarea class="field" id="storyDesc" placeholder="Give the reader the one-sentence hook."></textarea>
-<div class="card" style="padding:16px;margin:16px 0;background:var(--card);border:1px solid var(--line)">
+<div class="card" id="storyPlanBox" style="padding:16px;margin:16px 0;background:var(--card);border:1px solid var(--line)">
 <h3 style="margin:0 0 6px">🧭 Build your story step by step</h3><p class="small">You don't need to know everything. Answer a few prompts and StoryVerse will turn your ideas into a story plan.</p>
 <label>1. The big idea</label><textarea class="field" id="planIdea" placeholder="A young mechanic discovers the abandoned train can travel through time…"></textarea>
 <label>2. Main character</label><textarea class="field" id="planHero" placeholder="Who are they? What do they want? What are they afraid of?"></textarea>
@@ -1040,23 +1041,41 @@ function installStoryHoldMenu(){
  document.addEventListener('click',e=>{if(!suppressStoryClick)return;const card=e.target.closest('.story');if(card){e.preventDefault();e.stopImmediatePropagation();suppressStoryClick=false}},true);
  document.addEventListener('contextmenu',e=>{const card=e.target.closest('.story');if(!card)return;e.preventDefault();const id=(card.getAttribute('onclick')||'').match(/(?:editStory|openStory)\('([^']+)'\)/)?.[1];if(id)openStoryMenu(id)});
 }
-function autosaveWorkingText(){
+let autosaveInFlight=false;
+async function autosaveWorkingText(){
  const title=$('storyTitle').value.trim(),body=$('storyBody').value,desc=$('storyDesc').value;
  if(!title&&!body.trim()&&!desc.trim())return;
  const backup={id:editingId,title,genre:$('storyGenre').value,desc,body,plan:readStoryPlan(),savedAt:new Date().toISOString()};
  store('sv_editor_backup',backup);
- if(!me){
+ const status=$('autosaveStatus');if(status)status.textContent='Saved on this device';
+ if(!me||!sb){
   let draft=editingId!==null?stories.find(x=>String(x.id)===String(editingId)):null;
   if(!draft){draft=stories.find(x=>String(x.id)==='working');if(!draft){draft={id:'working'};stories.unshift(draft)}editingId='working'}
   Object.assign(draft,{title:title||'Untitled draft',genre:backup.genre,desc,body,editedBody:body,plan:backup.plan,updated:new Date().toLocaleDateString()});
-  store('sv_stories',stories);renderHome();renderStories();
+  store('sv_stories',stories);renderHome();renderStories();return;
  }
- const status=$('autosaveStatus');if(status)status.textContent='Saved on this device';
+ if(autosaveInFlight)return;
+ autosaveInFlight=true;
+ try{
+  const existing=findStory(editingId);
+  const row={title:title||'Untitled draft',genre:backup.genre,description:desc,body,original_body:existing?(existing.originalBody??existing.body??''):body,edited_body:body,story_plan:backup.plan,published:false,author:myName(),user_id:me.id,updated_at:new Date().toISOString()};
+  let query=existing?.cloud
+   ?sb.from('stories').update(row).eq('id',existing.dbId).eq('user_id',me.id).select().single()
+   :sb.from('stories').insert(row).select().single();
+  const {data,error}=await query;if(error)throw error;
+  editingId='db'+data.id;
+  cloud=cloud.filter(x=>String(x.id)!==String(editingId));
+  cloud.unshift({id:editingId,dbId:data.id,cloud:true,ai:!!data.ai_generated,user_id:data.user_id,author:data.author,title:data.title,genre:data.genre||'Other',desc:data.description||'',body:data.edited_body||data.body||'',editedBody:data.edited_body||data.body||'',originalBody:data.original_body??data.body??'',plan:data.story_plan||{},published:false});
+  store('sv_editor_backup',{...backup,id:editingId});if(status)status.textContent='Saved to your account';
+  renderHome();renderStories();
+ }catch(e){if(status)status.textContent='Saved on this device · sync will retry';console.warn('Story autosave:',e)}
+ finally{autosaveInFlight=false}
 }
 function scheduleStoryAutosave(){const status=$('autosaveStatus');if(status)status.textContent='Saving…';clearTimeout(autosaveTimer);autosaveTimer=setTimeout(autosaveWorkingText,450)}
 function restoreWorkingBackup(){
  const b=load('sv_editor_backup',null);if(!b||(!b.title&&!b.body&&!b.desc))return;
- if(b.id!==null&&b.id!==undefined&&findStory(b.id))return;
+ const draft=b.id!==null&&b.id!==undefined?findStory(b.id):null;
+ if(draft&&b.id!=='working')return;
  $('storyTitle').value=b.title||'';$('storyGenre').value=b.genre||'Fantasy';$('storyDesc').value=b.desc||'';$('storyBody').value=b.body||'';writeStoryPlan(b.plan||{});
 }
 function addSimpleAutosaveStatus(){
