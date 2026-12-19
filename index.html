@@ -54,6 +54,18 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 
 /* TEMPORARILY HIDE STRIPE CHECKOUT: preserve backend and payment code for later reactivation. */
 #packList,#payNote,#acctIn .profilebox:has(#membershipBuy){display:none!important}
+
+/* Focused writing experience */
+#homeStories,#homeClassics,#accountSection,.quick-ai-launch{display:none!important}
+#write #writingSchool,#write #aiWritingCoach{display:none!important}
+#write .sv-box{display:none!important}
+#write #storyBody{min-height:58vh;font:18px/1.7 Georgia,serif;padding:16px}
+#storyList .story,#homeDrafts .story{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.story-menu-backdrop{position:fixed;inset:0;background:#0009;z-index:80;display:flex;align-items:flex-end;justify-content:center}
+.story-menu{width:min(600px,100%);background:#211e2a;border:1px solid var(--line);border-radius:20px 20px 0 0;padding:18px 16px max(18px,env(safe-area-inset-bottom));box-shadow:0 -10px 40px #0008}
+.story-menu h3{margin:0 0 4px}.story-menu p{margin:0 0 12px;color:var(--muted);font-size:13px}
+.story-menu button{width:100%;text-align:left;margin-top:8px;padding:13px 14px;border-radius:11px;background:var(--panel2);color:var(--text);border:1px solid var(--line);font-weight:650}
+.story-menu button.danger{color:#ffaaaa}.save-status{font-size:12px;color:var(--muted);margin:4px 0 10px;min-height:18px}
 </style>
 </head>
 <body>
@@ -103,7 +115,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 <div class="section" style="padding:0"><h2>Creator earnings</h2><p class="muted">Author memberships, paid chapters and creator payouts are planned for a later release. StoryVerse Plus is the platform membership and does not yet pay individual authors.</p><div class="notice">We are building reader-to-creator subscriptions separately so writers can set their own supporter tiers and keep clear earnings records.</div></div></div>
 </section>
 
-<section id="stories" class="page"><div class="section-head"><h2>Library</h2><button class="btn" onclick="newStory()">＋ New story</button></div><p class="small">Your drafts, finished stories and public-domain classics in one simple library.</p><input class="field" id="storySearch" placeholder="Search stories or genres…" oninput="renderStories()"><div id="storyList"></div></section>
+<section id="stories" class="page"><div class="section-head"><h2>Library</h2><button class="btn" onclick="newStory()">＋ New story</button></div><p class="small">Your work in progress and stories you choose to keep. Touch and hold a story for actions.</p><input class="field" id="storySearch" placeholder="Search stories or genres…" oninput="renderStories()"><div id="storyList"></div></section>
 
 <section id="school" class="page"><div class="section-head"><h2>Writing School</h2></div><p class="muted">Learn one writing skill at a time, ask your AI teacher for help, then practise in your own story.</p><div class="notice">Choose a lesson or ask your teacher a question. Your exercises stay in your draft until you save them.</div></section>
 
@@ -480,16 +492,20 @@ function findStory(id){id=String(id);return stories.find(x=>String(x.id)===id)||
 function storyLabel(s){return s.classic?'Classic':s.ai?'✦ AI-written':s.cloud?(s.published?'by '+(s.author||'a creator'):'Private'):'Draft on phone'}
 function storyCard(s){let sid=String(s.id).replace(/[^a-zA-Z0-9_-]/g,'');return `<div class="story" role="button" tabindex="0" onclick="openStory('${sid}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openStory('${sid}')}"><div class="cover">${escapeHtml(s.icon||'📖')}</div><div class="story-info"><h3>${escapeHtml(s.title)}</h3><p>${escapeHtml(s.desc||'A new story is beginning…')}</p><span class="tag">${escapeHtml(s.genre||'Other')} · ${escapeHtml(storyLabel(s))}</span></div></div>`}
 function draftCard(s){let sid=String(s.id).replace(/[^a-zA-Z0-9_-]/g,'');return `<div class="story" role="button" tabindex="0" onclick="editStory('${sid}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();editStory('${sid}')}"><div class="cover">✍️</div><div class="story-info"><h3>${escapeHtml(s.title||'Untitled draft')}</h3><p>${escapeHtml(s.desc||'Continue writing where you left off.')}</p><span class="tag">${escapeHtml(s.genre||'Other')} · Draft — tap to continue</span></div></div>`}
-function renderStories(){let q=($('storySearch')?.value||'').toLowerCase();let match=s=>(s.title+(s.genre||'')+(s.desc||'')+(s.author||'')).toLowerCase().includes(q);
- let drafts=[...cloud.filter(s=>me&&s.user_id===me.id&&!s.published),...stories].filter(match);
- let cl=cloud.filter(s=>s.published).filter(match),cls=CLASSICS.filter(match);let html='';
- html+='<h3 style="margin:4px 0 10px">My drafts</h3>';
- html+=drafts.length?drafts.map(storyCard).join(''):'<div class="empty">Your stories in progress will appear here. Tap ＋ Write, then Save draft.</div>';
- if(cl.length)html+='<h3 style="margin:20px 0 10px">Community stories</h3>'+cl.map(storyCard).join('');
- if(cls.length)html+='<h3 style="margin:20px 0 10px">Classic tales</h3>'+cls.map(storyCard).join('');
- $('storyList').innerHTML=html}
-function renderHome(){let drafts=[...cloud.filter(s=>me&&s.user_id===me.id&&!s.published),...stories].sort((a,b)=>new Date(b.updated_at||b.updated||b.date||0)-new Date(a.updated_at||a.updated||a.date||0));$('homeDrafts').innerHTML=drafts.length?drafts.map(draftCard).join(''):'<div class="empty">Your drafts will show up here. Start writing and save a draft to pick up where you left off.</div>';let recent=cloud.filter(s=>s.published).slice(0,3);$('homeStories').innerHTML=recent.length?recent.map(storyCard).join(''):'<div class="empty">No shared stories yet. Your own drafts stay private until you choose to publish.</div>';$('homeClassics').innerHTML=CLASSICS.slice(0,3).map(storyCard).join('')+"<button class='btn secondary' style='width:100%' onclick=\"go('stories')\">See all "+CLASSICS.length+" classic tales</button>"}
-
+function selectedLibraryIds(){return load('sv_library_selected',[]).map(String)}
+function renderStories(){
+ const q=($('storySearch')?.value||'').toLowerCase();
+ const match=s=>(String(s.title||'')+' '+String(s.genre||'')+' '+String(s.desc||'')).toLowerCase().includes(q);
+ const mine=[...cloud.filter(s=>me&&s.user_id===me.id&&!s.published),...stories];
+ const selected=selectedLibraryIds();
+ const kept=cloud.filter(s=>me&&s.user_id===me.id&&selected.includes(String(s.id)));
+ const items=[...new Map([...mine,...kept].map(s=>[String(s.id),s])).values()].filter(match);
+ $('storyList').innerHTML=items.length?items.map(draftCard).join(''):'<div class="empty">Nothing here yet. Your current draft appears here automatically. Hold a story to keep it in your Library.</div>';
+}
+function renderHome(){
+ const drafts=[...cloud.filter(s=>me&&s.user_id===me.id&&!s.published),...stories].sort((a,b)=>new Date(b.updated_at||b.updated||b.date||0)-new Date(a.updated_at||a.updated||a.date||0));
+ $('homeDrafts').innerHTML=drafts.length?drafts.slice(0,4).map(draftCard).join(''):'<div class="empty">Your current story will appear here as soon as you start writing.</div>';
+}
 /* ---------- HeyGen narration and animation ---------- */
 let heygenVoices=[],heygenVideoTimer=null;
 async function heygenAction(body){
@@ -981,12 +997,74 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 
 try{localStorage.removeItem('sv_ai_key');localStorage.removeItem('sv_ai_on')}catch(e){}
 $('displayName').value=localStorage.getItem('sv_name')||'';$('aboutMe').value=localStorage.getItem('sv_about')||'';
-moveWritingSchool();renderHome();renderStories();renderIdeas();renderArts();initAcct();showWritingLesson();$('storyBody').addEventListener('input',updateDraftStats);updateDraftStats();installEditorHistory();setupWritingBoxes();
+moveWritingSchool();renderHome();renderStories();renderIdeas();renderArts();initAcct();showWritingLesson();$('storyBody').addEventListener('input',updateDraftStats);updateDraftStats();installEditorHistory();setupWritingBoxes();addSimpleAutosaveStatus();restoreWorkingBackup();installStoryHoldMenu();
 const membershipResult=new URLSearchParams(location.search).get('membership');
 if(membershipResult==='success'){showToast('Checkout returned successfully. Stripe is confirming your membership.');setTimeout(()=>{if(me)loadMembership()},2500)}
 else if(membershipResult==='cancelled')showToast('Checkout cancelled. You are still on the free plan.');
 if(membershipResult)history.replaceState({},'',location.pathname);
 window.addEventListener('unhandledrejection',e=>{console.error('StoryVerse error:',e.reason);showToast('Something went wrong. Please refresh and try again.')});
+
+/* Simple story-first actions and autosave */
+let storyMenuTimer=null,storyMenuId=null,suppressStoryClick=false,autosaveTimer=null;
+function closeStoryMenu(){const n=$('storyMenuBackdrop');if(n)n.remove();storyMenuId=null}
+function openStoryMenu(id){
+ const s=findStory(id);if(!s||s.classic)return;closeStoryMenu();storyMenuId=String(id);
+ const back=document.createElement('div');back.id='storyMenuBackdrop';back.className='story-menu-backdrop';
+ back.innerHTML='<div class="story-menu" role="dialog" aria-modal="true"><h3>'+escapeHtml(s.title||'Untitled story')+'</h3><p>What would you like to do?</p><button onclick="storyMenuAction(\'assistant\')">✨ Assistant — ask for help</button><button onclick="storyMenuAction(\'takeover\')">✍ AI take over — continue writing</button><button onclick="storyMenuAction(\'tips\')">💡 Writing tips</button><button onclick="storyMenuAction(\'keep\')">📚 '+(selectedLibraryIds().includes(String(id))?'Remove from':'Keep in')+' Library</button><button class="danger" onclick="storyMenuAction(\'delete\')">🗑 Delete story</button><button onclick="closeStoryMenu()">Cancel</button></div>';
+ back.addEventListener('click',e=>{if(e.target===back)closeStoryMenu()});document.body.appendChild(back);
+}
+async function storyMenuAction(action){
+ const id=storyMenuId,s=findStory(id);if(!s)return;closeStoryMenu();
+ if(action==='keep'){let ids=selectedLibraryIds();ids=ids.includes(String(id))?ids.filter(x=>x!==String(id)):[...ids,String(id)];store('sv_library_selected',ids);renderStories();showToast(ids.includes(String(id))?'Kept in Library.':'Removed from Library.');return}
+ if(action==='assistant'||action==='tips'){
+  if(canEdit(s))editStory(id);
+  $('quickAiQuestion').value=action==='tips'?'Give me 3 practical writing tips for "'+(s.title||'my story')+'". Be specific and do not rewrite it.':'Help me with "'+(s.title||'my story')+'". Give clear suggestions without changing my writing.';
+  $('quickAiAnswer').textContent='Your story is ready for help.';toggleQuickAI(true);return;
+ }
+ if(action==='takeover'){if(!canEdit(s)){showToast('Open your own draft to use AI take over.');return}editStory(id);setTimeout(()=>takeOver(),180);return}
+ if(action==='delete'){
+  if(!confirm('Delete "'+(s.title||'Untitled story')+'"? This cannot be undone.'))return;
+  if(s.cloud&&sb&&me){const {error}=await sb.from('stories').delete().eq('id',s.dbId).eq('user_id',me.id);if(error){showToast('Could not delete: '+error.message);return}cloud=cloud.filter(x=>String(x.id)!==String(id))}
+  else{stories=stories.filter(x=>String(x.id)!==String(id));store('sv_stories',stories)}
+  store('sv_library_selected',selectedLibraryIds().filter(x=>x!==String(id)));
+  if(String(editingId)===String(id))clearEditor();renderHome();renderStories();showToast('Story deleted.');
+ }
+}
+function installStoryHoldMenu(){
+ document.addEventListener('pointerdown',e=>{
+  const card=e.target.closest('.story');if(!card)return;
+  const id=(card.getAttribute('onclick')||'').match(/(?:editStory|openStory)\('([^']+)'\)/)?.[1];if(!id)return;
+  clearTimeout(storyMenuTimer);storyMenuTimer=setTimeout(()=>{suppressStoryClick=true;openStoryMenu(id);if(navigator.vibrate)navigator.vibrate(25)},560);
+ });
+ ['pointerup','pointercancel','pointermove'].forEach(ev=>document.addEventListener(ev,()=>clearTimeout(storyMenuTimer),{passive:true}));
+ document.addEventListener('click',e=>{if(!suppressStoryClick)return;const card=e.target.closest('.story');if(card){e.preventDefault();e.stopImmediatePropagation();suppressStoryClick=false}},true);
+ document.addEventListener('contextmenu',e=>{const card=e.target.closest('.story');if(!card)return;e.preventDefault();const id=(card.getAttribute('onclick')||'').match(/(?:editStory|openStory)\('([^']+)'\)/)?.[1];if(id)openStoryMenu(id)});
+}
+function autosaveWorkingText(){
+ const title=$('storyTitle').value.trim(),body=$('storyBody').value,desc=$('storyDesc').value;
+ if(!title&&!body.trim()&&!desc.trim())return;
+ const backup={id:editingId,title,genre:$('storyGenre').value,desc,body,plan:readStoryPlan(),savedAt:new Date().toISOString()};
+ store('sv_editor_backup',backup);
+ if(!me){
+  let draft=editingId!==null?stories.find(x=>String(x.id)===String(editingId)):null;
+  if(!draft){draft=stories.find(x=>String(x.id)==='working');if(!draft){draft={id:'working'};stories.unshift(draft)}editingId='working'}
+  Object.assign(draft,{title:title||'Untitled draft',genre:backup.genre,desc,body,editedBody:body,plan:backup.plan,updated:new Date().toLocaleDateString()});
+  store('sv_stories',stories);renderHome();renderStories();
+ }
+ const status=$('autosaveStatus');if(status)status.textContent='Saved on this device';
+}
+function scheduleStoryAutosave(){const status=$('autosaveStatus');if(status)status.textContent='Saving…';clearTimeout(autosaveTimer);autosaveTimer=setTimeout(autosaveWorkingText,450)}
+function restoreWorkingBackup(){
+ const b=load('sv_editor_backup',null);if(!b||(!b.title&&!b.body&&!b.desc))return;
+ if(b.id!==null&&b.id!==undefined&&findStory(b.id))return;
+ $('storyTitle').value=b.title||'';$('storyGenre').value=b.genre||'Fantasy';$('storyDesc').value=b.desc||'';$('storyBody').value=b.body||'';writeStoryPlan(b.plan||{});
+}
+function addSimpleAutosaveStatus(){
+ const body=$('storyBody');if(!body)return;
+ const status=document.createElement('div');status.id='autosaveStatus';status.className='save-status';status.textContent='Your writing saves automatically on this device';body.insertAdjacentElement('beforebegin',status);
+ ['storyTitle','storyGenre','storyDesc','storyBody'].forEach(id=>$(id)?.addEventListener('input',scheduleStoryAutosave));
+}
+
 </script>
 </body>
 </html>
