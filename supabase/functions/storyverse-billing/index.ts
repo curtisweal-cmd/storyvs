@@ -1,5 +1,12 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+// Read a secret no matter how its name is capitalized or spaced.
+function env(name: string) {
+  const all = Deno.env.toObject();
+  const k = Object.keys(all).find((x) => x.trim().toUpperCase() === name);
+  return k ? all[k].trim() : undefined;
+}
+
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -10,11 +17,11 @@ const reply = (body: unknown, status = 200) =>
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
-const priceId = Deno.env.get("STORYVERSE_PLUS_PRICE_ID");
+const stripeKey = env("STRIPE_SECRET_KEY");
+const priceId = env("STORYVERSE_PLUS_PRICE_ID");
 const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
 // Where Stripe sends people back to (the full app address, including /storyvs).
-const APP_URL = (Deno.env.get("APP_URL") || "https://curtisweal-cmd.github.io/storyvs").replace(/\/+$/, "");
+const APP_URL = (env("APP_URL") || "https://curtisweal-cmd.github.io/storyvs").replace(/\/+$/, "");
 
 async function stripe(path: string, params: URLSearchParams, idempotencyKey?: string) {
   if (!stripeKey) throw new Error("Stripe is not configured on the server.");

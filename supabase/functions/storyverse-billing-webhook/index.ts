@@ -1,10 +1,17 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+// Read a secret no matter how its name is capitalized or spaced.
+function env(name: string) {
+  const all = Deno.env.toObject();
+  const k = Object.keys(all).find((x) => x.trim().toUpperCase() === name);
+  return k ? all[k].trim() : undefined;
+}
+
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false },
 });
 // The membership webhook has its own signing secret. STRIPE_WEBHOOK_SECRET belongs to the credit-pack webhook (payments function).
-const secret = (Deno.env.get("STRIPE_BILLING_WEBHOOK_SECRET") || "").trim();
+const secret = (env("STRIPE_BILLING_WEBHOOK_SECRET") || "").trim();
 const encoder = new TextEncoder();
 
 function hex(bytes: Uint8Array) {
@@ -57,6 +64,7 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
   const raw = await req.text();
   if (!await verify(raw, req.headers.get("Stripe-Signature") || "")) {
+    console.error("Bad Stripe signature. Secret set:", !!secret, "| looks like whsec_:", secret.startsWith("whsec_"), "| length:", secret.length);
     return new Response("Invalid signature", { status: 400 });
   }
   const event = JSON.parse(raw);
@@ -78,22 +86,22 @@ Deno.serve(async (req) => {
     if (event.type === "checkout.session.completed" && obj?.mode === "subscription" && obj?.subscription) {
       const subId = typeof obj.subscription === "string" ? obj.subscription : obj.subscription.id;
       const r = await fetch("https://api.stripe.com/v1/subscriptions/" + subId, {
-        headers: { Authorization: "Bearer " + Deno.env.get("STRIPE_SECRET_KEY") }
+        headers: { Authorization: "Bearer " + env("STRIPE_SECRET_KEY") }
       });
       if (!r.ok) throw new Error("Could not retrieve the completed subscription.");
       await upsertSubscription(await r.json());
     } else if (event.type.startsWith("customer.subscription.") && obj?.id) {
       const r = await fetch("https://api.stripe.com/v1/subscriptions/" + obj.id, {
-        headers: { Authorization: "Bearer " + Deno.env.get("STRIPE_SECRET_KEY") }
+        headers: { Authorization: "Bearer " + env("STRIPE_SECRET_KEY") }
       });
-      if (!r.ok) throw new Error("Could not retrieve the current subscription state.");
+      if (!r.ok) throw new Error("Could not retrieve the current subscription state (" + r.status + ").");
       await upsertSubscription(await r.json());
     } else if (event.type === "invoice.paid" && obj?.customer) {
       const { data: row } = await admin.from("storyverse_subscriptions")
         .select("user_id,stripe_subscription_id").eq("stripe_customer_id", obj.customer).maybeSingle();
       if (row?.stripe_subscription_id) {
         const r = await fetch("https://api.stripe.com/v1/subscriptions/" + row.stripe_subscription_id, {
-          headers: { Authorization: "Bearer " + Deno.env.get("STRIPE_SECRET_KEY") }
+          headers: { Authorization: "Bearer " + env("STRIPE_SECRET_KEY") }
         });
         if (r.ok) await upsertSubscription(await r.json());
       }

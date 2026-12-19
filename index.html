@@ -332,7 +332,7 @@ function setSaveLabel(){let s=editingId!==null?findStory(editingId):null;let clo
 function canEdit(s){return s&&!s.classic&&(!s.cloud||(me&&s.user_id===me.id))}
 function editStory(id){let s=findStory(id);if(!canEdit(s))return;editingId=s.id;$('storyTitle').value=s.title;$('storyGenre').value=s.genre;$('storyDesc').value=s.desc||'';$('storyBody').value=s.body||'';$('storyPublish').checked=!!s.published;$('editorTitle').textContent='Edit story';hideUndo();go('write');setSaveLabel()}
 function findStory(id){id=String(id);return stories.find(x=>String(x.id)===id)||cloud.find(x=>x.id===id)||CLASSICS.find(x=>x.id===id)}
-function storyLabel(s){return s.classic?'Classic':s.cloud?(s.published?'by '+(s.author||'a creator'):'Private'):'Draft on phone'}
+function storyLabel(s){return s.classic?'Classic':s.ai?'✦ AI-written':s.cloud?(s.published?'by '+(s.author||'a creator'):'Private'):'Draft on phone'}
 function storyCard(s){let sid=String(s.id).replace(/[^a-zA-Z0-9_-]/g,'');return `<div class="story" role="button" tabindex="0" onclick="openStory('${sid}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openStory('${sid}')}"><div class="cover">${escapeHtml(s.icon||'📖')}</div><div class="story-info"><h3>${escapeHtml(s.title)}</h3><p>${escapeHtml(s.desc||'A new story is beginning…')}</p><span class="tag">${escapeHtml(s.genre||'Other')} · ${escapeHtml(storyLabel(s))}</span></div></div>`}
 function renderStories(){let q=($('storySearch')?.value||'').toLowerCase();let match=s=>(s.title+(s.genre||'')+(s.desc||'')+(s.author||'')).toLowerCase().includes(q);
  let cl=cloud.filter(match),mine=stories.filter(match),cls=CLASSICS.filter(match);let html='';
@@ -472,7 +472,7 @@ async function loadCloud(){if(!sb)return;
  let err=st.error||id.error||ar.error;
  if(err){showToast(/fetch|network/i.test(err.message||'')?"Couldn't connect to StoryVerse. Check your internet and refresh.":'Could not load the community: '+err.message)}
  else $('aiStatus').textContent=me?'AI writing is ready. Each write uses 1 credit — buy more in Profile.':'Log in to use AI writing. Each write uses 1 credit.';
- cloud=(st.data||[]).map(r=>({id:'db'+r.id,dbId:r.id,cloud:true,user_id:r.user_id,author:r.author,title:r.title,genre:r.genre||'Other',desc:r.description||'',body:r.body||'',published:r.published}));
+ cloud=(st.data||[]).map(r=>({id:'db'+r.id,dbId:r.id,cloud:true,ai:!!r.ai_generated,user_id:r.user_id,author:r.author,title:r.title,genre:r.genre||'Other',desc:r.description||'',body:r.body||'',published:r.published}));
  cloudIdeas=id.data||[];cloudArts=ar.data||[];
  if(me){try{await loadProfile()}catch(e){showToast('Profile could not load: '+e.message)}}
  renderAcct();renderHome();renderStories();renderIdeas();renderArts()}
@@ -540,7 +540,7 @@ async function adminLoad(){$('adminBody').innerHTML='<p class="small">Loading…
  const [pr,wa,st,id,ar,pu]=await Promise.all([
   sb.from('profiles').select('*').order('created_at',{ascending:false}).limit(500),
   sb.from('wallets').select('*').limit(500),
-  sb.from('stories').select('id,user_id,author,title,genre,published,updated_at').order('updated_at',{ascending:false}).limit(500),
+  sb.from('stories').select('id,user_id,author,title,genre,published,updated_at,ai_generated').order('updated_at',{ascending:false}).limit(500),
   sb.from('ideas').select('*').order('created_at',{ascending:false}).limit(300),
   sb.from('art').select('*').order('created_at',{ascending:false}).limit(300),
   sb.from('purchases').select('*').order('created_at',{ascending:false}).limit(300)]);
@@ -558,7 +558,7 @@ function adminRender(){if(!adminData)return;const d=adminData,b=$('adminBody');
   b.innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${tile(d.profiles.length,'People')}${tile(d.stories.length,'Stories')}${tile(d.stories.filter(s=>s.published).length,'Published')}${tile(d.ideas.length,'Ideas')}${tile(d.art.length,'Art posts')}${tile(d.purchases.length,'Purchases')}${tile('$'+(sold/100).toFixed(2),'Credit sales')}${tile(cr,'Credits held')}</div>${aBtn('↻ Refresh','adminLoad()')}`;return}
  if(adminAt==='people'){b.innerHTML=d.profiles.length?d.profiles.map(p=>{const w=d.wallets.find(x=>x.user_id===p.id);const bal=w?w.balance:0;
    return aRow(escapeHtml(p.name||'(no name)'),`${bal} credits · joined ${aDate(p.created_at)} · ${d.stories.filter(s=>s.user_id===p.id).length} stories`,aBtn('Set credits',`adminCredits('${p.id}',${bal})`))}).join(''):'<div class="empty">No profiles yet.</div>';return}
- if(adminAt==='stories'){b.innerHTML=d.stories.length?d.stories.map(s=>aRow(escapeHtml(s.title||'Untitled'),`${escapeHtml(s.author||aName(s.user_id))} · ${escapeHtml(s.genre||'')} · ${s.published?'Published':'Draft'} · ${aDate(s.updated_at)}`,
+ if(adminAt==='stories'){b.innerHTML=d.stories.length?d.stories.map(s=>aRow(escapeHtml(s.title||'Untitled'),`${s.ai_generated?'✦ AI · ':''}${escapeHtml(s.author||aName(s.user_id))} · ${escapeHtml(s.genre||'')} · ${s.published?'Published':'Draft'} · ${aDate(s.updated_at)}`,
    aBtn(s.published?'Unpublish':'Publish',`adminPublish(${s.id},${!s.published})`)+aBtn('Delete',`adminDelete('stories',${s.id})`,1))).join(''):'<div class="empty">No stories yet.</div>';return}
  if(adminAt==='posts'){b.innerHTML='<h3>Ideas</h3>'+(d.ideas.length?d.ideas.map(i=>aRow(escapeHtml(i.text),`${escapeHtml(i.author||aName(i.user_id))} · ${aDate(i.created_at)}`,aBtn('Delete',`adminDelete('ideas',${i.id})`,1))).join(''):'<div class="empty">No ideas yet.</div>')+
    '<h3 style="margin-top:16px">Art</h3>'+(d.art.length?d.art.map(a=>aRow((/^https:\/\//i.test(a.image_url||'')?`<img src="${escapeHtml(a.image_url)}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:8px;vertical-align:middle;margin-right:8px">`:'')+escapeHtml(a.title),`${escapeHtml(a.author||aName(a.user_id))} · ${escapeHtml(a.type||'')} · ${aDate(a.created_at)}`,aBtn('Delete',`adminDelete('art',${a.id})`,1))).join(''):'<div class="empty">No art yet.</div>');return}
