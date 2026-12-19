@@ -1,0 +1,142 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+// StoryVerse series bot: adds the next chapter to every active series in story_series,
+// appending it to the same story so readers get one continuous book.
+// Runs once a day from a database schedule; each series gets at most one chapter every 20 hours.
+// Uses the same free-first AI keys as story-bot (GROQ, OPENROUTER, MISTRAL, then GEMINI last).
+
+const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+  auth: { persistSession: false },
+});
+function env(name: string) {
+  const all = Deno.env.toObject();
+  const k = Object.keys(all).find((x) => x.trim().toUpperCase() === name);
+  return k ? all[k].trim() : undefined;
+}
+const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json" } });
+
+const SYSTEM = "You are StoryVerse's dedicated series author: a bestselling writer of D&D-style fantasy level-up (LitRPG / progression fantasy) audio serials, the kind listeners binge chapter after chapter. You write gripping, emotional, funny chapters with vivid action, sharp dialogue and a cliffhanger at the end. You keep characters, names, levels, skills, powers and past events perfectly consistent.";
+
+async function fetchWithTimeout(url: string, init: RequestInit, ms = 90000) {
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), ms);
+  try { return await fetch(url, { ...init, signal: c.signal }); } finally { clearTimeout(t); }
+}
+
+async function openAiStyle(id: string, url: string, key: string, model: string, prompt: string) {
+  const reasoning = /gpt-oss/i.test(model);
+  const body: Record<string, unknown> = {
+    model,
+    messages: [{ role: "system", content: SYSTEM }, { role: "user", content: prompt }],
+    max_tokens: reasoning ? 6500 : 5000,
+    temperature: 0.95,
+  };
+  if (reasoning) body.reasoning_effort = "low";
+  const headers: Record<string, string> = { "content-type": "application/json", authorization: `Bearer ${key}` };
+  if (id === "openrouter") { headers["HTTP-Referer"] = "https://curtisweal-cmd.github.io/storyvs"; headers["X-Title"] = "StoryVerse"; }
+  const r = await fetchWithTimeout(url, { method: "POST", headers, body: JSON.stringify(body) });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(`${id} ${r.status}: ${data?.error?.message || "error"}`);
+  return String(data?.choices?.[0]?.message?.content || "");
+}
+
+async function gemini(key: string, prompt: string) {
+  const model = env("AI_MODEL") || "gemini-3.8-flash";
+  const r = await fetchWithTimeout(
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+    {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SYSTEM }] },
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: { maxOutputTokens: 5000, temperature: 0.95 },
+      }),
+    },
+  );
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(`gemini ${r.status}: ${data?.error?.message || "error"}`);
+  return (data?.candidates?.[0]?.content?.parts || []).map((p: { text?: string }) => p.text || "").join("");
+}
+
+async function write(prompt: string) {
+  const tries: [string, () => Promise<string>][] = [];
+  const groq = env("GROQ_API_KEY"), or = env("OPENROUTER_API_KEY"), mis = env("MISTRAL_API_KEY"), gem = env("GEMINI_API_KEY");
+  if (groq) tries.push(["groq", () => openAiStyle("groq", "https://api.groq.com/openai/v1/chat/completions", groq, env("GROQ_MODEL") || "openai/gpt-oss-120b", prompt)]);
+  if (or) tries.push(["openrouter", () => openAiStyle("openrouter", "https://openrouter.ai/api/v1/chat/completions", or, env("OPENROUTER_MODEL") || "openrouter/free", prompt)]);
+  if (mis) tries.push(["mistral", () => openAiStyle("mistral", "https://api.mistral.ai/v1/chat/completions", mis, env("MISTRAL_MODEL") || "mistral-small-latest", prompt)]);
+  if (gem) tries.push(["gemini", () => gemini(gem, prompt)]);
+  const errors: string[] = [];
+  for (const [id, run] of tries) {
+    try {
+      const text = (await run()).replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+      const p = parse(text);
+      if (p.chapter.length > 1500 && p.summary.length > 100) return { ...p, provider: id };
+      errors.push(`${id}: wrong shape or too short`);
+    } catch (e) { errors.push((e as Error).message); }
+  }
+  throw new Error("All AI services failed: " + errors.join(" | "));
+}
+
+function parse(text: string) {
+  const parts = text.split(/^\s*={3,}\s*$/m);
+  const chapter = (parts[0] || "").replace(/^\s*CHAPTER:\s*/i, "").trim();
+  const summary = (parts.slice(1).join("\n") || "").replace(/^\s*SUMMARY:\s*/i, "").trim().slice(0, 6000);
+  return { chapter, summary };
+}
+
+async function nextChapter(s: { story_id: number; summary: string; chapters: number }) {
+  const { data: story, error } = await admin.from("stories").select("id,title,genre,body").eq("id", s.story_id).single();
+  if (error || !story) throw new Error("Story not found");
+  const n = s.chapters + 1;
+  const lastPart = (story.body || "").slice(-6000);
+  const prompt = `You are writing Chapter ${n} of the ongoing ${String(story.genre || "fantasy").toLowerCase()} story "${story.title}".
+
+Story so far (summary of every chapter):
+${s.summary}
+
+The end of the most recent chapter:
+<previous>
+${lastPart}
+</previous>
+
+Write Chapter ${n}, about 1,800 words. Continue directly from where the story left off.
+Style: a D&D-style fantasy level-up serial (LitRPG / progression fantasy), like the most popular audio fantasy serials. It should feel like a great Dungeons & Dragons campaign: classes and abilities, a growing adventuring party, taverns, quests, dungeons, monsters, treasure and XP, with dramatic dice-roll moments shown like [Roll: d20 = 18 + 4 = 22, Success!]. Use game-like system messages on their own line in square brackets, for example [Level Up! Demi has reached Level 45] or [New Skill Unlocked: Elevate II], and track levels, skills, ranks, quests and loot. Mix epic fights, rival powers, villains, secrets and romance with humour. Lots of spoken dialogue in double quotes, with each speaker clearly named so the chapter can be read aloud in different voices. End on a strong cliffhanger.
+Keep every name, power, place and past event consistent. Introduce a new problem, danger or mystery, raise the stakes, and give the chapter a satisfying beat while leaving a hook for the next one.
+The core of this story: Curtis loves Demi for who she is; his secret Elevate power can lift her level and grows stronger as their love grows; she is the only one he can fully elevate. Let them both keep levelling up over time.
+Suitable for readers aged 13 and up: no sexual content, no graphic gore, no slurs. Do not copy any existing book, film, show or game.
+
+Reply in exactly this format and nothing else:
+CHAPTER:
+<the chapter in plain paragraphs separated by blank lines, no heading>
+===
+SUMMARY:
+<an updated summary of the WHOLE story so far including this chapter, under 400 words, listing key characters, levels, powers and open threads>`;
+
+  const { chapter, summary, provider } = await write(prompt);
+  const body = `${(story.body || "").trimEnd()}\n\n— Chapter ${n} —\n\n${chapter}`;
+  const now = new Date().toISOString();
+  const { error: e1 } = await admin.from("stories").update({ body, updated_at: now }).eq("id", s.story_id);
+  if (e1) throw e1;
+  const { error: e2 } = await admin.from("story_series").update({ summary, chapters: n, last_run: now }).eq("story_id", s.story_id);
+  if (e2) throw e2;
+  return { story_id: s.story_id, chapter: n, provider };
+}
+
+Deno.serve(async () => {
+  try {
+    const since = new Date(Date.now() - 20 * 3600 * 1000).toISOString();
+    const { data: list, error } = await admin.from("story_series").select("story_id,summary,chapters,last_run").eq("active", true);
+    if (error) throw error;
+    const due = (list || []).filter((s) => !s.last_run || s.last_run < since);
+    const results = [];
+    for (const s of due) {
+      try { results.push(await nextChapter(s)); }
+      catch (e) { console.error("story-series failed for", s.story_id, (e as Error).message); results.push({ story_id: s.story_id, error: (e as Error).message }); }
+    }
+    return json({ ran: results.length, results });
+  } catch (e) {
+    console.error("story-series failed:", (e as Error).message);
+    return json({ error: (e as Error).message }, 500);
+  }
+});

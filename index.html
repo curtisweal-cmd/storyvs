@@ -55,7 +55,8 @@ img{max-width:100%}
 <select class="field" id="readRate" onchange="rateChanged()" aria-label="Reading speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
 </div>
 <select class="field" id="voiceSel" style="margin:10px 0 0" onchange="rateChanged()" aria-label="Voice"></select>
-<div class="small" style="margin-top:6px">Tap any sentence to start reading from there.</div>
+<label class="small" style="display:flex;align-items:center;gap:8px;margin-top:8px"><input type="checkbox" id="multiVoice" checked onchange="store('sv_multivoice',this.checked?'1':'0');if(speaking)startSpeaking()"> Character voices (narrator, each character and system messages sound different)</label>
+<div class="small" style="margin-top:6px">Tap any sentence to start reading from there. To keep this story on your phone: open your browser menu and tap “Add to Home screen”.</div>
 </div>
 <div id="readBody" class="reader-body"></div>
 <button class="btn secondary" id="editBtn" style="margin-top:8px" onclick="editStory(currentId)">✎ Edit this story</button>
@@ -345,29 +346,48 @@ function renderHome(){let recent=[...cloud.filter(s=>s.published),...stories].sl
 
 /* ---------- Reader + read aloud ---------- */
 const canSpeak='speechSynthesis' in window;
-let chunks=[],ci=0,speaking=false,runId=0,voices=[];
-function openStory(id){let s=findStory(id);if(!s)return;currentId=s.id;$('readTitle').textContent=s.title;$('readGenre').textContent=(s.genre||'Other')+' · '+storyLabel(s);$('editBtn').style.display=canEdit(s)?'':'none';$('classicNote').style.display=s.classic?'':'none';$('readDesc').textContent=s.desc||'';buildReader(s);go('read')}
+let chunks=[],chunkInfo=[],ci=0,speaking=false,runId=0,voices=[];
+const SAY='said|asked|whispered|shouted|replied|called|yelled|laughed|sneered|purred|growled|snapped|murmured|cried|answered|added|hissed|roared|muttered|demanded|breathed|teased|grinned|smiled|sighed';
+function findSpeaker(par){let m=par.match(new RegExp('["”]\\s*,?\\s*(?:'+SAY+')\\s+(?:the\\s+)?([A-Z][a-z]+)'))||par.match(new RegExp('\\b([A-Z][a-z]+)\\s+(?:'+SAY+')\\b'))||par.match(/^([A-Z][a-z]+)\s+[a-z]+[^"“]{0,60}["“]/);
+ let n=m?m[1]:'';if(/^(The|He|She|They|It|I|We|You|His|Her|And|But|Then|A|An)$/.test(n))n='';return n}
+function voiceRole(m,par,who){let t=m.trim();if(/^\[.*\]$/.test(t)||/^\[/.test(t))return {role:'system'};
+ if(/^["“]/.test(t)||/["”]$/.test(t)&&/["“]/.test(t))return {role:'char',name:who||'?'};return {role:'narrator'}}
+function hashName(n){let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))>>>0;return h}
+const FEMALE=/demi|aria|she|her|mother|queen|seraph|maren|wren|bettany|female|woman|girl|samantha|victoria|karen|moira|tessa|fiona|zira|susan|serena|allison|ava|kate|libby|martha|catherine|google uk english female|google us english/i;
+function pickVoice(info){const base=voices.find(v=>v.name===$('voiceSel').value);
+ const en=voices.filter(v=>/^en/i.test(v.lang));if(!$('multiVoice')||!$('multiVoice').checked||!en.length||info.role==='narrator')return {v:base,pitch:1,rate:1};
+ if(info.role==='system')return {v:base||en[0],pitch:1.35,rate:1.08};
+ const h=hashName(info.name),pool=en.filter(v=>v!==base);const list=pool.length?pool:en;
+ return {v:list[h%list.length],pitch:[0.8,0.92,1.08,1.2][h%4],rate:1}}
+function openStory(id){let s=findStory(id);if(!s)return;currentId=s.id;$('readTitle').textContent=s.title;$('readGenre').textContent=(s.genre||'Other')+' · '+storyLabel(s);$('editBtn').style.display=canEdit(s)?'':'none';$('classicNote').style.display=s.classic?'':'none';$('readDesc').textContent=s.desc||'';buildReader(s);go('read');
+ try{const u=new URL(location.href);u.searchParams.set('story',String(s.dbId||s.id));history.replaceState(null,'',u);document.title=s.title+' · StoryVerse'}catch(e){}
+ if(s.dbId&&sb){sb.rpc('sv_log_view',{p_story:s.dbId}).then(()=>{},()=>{})}}
+let deepLinkDone=false;
+function openDeepLink(){if(deepLinkDone)return;let q='';try{q=new URLSearchParams(location.search).get('story')||''}catch(e){}if(!q)return;
+ let s=/^\d+$/.test(q)?findStory('db'+q):findStory(q);if(!s){if(me||!sb)deepLinkDone=true;return}deepLinkDone=true;openStory(s.id)}
 function splitSentences(par){let sents=par.match(/[^.!?…]+[.!?…]+["'”’)\]]*|[^.!?…]+$/g)||[par];let out=[];
  sents.forEach(x=>{x=x.trim();if(!x)return;
   // break very long sentences at commas so phones don't cut them off
   let pieces=x.length>260?x.split(/(?<=[,;:—])\s+/):[x];
   pieces.forEach(p=>{let last=out[out.length-1];if(last&&last.length<40&&last.length+p.length<220)out[out.length-1]=last+' '+p;else out.push(p)})});
  return out}
-function buildReader(s){chunks=[];ci=0;let html='';
+function buildReader(s){chunks=[];chunkInfo=[];ci=0;let html='';
  (s.body||'').split(/\n+/).forEach(par=>{par=par.trim();if(!par)return;
-  html+='<p>'+splitSentences(par).map(m=>{chunks.push(m);let i=chunks.length-1;return `<span id="ck${i}" onclick="readFrom(${i})">${escapeHtml(m)}</span>`}).join(' ')+'</p>'});
+  let who=findSpeaker(par);
+  html+='<p>'+splitSentences(par).map(m=>{chunks.push(m);chunkInfo.push(voiceRole(m,par,who));let i=chunks.length-1;return `<span id="ck${i}" onclick="readFrom(${i})">${escapeHtml(m)}</span>`}).join(' ')+'</p>'});
  $('readBody').innerHTML=html||'<div class="empty">This story has no chapter text yet. Tap “Edit this story” to write some.</div>';setPlayLabel()}
 function loadVoices(){if(!canSpeak)return;voices=speechSynthesis.getVoices();let sel=$('voiceSel'),saved=localStorage.getItem('sv_voice')||'';
  let list=voices.filter(v=>/^en/i.test(v.lang));if(!list.length)list=voices;
  sel.innerHTML='<option value="">Default voice</option>'+list.map(v=>`<option value="${escapeHtml(v.name)}">${escapeHtml(v.name)} (${v.lang})</option>`).join('');
  if(saved&&list.some(v=>v.name===saved))sel.value=saved}
 if(canSpeak){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+try{if(localStorage.getItem('sv_multivoice')==='0')$('multiVoice').checked=false}catch(e){}
 function setPlayLabel(){$('playBtn').textContent=speaking?'⏸ Pause':(ci>0&&ci<chunks.length?'▶ Resume':'▶ Read aloud')}
 function mark(i){document.querySelectorAll('.reader-body span.now').forEach(e=>e.classList.remove('now'));let el=$('ck'+i);if(el){el.classList.add('now');el.scrollIntoView({block:'center',behavior:'smooth'})}}
 function speakNext(id){if(id!==runId||!speaking)return;
  if(ci>=chunks.length){speaking=false;ci=0;mark(-1);setPlayLabel();return}
- let u=new SpeechSynthesisUtterance(chunks[ci]);u.rate=+$('readRate').value;
- let v=voices.find(v=>v.name===$('voiceSel').value);if(v){u.voice=v;u.lang=v.lang}
+ let u=new SpeechSynthesisUtterance(chunks[ci].replace(/^\[|\]$/g,''));let pv=pickVoice(chunkInfo[ci]||{role:'narrator'});
+ u.rate=+$('readRate').value*pv.rate;u.pitch=pv.pitch;let v=pv.v;if(v){u.voice=v;u.lang=v.lang}
  u.onend=()=>{if(id!==runId)return;ci++;speakNext(id)};
  u.onerror=e=>{if(id!==runId)return;if(e.error==='interrupted'||e.error==='canceled')return;ci++;speakNext(id)};
  mark(ci);speechSynthesis.speak(u)}
@@ -475,7 +495,7 @@ async function loadCloud(){if(!sb)return;
  cloud=(st.data||[]).map(r=>({id:'db'+r.id,dbId:r.id,cloud:true,ai:!!r.ai_generated,user_id:r.user_id,author:r.author,title:r.title,genre:r.genre||'Other',desc:r.description||'',body:r.body||'',published:r.published}));
  cloudIdeas=id.data||[];cloudArts=ar.data||[];
  if(me){try{await loadProfile()}catch(e){showToast('Profile could not load: '+e.message)}}
- renderAcct();renderHome();renderStories();renderIdeas();renderArts()}
+ renderAcct();renderHome();renderStories();renderIdeas();renderArts();openDeepLink()}
 function initAcct(){renderAcct();if(!sb){$('aiStatus').textContent="AI writing isn't available right now.";return}
  sb.auth.getSession().then(({data,error})=>{if(error)throw error;me=data?.session?.user||null;renderAcct();loadCloud()}).catch(e=>showToast('Account check failed: '+e.message));
  sb.auth.onAuthStateChange((ev,session)=>{me=session?.user||null;renderAcct();if(ev!=='TOKEN_REFRESHED'&&ev!=='USER_UPDATED')setTimeout(loadCloud,0)})}
@@ -546,7 +566,9 @@ async function adminLoad(){$('adminBody').innerHTML='<p class="small">Loading…
   sb.from('purchases').select('*').order('created_at',{ascending:false}).limit(300)]);
  const err=[pr,wa,st,id,ar,pu].find(r=>r.error);
  if(err){$('adminBody').innerHTML='<div class="notice">Could not load admin data: '+escapeHtml(err.error.message)+'</div>';return}
- adminData={profiles:pr.data,wallets:wa.data,stories:st.data,ideas:id.data,art:ar.data,purchases:pu.data};adminRender()}
+ adminData={profiles:pr.data,wallets:wa.data,stories:st.data,ideas:id.data,art:ar.data,purchases:pu.data,views:{}};
+ try{const vw=await sb.from('story_views').select('story_id,viewed_at').order('viewed_at',{ascending:false}).limit(5000);if(!vw.error)(vw.data||[]).forEach(v=>{const o=adminData.views[v.story_id]||(adminData.views[v.story_id]={n:0,last:v.viewed_at});o.n++})}catch(e){}
+ adminRender()}
 function adminTab(t){adminAt=t;document.querySelectorAll('#adminTabs .tabbtn').forEach(b=>b.classList.toggle('on',b.dataset.at===t));adminRender()}
 function aName(uid){const p=(adminData.profiles||[]).find(x=>x.id===uid);return p&&p.name?p.name:'(no name) '+String(uid).slice(0,8)}
 function aDate(d){return d?new Date(d).toLocaleDateString():''}
@@ -558,7 +580,7 @@ function adminRender(){if(!adminData)return;const d=adminData,b=$('adminBody');
   b.innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${tile(d.profiles.length,'People')}${tile(d.stories.length,'Stories')}${tile(d.stories.filter(s=>s.published).length,'Published')}${tile(d.ideas.length,'Ideas')}${tile(d.art.length,'Art posts')}${tile(d.purchases.length,'Purchases')}${tile('$'+(sold/100).toFixed(2),'Credit sales')}${tile(cr,'Credits held')}</div>${aBtn('↻ Refresh','adminLoad()')}`;return}
  if(adminAt==='people'){b.innerHTML=d.profiles.length?d.profiles.map(p=>{const w=d.wallets.find(x=>x.user_id===p.id);const bal=w?w.balance:0;
    return aRow(escapeHtml(p.name||'(no name)'),`${bal} credits · joined ${aDate(p.created_at)} · ${d.stories.filter(s=>s.user_id===p.id).length} stories`,aBtn('Set credits',`adminCredits('${p.id}',${bal})`))}).join(''):'<div class="empty">No profiles yet.</div>';return}
- if(adminAt==='stories'){b.innerHTML=d.stories.length?d.stories.map(s=>aRow(escapeHtml(s.title||'Untitled'),`${s.ai_generated?'✦ AI · ':''}${escapeHtml(s.author||aName(s.user_id))} · ${escapeHtml(s.genre||'')} · ${s.published?'Published':'Draft'} · ${aDate(s.updated_at)}`,
+ if(adminAt==='stories'){b.innerHTML=d.stories.length?d.stories.map(s=>aRow(escapeHtml(s.title||'Untitled'),`${s.ai_generated?'✦ AI · ':''}${escapeHtml(s.author||aName(s.user_id))} · ${escapeHtml(s.genre||'')} · ${s.published?'Published':'Draft'} · ${aDate(s.updated_at)}${d.views[s.id]?` · 👁 ${d.views[s.id].n} reads, last ${new Date(d.views[s.id].last).toLocaleString()}`:' · 👁 0 reads'}`,
    aBtn(s.published?'Unpublish':'Publish',`adminPublish(${s.id},${!s.published})`)+aBtn('Delete',`adminDelete('stories',${s.id})`,1))).join(''):'<div class="empty">No stories yet.</div>';return}
  if(adminAt==='posts'){b.innerHTML='<h3>Ideas</h3>'+(d.ideas.length?d.ideas.map(i=>aRow(escapeHtml(i.text),`${escapeHtml(i.author||aName(i.user_id))} · ${aDate(i.created_at)}`,aBtn('Delete',`adminDelete('ideas',${i.id})`,1))).join(''):'<div class="empty">No ideas yet.</div>')+
    '<h3 style="margin-top:16px">Art</h3>'+(d.art.length?d.art.map(a=>aRow((/^https:\/\//i.test(a.image_url||'')?`<img src="${escapeHtml(a.image_url)}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:8px;vertical-align:middle;margin-right:8px">`:'')+escapeHtml(a.title),`${escapeHtml(a.author||aName(a.user_id))} · ${escapeHtml(a.type||'')} · ${aDate(a.created_at)}`,aBtn('Delete',`adminDelete('art',${a.id})`,1))).join(''):'<div class="empty">No art yet.</div>');return}
