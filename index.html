@@ -192,7 +192,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 </div>
 <p class="small">Get thoughtful help with your story. The AI follows your plot and writing style, builds complete scenes and natural dialogue, and avoids filler. Your words stay yours.</p>
 </div>
-<div class="switch" id="publishWrap" style="display:none"><label for="storyPublish" style="color:var(--text);font-size:15px">Share with everyone</label><input type="checkbox" id="storyPublish"></div><button class="btn" id="saveBtn" onclick="saveStory()">Save draft on this phone</button><button class="btn secondary" style="margin-left:6px" onclick="clearEditor()">Clear</button><div class="notice" id="writeNote">Log in from Home → Your account to save stories to your account and share them with everyone. Without an account, drafts stay on this phone.</div></section>
+<div class="switch" id="publishWrap" style="display:none"><label for="storyPublish" style="color:var(--text);font-size:15px">Share with everyone</label><input type="checkbox" id="storyPublish"></div><button class="btn" id="saveBtn" onclick="saveStory()">Save draft on this phone</button><button class="btn secondary" style="margin-left:6px" onclick="clearEditor()">Clear</button><div class="notice" id="writeNote">Log in from Account at the top to sync stories across your devices and share them. Without an account, drafts stay on this phone.</div></section>
 
 <section id="art" class="page"><div class="section-head"><h2>Artist's corner</h2><span class="muted">All art forms welcome</span></div><div class="hero" style="margin:0 0 16px"><h1>Make something wonderful.</h1><p>Digital paintings, pencil sketches, photography, comics, character designs and more.</p></div><label>Artwork title</label><input class="field" id="artTitle" placeholder="Name your artwork"><label>What kind of art?</label><select class="field" id="artType"><option>Digital art</option><option>Drawing / painting</option><option>Photography</option><option>Comic / manga</option><option>Character design</option><option>Animation</option><option>Other</option></select><label>Choose an image from your phone</label><input class="field" type="file" id="artFile" accept="image/*"><button class="btn" onclick="saveArt()">Add to my gallery</button><div id="artGallery" class="section" style="padding:0;margin-top:20px"></div><div class="notice">Logged in? Your art goes into the public gallery (pictures up to 5 MB). Not logged in? It stays on this phone only.</div></section>
 
@@ -1064,10 +1064,20 @@ async function autosaveWorkingText(){
 }
 function scheduleStoryAutosave(){const status=$('autosaveStatus');if(status)status.textContent='Saving…';clearTimeout(autosaveTimer);autosaveTimer=setTimeout(autosaveWorkingText,450)}
 function restoreWorkingBackup(){
- const b=load('sv_editor_backup',null);if(!b||(!b.title&&!b.body&&!b.desc))return;
- const draft=b.id!==null&&b.id!==undefined?findStory(b.id):null;
- if(draft&&b.id!=='working')return;
- $('storyTitle').value=b.title||'';$('storyGenre').value=b.genre||'Fantasy';$('storyDesc').value=b.desc||'';$('storyBody').value=b.body||'';writeStoryPlan(b.plan||{});
+ const b=load('sv_editor_backup',null);
+ if(!b||(!b.title&&!b.body&&!b.desc))return;
+ // Always restore the editor snapshot. Cloud data may load after startup;
+ // retaining its ID lets the next autosave update the same story instead of duplicating it.
+ editingId=(b.id!==undefined&&b.id!==null)?b.id:null;
+ $('storyTitle').value=b.title||'';
+ $('storyGenre').value=b.genre||'Fantasy';
+ $('storyDesc').value=b.desc||'';
+ $('storyBody').value=b.body||'';
+ writeStoryPlan(b.plan||{});
+ $('editorTitle').textContent=editingId!==null&&editingId!=='working'?'Continue your story':'Create a story';
+ if(typeof setSaveLabel==='function')setSaveLabel();
+ const status=$('autosaveStatus');
+ if(status)status.textContent='Your last writing session has been restored';
 }
 function addSimpleAutosaveStatus(){
  const body=$('storyBody');if(!body)return;
