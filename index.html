@@ -17,7 +17,7 @@
 .tabs{display:flex;background:#13111d;border:1px solid var(--line);border-radius:12px;padding:4px;margin:14px 0}.tabbtn{flex:1;border:0;background:none;color:var(--muted);padding:9px;border-radius:9px;font-weight:700}.tabbtn.on{background:var(--panel2);color:var(--text)}
 .balance{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;padding:14px;border-radius:14px;background:linear-gradient(135deg,#30264a,#1d1930);border:1px solid #514366}.bignum{font-size:30px;font-weight:850;color:var(--gold);line-height:1}
 .packs{display:grid;gap:8px}.pack{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:14px;padding:13px 14px}.pack.best{border-color:var(--gold)}.pack b{display:block}.pack .price{background:var(--gold);color:#201a10;font-weight:800;border-radius:10px;padding:8px 12px;white-space:nowrap}.pack .badge{font-size:10px;color:var(--gold);font-weight:800;letter-spacing:.5px}
-.ai-box{margin:4px 0 16px;padding:12px;border:1px solid #514366;border-radius:14px;background:#1d1930}
+.ai-box{margin:4px 0 16px;padding:12px;border:1px solid #514366;border-radius:14px;background:#1d1930}.coach-answer{white-space:pre-wrap;line-height:1.65;color:var(--text);min-height:90px}
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .story:hover,.tile:hover{border-color:#74618f}
 img{max-width:100%}
@@ -82,6 +82,15 @@ img{max-width:100%}
 </select><div id="writingLessonBody" class="notice" style="margin-top:0"></div>
 <div class="toolbar" style="margin-top:10px"><button class="btn secondary" onclick="insertWritingExercise()">＋ Add exercise to my draft</button><button class="btn ghost" onclick="nextWritingLesson()">Next lesson →</button></div>
 <div class="small" style="margin-top:8px">Your practice belongs to you. Nothing is published unless you choose to share your story.</div>
+</div>
+<div class="card" style="padding:16px;margin:16px 0;background:var(--panel);border:1px solid var(--line)" id="aiWritingCoach">
+<h3 style="margin:0 0 5px">🤖 Your personal AI writing teacher</h3>
+<p class="small">Ask how to write a scene, build characters, improve dialogue, strengthen descriptions or understand a writing technique. The coach teaches you instead of taking over your story.</p>
+<label for="coachQuestion">What would you like to learn?</label>
+<textarea class="field" id="coachQuestion" rows="3" placeholder="Example: Teach me how to write a suspenseful opening."></textarea>
+<div class="toolbar"><button class="btn" id="coachBtn" onclick="askWritingCoach()">🎓 Teach me</button><button class="btn secondary" onclick="coachUseDraft()">Get feedback on my draft</button></div>
+<div id="coachAnswer" class="notice coach-answer" aria-live="polite">Your teacher will explain the idea, show a short example, and give you one exercise to practise.</div>
+<div class="small" style="margin-top:8px">Your draft is only sent when you choose the feedback button. You stay in control of every change.</div>
 </div>
 <label>Chapter 1 — write your story</label><div class="toolbar" style="margin:6px 0 8px"><button class="btn secondary" onclick="readDraftAloud()">▶ Read my draft while I write</button><button class="btn secondary" onclick="toggleMusic()">♫ Background music</button><span class="small">Reading uses your selected voice and speed.</span></div><textarea class="field" id="storyBody" rows="12" placeholder="Start writing here, or ask StoryVerse to write the opening using your plan…"></textarea>
 <div class="card" style="padding:12px;margin:8px 0 14px"><div class="row" style="justify-content:space-between"><b>Draft progress</b><span class="small" id="draftStats">0 words · 0 characters</span></div><div class="small" id="draftTip" style="margin-top:5px">A first draft doesn't need to be perfect. Keep going.</div></div>
@@ -598,6 +607,31 @@ const WRITING_LESSONS={
  show:{title:'Show, don’t just tell',teach:'Telling names an emotion. Showing gives the reader clues through action, dialogue, body language and sensory detail. Use both: telling can be useful when you need to move quickly.',example:'Tell: “He was nervous.”\nShow: “He rubbed his thumb raw against the edge of the ticket and checked the door again.”',exercise:'Choose one emotion in your story and rewrite it using an action, a physical detail or dialogue.'},
  revision:{title:'Edit and improve your writing',teach:'Revision is not just fixing spelling. First check whether the scene makes sense and moves the story forward. Then strengthen vague verbs, remove repeated ideas, read dialogue aloud and check punctuation.',example:'First draft: “She quickly ran fast down the long hallway.”\nTighter: “She sprinted down the hallway.”',exercise:'Pick one paragraph. Remove repeated words, replace one vague verb, and read it aloud to check the rhythm.'}
 };
+async function askWritingCoach(includeDraft=false){
+ if(!sb){showToast('Connect StoryVerse to its Supabase project before using the AI teacher.');return}
+ const question=$('coachQuestion').value.trim();
+ if(!question){showToast('Tell your writing teacher what you want to learn.');$('coachQuestion').focus();return}
+ const btn=$('coachBtn'),answer=$('coachAnswer'),draft=includeDraft?$('storyBody').value.trim():'';
+ btn.disabled=true;btn.textContent='🎓 Teaching…';answer.textContent='Your writing teacher is preparing a lesson…';
+ try{
+  const {data,error}=await sb.functions.invoke('story-ai',{body:{mode:'teach',question,story:draft,title:$('storyTitle').value.trim()||'My story',genre:$('storyGenre').value,words:150}});
+  if(error){
+   let msg='',status=error.context&&error.context.status,j=null;
+   try{j=await error.context.json();msg=j&&j.error;if(Number.isInteger(j?.credits))setCredits(j.credits);if(j?.plusMember&&Number.isInteger(j?.plusRemaining))$('aiStatus').textContent='StoryVerse Plus: '+j.plusRemaining+' AI generations left this billing period.'}catch(_){}
+   if(status===402){if(!j?.plusMember)setCredits(0);showToast(msg||'You are out of AI credits.');openCredits();answer.textContent=msg||'Add credits to continue learning.';return}
+   if(status===401){showToast(msg||'Log in to use your AI writing teacher.');go('profile');answer.textContent='Please log in, then ask your question again.';return}
+   throw new Error(msg||'Could not reach your writing teacher. Try again.');
+  }
+  const lesson=String(data?.text||'').trim();if(!lesson)throw new Error(data?.error||'The teacher returned an empty lesson.');
+  setCredits(data?.credits);if(data?.plusMember)$('aiStatus').textContent='StoryVerse Plus: '+data.plusRemaining+' AI generations left this billing period.';
+  answer.textContent=lesson;
+ }catch(e){answer.textContent=e.message||'Your writing teacher is unavailable right now.';showToast(answer.textContent)}
+ finally{btn.disabled=false;btn.textContent='🎓 Teach me'}
+}
+function coachUseDraft(){
+ const q=$('coachQuestion');if(!q.value.trim())q.value='Please give me kind, specific feedback on my draft. Show one way to improve it, explain why, and give me a small exercise to practise.';
+ askWritingCoach(true);
+}
 function showWritingLesson(){const l=WRITING_LESSONS[$('writingLesson').value];$('writingLessonBody').innerHTML='<b>'+escapeHtml(l.title)+'</b><p>'+escapeHtml(l.teach)+'</p><p><b>Example:</b><br>'+escapeHtml(l.example).replace(/\n/g,'<br>')+'</p><p><b>Your exercise:</b> '+escapeHtml(l.exercise)+'</p>'}
 function insertWritingExercise(){const l=WRITING_LESSONS[$('writingLesson').value],ta=$('storyBody');const text='\n\n[Writing exercise — '+l.title+']\n'+l.exercise+'\n';ta.value+=(ta.value?'':'')+text;ta.focus();updateDraftStats();showToast('Exercise added to your draft. Write your answer beneath it.')}
 function nextWritingLesson(){const el=$('writingLesson');el.selectedIndex=(el.selectedIndex+1)%el.options.length;showWritingLesson()}
