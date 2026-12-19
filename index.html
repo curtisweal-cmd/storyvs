@@ -701,7 +701,7 @@ async function takeOver(){
  finally{btn.disabled=false;btn.textContent='✨ Take over writing'}
 }
 function addAiText(body,text){
- let joiner=!body.trim()?'':(/[.!?…\"'”’)\\]]\\s*$/.test(body)?'\\n\\n':(/\\s$/.test(body)?'':' '));
+ let joiner=!body.trim()?'':(/[.!?…"'”’)]\s*$/.test(body)?'\n\n':(/\s$/.test(body)?'':' '));
  const next=body+joiner+text;recordEdit('storyBody',body,next);$('storyBody').value=next;
  const ta=$('storyBody');ta.scrollTop=ta.scrollHeight;refreshHistory()
 }
