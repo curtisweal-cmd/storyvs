@@ -347,18 +347,39 @@ function renderHome(){let recent=[...cloud.filter(s=>s.published),...stories].sl
 /* ---------- Reader + read aloud ---------- */
 const canSpeak='speechSynthesis' in window;
 let chunks=[],chunkInfo=[],ci=0,speaking=false,runId=0,voices=[];
-const SAY='said|asked|whispered|shouted|replied|called|yelled|laughed|sneered|purred|growled|snapped|murmured|cried|answered|added|hissed|roared|muttered|demanded|breathed|teased|grinned|smiled|sighed';
-function findSpeaker(par){let m=par.match(new RegExp('["”]\\s*,?\\s*(?:'+SAY+')\\s+(?:the\\s+)?([A-Z][a-z]+)'))||par.match(new RegExp('\\b([A-Z][a-z]+)\\s+(?:'+SAY+')\\b'))||par.match(/^([A-Z][a-z]+)\s+[a-z]+[^"“]{0,60}["“]/);
- let n=m?m[1]:'';if(/^(The|He|She|They|It|I|We|You|His|Her|And|But|Then|A|An)$/.test(n))n='';return n}
-function voiceRole(m,par,who){let t=m.trim();if(/^\[.*\]$/.test(t)||/^\[/.test(t))return {role:'system'};
- if(/^["“]/.test(t)||/["”]$/.test(t)&&/["“]/.test(t))return {role:'char',name:who||'?'};return {role:'narrator'}}
-function hashName(n){let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))>>>0;return h}
-const FEMALE=/demi|aria|she|her|mother|queen|seraph|maren|wren|bettany|female|woman|girl|samantha|victoria|karen|moira|tessa|fiona|zira|susan|serena|allison|ava|kate|libby|martha|catherine|google uk english female|google us english/i;
+const SAY='said|says|asked|asks|whispered|shouted|replied|called|yelled|laughed|sneered|purred|growled|snapped|murmured|cried|answered|added|hissed|roared|muttered|demanded|breathed|teased|grinned|smiled|sighed|told|warned|begged|admitted|announced|ordered|agreed|read|went on|continued|insisted|gasped|groaned|grumbled|chuckled|joked|explained|declared|screamed|barked|spat|scoffed|drawled|blurted';
+const NOT_NAMES=/^(The|He|She|They|It|I|We|You|His|Her|Their|And|But|Then|A|An|Someone|Everyone|Nobody|Somebody|One|This|That|There|What|When|Who|Well|Yes|No|Oh|So|If|For|At|In|On|Behind|Below|Above|Outside|Inside|Far|Even|Only|Just|Now|Still)$/;
+const FEMALE_NAMES=/^(Demi|Lira|Woman|Pip|Bettany|Maren|Seraphine|Wren|Vael|Hessa|Ysmay|Edda|Bess|Orla|Isa|Tamsin|Fernlight|Mrs|Miss|Lady|Queen|Mother|Grandma|Aunt|Sister|Dame|Mara|Edda)$/i;
+function cleanName(n){n=(n||'').replace(/^(Sir|Lord|Lady|Mister|Mr|Mrs|Miss|Dame|Captain|Keeper|Archmage|Old)\s+/,'').trim().split(/\s+/)[0]||'';if(/'s$/.test(n))return '';return NOT_NAMES.test(n)?'':n}
+const MALE_NAMES=/^(Curtis|Kurtwell|Lucan|Garrick|Odo|Haldrin|Odric|Tomas|Solaren|Vharrow|Velloran|Hekket)$/i;
+function genderOf(n){return FEMALE_NAMES.test(n)?'f':MALE_NAMES.test(n)?'m':''}
+function findSpeaker(narr,recent){if(!narr)return '';const name="((?:(?:Sir|Lord|Lady|Mister|Mrs|Miss|Dame|Captain|Old)\\s+)?[A-Z][a-z]+(?:'s)?)";
+ let m=narr.match(new RegExp('(?:^|[,.!?]\\s*)(?:'+SAY+')\\s+'+name))||narr.match(new RegExp('\\b'+name+'\\s+(?:[a-z]+ly\\s+)?(?:'+SAY+')\\b'));
+ let n=m?cleanName(m[1]):'';if(n)return n;
+ const pr=narr.match(new RegExp('\\b(she|he)\\s+(?:[a-z]+ly\\s+)?(?:'+SAY+')\\b','i'))||narr.match(new RegExp('(?:'+SAY+')\\s+(she|he)\\b','i'));
+ if(pr&&recent){const g=pr[1].toLowerCase()==='she'?'f':'m';for(let k=recent.length-1;k>=0;k--)if(genderOf(recent[k])===g)return recent[k];return g==='f'?'Woman':'Man'}
+ m=narr.match(new RegExp('^\\s*'+name+'\\s+[a-z]'));return m?cleanName(m[1]):''}
+function segmentsOf(par){const out=[];const re=/["“][^"“”]*["”]?/g;let last=0,m;
+ while((m=re.exec(par))){if(m.index>last)out.push({t:par.slice(last,m.index),q:false});out.push({t:m[0],q:true});last=m.index+m[0].length;if(!m[0].length)break}
+ if(last<par.length)out.push({t:par.slice(last),q:false});return out.filter(x=>x.t.trim())}
+function hashName(n){let h=7;for(const c of n.toLowerCase())h=(h*31+c.charCodeAt(0))>>>0;return h}
+let castMap={};
+function isFemale(name){return FEMALE_NAMES.test(name)||name==='Woman'}
 function pickVoice(info){const base=voices.find(v=>v.name===$('voiceSel').value);
- const en=voices.filter(v=>/^en/i.test(v.lang));if(!$('multiVoice')||!$('multiVoice').checked||!en.length||info.role==='narrator')return {v:base,pitch:1,rate:1};
- if(info.role==='system')return {v:base||en[0],pitch:1.35,rate:1.08};
- const h=hashName(info.name),pool=en.filter(v=>v!==base);const list=pool.length?pool:en;
- return {v:list[h%list.length],pitch:[0.8,0.92,1.08,1.2][h%4],rate:1}}
+ const on=$('multiVoice')&&$('multiVoice').checked;const en=voices.filter(v=>/^en/i.test(v.lang));
+ if(!on||info.role==='narrator')return {v:base,pitch:1,rate:1};
+ if(info.role==='system')return {v:base||en[0],pitch:1.45,rate:1.1};
+ const name=(info.name||'?');const key=name.toLowerCase();
+ if(castMap[key])return castMap[key];
+ const pool=en.length?en:voices;const fem=isFemale(name);
+ const femV=pool.filter(v=>/female|woman|samantha|victoria|karen|moira|tessa|fiona|zira|susan|serena|allison|ava|kate|libby|martha|catherine|aria|jenny|sonia|natasha|clara|emma|amy|joanna|salli|kimberly|ivy|kendra|nicole|olivia/i.test(v.name));
+ const maleV=pool.filter(v=>/male|man\b|daniel|alex|fred|tom|oliver|arthur|aaron|gordon|rishi|guy|ryan|eric|brian|matthew|justin|joey|russell|george|james|david|mark|thomas|christopher|roger|ralph/i.test(v.name)&&!/female/i.test(v.name));
+ const used=Object.values(castMap).map(c=>c.v&&c.v.name+'|'+c.pitch);
+ let list=(fem?femV:maleV);if(!list.length)list=pool.filter(v=>v!==base);if(!list.length)list=pool;
+ const pitches=fem?[1.25,1.12,1.38,1.05]:[0.78,0.9,0.68,1.0];const h=hashName(name);
+ let pick=null;for(let k=0;k<list.length*pitches.length;k++){const v=list[(h+k)%list.length],p=pitches[(Math.floor(h/7)+k)%pitches.length];if(!used.includes((v&&v.name)+'|'+p)){pick={v,pitch:p,rate:fem?1.02:0.96};break}}
+ if(!pick)pick={v:list[h%list.length],pitch:pitches[h%pitches.length],rate:1};
+ return castMap[key]=pick}
 function openStory(id){let s=findStory(id);if(!s)return;currentId=s.id;$('readTitle').textContent=s.title;$('readGenre').textContent=(s.genre||'Other')+' · '+storyLabel(s);$('editBtn').style.display=canEdit(s)?'':'none';$('classicNote').style.display=s.classic?'':'none';$('readDesc').textContent=s.desc||'';buildReader(s);go('read');
  try{const u=new URL(location.href);u.searchParams.set('story',String(s.dbId||s.id));history.replaceState(null,'',u);document.title=s.title+' · StoryVerse'}catch(e){}
  if(s.dbId&&sb){sb.rpc('sv_log_view',{p_story:s.dbId}).then(()=>{},()=>{})}}
@@ -371,10 +392,16 @@ function splitSentences(par){let sents=par.match(/[^.!?…]+[.!?…]+["'”’)\
   let pieces=x.length>260?x.split(/(?<=[,;:—])\s+/):[x];
   pieces.forEach(p=>{let last=out[out.length-1];if(last&&last.length<40&&last.length+p.length<220)out[out.length-1]=last+' '+p;else out.push(p)})});
  return out}
-function buildReader(s){chunks=[];chunkInfo=[];ci=0;let html='';
+function buildReader(s){chunks=[];chunkInfo=[];ci=0;castMap={};let html='',recent=[];
  (s.body||'').split(/\n+/).forEach(par=>{par=par.trim();if(!par)return;
-  let who=findSpeaker(par);
-  html+='<p>'+splitSentences(par).map(m=>{chunks.push(m);chunkInfo.push(voiceRole(m,par,who));let i=chunks.length-1;return `<span id="ck${i}" onclick="readFrom(${i})">${escapeHtml(m)}</span>`}).join(' ')+'</p>'});
+  let tag='';const tm=par.match(/^\{([^}]{1,40})\}\s*/);if(tm){tag=tm[1].trim();par=par.slice(tm[0].length);if(!par)return}
+  const segs=segmentsOf(par),hasQ=segs.some(x=>x.q);let who='';
+  if(hasQ){who=tag||findSpeaker(segs.filter(x=>!x.q).map(x=>x.t).join(' '),recent);
+   if(!who&&recent.length>=2)who=recent[recent.length-2];else if(!who&&recent.length)who='?2';
+   if(who&&!/^(\?2|Narrator|Crowd)$/.test(who)){recent=recent.filter(n=>n!==who);recent.push(who)}}
+  html+='<p>'+segs.map(seg=>splitSentences(seg.t).map(m=>{chunks.push(m);const sys=/^\s*\[/.test(m);
+   chunkInfo.push(sys?{role:'system'}:(seg.q&&who!=='Narrator')?{role:'char',name:who||'?'}:{role:'narrator'});
+   let i=chunks.length-1;return `<span id="ck${i}" onclick="readFrom(${i})">${escapeHtml(m)}</span>`}).join(' ')).join(' ')+'</p>'});
  $('readBody').innerHTML=html||'<div class="empty">This story has no chapter text yet. Tap “Edit this story” to write some.</div>';setPlayLabel()}
 function loadVoices(){if(!canSpeak)return;voices=speechSynthesis.getVoices();let sel=$('voiceSel'),saved=localStorage.getItem('sv_voice')||'';
  let list=voices.filter(v=>/^en/i.test(v.lang));if(!list.length)list=voices;
