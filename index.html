@@ -169,7 +169,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 <div class="card" style="padding:12px;margin:8px 0 14px"><div class="row" style="justify-content:space-between"><b>Draft progress</b><span class="small" id="draftStats">0 words · 0 characters</span></div><div class="small" id="draftTip" style="margin-top:5px">A first draft doesn't need to be perfect. Keep going.</div></div>
 <div class="ai-box">
 <div class="toolbar">
-<button class="btn" id="takeBtn" onclick="takeOver()">✨ AI Assist</button>
+<button class="btn" id="takeBtn" onclick="runBookAI('continue')">✍ Continue writing</button><button class="btn secondary" id="editWorkBtn" onclick="runBookAI('edit')">✦ Edit my work</button>
 </div>
 <p class="small">Get thoughtful help with your story. The AI follows your plot and writing style, builds complete scenes and natural dialogue, and avoids filler. Your words stay yours.</p>
 </div>
@@ -942,11 +942,14 @@ function closeStoryMenu(){const n=$('storyMenuBackdrop');if(n)n.remove();storyMe
 function openStoryMenu(id){
  const s=findStory(id);if(!s||s.classic)return;closeStoryMenu();storyMenuId=String(id);
  const back=document.createElement('div');back.id='storyMenuBackdrop';back.className='story-menu-backdrop';
- back.innerHTML='<div class="story-menu" role="dialog" aria-modal="true"><h3>'+escapeHtml(s.title||'Untitled story')+'</h3><p>What would you like to do?</p><button onclick="storyMenuAction(\'assistant\')">✨ Assistant — ask for help</button><button onclick="storyMenuAction(\'takeover\')">✍ AI take over — continue writing</button><button onclick="storyMenuAction(\'tips\')">💡 Writing tips</button><button onclick="storyMenuAction(\'keep\')">📚 '+(selectedLibraryIds().includes(String(id))?'Remove from':'Keep in')+' Library</button><button class="danger" onclick="storyMenuAction(\'delete\')">🗑 Delete story</button><button onclick="closeStoryMenu()">Cancel</button></div>';
+ back.innerHTML='<div class="story-menu" role="dialog" aria-modal="true"><h3>'+escapeHtml(s.title||'Untitled story')+'</h3><p>Book actions · AI actions use 1 credit</p><button onclick="storyMenuAction(\\'read\\')">📖 Read book</button><button onclick="storyMenuAction(\\'continue\\')">✍ Continue writing · 1 credit</button><button onclick="storyMenuAction(\\'edit\\')">✦ Edit my work · 1 credit</button><button onclick="storyMenuAction(\\'undo\\')">↶ Undo last AI change</button><button onclick="storyMenuAction(\\'keep\\')">📚 '+(selectedLibraryIds().includes(String(id))?'Remove from':'Keep in')+' Library</button><button class="danger" onclick="storyMenuAction(\\'delete\\')">🗑 Delete story</button><button onclick="closeStoryMenu()">Cancel</button></div>';
  back.addEventListener('click',e=>{if(e.target===back)closeStoryMenu()});document.body.appendChild(back);
 }
 async function storyMenuAction(action){
  const id=storyMenuId,s=findStory(id);if(!s)return;closeStoryMenu();
+ if(action==='read'){openStory(id);return}
+ if(action==='undo'){editStory(id);undoLastAiChange();return}
+ if(action==='continue'||action==='edit'){if(!canEdit(s)){showToast('Open your own draft to use AI writing.');return}editStory(id);setTimeout(()=>runBookAI(action),150);return}
  if(action==='keep'){let ids=selectedLibraryIds();ids=ids.includes(String(id))?ids.filter(x=>x!==String(id)):[...ids,String(id)];store('sv_library_selected',ids);renderStories();showToast(ids.includes(String(id))?'Kept in Library.':'Removed from Library.');return}
  if(action==='assistant'||action==='tips'){
   if(canEdit(s))editStory(id);
