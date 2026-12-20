@@ -786,7 +786,8 @@ function aiSnapshotKey(){return 'sv_ai_snapshot_'+String(editingId??'new')}
 async function runBookAI(action){
  if(!sb){showToast('Log in to use AI writing.');return}
  const isEdit=action==='edit',body=$('storyBody').value, title=$('storyTitle').value.trim()||'Untitled';
- if(!body.trim()){showToast('Write or open some book text first.');return}
+ if(isEdit&&!body.trim()){showToast('Write or open some book text first.');return}
+ if(!body.trim()&&!title){showToast('Give your new book a title first.');return}
  if(!confirm((isEdit?'Edit my work':'Continue writing')+' will use 1 AI credit. Your current version will be saved first. Continue?'))return;
  const btn=$(isEdit?'editWorkBtn':'takeBtn');if(btn){btn.disabled=true;btn.textContent='Saving…'}
  try{
@@ -795,7 +796,7 @@ async function runBookAI(action){
   store(aiSnapshotKey(),snapshot);
   if(btn)btn.textContent=isEdit?'Editing…':'Continuing…';
   const {data,error}=await sb.functions.invoke('story-ai',{body:{
-   mode:'assist',action:isEdit?'improve':'continue',section:'Current chapter',content:body,
+   mode:isEdit?'assist':(body.trim()?'assist':'write'),action:isEdit?'improve':'continue',section:'Current chapter',content:body,
    title,genre:$('storyGenre').value,description:$('storyDesc').value,
    story:body,plan:readStoryPlan(),words:350
   }});
@@ -809,7 +810,8 @@ async function runBookAI(action){
   const result=String(data?.text||'').trim();if(!result)throw new Error(data?.error||'The AI returned an empty result.');
   setCredits(data?.credits);if(data?.plusMember)$('aiStatus').textContent='StoryVerse Plus: '+data.plusRemaining+' AI generations left this billing period.';
   if(isEdit){recordEdit('storyBody',body,result);$('storyBody').value=result}
-  else addAiText(body,result);
+  else if(body.trim())addAiText(body,result);
+  else {$('storyBody').value=result;recordEdit('storyBody',body,result)}
   $('storyBody').dispatchEvent(new Event('input',{bubbles:true}));
   await autosaveWorkingText();
   showToast(isEdit?'Your edited book is saved. Use Undo to restore the previous version.':'Your next passage is saved. Use Undo to restore the previous version.');
