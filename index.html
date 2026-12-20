@@ -121,6 +121,12 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 .sound-dock.minimized .sound-actions .btn{min-height:40px;padding:7px 10px!important}
 .story-setup-group>.sv-box{margin:10px 0!important}.story-setup-group>.sv-box:last-child{margin-bottom:0!important}.story-setup-group .sv-box-content{padding-top:4px}
 .forum-list{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;scroll-snap-type:x mandatory}.forum-chip{flex:0 0 min(78%,260px);text-align:left;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:12px;padding:11px;scroll-snap-align:start}.forum-chip.active{border-color:var(--purple);box-shadow:0 0 0 1px var(--purple)}.forum-chip strong,.forum-chip span{display:block}.forum-chip span{font-size:12px;color:var(--muted);margin-top:4px}.forum-heading{padding:8px 0}.forum-heading h4{margin:0}.collab-post{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:13px;margin:10px 0}.collab-post h4{margin:10px 0 6px}.collab-body{white-space:normal;overflow-wrap:anywhere}.collab-comments{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}.collab-comment{background:var(--panel2);border-radius:10px;padding:9px;margin:8px 0}.collab-comment p{margin:0 0 5px;overflow-wrap:anywhere}.collab-comments textarea{margin-top:8px}.collab-comments button{margin-top:6px}@media(max-width:420px){.forum-chip{flex-basis:84%}.collab-post{padding:10px}}</style>
+<style id="storyverse-reader-float-fix">
+/* Reader controls stay in a movable-feeling floating dock instead of taking space above the page. */
+#read .player{position:fixed;top:auto;right:14px;bottom:14px;left:auto;width:min(420px,calc(100vw - 28px));max-height:42vh;overflow:auto;z-index:9999;margin:0;box-sizing:border-box;box-shadow:0 8px 28px #0009}
+#read .reader-body{padding-bottom:190px}
+@media(max-width:520px){#read .player{right:10px;bottom:10px;width:calc(100vw - 20px);max-height:38vh}#read .reader-body{padding-bottom:210px}}
+</style>
 </head>
 <body>
 <div class="app">
