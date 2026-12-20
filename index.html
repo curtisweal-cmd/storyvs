@@ -102,6 +102,9 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 .quick-ai-panel .quick-ai-answer{white-space:pre-wrap;line-height:1.55;max-height:34vh;overflow:auto;color:var(--text);font-size:14px;margin-top:10px}
 #write .toolbar:has(button[aria-label^="Get AI help"]){display:flex!important}
 @media(max-width:380px){.quick-ai-launch{right:10px!important;padding:10px 13px!important;font-size:13px}.quick-ai-panel{right:8px!important;width:calc(100vw - 16px)!important}}
+
+/* Separate the two floating controls so neither hides the other on phones. */
+#writerFloat{left:14px!important;right:auto!important;bottom:calc(76px + env(safe-area-inset-bottom))!important}
 </style>
 </head>
 <body>
@@ -295,9 +298,12 @@ function showToast(msg){let t=$('toast');t.textContent=msg;t.style.display='bloc
 
 /* ---------- Always-available AI writing helper ---------- */
 function toggleQuickAI(force){
- const panel=$('quickAiPanel'),open=typeof force==='boolean'?force:!panel.classList.contains('on');
- panel.classList.toggle('on',open);$('quickAiLaunch').style.display=open?'none':'block';
- if(open)setTimeout(()=>$('quickAiQuestion').focus(),80);
+ const panel=$('quickAiPanel'),launch=$('quickAiLaunch');
+ if(!panel||!launch)return;
+ const open=typeof force==='boolean'?force:!panel.classList.contains('on');
+ panel.classList.toggle('on',open);
+ launch.style.setProperty('display',open?'none':'block','important');
+ if(open)setTimeout(()=>$('quickAiQuestion')?.focus(),80);
 }
 async function quickAskAI(feedback=false){
  if(!sb){$('quickAiAnswer').textContent='AI is temporarily unavailable because the secure connection is not ready.';return}
