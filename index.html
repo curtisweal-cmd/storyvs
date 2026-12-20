@@ -825,8 +825,9 @@ function setPlayLabel(){
  updateSoundDock();
 }
 function mark(i){
+ // Highlight narration progress without scrolling or moving the writer's page.
  document.querySelectorAll('.reader-body span.now').forEach(e=>e.classList.remove('now'));
- const el=$('ck'+i);if(el){el.classList.add('now');if(narrationSource==='story'&&$('read')?.classList.contains('active'))el.scrollIntoView({block:'center',behavior:'smooth'})}
+ const el=$('ck'+i);if(el)el.classList.add('now');
 }
 function makeNarrationSegments(fromIndex){
  const out=[];let text='',first=fromIndex;
@@ -911,7 +912,7 @@ async function speakNext(id){
  if(narrationAudio){narrationAudio.pause();narrationAudio=null}
  narrationSegments=makeNarrationSegments(ci);narrationSegmentIndex=0;
  if(!narrationSegments.length){showToast('Nothing to read yet.');return}
- speaking=true;readerActive=true;setPlayLabel();toggleWriterMenu(true);speakNext(id);
+ speaking=true;readerActive=true;setPlayLabel();speakNext(id);
 }
 function playPause(){
  if(!chunks.length){showToast('Nothing to read yet.');return}
@@ -1148,7 +1149,7 @@ function assistantTab(name){
  document.querySelectorAll('[data-assistant-page]').forEach(p=>{const active=p.dataset.assistantPage===name;p.hidden=!active;p.classList.toggle('active',active)});
  if(name==='settings')initAIProvider();
 }
-function toggleWriterMenu(show){const m=$('writerFloatMenu'),b=$('writerFloat');if(!m)return;const opening=show===true||(show!==false&&m.style.display==='none');m.style.display=opening?'block':'none';if(b)b.setAttribute('aria-expanded',String(opening));if(opening){assistantTab('chat');initAIProvider()}}
+function toggleWriterMenu(show){const m=$('writerFloatMenu'),b=$('writerFloat');if(!m)return;const opening=show===true||(show!==false&&m.style.display==='none');m.style.display=opening?'block':'none';if(b)b.setAttribute('aria-expanded',String(opening));if(opening){if(!m.dataset.openedOnce){assistantTab('chat');m.dataset.openedOnce='1'}initAIProvider()}}
 function versionsKey(){return 'sv_story_versions_'+String(editingId??'new')}
 function versionStoryDbId(){
  const s=findStory(editingId);
