@@ -199,7 +199,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 <select class="field" id="readRate" onchange="rateChanged()" aria-label="Reading speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
 <button class="btn ghost" id="readerMinBtn" type="button" onclick="toggleReaderPlayer()" aria-expanded="true">− Minimize</button>
 </div>
-<p class="small" style="margin-top:8px">Voice selection is automatic. StoryVerse uses an available free voice on your device.</p>
+<p class="small" style="margin-top:8px">StoryVerse reads in its own app voice. Change voice and speed in Assistant → Settings.</p>
 <div class="small" style="margin-top:6px">Tap any sentence to start reading from there. To keep this story on your phone: open your browser menu and tap “Add to Home screen”.</div>
 </div>
 <div id="readBody" class="reader-body"></div>
@@ -217,6 +217,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 <label>5. The plot — beginning, middle and end</label><textarea class="field" id="planPlot" rows="4" placeholder="Beginning: How does it start?&#10;Middle: What challenges and twists happen?&#10;Ending: How might it finish?"></textarea>
 <label>6. Important characters</label><textarea class="field" id="planCast" placeholder="Friends, family, rivals, villains…"></textarea>
 <label>7. Chapter ideas (optional)</label><textarea class="field" id="planChapters" rows="3" placeholder="Chapter 1 — The discovery&#10;Chapter 2 — The first setback&#10;Chapter 3 — The secret is revealed"></textarea>
+<label>8. Plot points so far (what has already happened)</label><textarea class="field" id="planPoints" rows="3" placeholder="• Mia finds the train&#10;• The conductor warns her not to go back&#10;Add each big event here so the AI never forgets it."></textarea>
 <div class="small">Tip: rough notes are perfect. You can leave boxes blank and let the AI help fill the gaps.</div>
 </div>
 <div class="card" id="novelFormatBox" style="padding:14px;margin:14px 0;background:var(--panel);border:1px solid var(--line)">
@@ -283,18 +284,11 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 <div id="writerFloatMenu" class="writer-float-menu" style="display:none" role="dialog" aria-label="StoryVerse assistant">
  <div class="assistant-head"><div><strong>✦ StoryVerse Assistant</strong><div class="small">Your writing companion</div></div><button class="assistant-close" type="button" onclick="toggleWriterMenu(false)" aria-label="Minimize assistant">−</button></div>
  <nav class="assistant-tabs" aria-label="Assistant tools">
-  <button type="button" class="assistant-tab active" data-assistant-tab="chat" onclick="assistantTab('chat')">Chat</button>
-  <button type="button" class="assistant-tab" data-assistant-tab="write" onclick="assistantTab('write')">Writing</button>
+  <button type="button" class="assistant-tab active" data-assistant-tab="write" onclick="assistantTab('write')">Writing</button>
   <button type="button" class="assistant-tab" data-assistant-tab="read" onclick="assistantTab('read')">Read Aloud</button>
   <button type="button" class="assistant-tab" data-assistant-tab="settings" onclick="assistantTab('settings')">Settings</button>
  </nav>
- <section class="assistant-page active" data-assistant-page="chat" aria-label="AI chat">
-  <p class="small assistant-intro">Ask about your story, characters, plot, or current draft.</p>
-  <textarea id="quickAiQuestion" class="field" rows="3" placeholder="What would you like help with?"></textarea>
-  <div class="assistant-actions"><button id="quickAiSend" class="btn" type="button" onclick="quickAskAI()">Ask AI</button><button class="btn secondary" type="button" onclick="quickAskAI(true)">Review draft</button></div>
-  <div id="quickAiAnswer" class="quick-ai-answer" aria-live="polite"></div>
- </section>
- <section class="assistant-page" data-assistant-page="write" hidden aria-label="Writing tools">
+ <section class="assistant-page active" data-assistant-page="write" aria-label="Writing tools">
   <p class="small assistant-intro">Choose one action for your active story.</p>
   <button class="assistant-action" type="button" onclick="runBookAI('continue')"><span>✍ Continue writing</span><small>Continue the current scene</small></button>
   <button class="assistant-action" type="button" onclick="runBookAI('edit')"><span>✦ Edit my work</span><small>Improve the current draft</small></button>
@@ -322,6 +316,12 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
   </div>
  </section>
  <section class="assistant-page" data-assistant-page="settings" hidden aria-label="Assistant settings">
+  <label for="settingsRate">Reading speed</label>
+  <select id="settingsRate" class="field" onchange="saveReadRate(this.value)"><option value="0.75">0.75×</option><option value="1">1× (normal)</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+  <label for="settingsVoice">Reading voice</label>
+  <select id="settingsVoice" class="field" onchange="saveVoice(this.value)"><option value="__app__">StoryVerse voice (in the app)</option></select>
+  <div class="assistant-actions"><button class="btn secondary" type="button" onclick="testVoice()">▶ Test voice</button></div>
+  <p class="small">The StoryVerse voice plays from the app (log in to use it). If it can't play, StoryVerse falls back to a phone voice. Changes apply to the next passage read.</p>
   <label for="aiProviderSelect">AI provider</label>
   <select id="aiProviderSelect" class="field" onchange="saveAIProvider(this.value)"><option value="auto">Automatic (recommended)</option><option value="groq">Groq</option><option value="mistral">Mistral</option><option value="openrouter">OpenRouter</option><option value="gemini">Gemini</option></select>
   <p class="small">Your preference is saved on this device. Automatic is recommended.</p>
@@ -373,37 +373,46 @@ function go(page,fromBack=false){
  if(!fromBack){
   const nextUrl=new URL(location.href);
   if(page!=='read')nextUrl.searchParams.delete('story');
-  history.pushState({storyVersePage:page},'',nextUrl);
+  const alreadyHere=document.querySelector('.page.active')?.id===page;
+  if(alreadyHere)history.replaceState({storyVersePage:page},'',nextUrl);
+  else history.pushState({storyVersePage:page},'',nextUrl);
  }
+ if(document.querySelector('.page.active')?.id==='write'&&page!=='write'){flushWriting()}
  if(page!=='read'&&page!=='write')stopReading();
  const story=page==='read'?findStory(currentId):null;
  document.title=story?.title?story.title+' · StoryVerse':'StoryVerse';
  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
  target.classList.add('active');
- document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page||(page==='read'&&b.dataset.page==='stories')));
+ const tabFor={art:'profile',admin:'profile',read:'stories'}[page]||page;
+ document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===tabFor));
  if(page==='stories'){renderStories();refreshLibrary()}
  if(page==='community'){loadCollaboration();if(location.hash==='#suggestions')setTimeout(()=>$('suggestions')?.scrollIntoView({behavior:'smooth'}),120)}
  window.scrollTo({top:0,behavior:'auto'});
  if(requested==='profile'||requested==='account')setTimeout(()=>{const box=$('creditsBox')||$('accountSection');if(box)box.scrollIntoView({behavior:'smooth',block:'start'})},80);
 }
 let storyVerseBackArmedAt=0;
-history.replaceState({storyVerseRoot:true,storyVersePage:'write'},'',location.href);
+// History layout: [guard entry] -> [app entry] -> one entry per screen change.
+// Back from the first app screen lands on the guard entry, which asks for a
+// second press before leaving instead of bouncing between screens.
+history.replaceState({storyVerseGuard:true},'',location.href);
+history.pushState({storyVersePage:'write'},'',location.href);
 window.addEventListener('popstate',event=>{
  const state=event.state||{};
- // Intermediate app screens navigate back normally. The root screen is the
- // only place where the two-press exit guard should run.
- if(state.storyVersePage&&!state.storyVerseRoot){go(state.storyVersePage,true);return}
- if(state.storyVerseRoot&&document.querySelector('.page.active')?.id!==(state.storyVersePage||'write')){
-  go(state.storyVersePage||'write',true);
-  const rootUrl=new URL(location.href);rootUrl.searchParams.delete('story');
-  history.replaceState(state,'',rootUrl);
+ if(state.storyVersePage){
+  const sid=state.storyId,st=sid!==undefined?findStory(sid):null;
+  if(state.storyVersePage==='read'&&st){openStory(sid,true);return}
+  if(state.storyVersePage==='write'&&st&&canEdit(st)&&String(sid)!==String(editingId)){editStory(sid,true);return}
+  go(state.storyVersePage,true);return
+ }
+ if(state.storyVerseGuard){
+  const now=Date.now();
+  if(now-storyVerseBackArmedAt<2000){storyVerseBackArmedAt=0;history.back();return}
+  storyVerseBackArmedAt=now;
+  history.pushState({storyVersePage:document.querySelector('.page.active')?.id||'write'},'',location.href);
+  showToast('Press back again to exit StoryVerse');
   return;
  }
- const now=Date.now();
- if(now-storyVerseBackArmedAt<2000){storyVerseBackArmedAt=0;return}
- storyVerseBackArmedAt=now;
- history.pushState({storyVerseRoot:true,storyVersePage:document.querySelector('.page.active')?.id||'write'},'',location.href);
- showToast('Press back again to exit StoryVerse');
+ go('write',true);
 });
 function showToast(msg){let t=$('toast');t.textContent=msg;t.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.style.display='none',3200)}
 
@@ -439,22 +448,7 @@ function showToast(msg){let t=$('toast');t.textContent=msg;t.style.display='bloc
 
 /* ---------- Always-available AI writing helper ---------- */
 function toggleQuickAI(force){
- toggleWriterMenu(true);assistantTab('chat');
- setTimeout(()=>$('quickAiQuestion')?.focus(),80);
-}
-async function quickAskAI(feedback=false){
- if(!sb){$('quickAiAnswer').textContent='AI is temporarily unavailable because the secure connection is not ready.';return}
- const question=feedback?'Please give me specific, constructive feedback on my current draft. Explain what is working, identify the biggest improvement, and show a short example.':$('quickAiQuestion').value.trim();
- if(!question){$('quickAiQuestion').focus();showToast('Tell your AI teacher what you need help with.');return}
- const btn=$('quickAiSend'),answer=$('quickAiAnswer');btn.disabled=true;answer.textContent='Your AI teacher is thinking…';
- try{
-  const context=currentStoryContext(),draft=context.manuscript.trim();
-   const {data,error}=await sb.functions.invoke('story-ai',{body:{mode:'teach',question,story:feedback?draft:'',title:context.title,genre:context.genre,description:context.description,plan:context.plan,words:180}});
-  if(error){let msg='';try{const j=await error.context.json();msg=j?.error;if(Number.isInteger(j?.credits))setCredits(j.credits)}catch(_){}throw new Error(msg||'Your AI teacher could not be reached.')}
-  const result=String(data?.text||'').trim();if(!result)throw new Error(data?.error||'The AI returned an empty lesson.');
-  setCredits(data?.credits);answer.textContent=result;
- }catch(e){answer.textContent=e.message||'AI help is unavailable right now.'}
- finally{btn.disabled=false}
+ toggleWriterMenu(true);assistantTab('write');
 }
 
 /* ---------- Classic tales (public domain, retold for StoryVerse) ---------- */
@@ -621,11 +615,12 @@ With the golden eggs and the singing harp, Jack and his mother were never poor a
 ];
 
 /* ---------- Stories ---------- */
-function readStoryPlan(){return {idea:$('planIdea').value,hero:$('planHero').value,conflict:$('planConflict').value,setting:$('planSetting').value,plot:$('planPlot').value,cast:$('planCast').value,chapters:$('planChapters').value,pov:$('novelPOV')?.value||'Third person omniscient',tense:$('novelTense')?.value||'Past tense',audience:$('novelAudience')?.value||'Adult',length:$('novelLength')?.value||'Full-length novel',chapterTitle:$('chapterTitle')?.value||'Chapter 1'}}
+function readStoryPlan(){return {idea:$('planIdea').value,hero:$('planHero').value,conflict:$('planConflict').value,setting:$('planSetting').value,plot:$('planPlot').value,cast:$('planCast').value,chapters:$('planChapters').value,points:$('planPoints')?$('planPoints').value:'',pov:$('novelPOV')?.value||'Third person omniscient',tense:$('novelTense')?.value||'Past tense',audience:$('novelAudience')?.value||'Adult',length:$('novelLength')?.value||'Full-length novel',chapterTitle:$('chapterTitle')?.value||'Chapter 1'}}
 function currentStoryContext(){const plan=readStoryPlan();return {storyId:editingId,title:$('storyTitle')?.value?.trim()||'Untitled',genre:$('storyGenre')?.value||'Other',description:$('storyDesc')?.value?.trim()||'',plan,chapterTitle:plan.chapterTitle,manuscript:$('storyBody')?.value||''};}
-function writeStoryPlan(p={}){const ids={idea:'planIdea',hero:'planHero',conflict:'planConflict',setting:'planSetting',plot:'planPlot',cast:'planCast',chapters:'planChapters'};for(const [k,id] of Object.entries(ids))$(id).value=p?.[k]||'';if($('novelPOV'))$('novelPOV').value=p?.pov||'Third person omniscient';if($('novelTense'))$('novelTense').value=p?.tense||'Past tense';if($('novelAudience'))$('novelAudience').value=p?.audience||'Adult';if($('novelLength'))$('novelLength').value=p?.length||'Full-length novel';if($('chapterTitle'))$('chapterTitle').value=p?.chapterTitle||'Chapter 1'}
+function writeStoryPlan(p={}){const ids={idea:'planIdea',hero:'planHero',conflict:'planConflict',setting:'planSetting',plot:'planPlot',cast:'planCast',chapters:'planChapters',points:'planPoints'};for(const [k,id] of Object.entries(ids)){const el=$(id);if(el)el.value=p?.[k]||''};if($('novelPOV'))$('novelPOV').value=p?.pov||'Third person omniscient';if($('novelTense'))$('novelTense').value=p?.tense||'Past tense';if($('novelAudience'))$('novelAudience').value=p?.audience||'Adult';if($('novelLength'))$('novelLength').value=p?.length||'Full-length novel';if($('chapterTitle'))$('chapterTitle').value=p?.chapterTitle||'Chapter 1'}
 
 function newStory(){clearEditor();store('sv_active_story',null);skipActiveDraftRestore=true;go('write')}
+function hideUndo(){const b=document.getElementById('undo-banner')||document.querySelector('.undo-toast');if(b)b.style.display='none'}
 function safeHideUndo(){try{if(typeof window.hideUndo==='function'){window.hideUndo();return}const banner=document.getElementById('undo-banner')||document.querySelector('.undo-toast');if(banner)banner.style.display='none'}catch(e){console.warn('Undo banner cleanup skipped:',e)}}
 async function saveStory(){let title=$('storyTitle').value.trim();if(!title){showToast('Add a title first.');return}if(!confirm('Save this story to your Library?'))return;safeHideUndo();if(editingId!==null){try{await saveStoryVersion($('storyBody').value)}catch(e){showToast('Could not save version history: '+e.message);return}}
  let data={title,genre:$('storyGenre').value,desc:$('storyDesc').value,body:$('storyBody').value,plan:readStoryPlan()};
@@ -680,7 +675,10 @@ function updateActiveStoryIndicator(){
 }
 function setSaveLabel(){let s=editingId!==null?findStory(editingId):null;let cloudSave=me&&sb&&(!s||s.cloud);$('publishWrap').style.display=cloudSave?'flex':'none';$('saveBtn').textContent=s?'Save changes':(cloudSave?'Save story':'Save draft on this phone');updateActiveStoryIndicator()}
 function canEdit(s){return s&&!s.classic&&(!s.cloud||(me&&s.user_id===me.id))}
-function editStory(id){let s=findStory(id);if(!canEdit(s))return;editingId=s.id;store('sv_active_story',s.id);$('storyTitle').value=s.title;$('storyGenre').value=s.genre;$('storyDesc').value=s.desc||'';$('storyBody').value=s.editedBody||s.body||'';writeStoryPlan(storyPlanFor(s));$('storyPublish').checked=!!s.published;$('editorTitle').textContent='Edit story';hideUndo();go('write');setSaveLabel();updateActiveStoryIndicator();renderStoryVersions()}
+let lastFlushSig='';
+function flushWriting(){try{const sig=JSON.stringify([editingId,$('storyTitle').value,$('storyGenre').value,$('storyDesc').value,$('storyBody').value,readStoryPlan()]);if(sig===lastFlushSig)return;lastFlushSig=sig;syncWritingContext();clearTimeout(autosaveTimer);autosaveWorkingText()}catch(e){console.warn('flush',e)}}
+function editStory(id,fromBack=false){let s=findStory(id);if(!canEdit(s))return;flushWriting();
+editingId=s.id;store('sv_active_story',s.id);$('storyTitle').value=s.title;$('storyGenre').value=s.genre;$('storyDesc').value=s.desc||'';$('storyBody').value=s.editedBody||s.body||'';writeStoryPlan(storyPlanFor(s));$('storyPublish').checked=!!s.published;$('editorTitle').textContent='Edit story';hideUndo();go('write',fromBack);try{history.replaceState({...history.state,storyVersePage:'write',storyId:s.id},'',location.href)}catch(e){}setSaveLabel();updateActiveStoryIndicator();renderStoryVersions()}
 function findStory(id){id=String(id);return stories.find(x=>String(x.id)===id)||cloud.find(x=>x.id===id)||CLASSICS.find(x=>x.id===id)}
 function storyLabel(s){return s.classic?'Classic':s.ai?'✦ AI-written':s.cloud?(s.published?'by '+(s.author||'a creator'):'Private'):'Draft on phone'}
 function storyCard(s){
@@ -741,6 +739,10 @@ function renderHome(){ return; }
 /* ---------- Reader + read aloud ---------- */
 const canSpeak=!!(window.speechSynthesis||window.SpeechSynthesisUtterance); // Browser speech is the free fallback.
  let freeVoiceMode=false;
+/* StoryVerse's own narration voice (HeyGen), generated by the story-media Edge Function. */
+const STORYVERSE_VOICE_ID='22ab4053a1cc4390bb4a6987e5cdecb6';
+let narrationAudio=null,narrationSegments=[],narrationSegmentIndex=0,narrationRequestId=0;
+function useAppVoice(){return !!(sb&&me)&&String(load('sv_voice','__app__'))==='__app__'}
 let chunks=[],chunkInfo=[],ci=0,speaking=false,readerActive=false,runId=0,narrationSource='story';
 const SAY='said|says|asked|asks|whispered|shouted|replied|called|yelled|laughed|sneered|purred|growled|snapped|murmured|cried|answered|added|hissed|roared|muttered|demanded|breathed|teased|grinned|smiled|sighed|told|warned|begged|admitted|announced|ordered|agreed|read|went on|continued|insisted|gasped|groaned|grumbled|chuckled|joked|explained|declared|screamed|barked|spat|scoffed|drawled|blurted';
 const NOT_NAMES=/^(The|He|She|They|It|I|We|You|His|Her|Their|And|But|Then|A|An|Someone|Everyone|Nobody|Somebody|One|This|That|There|What|When|Who|Well|Yes|No|Oh|So|If|For|At|In|On|Behind|Below|Above|Outside|Inside|Far|Even|Only|Just|Now|Still)$/;
@@ -757,8 +759,8 @@ function findSpeaker(narr,recent){if(!narr)return '';const name="((?:(?:Sir|Lord
 function segmentsOf(par){const out=[];const re=/["“][^"“”]*["”]?/g;let last=0,m;
  while((m=re.exec(par))){if(m.index>last)out.push({t:par.slice(last,m.index),q:false});out.push({t:m[0],q:true});last=m.index+m[0].length;if(!m[0].length)break}
  if(last<par.length)out.push({t:par.slice(last),q:false});return out.filter(x=>x.t.trim())}
-function openStory(id){let s=findStory(id);if(!s)return;narrationSource='story';currentId=s.id;store('sv_active_story',s.id);readerVersion='edited';$('readTitle').textContent=s.title;$('readGenre').textContent=(s.genre||'Other')+' · '+storyLabel(s);$('editBtn').style.display=canEdit(s)?'':'none';$('classicNote').style.display=s.classic?'':'none';$('readDesc').textContent=s.desc||'';const original=String(s.originalBody??s.body??''),edited=String(s.editedBody??s.body??'');const tabs=$('readerVersionTabs');tabs.style.display=!s.classic&&original!==edited?'flex':'none';$('readEditedTab').classList.add('on');$('readOriginalTab').classList.remove('on');buildReader({...s,body:edited});go('read');
- try{const u=new URL(location.href);u.searchParams.set('story',String(s.dbId||s.id));history.replaceState({...history.state,storyVersePage:'read'},'',u);document.title=s.title+' · StoryVerse'}catch(e){}
+function openStory(id,fromBack=false){let s=findStory(id);if(!s)return;narrationSource='story';currentId=s.id;store('sv_active_story',s.id);readerVersion='edited';$('readTitle').textContent=s.title;$('readGenre').textContent=(s.genre||'Other')+' · '+storyLabel(s);$('editBtn').style.display=canEdit(s)?'':'none';$('classicNote').style.display=s.classic?'':'none';$('readDesc').textContent=s.desc||'';const original=String(s.originalBody??s.body??''),edited=String(s.editedBody??s.body??'');const tabs=$('readerVersionTabs');tabs.style.display=!s.classic&&original!==edited?'flex':'none';$('readEditedTab').classList.add('on');$('readOriginalTab').classList.remove('on');buildReader({...s,body:edited});go('read',fromBack);
+ try{const u=new URL(location.href);u.searchParams.set('story',String(s.dbId||s.id));history.replaceState({...history.state,storyVersePage:'read',storyId:s.id},'',u);document.title=s.title+' · StoryVerse'}catch(e){}
  if(s.dbId&&sb){sb.rpc('sv_log_view',{p_story:s.dbId}).then(()=>{},()=>{})}}
 function showStoryVersion(which){const s=findStory(currentId);if(!s)return;readerVersion=which==='original'?'original':'edited';const original=String(s.originalBody??s.body??''),edited=String(s.editedBody??s.body??'');$('readOriginalTab').classList.toggle('on',readerVersion==='original');$('readEditedTab').classList.toggle('on',readerVersion==='edited');stopReading();buildReader({...s,body:readerVersion==='original'?original:edited});}
 let deepLinkDone=false;
@@ -801,16 +803,29 @@ function makeNarrationSegments(fromIndex){
  if(text)out.push({text,first,end:chunks.length});
  return out;
 }
-function speakNext(id){
+async function speakNext(id){
  if(id!==runId||!speaking)return;
  if(narrationSegmentIndex>=narrationSegments.length){
-  speaking=false;readerActive=false;ci=0;mark(-1);setPlayLabel();return;
+  speaking=false;readerActive=false;ci=0;narrationAudio=null;mark(-1);setPlayLabel();return;
  }
  const segment=narrationSegments[narrationSegmentIndex];
  mark(segment.first);
- // Free device speech is the only narration provider. Never call paid voice services.
- freeVoiceMode=true;
- speakFreeFrom(segment.first,id);
+ if(!useAppVoice()||freeVoiceMode){freeVoiceMode=true;speakFreeFrom(segment.first,id);return}
+ try{
+  showToast('Preparing the StoryVerse voice…');
+  const {data,error}=await sb.functions.invoke('story-media',{body:{action:'speak',text:segment.text,voiceId:STORYVERSE_VOICE_ID}});
+  if(id!==runId||!speaking)return;
+  if(error){let msg='The StoryVerse voice could not be generated.';try{const d=await error.context.json();msg=d?.error||msg}catch(_){}throw new Error(msg)}
+  if(!data?.audioUrl)throw new Error(data?.error||'No audio was returned.');
+  narrationAudio=new Audio(data.audioUrl);narrationAudio.preload='auto';
+  narrationAudio.playbackRate=Math.max(.75,Math.min(1.25,Number($('readRate')?.value||1)));
+  narrationAudio.onended=()=>{if(id!==runId)return;ci=segment.end;narrationAudio=null;narrationSegmentIndex++;speakNext(id)};
+  narrationAudio.onerror=()=>{if(id!==runId||!speaking)return;narrationAudio=null;freeVoiceMode=true;showToast('The app voice could not play. Using your phone voice instead.');speakFreeFrom(segment.first,id)};
+  await narrationAudio.play();
+ }catch(e){
+  if(id!==runId)return;
+  freeVoiceMode=true;showToast((e&&e.message?e.message+' ':'')+'Using your phone voice instead.');speakFreeFrom(segment.first,id);
+ }
 }
 function speakFreeFrom(index,id){
   if(id!==runId||!speaking)return;
@@ -820,7 +835,7 @@ function speakFreeFrom(index,id){
   const utterance=new SpeechSynthesisUtterance(String(chunks[index]||''));
   utterance.rate=Math.max(.5,Math.min(2,Number($('readRate')?.value||1)));
   const available=window.speechSynthesis.getVoices();
-  const preferred=available.find(v=>/^en/i.test(v.lang)&&/natural|enhanced|online/i.test(v.name))||available.find(v=>/^en/i.test(v.lang));
+  const savedVoice=(()=>{const v=load('sv_voice','__app__');return v==='__app__'?'':v})();const preferred=available.find(v=>savedVoice&&v.name===savedVoice)||available.find(v=>/^en/i.test(v.lang)&&/natural|enhanced|online/i.test(v.name))||available.find(v=>/^en/i.test(v.lang));
   if(preferred)utterance.voice=preferred;
   utterance.onend=()=>{if(id!==runId||!speaking)return;ci=index+1;speakFreeFrom(ci,id)};
   utterance.onerror=(ev)=>{if(id!==runId||ev.error==='canceled'||ev.error==='interrupted')return;speaking=false;setPlayLabel();showToast('Free device narration stopped. Tap Resume to continue.');};
@@ -832,7 +847,7 @@ function speakFreeFrom(index,id){
   if(narrationAudio&&narrationAudio.paused&&readerActive){
   speaking=true;setPlayLabel();narrationAudio.play().catch(()=>{speaking=false;setPlayLabel();showToast('Tap Resume to restart narration.')});return;
  }
- runId++;const id=runId;
+ runId++;const id=runId;freeVoiceMode=false;
  if(narrationAudio){narrationAudio.pause();narrationAudio=null}
  narrationSegments=makeNarrationSegments(ci);narrationSegmentIndex=0;
  if(!narrationSegments.length){showToast('Nothing to read yet.');return}
@@ -850,7 +865,7 @@ function readFrom(i){
  narrationSource='story';
  if(!Number.isInteger(i)||i<0||i>=chunks.length)return;
  if(narrationAudio){narrationAudio.pause();narrationAudio=null}
- runId++;ci=i;readerActive=true;speaking=true;
+ runId++;freeVoiceMode=false;ci=i;readerActive=true;speaking=true;
  narrationSegments=makeNarrationSegments(i);narrationSegmentIndex=0;
  setPlayLabel();toggleWriterMenu(true);speakNext(runId);
 }
@@ -860,6 +875,7 @@ function stopReading(){
  narrationSegments=[];narrationSegmentIndex=0;mark(-1);setPlayLabel();
 }
 function rateChanged(){
+ const sr=$('settingsRate'),rr=$('readRate');if(sr&&rr){sr.value=rr.value;store('sv_read_rate',rr.value)}
  if(narrationAudio)narrationAudio.playbackRate=Math.max(.75,Math.min(1.25,Number($('readRate')?.value||1)));
 }
 function updateSoundDock(){
@@ -879,7 +895,34 @@ function toggleReaderPlayer(){
 function toggleSoundDock(){const dock=$('soundDock');if(!dock)return;const minimized=dock.classList.toggle('minimized');const btn=$('dockMinBtn');if(btn){btn.textContent=minimized?'＋':'−';btn.setAttribute('aria-label',minimized?'Expand read aloud':'Minimize read aloud')}}
  function saveAIProvider(value){store('sv_ai_provider',value);showToast('AI model preference saved.')}
 function getAIProvider(){return $('aiProviderSelect')?.value||load('sv_ai_provider','auto')}
-function initAIProvider(){const el=$('aiProviderSelect');if(el)el.value=load('sv_ai_provider','auto')}
+function initAIProvider(){const el=$('aiProviderSelect');if(el)el.value=load('sv_ai_provider','auto');initReadSettings()}
+function saveReadRate(v){store('sv_read_rate',v);const r=$('readRate');if(r)r.value=v;rateChanged();showToast('Reading speed saved.')}
+function saveVoice(v){store('sv_voice',v);freeVoiceMode=false;showToast('Voice saved.')}
+function initReadSettings(){
+ const rate=String(load('sv_read_rate','1'));const sr=$('settingsRate'),rr=$('readRate');
+ if(sr)sr.value=rate;if(rr)rr.value=rate;
+ const sel=$('settingsVoice');if(!sel)return;
+ const voices=(window.speechSynthesis?window.speechSynthesis.getVoices():[]).filter(v=>/^en/i.test(v.lang));
+ const saved=load('sv_voice','__app__');
+ sel.innerHTML='<option value="__app__">StoryVerse voice (in the app)</option><option value="">Phone voice · automatic</option>'+voices.map(v=>'<option value="'+String(v.name).replace(/"/g,'&quot;')+'">'+v.name+' · '+v.lang+'</option>').join('');
+ sel.value=saved;
+}
+async function testVoice(){
+ const line='This is how StoryVerse will read your story.';
+ if(useAppVoice()){
+  try{showToast('Preparing the StoryVerse voice…');
+   const {data,error}=await sb.functions.invoke('story-media',{body:{action:'speak',text:line,voiceId:STORYVERSE_VOICE_ID}});
+   if(error||!data?.audioUrl)throw new Error('unavailable');
+   const a=new Audio(data.audioUrl);a.playbackRate=Math.max(.75,Math.min(1.25,Number($('settingsRate')?.value||1)));await a.play();return;
+  }catch(e){showToast('The app voice is not available right now. Playing a phone voice.')}
+ }else if(String(load('sv_voice','__app__'))==='__app__'){showToast('Log in to use the StoryVerse voice. Playing a phone voice.')}
+ if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){showToast('Read aloud is not supported by this browser.');return}
+ window.speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(line);u.rate=Number($('settingsRate')?.value||1);
+ const name=$('settingsVoice')?.value;const v=window.speechSynthesis.getVoices().find(x=>x.name===name);if(v)u.voice=v;
+ window.speechSynthesis.speak(u);
+}
+if(window.speechSynthesis)window.speechSynthesis.onvoiceschanged=()=>initReadSettings();
 
 /* ---------- Accounts and Supabase data ---------- */
 let acctMode='login';
@@ -1006,7 +1049,7 @@ function installEditorHistory(){document.querySelectorAll('#write textarea,#writ
 const SECTION_AI_ACTIONS=[['Help me write','help'],['Continue this part','continue'],['Improve my writing','improve'],['Fix spelling & grammar','grammar'],['Expand my ideas','expand'],['Make it more interesting','engaging']];
 function addSectionAiTools(){
  if(document.body.dataset.sectionAiReady)return;document.body.dataset.sectionAiReady='1';
- const fields=['storyTitle','storyGenre','storyDesc','planIdea','planHero','planConflict','planSetting','planPlot','planCast','planChapters','novelPOV','novelTense','novelAudience','novelLength','chapterTitle','storyBody'];
+ const fields=['storyTitle','storyGenre','storyDesc','planIdea','planHero','planConflict','planSetting','planPlot','planCast','planChapters','planPoints','novelPOV','novelTense','novelAudience','novelLength','chapterTitle','storyBody'];
  fields.forEach(id=>{
   const el=$(id);if(!el||el.dataset.aiHelpReady)return;el.dataset.aiHelpReady='1';
   const bar=document.createElement('div');bar.className='toolbar';bar.style.cssText='margin:-3px 0 10px;justify-content:flex-end';
@@ -1018,7 +1061,7 @@ function addSectionAiTools(){
   el.insertAdjacentElement('afterend',bar);
  });
 }
-async function assistSection(id,action,btn){if(!sb){showToast('AI connection is not ready.');return}const context=currentStoryContext(),el=$(id),content=el.value.trim();if(!content&&action!=='help'){showToast('Add a few notes first, or choose Help me write.');return}const labels={storyTitle:'Story title',storyGenre:'Genre',storyDesc:'Story description',planIdea:'Big idea',planHero:'Main character',planConflict:'Conflict',planSetting:'Setting',planPlot:'Plot',planCast:'Supporting characters',planChapters:'Chapter ideas',novelPOV:'Narrator point of view',novelTense:'Narrative tense',novelAudience:'Target audience',novelLength:'Book length',chapterTitle:'Chapter title',storyBody:'Chapter 1'};btn.disabled=true;btn.textContent='✨ Working…';try{const {data,error}=await sb.functions.invoke('story-ai',{body:{mode:'assist',section:labels[id],action,content,title:context.title,genre:context.genre,description:context.description,story:context.manuscript,plan:context.plan,storyContext:context,words:id==='storyBody'?350:180}});if(error){let msg='';try{const j=await error.context.json();msg=j?.error;if(Number.isInteger(j?.credits))setCredits(j.credits)}catch(_){}throw new Error(msg||'Could not reach the AI.')}const suggestion=String(data?.text||'').trim();if(!suggestion)throw new Error('The AI returned an empty suggestion.');setCredits(data?.credits);if(action==='continue'&&id==='storyBody'){addAiText(el.value,suggestion);showToast('Story continued. You can edit it or Undo.')}else if(confirm('AI suggestion for '+labels[id]+':\\n\\n'+suggestion+'\\n\\nOK replaces this section. Cancel keeps your writing.')){recordEdit(id,el.value,suggestion);el.value=suggestion;el.dispatchEvent(new Event('input',{bubbles:true}));showToast('Section updated. You can Undo it.')}else showToast('Your original writing is unchanged.')}catch(err){showToast(err.message||'AI help is unavailable.')}finally{btn.disabled=false;btn.textContent='✨ AI help'}}
+async function assistSection(id,action,btn){if(!sb){showToast('AI connection is not ready.');return}const context=currentStoryContext(),el=$(id),content=el.value.trim();if(!content&&action!=='help'){showToast('Add a few notes first, or choose Help me write.');return}const labels={storyTitle:'Story title',storyGenre:'Genre',storyDesc:'Story description',planIdea:'Big idea',planHero:'Main character',planConflict:'Conflict',planSetting:'Setting',planPlot:'Plot',planCast:'Supporting characters',planChapters:'Chapter ideas',planPoints:'Plot points so far',novelPOV:'Narrator point of view',novelTense:'Narrative tense',novelAudience:'Target audience',novelLength:'Book length',chapterTitle:'Chapter title',storyBody:'Chapter 1'};btn.disabled=true;btn.textContent='✨ Working…';try{const {data,error}=await sb.functions.invoke('story-ai',{body:{mode:'assist',section:labels[id],action,content,title:context.title,genre:context.genre,description:context.description,story:context.manuscript,plan:context.plan,storyContext:context,words:id==='storyBody'?350:180}});if(error){let msg='';try{const j=await error.context.json();msg=j?.error;if(Number.isInteger(j?.credits))setCredits(j.credits)}catch(_){}throw new Error(msg||'Could not reach the AI.')}const suggestion=String(data?.text||'').trim();if(!suggestion)throw new Error('The AI returned an empty suggestion.');setCredits(data?.credits);if(action==='continue'&&id==='storyBody'){addAiText(el.value,suggestion);showToast('Story continued. You can edit it or Undo.')}else if(confirm('AI suggestion for '+labels[id]+':\\n\\n'+suggestion+'\\n\\nOK replaces this section. Cancel keeps your writing.')){recordEdit(id,el.value,suggestion);el.value=suggestion;el.dispatchEvent(new Event('input',{bubbles:true}));showToast('Section updated. You can Undo it.')}else showToast('Your original writing is unchanged.')}catch(err){showToast(err.message||'AI help is unavailable.')}finally{btn.disabled=false;btn.textContent='✨ AI help'}}
 
 /* Consistent show/hide controls for every writing workspace box. */
 function makeHideableBox(box,title,collapsed=false){
@@ -1064,12 +1107,12 @@ function setupWritingBoxes(){
  // The floating chatbot replaces inline AI writing tools.
 }
 function assistantTab(name){
- const valid=['chat','write','read','settings'];if(!valid.includes(name))name='chat';
+ const valid=['write','read','settings'];if(!valid.includes(name))name='write';
  document.querySelectorAll('[data-assistant-tab]').forEach(b=>b.classList.toggle('active',b.dataset.assistantTab===name));
  document.querySelectorAll('[data-assistant-page]').forEach(p=>{const active=p.dataset.assistantPage===name;p.hidden=!active;p.classList.toggle('active',active)});
  if(name==='settings')initAIProvider();
 }
-function toggleWriterMenu(show){const m=$('writerFloatMenu'),b=$('writerFloat');if(!m)return;const opening=show===true||(show!==false&&m.style.display==='none');m.style.display=opening?'block':'none';if(b)b.setAttribute('aria-expanded',String(opening));if(opening){if(!m.dataset.openedOnce){assistantTab('chat');m.dataset.openedOnce='1'}initAIProvider()}}
+function toggleWriterMenu(show){const m=$('writerFloatMenu'),b=$('writerFloat');if(!m)return;const opening=show===true||(show!==false&&m.style.display==='none');m.style.display=opening?'block':'none';if(b)b.setAttribute('aria-expanded',String(opening));if(opening){if(!m.dataset.openedOnce){assistantTab('write');m.dataset.openedOnce='1'}initAIProvider()}}
 function versionsKey(){return 'sv_story_versions_'+String(editingId??'new')}
 function versionStoryDbId(){
  const s=findStory(editingId);
@@ -1243,7 +1286,7 @@ async function runBookAI(action){
  if(!sb){showToast('Log in to use AI writing.');return}
  const isEdit=action==='edit',context=currentStoryContext(),body=context.manuscript,title=context.title;
  if(isEdit&&!body.trim()){showToast('Write or open some book text first.');return}
- if(!body.trim()&&!title){showToast('Give your new book a title first.');return}
+ if(!body.trim()&&!title&&!Object.values(context.plan).some(v=>String(v||'').trim().length>12)){showToast('Add a title or a few plan notes first.');return}
  if(!confirm((isEdit?'Edit my work':'Continue writing')+' will use 1 AI credit. Your current version will be saved first. Continue?'))return;
  const btn=$(isEdit?'editWorkBtn':'takeBtn');if(btn){btn.disabled=true;btn.textContent='Saving…'}
  try{
@@ -1520,6 +1563,7 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 try{localStorage.removeItem('sv_ai_key');localStorage.removeItem('sv_ai_on')}catch(e){}
 $('displayName').value=localStorage.getItem('sv_name')||'';$('aboutMe').value=localStorage.getItem('sv_about')||'';
 renderStories();renderIdeas();renderArts();initAcct();const openCommunityOnLoad=new URLSearchParams(location.search).get('page')==='community'||location.hash==='#suggestions';$('storyBody').addEventListener('input',updateDraftStats);updateDraftStats();installEditorHistory();setupWritingBoxes();addSimpleAutosaveStatus();restoreWorkingBackup();installStoryHoldMenu();go('write',true);openDeepLink();if(openCommunityOnLoad){go('community',true);if(location.hash==='#suggestions')setTimeout(()=>$('suggestions')?.scrollIntoView({behavior:'smooth'}),250)}
+else{const pg=new URLSearchParams(location.search).get('page');if(['write','stories','library','profile','account','art','community'].includes(pg))go(pg,true)}
 const membershipResult=new URLSearchParams(location.search).get('membership');
 if(membershipResult==='success'){showToast('Checkout returned successfully. Stripe is confirming your membership.');setTimeout(()=>{if(me)loadMembership()},2500)}
 else if(membershipResult==='cancelled')showToast('Checkout cancelled. You are still on the free plan.');
@@ -1545,8 +1589,7 @@ async function storyMenuAction(action){
  if(action==='keep'){let ids=selectedLibraryIds();ids=ids.includes(String(id))?ids.filter(x=>x!==String(id)):[...ids,String(id)];store('sv_library_selected',ids);renderStories();showToast(ids.includes(String(id))?'Kept in Library.':'Removed from Library.');return}
  if(action==='assistant'||action==='tips'){
   if(canEdit(s))editStory(id);
-  $('quickAiQuestion').value=action==='tips'?'Give me 3 practical writing tips for "'+(s.title||'my story')+'". Be specific and do not rewrite it.':'Help me with "'+(s.title||'my story')+'". Give clear suggestions without changing my writing.';
-  $('quickAiAnswer').textContent='Your story is ready for help.';toggleQuickAI(true);return;
+  toggleQuickAI(true);return;
  }
  if(action==='takeover'){if(!canEdit(s)){showToast('Open your own draft to use AI take over.');return}editStory(id);setTimeout(()=>takeOver(),180);return}
  if(action==='delete'){
@@ -1570,9 +1613,10 @@ function installStoryHoldMenu(){
 }
 let autosaveInFlight=false,autosavePending=false;
 async function autosaveWorkingText(){
- const title=$('storyTitle').value.trim(),body=$('storyBody').value,desc=$('storyDesc').value;
- if(!title&&!body.trim()&&!desc.trim())return;
- const backup={id:editingId,title,genre:$('storyGenre').value,desc,body,plan:readStoryPlan(),savedAt:new Date().toISOString()};
+ const title=$('storyTitle').value.trim(),body=$('storyBody').value,plan0=readStoryPlan(),desc=$('storyDesc').value.trim()?$('storyDesc').value:String(plan0.idea||'').slice(0,300);
+ const planHasText=Object.entries(plan0).some(([k,v])=>!['pov','tense','audience','length','chapterTitle'].includes(k)&&String(v||'').trim());
+ if(!title&&!body.trim()&&!desc.trim()&&!planHasText)return;
+ const backup={id:editingId,title,genre:$('storyGenre').value,desc,body,plan:plan0,savedAt:new Date().toISOString()};
  store('sv_editor_backup',backup);if(editingId!==null)store('sv_active_story',editingId);
  const status=$('autosaveStatus');if(status)status.textContent='Saved on this device';
  if(!me||!sb){
@@ -1583,6 +1627,7 @@ async function autosaveWorkingText(){
  }
  if(autosaveInFlight){autosavePending=true;return}
  autosaveInFlight=true;
+ const startedFor=editingId;
  try{
   const existing=findStory(editingId);
   const row={title:title||'Untitled draft',genre:backup.genre,description:desc,body,original_body:existing?(existing.originalBody??existing.body??''):body,edited_body:body,story_plan:backup.plan,published:false,author:myName(),user_id:me.id,updated_at:new Date().toISOString()};
@@ -1593,11 +1638,11 @@ async function autosaveWorkingText(){
    ?sb.from('stories').update(row).eq('id',cloudId).eq('user_id',me.id).select().single()
    :sb.from('stories').insert(row).select().single();
   const {data,error}=await query;if(error)throw error;
-  const previousId=editingId;
-  editingId='db'+data.id;
+  const previousId=startedFor,stillHere=String(editingId)===String(startedFor);
+  if(stillHere)editingId='db'+data.id;
   cloud=cloud.filter(x=>String(x.id)!==String(previousId));
   cloud.unshift({id:editingId,dbId:data.id,cloud:true,ai:!!data.ai_generated,user_id:data.user_id,author:data.author,title:data.title,genre:data.genre||'Other',desc:data.description||'',body:data.edited_body||data.body||'',editedBody:data.edited_body||data.body||'',originalBody:data.original_body??data.body??'',plan:data.story_plan||{},published:false});
-  store('sv_active_story',editingId);store('sv_editor_backup',{...backup,id:editingId});if(status)status.textContent='Saved to your account';
+  if(stillHere){store('sv_active_story',editingId);store('sv_editor_backup',{...backup,id:editingId});if(status)status.textContent='Saved to your account'}
   renderHome();renderStories();
  }catch(e){if(status)status.textContent='Saved on this device · sync will retry';console.warn('Story autosave:',e)}
  finally{autosaveInFlight=false;if(autosavePending){autosavePending=false;scheduleStoryAutosave()}}
@@ -1628,7 +1673,7 @@ function syncWritingContext(){
  // chapter text, AI context and the active-story indicator.
  const snapshot={id:editingId,title:$('storyTitle')?.value||'',genre:$('storyGenre')?.value||'Fantasy',
   desc:$('storyDesc')?.value||'',body:$('storyBody')?.value||'',plan:readStoryPlan(),savedAt:new Date().toISOString()};
- if(!snapshot.title&&!snapshot.desc&&!snapshot.body&&!Object.values(snapshot.plan).some(v=>String(v||'').trim()))return;
+ if(!snapshot.title&&!snapshot.desc&&!snapshot.body&&!Object.entries(snapshot.plan).some(([k,v])=>!['pov','tense','audience','length','chapterTitle'].includes(k)&&String(v||'').trim()))return;
  store('sv_editor_backup',snapshot);
  if(editingId!==null&&editingId!==undefined)store('sv_active_story',editingId);
  const active=findStory(editingId);
@@ -1643,7 +1688,7 @@ function addSimpleAutosaveStatus(){
  const body=$('storyBody');if(!body)return;
  $('storyTitle').addEventListener('input',updateActiveStoryIndicator);updateActiveStoryIndicator();
  const status=document.createElement('div');status.id='autosaveStatus';status.className='save-status';status.textContent='Your writing saves automatically on this device';body.insertAdjacentElement('beforebegin',status);
- ['storyTitle','storyGenre','storyDesc','storyBody','planIdea','planHero','planConflict','planSetting','planPlot','planCast','planChapters','novelPOV','novelTense','novelAudience','novelLength','chapterTitle'].forEach(id=>{
+ ['storyTitle','storyGenre','storyDesc','storyBody','planIdea','planHero','planConflict','planSetting','planPlot','planCast','planChapters','planPoints','novelPOV','novelTense','novelAudience','novelLength','chapterTitle'].forEach(id=>{
   const el=$(id);if(el){const sync=()=>{syncWritingContext();scheduleStoryAutosave()};el.addEventListener('input',sync);el.addEventListener('change',sync)}
  });
  // Flush the pending debounce when the app is backgrounded or the page is closed.
