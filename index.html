@@ -1310,17 +1310,14 @@ function undoLastAiChange(){
 }
 
 /* ---------- Secure AI writing ---------- */
-async function takeOver(){
+async async function takeOver(){
  if(!sb){showToast('Connect Supabase before using AI writing.');return}
- let body=$('storyBody').value,words=350;
- let title=$('storyTitle').value.trim()||'Untitled',genre=$('storyGenre').value;
- let desc=$('storyDesc').value.trim();
- const plan=[['Big idea','planIdea'],['Main character','planHero'],['Conflict','planConflict'],['Setting','planSetting'],['Plot: beginning, middle and end','planPlot'],['Important characters','planCast'],['Chapter ideas','planChapters']]
- .map(([label,id])=>{const value=$(id)?.value.trim();return value?label+': '+value:''}).filter(Boolean).join('\n\n');
- if(plan)desc=(desc?desc+'\n\n':'')+'AUTHOR STORY PLAN\n'+plan;
+ const context=currentStoryContext(),body=context.manuscript,words=350;
+ const title=context.title,genre=context.genre,desc=context.description,plan=context.plan;
  let btn=$('takeBtn');btn.disabled=true;btn.textContent='✍ Writing…';
  try{
-  let {data,error}=await sb.functions.invoke('story-ai',{body:{title,genre,description:desc,story:body,plan:readStoryPlan(),words}});
+  await autosaveWorkingText();
+  let {data,error}=await sb.functions.invoke('story-ai',{body:{title,genre,description:desc,story:body,plan,storyContext:context,words}});
   if(error){
    let msg='',status=error.context&&error.context.status,j=null;
    try{j=await error.context.json();msg=j&&j.error;if(Number.isInteger(j?.credits))setCredits(j.credits);if(j?.plusMember&&Number.isInteger(j?.plusRemaining))$('aiStatus').textContent='StoryVerse Plus: '+j.plusRemaining+' AI generations left this billing period.'}catch(_){}
@@ -1617,8 +1614,9 @@ async function autosaveWorkingText(){
    ?sb.from('stories').update(row).eq('id',existing.dbId).eq('user_id',me.id).select().single()
    :sb.from('stories').insert(row).select().single();
   const {data,error}=await query;if(error)throw error;
+  const previousId=editingId;
   editingId='db'+data.id;
-  cloud=cloud.filter(x=>String(x.id)!==String(editingId));
+  cloud=cloud.filter(x=>String(x.id)!==String(previousId));
   cloud.unshift({id:editingId,dbId:data.id,cloud:true,ai:!!data.ai_generated,user_id:data.user_id,author:data.author,title:data.title,genre:data.genre||'Other',desc:data.description||'',body:data.edited_body||data.body||'',editedBody:data.edited_body||data.body||'',originalBody:data.original_body??data.body??'',plan:data.story_plan||{},published:false});
   store('sv_active_story',editingId);store('sv_editor_backup',{...backup,id:editingId});if(status)status.textContent='Saved to your account';
   renderHome();renderStories();
