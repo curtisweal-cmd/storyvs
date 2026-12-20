@@ -8,32 +8,33 @@ const sqlFiles = [
   "../supabase/migrations/202612190001_story_plan.sql",
   "../supabase/migrations/202612190001_storyverse_versions.sql",
   "../supabase/migrations/202612190001_storyverse_views_rewards_series.sql",
+  "../supabase/migrations/202612200001_story_versions_history.sql",
 ];
 const sql = sqlFiles.map((path) => readFileSync(new URL(path, import.meta.url), "utf8")).join("\n");
 const errors = [];
-const ids = [...html.matchAll(/\\bid=["']([^"']+)["']/g)].map((m) => m[1]);
+const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map((m) => m[1]);
 const duplicateIds = [...new Set(ids)].filter((id) => ids.filter((x) => x === id).length > 1);
 if (duplicateIds.length) errors.push("Duplicate HTML IDs: " + duplicateIds.join(", "));
 
-const pageIds = new Set([...html.matchAll(/<(?:section|div)\\b([^>]*)>/gi)]
-  .filter((m) => /class=["'][^"']*\\bpage\\b/.test(m[1]))
-  .map((m) => (m[1].match(/\\bid=["']([^"']+)["']/) || [])[1])
+const pageIds = new Set([...html.matchAll(/<(?:section|div)\b([^>]*)>/gi)]
+  .filter((m) => /class=["'][^"']*\bpage\b/.test(m[1]))
+  .map((m) => (m[1].match(/\bid=["']([^"']+)["']/) || [])[1])
   .filter(Boolean));
 const navTargets = [...html.matchAll(/data-page=["']([^"']+)["']/g)].map((m) => m[1]);
 for (const target of navTargets) {
   if (!pageIds.has(target)) errors.push("Navigation target has no page: " + target);
 }
 
-const functions = new Set([...html.matchAll(/(?:async\\s+)?function\\s+([A-Za-z_$][\\w$]*)\\s*\\(/g)].map((m) => m[1]));
-const handlerRoots = [...html.matchAll(/onclick\\s*=\\s*["']([^"']+)["']/gi)]
-  .map((m) => (m[1].match(/^\\s*([A-Za-z_$][\\w$]*)\\s*\\(/) || [])[1])
+const functions = new Set([...html.matchAll(/(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\\(/g)].map((m) => m[1]));
+const handlerRoots = [...html.matchAll(/onclick\s*=\s*["']([^"']+)["']/gi)]
+  .map((m) => (m[1].match(/^\s*([A-Za-z_$][\w$]*)\s*\\(/) || [])[1])
   .filter(Boolean);
 const builtins = new Set(["alert", "confirm", "prompt"]);
 for (const name of new Set(handlerRoots)) {
   if (!functions.has(name) && !builtins.has(name)) errors.push("Button calls missing function: " + name);
 }
 
-const dbTables = new Set([...sql.matchAll(/create\\s+table\\s+(?:if\\s+not\\s+exists\\s+)?(?:public\\.)?([a-zA-Z_][\\w]*)/gi)].map((m) => m[1]));
+const dbTables = new Set([...sql.matchAll(/create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\\.)?([a-zA-Z_][\w]*)/gi)].map((m) => m[1]));
 const appTables = new Set([...html.matchAll(/\\.from\\(["']([^"']+)["']\\)/g)].map((m) => m[1]));
 for (const table of appTables) {
   if (!dbTables.has(table)) errors.push("App uses a table absent from checked-in SQL: " + table);
