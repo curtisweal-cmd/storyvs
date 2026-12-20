@@ -114,7 +114,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 .sound-dock.minimized .sound-row{gap:4px}
 .sound-dock.minimized .sound-actions{gap:4px}
 .sound-dock.minimized .sound-actions .btn{min-height:40px;padding:7px 10px!important}
-</style>
+.forum-list{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;scroll-snap-type:x mandatory}.forum-chip{flex:0 0 min(78%,260px);text-align:left;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:12px;padding:11px;scroll-snap-align:start}.forum-chip.active{border-color:var(--purple);box-shadow:0 0 0 1px var(--purple)}.forum-chip strong,.forum-chip span{display:block}.forum-chip span{font-size:12px;color:var(--muted);margin-top:4px}.forum-heading{padding:8px 0}.forum-heading h4{margin:0}.collab-post{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:13px;margin:10px 0}.collab-post h4{margin:10px 0 6px}.collab-body{white-space:normal;overflow-wrap:anywhere}.collab-comments{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}.collab-comment{background:var(--panel2);border-radius:10px;padding:9px;margin:8px 0}.collab-comment p{margin:0 0 5px;overflow-wrap:anywhere}.collab-comments textarea{margin-top:8px}.collab-comments button{margin-top:6px}@media(max-width:420px){.forum-chip{flex-basis:84%}.collab-post{padding:10px}}</style>
 </head>
 <body>
 <div class="app">
@@ -212,8 +212,29 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 
 <section id="art" class="page"><div class="section-head"><h2>Artist's corner</h2><button class="btn ghost" onclick="go('profile')">← Account</button></div><div class="hero" style="margin:0 0 16px"><h1>Make something wonderful.</h1><p>Digital paintings, pencil sketches, photography, comics, character designs and more.</p></div><label>Artwork title</label><input class="field" id="artTitle" placeholder="Name your artwork"><label>What kind of art?</label><select class="field" id="artType"><option>Digital art</option><option>Drawing / painting</option><option>Photography</option><option>Comic / manga</option><option>Character design</option><option>Animation</option><option>Other</option></select><label>Choose an image from your phone</label><input class="field" type="file" id="artFile" accept="image/*"><button class="btn" onclick="saveArt()">Add to my gallery</button><div id="artGallery" class="section" style="padding:0;margin-top:20px"></div><div class="notice">Logged in? Your art goes into the public gallery (pictures up to 5 MB). Not logged in? It stays on this phone only.</div></section>
 
-<section id="community" class="page"><div class="section-head"><h2>Creator community</h2><button class="btn ghost" onclick="go('profile')">← Account</button></div><p class="muted">A place to trade ideas and build worlds together.</p><div class="card" style="padding:15px;margin:14px 0"><h3>Story suggestion board</h3><p>Suggest a twist, character, creature or setting for a creator to consider.</p><textarea class="field" id="ideaText" placeholder="I have an idea for a story…"></textarea><button class="btn" onclick="postIdea()">Share suggestion</button><div id="ideaList" style="margin-top:14px"></div></div><div class="card" style="padding:15px"><h3>Collaborations</h3><p>Authors and artists can team up on characters, covers, maps and illustrations.</p><div class="pillrow"><span class="pill">Author looking for artist</span><span class="pill">Artist open to projects</span><span class="pill">World-building</span></div><p class="notice">Collaboration matching is not active in this version. Story sharing and the suggestion board are available.</p></div></section>
-
+<section id="community" class="page">
+<div class="section-head"><h2>Creator community</h2><button class="btn ghost" onclick="go('profile')">← Account</button></div>
+<p class="muted">Share suggestions, find collaborators, and build stories together.</p>
+<div class="card" id="suggestions" style="padding:15px;margin:14px 0">
+ <div class="toolbar" style="justify-content:space-between;align-items:center"><h3 style="margin:0">🌎 Story suggestion board</h3><button class="btn secondary" type="button" onclick="shareSuggestionsBoard()">Share board link</button></div>
+ <p class="small">A public board for story twists, characters, creatures, settings, and ideas.</p>
+ <textarea class="field" id="ideaText" placeholder="I have an idea for a story…"></textarea>
+ <button class="btn" onclick="postIdea()">Share suggestion</button><div id="ideaList" style="margin-top:14px"></div>
+</div>
+<div class="card" id="collaborationForums" style="padding:15px;margin:14px 0">
+ <div class="section-head"><div><h3 style="margin:0">🤝 Collaboration forums</h3><p class="small" style="margin:4px 0 0">Choose a room, start a discussion, or leave a collaboration note.</p></div></div>
+ <div id="forumList" class="forum-list"><div class="empty">Loading collaboration forums…</div></div>
+ <div id="forumCurrent"></div>
+ <div id="forumPosts"><div class="empty">Choose a forum to see its posts.</div></div>
+ <div class="card" style="padding:12px;margin-top:14px;background:var(--panel)">
+  <h4 style="margin:0 0 8px">Start a collaboration post</h4>
+  <label for="collabPostType">Post type</label><select class="field" id="collabPostType"><option value="discussion">Discussion / looking for collaborators</option><option value="note">Collaboration note / project update</option></select>
+  <label for="collabPostTitle">Title</label><input class="field" id="collabPostTitle" maxlength="140" placeholder="What are you working on?">
+  <label for="collabPostBody">Details</label><textarea class="field" id="collabPostBody" rows="4" maxlength="12000" placeholder="Describe your idea, what help you need, or the latest project notes…"></textarea>
+  <button class="btn" type="button" onclick="createCollaborationPost()">Post to this forum</button>
+ </div>
+</div>
+</section>
 
 <section id="admin" class="page"><div class="section-head"><h2>🛠 Admin panel</h2><button class="btn ghost" onclick="go('profile')">Back</button></div>
 <p class="small">Only admins can see this. Changes here are live for everyone.</p>
@@ -286,7 +307,7 @@ function go(page,fromBack=false){
  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
  target.classList.add('active');
  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page||(page==='read'&&b.dataset.page==='stories')));
- if(page==='stories'){renderStories();refreshLibrary()}
+ if(page==='stories'){renderStories();refreshLibrary()}\n if(page==='community'){loadCollaboration();if(location.hash==='#suggestions')setTimeout(()=>$('suggestions')?.scrollIntoView({behavior:'smooth'}),120)}
  window.scrollTo({top:0,behavior:'auto'});
  if(requested==='profile'||requested==='account')setTimeout(()=>{const box=$('creditsBox')||$('accountSection');if(box)box.scrollIntoView({behavior:'smooth',block:'start'})},80);
 }
@@ -1080,6 +1101,73 @@ function addAiText(body,text){
 }
 
 /* ---------- Community, art, profile ---------- */
+/* ---------- Collaboration forums: persisted posts, notes and comments ---------- */
+let collaborationForums=[],collaborationPosts=[],collaborationComments=[],activeForumId=null;
+async function loadCollaboration(){
+ if(!sb){$('forumList').innerHTML='<div class="notice">The secure community connection is unavailable.</div>';return}
+ try{
+  const {data:forums,error}=await sb.from('collaboration_forums').select('*').order('id',{ascending:true});
+  if(error)throw error;
+  collaborationForums=forums||[];
+  if(!collaborationForums.length){$('forumList').innerHTML='<div class="empty">No collaboration forums are available yet.</div>';return}
+  if(!collaborationForums.some(f=>String(f.id)===String(activeForumId)))activeForumId=collaborationForums[0].id;
+  renderCollaborationForums();
+  await loadCollaborationPosts();
+ }catch(e){$('forumList').innerHTML='<div class="notice">Could not load forums: '+escapeHtml(e.message)+'</div>'}
+}
+function renderCollaborationForums(){
+ $('forumList').innerHTML=collaborationForums.map(f=>'<button type="button" class="forum-chip '+(String(f.id)===String(activeForumId)?'active':'')+'" onclick="selectCollaborationForum('+Number(f.id)+')"><strong>'+escapeHtml(f.title)+'</strong><span>'+escapeHtml(f.description||'')+'</span></button>').join('');
+ const f=collaborationForums.find(x=>String(x.id)===String(activeForumId));
+ $('forumCurrent').innerHTML=f?'<div class="forum-heading"><h4>'+escapeHtml(f.title)+'</h4><p class="small">'+escapeHtml(f.description||'')+'</p></div>':'';
+}
+async function selectCollaborationForum(id){activeForumId=id;renderCollaborationForums();await loadCollaborationPosts()}
+async function loadCollaborationPosts(){
+ if(!activeForumId)return;
+ $('forumPosts').innerHTML='<div class="empty">Loading posts…</div>';
+ try{
+  const {data:posts,error}=await sb.from('collaboration_posts').select('*').eq('forum_id',activeForumId).order('created_at',{ascending:false}).limit(100);
+  if(error)throw error;
+  collaborationPosts=posts||[];
+  const ids=collaborationPosts.map(p=>p.id);
+  if(ids.length){const {data:comments,error:commentError}=await sb.from('collaboration_comments').select('*').in('post_id',ids).order('created_at',{ascending:true});if(commentError)throw commentError;collaborationComments=comments||[]}
+  else collaborationComments=[];
+  renderCollaborationPosts();
+ }catch(e){$('forumPosts').innerHTML='<div class="notice">Could not load collaboration posts: '+escapeHtml(e.message)+'</div>'}
+}
+function renderCollaborationPosts(){
+ if(!collaborationPosts.length){$('forumPosts').innerHTML='<div class="empty">No posts yet. Start this forum’s first discussion or collaboration note.</div>';return}
+ $('forumPosts').innerHTML=collaborationPosts.map(p=>{
+  const comments=collaborationComments.filter(c=>String(c.post_id)===String(p.id));
+  const own=me&&p.user_id===me.id;
+  return '<article class="collab-post"><div class="toolbar" style="justify-content:space-between"><span class="pill">'+(p.post_type==='note'?'📝 Collaboration note':'💬 Discussion')+'</span><span class="small">'+escapeHtml(new Date(p.created_at).toLocaleString())+'</span></div><h4>'+escapeHtml(p.title)+'</h4><p class="collab-body">'+escapeHtml(p.body).replace(/\n/g,'<br>')+'</p><div class="small">By '+escapeHtml(p.author||'A creator')+'</div>'+(own?'<button type="button" class="btn ghost" onclick="deleteCollaborationPost('+Number(p.id)+')">Delete my post</button>':'')+'<div class="collab-comments"><strong>Comments ('+comments.length+')</strong>'+(comments.length?comments.map(c=>'<div class="collab-comment"><p>'+escapeHtml(c.body).replace(/\n/g,'<br>')+'</p><span class="small">'+escapeHtml(c.author||'A creator')+' · '+escapeHtml(new Date(c.created_at).toLocaleString())+'</span></div>').join(''):'<p class="small">No comments yet.</p>')+'<textarea class="field" id="collabComment_'+p.id+'" rows="2" maxlength="4000" placeholder="Add a comment…"></textarea><button type="button" class="btn secondary" onclick="addCollaborationComment('+Number(p.id)+')">Post comment</button></div></article>'
+ }).join('');
+}
+async function createCollaborationPost(){
+ if(!me){showToast('Log in to post in collaboration forums.');openCredits();return}
+ if(!activeForumId){showToast('Choose a collaboration forum first.');return}
+ const title=$('collabPostTitle').value.trim(),body=$('collabPostBody').value.trim(),post_type=$('collabPostType').value;
+ if(!title||!body){showToast('Add a title and details before posting.');return}
+ const {error}=await sb.from('collaboration_posts').insert({forum_id:activeForumId,user_id:me.id,author:myName(),post_type,title,body});
+ if(error){showToast('Could not save your post: '+error.message);return}
+ $('collabPostTitle').value='';$('collabPostBody').value='';await loadCollaborationPosts();showToast(post_type==='note'?'Collaboration note saved.':'Discussion posted.');
+}
+async function addCollaborationComment(postId){
+ if(!me){showToast('Log in to comment.');openCredits();return}
+ const field=$('collabComment_'+postId),body=field?.value.trim();if(!body){showToast('Write a comment first.');return}
+ const {error}=await sb.from('collaboration_comments').insert({post_id:postId,user_id:me.id,author:myName(),body});
+ if(error){showToast('Could not save your comment: '+error.message);return}
+ await loadCollaborationPosts();showToast('Comment saved.');
+}
+async function deleteCollaborationPost(postId){
+ if(!me||!confirm('Delete your collaboration post and its comments?'))return;
+ const {error}=await sb.from('collaboration_posts').delete().eq('id',postId).eq('user_id',me.id);
+ if(error){showToast('Could not delete your post: '+error.message);return}
+ await loadCollaborationPosts();showToast('Post deleted.');
+}
+async function shareSuggestionsBoard(){
+ const u=new URL(location.href);u.searchParams.set('page','community');u.hash='suggestions';const link=u.toString();
+ try{if(navigator.share)await navigator.share({title:'StoryVerse story suggestion board',url:link});else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(link);showToast('Suggestions board link copied.')}else{prompt('Copy this suggestions board link:',link)}}catch(e){if(e.name!=='AbortError')showToast('Could not share the link.')}
+}
 async function postIdea(){let v=$('ideaText').value.trim();if(!v){showToast('Write your suggestion first.');return}
  if(sb&&!me){showToast('Log in to share suggestions with everyone.');openCredits();return}
  if(sb){let {error}=await sb.from('ideas').insert({text:v,author:myName(),user_id:me.id});if(error){showToast('Could not post: '+error.message);return}$('ideaText').value='';await loadCloud();showToast('Suggestion shared.');return}
@@ -1152,7 +1240,7 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 
 try{localStorage.removeItem('sv_ai_key');localStorage.removeItem('sv_ai_on')}catch(e){}
 $('displayName').value=localStorage.getItem('sv_name')||'';$('aboutMe').value=localStorage.getItem('sv_about')||'';
-renderStories();renderIdeas();renderArts();initAcct();$('storyBody').addEventListener('input',updateDraftStats);updateDraftStats();installEditorHistory();setupWritingBoxes();addSimpleAutosaveStatus();restoreWorkingBackup();installStoryHoldMenu();go('write',true);openDeepLink();
+renderStories();renderIdeas();renderArts();initAcct();if(new URLSearchParams(location.search).get('page')==='community'||location.hash==='#suggestions'){go('community',true);if(location.hash==='#suggestions')setTimeout(()=>$('suggestions')?.scrollIntoView({behavior:'smooth'}),250)}$('storyBody').addEventListener('input',updateDraftStats);updateDraftStats();installEditorHistory();setupWritingBoxes();addSimpleAutosaveStatus();restoreWorkingBackup();installStoryHoldMenu();go('write',true);openDeepLink();
 const membershipResult=new URLSearchParams(location.search).get('membership');
 if(membershipResult==='success'){showToast('Checkout returned successfully. Stripe is confirming your membership.');setTimeout(()=>{if(me)loadMembership()},2500)}
 else if(membershipResult==='cancelled')showToast('Checkout cancelled. You are still on the free plan.');
