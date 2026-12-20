@@ -284,8 +284,10 @@ function go(page,fromBack=false){
 let storyVerseBackArmedAt=0;
 history.replaceState({storyVerseRoot:true,storyVersePage:'write'},'',location.href);
 window.addEventListener('popstate',event=>{
- const previous=event.state&&event.state.storyVersePage;
- if(previous){go(previous,true);return}
+ const state=event.state||{};
+ // Intermediate app screens navigate back normally. The root screen is the
+ // only place where the two-press exit guard should run.
+ if(state.storyVersePage&&!state.storyVerseRoot){go(state.storyVersePage,true);return}
  const now=Date.now();
  if(now-storyVerseBackArmedAt<2000){storyVerseBackArmedAt=0;return}
  storyVerseBackArmedAt=now;
@@ -527,7 +529,7 @@ function offerStoryTextCopy(story){
   }else showToast('Could not open your messaging app on this device.');
  }
 }
-function clearEditor(){Object.keys(editHistory).forEach(k=>delete editHistory[k]);activeEditId='storyBody';editingId=null;$('storyTitle').value='';$('storyDesc').value='';$('storyBody').value='';writeStoryPlan();$('storyGenre').selectedIndex=0;$('storyPublish').checked=false;$('editorTitle').textContent='Create a story';setSaveLabel();hideUndo()}
+function clearEditor(){Object.keys(editHistory).forEach(k=>delete editHistory[k]);activeEditId='storyBody';editingId=null;try{localStorage.removeItem('sv_editor_backup');localStorage.removeItem('sv_active_story')}catch(e){}$('storyTitle').value='';$('storyDesc').value='';$('storyBody').value='';writeStoryPlan();$('storyGenre').selectedIndex=0;$('storyPublish').checked=false;$('editorTitle').textContent='Create a story';setSaveLabel();hideUndo()}
 function setSaveLabel(){let s=editingId!==null?findStory(editingId):null;let cloudSave=me&&sb&&(!s||s.cloud);$('publishWrap').style.display=cloudSave?'flex':'none';$('saveBtn').textContent=s?'Save changes':(cloudSave?'Save story':'Save draft on this phone')}
 function canEdit(s){return s&&!s.classic&&(!s.cloud||(me&&s.user_id===me.id))}
 function editStory(id){let s=findStory(id);if(!canEdit(s))return;editingId=s.id;store('sv_active_story',s.id);$('storyTitle').value=s.title;$('storyGenre').value=s.genre;$('storyDesc').value=s.desc||'';$('storyBody').value=s.editedBody||s.body||'';writeStoryPlan(s.plan||{});$('storyPublish').checked=!!s.published;$('editorTitle').textContent='Edit story';hideUndo();go('write');setSaveLabel();renderStoryVersions()}
