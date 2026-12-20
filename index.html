@@ -684,7 +684,7 @@ function offerStoryTextCopy(story){
   }else showToast('Could not open your messaging app on this device.');
  }
 }
-function clearEditor(){Object.keys(editHistory).forEach(k=>delete editHistory[k]);activeEditId='storyBody';editingId=null;try{localStorage.removeItem('sv_editor_backup');localStorage.removeItem('sv_active_story')}catch(e){}$('storyTitle').value='';$('storyDesc').value='';$('storyBody').value='';writeStoryPlan();$('storyGenre').selectedIndex=0;$('storyPublish').checked=false;$('editorTitle').textContent='Create a story';setSaveLabel();hideUndo()}
+function clearEditor(){Object.keys(editHistory).forEach(k=>delete editHistory[k]);activeEditId='storyBody';editingId=null;try{localStorage.removeItem('sv_editor_backup');localStorage.removeItem('sv_active_story')}catch(e){}$('storyTitle').value='';$('storyDesc').value='';$('storyBody').value='';writeStoryPlan();$('storyGenre').selectedIndex=0;$('storyPublish').checked=false;$('editorTitle').textContent='Create a story';setSaveLabel();updateActiveStoryIndicator();hideUndo()}
 function updateActiveStoryIndicator(){
  const wrap=$('activeStoryIndicator'),name=$('activeStoryName');if(!wrap||!name)return;
  const saved=editingId!==null?findStory(editingId):null;
@@ -1300,7 +1300,7 @@ function undoLastAiChange(){
 }
 
 /* ---------- Secure AI writing ---------- */
-async async function takeOver(){
+async function takeOver(){
  if(!sb){showToast('Connect Supabase before using AI writing.');return}
  const context=currentStoryContext(),body=context.manuscript,words=350;
  const title=context.title,genre=context.genre,desc=context.description,plan=context.plan;
