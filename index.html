@@ -243,7 +243,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 <div class="section-head"><h2>Creator community</h2><button class="btn ghost" onclick="go('profile')">← Account</button></div>
 <p class="muted">Share suggestions, find collaborators, and build stories together.</p>
 <div class="card" id="suggestions" style="padding:15px;margin:14px 0">
- <div class="toolbar" style="justify-content:space-between;align-items:center"><h3 style="margin:0">🌎 Story suggestion board</h3><button class="btn secondary" type="button" onclick="shareSuggestionsBoard()">Share board link</button></div>
+ <div class="toolbar" style="justify-content:space-between;align-items:center;flex-wrap:wrap"><h3 style="margin:0">🌎 Story suggestion board</h3><div class="toolbar"><button class="btn secondary" type="button" onclick="refreshCommunity()">Refresh</button><button class="btn secondary" type="button" onclick="shareSuggestionsBoard()">Share board link</button></div></div>
  <p class="small">A public board for story twists, characters, creatures, settings, and ideas.</p>
  <textarea class="field" id="ideaText" placeholder="I have an idea for a story…"></textarea>
  <button class="btn" onclick="postIdea()">Share suggestion</button><div id="ideaList" style="margin-top:14px"></div>
@@ -1273,6 +1273,13 @@ async function deleteCollaborationPost(postId){
   if(error)throw error;
   await loadCollaborationPosts();showToast('Post deleted.');
  }catch(e){showToast('Could not delete your post: '+(e?.message||'Check your connection and try again.'))}
+}
+async function refreshCommunity(){
+ const buttons=[...document.querySelectorAll('#suggestions button,#collaborationForums button')];
+ buttons.forEach(b=>{if(b.textContent.trim()==='Refresh'){b.disabled=true;b.textContent='Refreshing…'}});
+ try{await loadCloud();await loadCollaboration();showToast('Community refreshed.')}
+ catch(e){showToast('Could not refresh the community: '+(e?.message||'Check your connection.'))}
+ finally{buttons.forEach(b=>{if(b.textContent.trim()==='Refreshing…'){b.disabled=false;b.textContent='Refresh'}})}
 }
 async function shareSuggestionsBoard(){
  const u=new URL(location.href);u.searchParams.set('page','community');u.hash='suggestions';const link=u.toString();
