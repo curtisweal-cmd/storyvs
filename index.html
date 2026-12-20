@@ -137,6 +137,32 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 .writer-float-menu #quickAiPanel:not(.on){display:block!important}
 #quickAiLaunch{display:none!important}
 #writerFloat{left:auto!important;right:14px!important;bottom:calc(76px + env(safe-area-inset-bottom))!important}
+
+/* Rebuilt assistant: one launcher, four focused pages, no crowded all-in-one list. */
+.writer-float{position:fixed!important;right:14px!important;left:auto!important;bottom:calc(76px + env(safe-area-inset-bottom))!important;z-index:10020!important;border:1px solid #8d78b8!important;border-radius:999px!important;padding:12px 17px!important;background:#7654bd!important;color:#fff!important;font-weight:800!important;box-shadow:0 7px 24px #0009!important}
+.writer-float-menu{position:fixed!important;right:10px!important;left:10px!important;bottom:calc(132px + env(safe-area-inset-bottom))!important;z-index:10021!important;width:auto!important;max-width:560px!important;max-height:min(72vh,680px)!important;overflow-y:auto!important;margin:0 auto!important;padding:14px!important;background:#1c1925!important;border:1px solid #514866!important;border-radius:19px!important;box-shadow:0 14px 42px #000c!important}
+.assistant-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 2px 12px}
+.assistant-head strong{font-size:16px}.assistant-head .small{margin-top:2px}
+.assistant-close{width:38px!important;height:38px!important;display:grid!important;place-items:center!important;margin:0!important;padding:0!important;border-radius:50%!important;background:#302b3b!important;border:1px solid var(--line)!important;color:var(--text)!important;font-size:22px!important}
+.assistant-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:5px;margin-bottom:13px;border:1px solid var(--line);border-radius:13px;background:#121018}
+.assistant-tabs .assistant-tab{min-width:0!important;margin:0!important;padding:9px 4px!important;text-align:center!important;border:0!important;border-radius:9px!important;background:transparent!important;color:var(--muted)!important;font-size:12px!important;font-weight:700!important}
+.assistant-tabs .assistant-tab.active{background:#393149!important;color:#fff!important;box-shadow:inset 0 0 0 1px #62527c}
+.assistant-page[hidden]{display:none!important}.assistant-page.active{display:block}
+.assistant-intro{margin:0 0 10px!important;line-height:1.45}
+.assistant-page .field{width:100%;margin:6px 0 10px}
+.assistant-actions{display:flex;gap:8px;flex-wrap:wrap}.assistant-actions .btn{flex:1;min-width:110px;text-align:center}
+.quick-ai-answer{white-space:pre-wrap;line-height:1.55;max-height:28vh;overflow:auto;color:var(--text);font-size:14px;margin-top:12px}
+.assistant-action{display:flex!important;flex-direction:column!important;gap:3px!important;width:100%!important;margin:8px 0!important;padding:13px 14px!important;text-align:left!important;background:#282431!important;border:1px solid var(--line)!important;border-radius:12px!important;color:var(--text)!important}
+.assistant-action span{font-weight:750;font-size:14px}.assistant-action small{font-size:12px;color:var(--muted)}
+.selection-edit-panel{padding:12px;margin-top:12px;background:#15131c;border:1px solid var(--line);border-radius:12px}
+.assistant-read-start{width:100%;text-align:center!important;margin:4px 0 10px!important}
+.writer-float-menu .assistant-sound-dock{position:static!important;display:none!important;width:100%!important;max-width:none!important;margin:8px 0 0!important;padding:10px!important;transform:none!important;box-shadow:none!important;background:#15131c!important;border:1px solid var(--line)!important}
+.writer-float-menu .assistant-sound-dock.on{display:block!important}
+.writer-float-menu .assistant-sound-dock .sound-row{flex-wrap:wrap}
+.writer-float-menu .assistant-sound-dock .sound-actions{flex-wrap:wrap}
+.writer-float-menu .assistant-sound-dock .sound-actions button{min-height:40px}
+@media(min-width:600px){.writer-float-menu{left:auto!important;right:18px!important;width:min(420px,calc(100vw - 36px))!important;margin:0!important}}
+@media(max-width:380px){.assistant-tabs .assistant-tab{font-size:11px!important;padding:8px 2px!important}.writer-float-menu{right:8px!important;left:8px!important;padding:11px!important}}
 </style>
 <style id="storyverse-reader-float-fix">
 /* Reader controls stay in a movable-feeling floating dock instead of taking space above the page. */
@@ -297,28 +323,54 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 
 
 
-<div id="toast" class="toast"></div><div id="storyActionMenu" style="display:none;position:fixed;left:14px;right:14px;bottom:90px;z-index:10000;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 12px 40px #0005"></div><button id="writerFloat" class="writer-float" aria-controls="writerFloatMenu" aria-expanded="false" onclick="toggleWriterMenu()">✦ Writing Tools</button><div id="writerFloatMenu" class="writer-float-menu" style="display:none"><section id="quickAiPanel" class="quick-ai-panel" aria-label="StoryVerse AI assistant">
- <strong>✦ StoryVerse AI</strong>
- <p class="small" style="margin:6px 0 10px">Ask for writing help, story ideas, plot advice, or feedback on your current draft.</p>
- <textarea id="quickAiQuestion" class="field" rows="3" placeholder="What would you like help with?"></textarea>
- <div class="toolbar" style="margin-top:8px"><button id="quickAiSend" class="btn" type="button" onclick="quickAskAI()">Ask AI</button><button class="btn secondary" type="button" onclick="quickAskAI(true)">Review my draft</button></div>
- <div id="quickAiAnswer" class="quick-ai-answer" aria-live="polite"></div>
-</section><label for="aiProviderSelect">AI model</label><select id="aiProviderSelect" class="field" onchange="saveAIProvider(this.value)"><option value="auto">Automatic (recommended)</option><option value="groq">Groq</option><option value="mistral">Mistral</option><option value="openrouter">OpenRouter</option><option value="gemini">Gemini</option></select><button onclick="runBookAI('continue')">✍ Continue writing · 1 token</button><button onclick="runBookAI('edit')">✦ Edit my work · 1 token</button>
-<button type="button" onclick="showSelectionEditor()">✦ Edit highlighted text</button>
-<div id="selectionEditPanel" style="display:none;border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;background:var(--panel)">
- <b>Edit only what I highlighted</b>
- <p class="small">In your draft, press and hold the words, then drag the handles to highlight the passage. Come back here and tap “Use highlighted text”.</p>
- <button class="btn secondary" type="button" onclick="captureEditSelection()">Use highlighted text</button>
- <div id="selectionEditStatus" class="small" style="margin:8px 0">Nothing selected yet.</div>
- <label for="selectionEditInstruction">What should the AI change?</label>
- <textarea id="selectionEditInstruction" class="field" rows="3" placeholder="Example: Fix grammar and spelling but keep my wording and meaning."></textarea>
- <button class="btn" id="selectionEditRun" type="button" onclick="runSelectionEdit()">Preview edit · 1 credit</button>
- <div id="selectionEditPreview" style="display:none;margin-top:10px">
-  <b>Original</b><div id="selectionEditOriginal" class="small" style="white-space:pre-wrap;margin:6px 0 10px"></div>
-  <b>Suggested edit</b><div id="selectionEditSuggested" class="small" style="white-space:pre-wrap;margin:6px 0 10px"></div>
-  <div class="toolbar"><button class="btn" type="button" onclick="applySelectionEdit()">Accept change</button><button class="btn secondary" type="button" onclick="discardSelectionEdit()">Keep original</button></div>
- </div>
-</div><div class="writer-tool-section" style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px"><strong>🔊 Read Aloud</strong><p class="small" style="margin:5px 0 9px">Narrate the current draft or story. Audio keeps playing when this tools panel is minimized.</p><button class="btn secondary" type="button" onclick="readDraftAloud()">▶ Read current draft</button><div id="soundDock" class="sound-dock" aria-live="polite"><div class="sound-row"><span id="dockStatus">Ready to read</span><div class="sound-actions"><button class="btn secondary" id="dockReadBtn" onclick="playPause()">⏸ Pause</button><button class="btn ghost" id="dockStopBtn" onclick="stopReading()" aria-label="Stop narration">■ Stop</button></div></div></div></div></div>
+<div id="toast" class="toast"></div><div id="storyActionMenu" style="display:none;position:fixed;left:14px;right:14px;bottom:90px;z-index:10000;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 12px 40px #0005"></div><button id="writerFloat" class="writer-float" aria-controls="writerFloatMenu" aria-expanded="false" onclick="toggleWriterMenu()">✦ Assistant</button>
+<div id="writerFloatMenu" class="writer-float-menu" style="display:none" role="dialog" aria-label="StoryVerse assistant">
+ <div class="assistant-head"><div><strong>✦ StoryVerse Assistant</strong><div class="small">Your writing companion</div></div><button class="assistant-close" type="button" onclick="toggleWriterMenu(false)" aria-label="Minimize assistant">−</button></div>
+ <nav class="assistant-tabs" aria-label="Assistant tools">
+  <button type="button" class="assistant-tab active" data-assistant-tab="chat" onclick="assistantTab('chat')">Chat</button>
+  <button type="button" class="assistant-tab" data-assistant-tab="write" onclick="assistantTab('write')">Writing</button>
+  <button type="button" class="assistant-tab" data-assistant-tab="read" onclick="assistantTab('read')">Read Aloud</button>
+  <button type="button" class="assistant-tab" data-assistant-tab="settings" onclick="assistantTab('settings')">Settings</button>
+ </nav>
+ <section class="assistant-page active" data-assistant-page="chat" aria-label="AI chat">
+  <p class="small assistant-intro">Ask about your story, characters, plot, or current draft.</p>
+  <textarea id="quickAiQuestion" class="field" rows="3" placeholder="What would you like help with?"></textarea>
+  <div class="assistant-actions"><button id="quickAiSend" class="btn" type="button" onclick="quickAskAI()">Ask AI</button><button class="btn secondary" type="button" onclick="quickAskAI(true)">Review draft</button></div>
+  <div id="quickAiAnswer" class="quick-ai-answer" aria-live="polite"></div>
+ </section>
+ <section class="assistant-page" data-assistant-page="write" hidden aria-label="Writing tools">
+  <p class="small assistant-intro">Choose one action for your active story.</p>
+  <button class="assistant-action" type="button" onclick="runBookAI('continue')"><span>✍ Continue writing</span><small>Continue the current scene</small></button>
+  <button class="assistant-action" type="button" onclick="runBookAI('edit')"><span>✦ Edit my work</span><small>Improve the current draft</small></button>
+  <button class="assistant-action" type="button" onclick="showSelectionEditor()"><span>▧ Edit highlighted text</span><small>Revise only the passage you select</small></button>
+  <div id="selectionEditPanel" class="selection-edit-panel" style="display:none">
+   <b>Edit selected passage</b>
+   <p class="small">Highlight text in your draft, then return here and capture it.</p>
+   <button class="btn secondary" type="button" onclick="captureEditSelection()">Use highlighted text</button>
+   <div id="selectionEditStatus" class="small" style="margin:8px 0">Nothing selected yet.</div>
+   <label for="selectionEditInstruction">What should the AI change?</label>
+   <textarea id="selectionEditInstruction" class="field" rows="3" placeholder="Fix grammar while keeping my wording and meaning."></textarea>
+   <button class="btn" id="selectionEditRun" type="button" onclick="runSelectionEdit()">Preview edit · 1 credit</button>
+   <div id="selectionEditPreview" style="display:none;margin-top:10px">
+    <b>Original</b><div id="selectionEditOriginal" class="small" style="white-space:pre-wrap;margin:6px 0 10px"></div>
+    <b>Suggested edit</b><div id="selectionEditSuggested" class="small" style="white-space:pre-wrap;margin:6px 0 10px"></div>
+    <div class="assistant-actions"><button class="btn" type="button" onclick="applySelectionEdit()">Accept</button><button class="btn secondary" type="button" onclick="discardSelectionEdit()">Keep original</button></div>
+   </div>
+  </div>
+ </section>
+ <section class="assistant-page" data-assistant-page="read" hidden aria-label="Read aloud controls">
+  <p class="small assistant-intro">Listen to your current draft. You can minimize this panel while audio continues.</p>
+  <button class="btn assistant-read-start" type="button" onclick="readDraftAloud()">▶ Read current draft</button>
+  <div id="soundDock" class="sound-dock assistant-sound-dock" aria-live="polite">
+   <div class="sound-row"><span id="dockStatus">Ready to read</span><div class="sound-actions"><button class="btn secondary" id="dockReadBtn" onclick="playPause()">⏸ Pause</button><button class="btn ghost" id="dockStopBtn" onclick="stopReading()" aria-label="Stop narration">■ Stop</button></div></div>
+  </div>
+ </section>
+ <section class="assistant-page" data-assistant-page="settings" hidden aria-label="Assistant settings">
+  <label for="aiProviderSelect">AI provider</label>
+  <select id="aiProviderSelect" class="field" onchange="saveAIProvider(this.value)"><option value="auto">Automatic (recommended)</option><option value="groq">Groq</option><option value="mistral">Mistral</option><option value="openrouter">OpenRouter</option><option value="gemini">Gemini</option></select>
+  <p class="small">Your preference is saved on this device. Automatic is recommended.</p>
+ </section>
+</div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2'"></script>
 <script>
@@ -402,7 +454,7 @@ function showToast(msg){let t=$('toast');t.textContent=msg;t.style.display='bloc
 
 /* ---------- Always-available AI writing helper ---------- */
 function toggleQuickAI(force){
- toggleWriterMenu(true);
+ toggleWriterMenu(true);assistantTab('chat');
  setTimeout(()=>$('quickAiQuestion')?.focus(),80);
 }
 async function quickAskAI(feedback=false){
@@ -1020,7 +1072,7 @@ function readDraftAloud(){
  chunks=splitSentences(t.replace(/\n+/g,' '));chunkInfo=chunks.map(()=>({role:'narrator'}));ci=0;readerActive=true;
  narrationVoiceId=$('voiceSel')?.value||STORYVERSE_VOICE_ID;
  if(!narrationVoiceId){loadVoices();narrationVoiceId=STORYVERSE_VOICE_ID}
- startSpeaking();updateSoundDock();toggleWriterMenu(true);
+ startSpeaking();updateSoundDock();toggleWriterMenu(true);assistantTab('read');
 }
 
 const editHistory={};let activeEditId='storyBody';
@@ -1090,7 +1142,13 @@ function setupWritingBoxes(){
  if(chapter&&!chapter.closest('.sv-box')){const label=Array.from(page.querySelectorAll('label')).find(x=>x.textContent.includes('Chapter 1'));if(label){const card=document.createElement('div');card.className='card';card.style.cssText='padding:14px;margin:12px 0;background:var(--panel);border:1px solid var(--line)';page.insertBefore(card,label);let node=label;while(node&&node!==progress?.parentElement){const next=node.nextSibling;if(node===progress)break;card.appendChild(node);node=next;if(node&&node.id==='publishWrap')break}makeHideableBox(card,'Chapter writing',false)}}
  // The floating chatbot replaces inline AI writing tools.
 }
-function toggleWriterMenu(show){const m=$('writerFloatMenu'),b=$('writerFloat');if(!m)return;const opening=show===true||(show!==false&&m.style.display==='none');m.style.display=opening?'block':'none';if(b)b.setAttribute('aria-expanded',String(opening));if(opening)initAIProvider()}
+function assistantTab(name){
+ const valid=['chat','write','read','settings'];if(!valid.includes(name))name='chat';
+ document.querySelectorAll('[data-assistant-tab]').forEach(b=>b.classList.toggle('active',b.dataset.assistantTab===name));
+ document.querySelectorAll('[data-assistant-page]').forEach(p=>{const active=p.dataset.assistantPage===name;p.hidden=!active;p.classList.toggle('active',active)});
+ if(name==='settings')initAIProvider();
+}
+function toggleWriterMenu(show){const m=$('writerFloatMenu'),b=$('writerFloat');if(!m)return;const opening=show===true||(show!==false&&m.style.display==='none');m.style.display=opening?'block':'none';if(b)b.setAttribute('aria-expanded',String(opening));if(opening){assistantTab('chat');initAIProvider()}}
 function versionsKey(){return 'sv_story_versions_'+String(editingId??'new')}
 function versionStoryDbId(){
  const s=findStory(editingId);
