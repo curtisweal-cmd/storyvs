@@ -561,7 +561,7 @@ function speakNext(id){if(id!==runId||!speaking)return;
  if(ci>=chunks.length){speaking=false;ci=0;mark(-1);setPlayLabel();return}
  let u=new SpeechSynthesisUtterance(chunks[ci].replace(/^\[|\]$/g,''));let pv=pickVoice(chunkInfo[ci]||{role:'narrator'});
  u.rate=+$('readRate').value*pv.rate;u.pitch=pv.pitch;let v=pv.v;if(v){u.voice=v;u.lang=v.lang}
- u.onend=()=>{if(id!==runId)return;ci++;speakNext(id)};
+ u.onend=()=>{if(id!==runId)return;const spoken=chunks[ci]||'';const pause=/[.!?…][”’\"')\]]*$/.test(spoken)?260:/[,;:]$/.test(spoken)?150:90;ci++;setTimeout(()=>speakNext(id),pause)};
  u.onerror=e=>{if(id!==runId)return;if(e.error==='interrupted'||e.error==='canceled')return;ci++;speakNext(id)};
  mark(ci);speechSynthesis.speak(u)}
 function startSpeaking(){if(!voices.length)loadVoices();runId++;speechSynthesis.cancel();speaking=true;setPlayLabel();let id=runId;setTimeout(()=>speakNext(id),100)}
@@ -722,7 +722,7 @@ function showWritingLesson(){const l=WRITING_LESSONS[$('writingLesson').value];$
 function insertWritingExercise(){const l=WRITING_LESSONS[$('writingLesson').value],ta=$('storyBody');const text='\n\n[Writing exercise — '+l.title+']\n'+l.exercise+'\n';ta.value+=(ta.value?'':'')+text;ta.focus();updateDraftStats();showToast('Exercise added to your draft. Write your answer beneath it.')}
 function nextWritingLesson(){const el=$('writingLesson');el.selectedIndex=(el.selectedIndex+1)%el.options.length;showWritingLesson()}
 function updateDraftStats(){const t=$('storyBody').value,words=t.trim()?t.trim().split(/\s+/).length:0;$('draftStats').textContent=words+' words · '+t.length+' characters';$('draftTip').textContent=words<100?'Keep drafting. A rough beginning is a real beginning.':words<500?'Good start. Add a goal, an obstacle and a change in the scene.':'You have material to shape. Try the revision lesson before polishing every sentence.'}
-function readDraftAloud(){if(!canSpeak){showToast('Open StoryVerse in Chrome to use read aloud.');return}const t=$('storyBody').value.trim();if(!t){showToast('Write a little first, then tap Read my draft.');return}chunks=splitSentences(t.replace(/\n+/g,' '));chunkInfo=chunks.map(()=>({role:'narrator'}));ci=0;if($('voiceSel')&&$('voiceSel').value)store('sv_voice',$('voiceSel').value);startSpeaking();updateSoundDock()}
+function readDraftAloud(){if(!canSpeak){showToast('Open StoryVerse in Chrome to use read aloud.');return}const t=$('storyBody').value.trim();if(!t){showToast('Write a little first, then tap Read my draft.');return}chunks=splitSentences(t.replace(/\n+/g,' '));chunkInfo=chunks.map(()=>({role:'narrator'}));ci=0;/* Automatically use the best available English narrator unless the reader has chosen one. */if($('voiceSel')&&!$('voiceSel').value){loadVoices();const best=voices.filter(v=>/^en/i.test(v.lang)).sort((a,b)=>voiceQuality(a)-voiceQuality(b))[0];if(best)$('voiceSel').value=best.name}if($('readRate'))$('readRate').value='0.92';startSpeaking();updateSoundDock()}
 
 const editHistory={};let activeEditId='storyBody';
 function hist(id){return editHistory[id]||(editHistory[id]={undo:[],redo:[],pending:null})}
