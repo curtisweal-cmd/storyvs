@@ -792,7 +792,7 @@ function renderStoryVersions(){const list=load(versionsKey(),[]),wrap=$('version
 function restoreStoryVersion(i){const list=load(versionsKey(),[]),v=list[i];if(!v)return;if(!confirm('Restore this version? Save the current draft first.'))return;saveStoryVersion($('storyBody').value);$('storyTitle').value=v.title||'Untitled';$('storyGenre').value=v.genre||'Other';$('storyDesc').value=v.desc||'';$('storyBody').value=v.body||'';$('storyBody').dispatchEvent(new Event('input',{bubbles:true}));autosaveWorkingText().then(()=>{renderStoryVersions();showToast('Version restored.')})}
 /* Book-first AI workflow: save a recoverable version before any paid AI change. */
 function aiSnapshotKey(){return 'sv_ai_snapshot_'+String(editingId??'new')}
-async async function runBookAI(action){
+async function runBookAI(action){
  if(!sb){showToast('Log in to use AI writing.');return}
  const isEdit=action==='edit',body=$('storyBody').value, title=$('storyTitle').value.trim()||'Untitled';
  if(isEdit&&!body.trim()){showToast('Write or open some book text first.');return}
