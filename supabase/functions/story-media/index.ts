@@ -95,21 +95,6 @@ Deno.serve(async (req) => {
       return json({ audioUrl: result.audio_url, duration: result.duration, requestId: result.request_id });
     }
 
-    if (action === "video") {
-      const prompt = String(body.prompt || "").trim();
-      if (!prompt) return json({ error: "Add a story excerpt before creating an animated scene." }, 400);
-      const duration = Math.max(5, Math.min(30, Math.round(Number(body.duration) || 10)));
-      const result = await heygen("/v3/models/videos", { method: "POST", headers: { "Idempotency-Key": crypto.randomUUID() }, body: JSON.stringify({
-        model: "heygen-video-1", mode: "text_to_video", prompt, duration, aspect_ratio: "16:9", resolution: "768p",
-      }) });
-      return json({ videoId: result?.video_id, status: result?.status || "pending" });
-    }
-    if (action === "video_status") {
-      const id = String(body.videoId || "").trim();
-      if (!id) return json({ error: "Missing video ID." }, 400);
-      const result = await heygen("/v3/models/videos/" + encodeURIComponent(id));
-      return json({ videoId: result?.video_id || id, status: result?.status, videoUrl: result?.video_url, failureMessage: result?.failure_message });
-    }
     if (action === "music") {
       const query = String(body.query || "gentle cinematic instrumental storytelling").trim().slice(0, 200);
       const result = await heygen("/v3/audio/sounds?type=music&query=" + encodeURIComponent(query) + "&limit=10");
