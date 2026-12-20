@@ -224,7 +224,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 
 
 
-<div id="toast" class="toast"></div><button id="writerFloat" class="writer-float" onclick="toggleWriterMenu()">✦ Writing tools</button><div id="writerFloatMenu" class="writer-float-menu" style="display:none"><button onclick="runBookAI('continue')">✍ Continue writing · 1 credit</button><button onclick="runBookAI('edit')">✦ Edit my work · 1 credit</button><button onclick="readDraftAloud()">▶ Read aloud</button><button onclick="toggleWriterMenu(false)">Close</button></div>
+<div id="toast" class="toast"></div><div id="storyActionMenu" style="display:none;position:fixed;left:14px;right:14px;bottom:90px;z-index:10000;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 12px 40px #0005"></div><button id="writerFloat" class="writer-float" onclick="toggleWriterMenu()">✦ Writing tools</button><div id="writerFloatMenu" class="writer-float-menu" style="display:none"><button onclick="runBookAI('continue')">✍ Continue writing · 1 credit</button><button onclick="runBookAI('edit')">✦ Edit my work · 1 credit</button><button onclick="readDraftAloud()">▶ Read aloud</button><button onclick="toggleWriterMenu(false)">Close</button></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -498,16 +498,56 @@ function canEdit(s){return s&&!s.classic&&(!s.cloud||(me&&s.user_id===me.id))}
 function editStory(id){let s=findStory(id);if(!canEdit(s))return;editingId=s.id;store('sv_active_story',s.id);$('storyTitle').value=s.title;$('storyGenre').value=s.genre;$('storyDesc').value=s.desc||'';$('storyBody').value=s.editedBody||s.body||'';writeStoryPlan(s.plan||{});$('storyPublish').checked=!!s.published;$('editorTitle').textContent='Edit story';hideUndo();go('write');setSaveLabel();renderStoryVersions()}
 function findStory(id){id=String(id);return stories.find(x=>String(x.id)===id)||cloud.find(x=>x.id===id)||CLASSICS.find(x=>x.id===id)}
 function storyLabel(s){return s.classic?'Classic':s.ai?'✦ AI-written':s.cloud?(s.published?'by '+(s.author||'a creator'):'Private'):'Draft on phone'}
-function storyCard(s){let sid=String(s.id).replace(/[^a-zA-Z0-9_-]/g,'');return `<div class="story" role="button" tabindex="0" onclick="openStory('${sid}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openStory('${sid}')}"><div class="cover">${escapeHtml(s.icon||'📖')}</div><div class="story-info"><h3>${escapeHtml(s.title)}</h3><p>${escapeHtml(s.desc||'A new story is beginning…')}</p><span class="tag">${escapeHtml(s.genre||'Other')} · ${escapeHtml(storyLabel(s))}</span></div></div>`}
+function storyCard(s){
+ const sid=String(s.id).replace(/[^a-zA-Z0-9_-]/g,'');
+ const saved=selectedLibraryIds().includes(String(s.id));
+ const saveBtn=s.published?`<button class="btn secondary" onclick="event.stopPropagation();toggleLibrarySaved('${sid}')">${saved?'Remove from library':'Save to library'}</button>`:'';
+ const menuBtn=canEdit(s)?`<button class="btn ghost" aria-label="Story options" onclick="event.stopPropagation();showStoryMenu('${sid}')">⋯</button>`:'';
+ return `<div class="story" role="button" tabindex="0" onclick="openStory('${sid}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openStory('${sid}')}" oncontextmenu="event.preventDefault();showStoryMenu('${sid}')" onpointerdown="startStoryHold('${sid}')" onpointerup="cancelStoryHold()" onpointerleave="cancelStoryHold()" onpointercancel="cancelStoryHold()"><div class="cover">${escapeHtml(s.icon||'📖')}</div><div class="story-info"><h3>${escapeHtml(s.title)}</h3><p>${escapeHtml(s.desc||'A new story is beginning…')}</p><span class="tag">${escapeHtml(s.genre||'Other')} · ${escapeHtml(storyLabel(s))}</span><div class="toolbar" style="margin-top:8px">${saveBtn}${menuBtn}</div></div></div>`;
+}
+function toggleLibrarySaved(id){
+ const key=String(id),items=selectedLibraryIds(),next=items.includes(key)?items.filter(x=>x!==key):[...items,key];
+ store('sv_library_selected',next);renderStories();showToast(next.includes(key)?'Saved to your library.':'Removed from your library.');
+}
+let storyHoldTimer=null,contextStoryId=null;
+function startStoryHold(id){cancelStoryHold();storyHoldTimer=setTimeout(()=>showStoryMenu(id),600)}
+function cancelStoryHold(){if(storyHoldTimer){clearTimeout(storyHoldTimer);storyHoldTimer=null}}
+function showStoryMenu(id){
+ cancelStoryHold();contextStoryId=String(id);
+ const s=findStory(contextStoryId),menu=$('storyActionMenu');if(!s||!menu)return;
+ const sid=String(s.id).replace(/[^a-zA-Z0-9_-]/g,'');
+ menu.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><b>${escapeHtml(s.title||'Story options')}</b><button class="btn ghost" onclick="closeStoryMenu()">✕</button></div><div class="toolbar" style="margin-top:10px"><button class="btn secondary" onclick="openStoryFromMenu()">Open story</button>${canEdit(s)?'<button class="btn secondary" onclick="editStoryFromMenu()">Edit story</button><button class="btn danger" onclick="deleteStoryFromMenu()">Delete story</button>':''}</div>`;
+ menu.style.display='block';
+}
+function closeStoryMenu(){const m=$('storyActionMenu');if(m)m.style.display='none';contextStoryId=null}
+function openStoryFromMenu(){const id=contextStoryId;closeStoryMenu();if(id)openStory(id)}
+function editStoryFromMenu(){const id=contextStoryId;closeStoryMenu();if(id)editStory(id)}
+async function deleteStoryFromMenu(){
+ const s=findStory(contextStoryId);if(!s||!canEdit(s)){closeStoryMenu();return}
+ if(!confirm('Delete "'+(s.title||'this story')+'"? This also deletes its saved version history.'))return;
+ try{
+  if(s.cloud){
+   if(!sb||!me||s.user_id!==me.id)throw new Error('Only the story owner can delete this story.');
+   const {error}=await sb.from('stories').delete().eq('id',s.dbId).eq('user_id',me.id);if(error)throw error;
+   cloud=cloud.filter(x=>String(x.id)!==String(s.id));
+  }else{
+   stories=stories.filter(x=>String(x.id)!==String(s.id));store('sv_stories',stories);
+  }
+  store('sv_library_selected',selectedLibraryIds().filter(x=>x!==String(s.id)));
+  if(String(editingId)===String(s.id))clearEditor();
+  if(String(currentId)===String(s.id)){stopReading();go('stories')}
+  closeStoryMenu();renderStories();showToast('Story deleted.');
+ }catch(e){showToast('Could not delete story: '+e.message)}
+}
 function draftCard(s){let sid=String(s.id).replace(/[^a-zA-Z0-9_-]/g,'');return `<div class="story" role="button" tabindex="0" onclick="editStory('${sid}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();editStory('${sid}')}"><div class="cover">✍️</div><div class="story-info"><h3>${escapeHtml(s.title||'Untitled draft')}</h3><p>${escapeHtml(s.desc||'Continue writing where you left off.')}</p><span class="tag">${escapeHtml(s.genre||'Other')} · Draft — tap to continue</span></div></div>`}
 function selectedLibraryIds(){return load('sv_library_selected',[]).map(String)}
 function renderStories(){
  const q=($('storySearch')?.value||'').toLowerCase();
  const match=s=>(String(s.title||'')+' '+String(s.genre||'')+' '+String(s.desc||'')).toLowerCase().includes(q);
- // Keep every in-progress draft, every AI-written book, and any published story the creator explicitly saved.
- const mine=[...cloud.filter(s=>me&&s.user_id===me.id&&(!s.published||s.ai)),...stories];
+ // Always show published bot-written books, the creator's in-progress drafts, and stories they saved.
+ const mine=[...cloud.filter(s=>s.ai&&s.published),...cloud.filter(s=>me&&s.user_id===me.id&&!s.published),...stories];
  const selected=selectedLibraryIds();
- const kept=cloud.filter(s=>me&&s.user_id===me.id&&selected.includes(String(s.id)));
+ const kept=cloud.filter(s=>s.published&&selected.includes(String(s.id)));
  const items=[...new Map([...mine,...kept].map(s=>[String(s.id),s])).values()].filter(match);
  $('storyList').innerHTML=items.length?items.map(storyCard).join(''):'<div class="empty">Your drafts and saved stories will appear here. AI-written books are added automatically.</div>';
 }
