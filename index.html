@@ -222,7 +222,7 @@ function restoreActiveDraft(){
  if(!source&&active!==null){const saved=findStory(active);if(saved&&canEdit(saved))source={id:saved.id,title:saved.title,genre:saved.genre,desc:saved.desc||'',body:saved.editedBody||saved.body||'',plan:saved.plan||{}}}
  if(!source)return false;
  editingId=source.id??null;$('storyTitle').value=source.title||'';$('storyGenre').value=source.genre||'Fantasy';$('storyDesc').value=source.desc||'';$('storyBody').value=source.body||'';writeStoryPlan(source.plan||{});
- $('editorTitle').textContent=editingId!==null?'Edit story':'Create a story';setSaveLabel();updateDraftStats();return true;
+ $('editorTitle').textContent=editingId!==null?'Edit story':'Create a story';setSaveLabel();updateDraftStats();if(typeof renderStoryVersions==='function')renderStoryVersions();return true;
 }
 function go(page){
  const aliases={home:'write',profile:'profile',account:'profile',art:'profile',community:'profile',library:'stories',drafts:'stories',teacher:'school'};
@@ -430,7 +430,7 @@ function readStoryPlan(){return {idea:$('planIdea').value,hero:$('planHero').val
 function writeStoryPlan(p={}){const ids={idea:'planIdea',hero:'planHero',conflict:'planConflict',setting:'planSetting',plot:'planPlot',cast:'planCast',chapters:'planChapters'};for(const [k,id] of Object.entries(ids))$(id).value=p?.[k]||''}
 
 function newStory(){clearEditor();store('sv_active_story',null);skipActiveDraftRestore=true;go('write')}
-async function saveStory(){let title=$('storyTitle').value.trim();if(!title){showToast('Add a title first.');return}
+async function saveStory(){let title=$('storyTitle').value.trim();if(!title){showToast('Add a title first.');return}if(editingId!==null)saveStoryVersion($('storyBody').value);
  let data={title,genre:$('storyGenre').value,desc:$('storyDesc').value,body:$('storyBody').value,plan:readStoryPlan()};
  let s=editingId!==null?findStory(editingId):null;
  if(me&&sb&&(!s||s.cloud)){
