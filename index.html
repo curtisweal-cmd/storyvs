@@ -1072,7 +1072,7 @@ function renderStoryVersions(){
  count.textContent=list.length+' / 3';
  wrap.innerHTML=list.map((v,i)=>'<button class="btn secondary" onclick="restoreStoryVersion('+i+')">Version '+(i+1)+' · '+new Date(v.savedAt).toLocaleString()+'</button>').join('')||'<span class="small">Saved versions will appear here.</span>';
 }
-async async function openLibraryVersions(id){
+async function openLibraryVersions(id){
  const story=findStory(id);if(!story||!canEdit(story))return;
  const panel=$('libraryVersionPanel'),list=$('libraryVersionList');if(!panel||!list)return;
  panel.style.display='block';$('libraryVersionTitle').textContent='Saved versions · '+(story.title||'Untitled');
