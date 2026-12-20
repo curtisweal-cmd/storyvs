@@ -1245,33 +1245,52 @@ async function createCollaborationPost(){
  if(!activeForumId){showToast('Choose a collaboration forum first.');return}
  const title=$('collabPostTitle').value.trim(),body=$('collabPostBody').value.trim(),post_type=$('collabPostType').value;
  if(!title||!body){showToast('Add a title and details before posting.');return}
- const {error}=await sb.from('collaboration_posts').insert({forum_id:activeForumId,user_id:me.id,author:myName(),post_type,title,body});
- if(error){showToast('Could not save your post: '+error.message);return}
- $('collabPostTitle').value='';$('collabPostBody').value='';await loadCollaborationPosts();showToast(post_type==='note'?'Collaboration note saved.':'Discussion posted.');
+ const btn=document.querySelector('#collaborationForums button[onclick="createCollaborationPost()"]');
+ if(btn){btn.disabled=true;btn.textContent='Posting…'}
+ try{
+  const {error}=await sb.from('collaboration_posts').insert({forum_id:activeForumId,user_id:me.id,author:myName(),post_type,title,body});
+  if(error)throw error;
+  $('collabPostTitle').value='';$('collabPostBody').value='';
+  await loadCollaborationPosts();showToast(post_type==='note'?'Collaboration note saved.':'Discussion posted.');
+ }catch(e){showToast('Could not save your post: '+(e?.message||'Check your connection and try again.'))}
+ finally{if(btn){btn.disabled=false;btn.textContent='Post to this forum'}}
 }
 async function addCollaborationComment(postId){
  if(!sb){showToast('The secure community connection is unavailable. Refresh StoryVerse and try again.');return}
  if(!me){showToast('Log in to comment.');openCredits();return}
  const field=$('collabComment_'+postId),body=field?.value.trim();if(!body){showToast('Write a comment first.');return}
- const {error}=await sb.from('collaboration_comments').insert({post_id:postId,user_id:me.id,author:myName(),body});
- if(error){showToast('Could not save your comment: '+error.message);return}
- await loadCollaborationPosts();showToast('Comment saved.');
+ try{
+  const {error}=await sb.from('collaboration_comments').insert({post_id:postId,user_id:me.id,author:myName(),body});
+  if(error)throw error;
+  await loadCollaborationPosts();showToast('Comment saved.');
+ }catch(e){showToast('Could not save your comment: '+(e?.message||'Check your connection and try again.'))}
 }
 async function deleteCollaborationPost(postId){
  if(!sb){showToast('The secure community connection is unavailable. Refresh StoryVerse and try again.');return}
  if(!me||!confirm('Delete your collaboration post and its comments?'))return;
- const {error}=await sb.from('collaboration_posts').delete().eq('id',postId).eq('user_id',me.id);
- if(error){showToast('Could not delete your post: '+error.message);return}
- await loadCollaborationPosts();showToast('Post deleted.');
+ try{
+  const {error}=await sb.from('collaboration_posts').delete().eq('id',postId).eq('user_id',me.id);
+  if(error)throw error;
+  await loadCollaborationPosts();showToast('Post deleted.');
+ }catch(e){showToast('Could not delete your post: '+(e?.message||'Check your connection and try again.'))}
 }
 async function shareSuggestionsBoard(){
  const u=new URL(location.href);u.searchParams.set('page','community');u.hash='suggestions';const link=u.toString();
  try{if(navigator.share)await navigator.share({title:'StoryVerse story suggestion board',url:link});else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(link);showToast('Suggestions board link copied.')}else{prompt('Copy this suggestions board link:',link)}}catch(e){if(e.name!=='AbortError')showToast('Could not share the link.')}
 }
-async function postIdea(){let v=$('ideaText').value.trim();if(!v){showToast('Write your suggestion first.');return}
- if(sb&&!me){showToast('Log in to share suggestions with everyone.');openCredits();return}
- if(sb){let {error}=await sb.from('ideas').insert({text:v,author:myName(),user_id:me.id});if(error){showToast('Could not post: '+error.message);return}$('ideaText').value='';await loadCloud();showToast('Suggestion shared.');return}
- ideas.unshift({text:v,date:new Date().toLocaleDateString()});store('sv_ideas',ideas);$('ideaText').value='';renderIdeas();showToast('Suggestion added.')}
+async function postIdea(){
+ const field=$('ideaText'),v=field.value.trim();if(!v){showToast('Write your suggestion first.');return}
+ if(!sb){showToast('The secure community connection is unavailable. Refresh StoryVerse before sharing publicly.');return}
+ if(!me){showToast('Log in to share suggestions with everyone.');openCredits();return}
+ const btn=field.parentElement?.querySelector('button[onclick="postIdea()"]');
+ if(btn){btn.disabled=true;btn.textContent='Sharing…'}
+ try{
+  const {error}=await sb.from('ideas').insert({text:v,author:myName(),user_id:me.id});
+  if(error)throw error;
+  field.value='';await loadCloud();showToast('Suggestion shared with the community.');
+ }catch(e){showToast('Could not share suggestion: '+(e?.message||'Check your connection and try again.'))}
+ finally{if(btn){btn.disabled=false;btn.textContent='Share suggestion'}}
+}
 function renderIdeas(){let all=[...cloudIdeas.map(i=>({text:i.text,who:i.author||'A creator',date:new Date(i.created_at).toLocaleDateString()})),...ideas.map(i=>({text:i.text,who:'On this phone',date:i.date}))];
  $('ideaList').innerHTML=all.length?all.map(i=>`<div class="card" style="padding:11px;margin-top:8px"><p style="color:var(--text)">${escapeHtml(i.text)}</p><span class="small">${escapeHtml(i.who)} · ${escapeHtml(i.date)}</span></div>`).join(''):'<div class="empty">No suggestions yet. Start the conversation.</div>'}
 async function saveArt(){let file=$('artFile').files[0],title=$('artTitle').value.trim(),type=$('artType').value;if(!title||!file){showToast('Add a title and choose an image.');return}if(!['image/jpeg','image/png','image/webp','image/gif'].includes(file.type)){showToast('Use a JPG, PNG, WebP or GIF image.');return}
