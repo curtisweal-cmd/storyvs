@@ -50,7 +50,7 @@ for (const table of appTables) {
 }
 
 const edgeCalls = new Set([...html.matchAll(/functions\.invoke\(["']([^"']+)["']/g)].map((m) => m[1]));
-const functionDirs = new Set(["story-ai", "story-bot", "story-series", "storyverse-billing", "storyverse-billing-webhook", "payments"]);
+const functionDirs = new Set(["story-ai", "story-bot", "story-media", "story-series", "storyverse-billing", "storyverse-billing-webhook", "payments"]);
 for (const name of edgeCalls) {
   if (!functionDirs.has(name)) errors.push("App invokes an undeclared Edge Function: " + name);
 }
