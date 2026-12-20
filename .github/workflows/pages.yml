@@ -29,6 +29,7 @@ jobs:
           if [ -d assets ]; then cp -R assets _site/assets; fi
           if [ -f manifest.webmanifest ]; then cp manifest.webmanifest _site/; fi
           if [ -f sw.js ]; then cp sw.js _site/; fi
+          if [ -f favicon.svg ]; then cp favicon.svg _site/; fi
           if [ -f favicon.ico ]; then cp favicon.ico _site/; fi
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
