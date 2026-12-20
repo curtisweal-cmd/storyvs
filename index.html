@@ -172,7 +172,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 <div class="notice" style="margin-top:10px">These are StoryVerse reward credits and readership statistics, not cash. Cash payouts and reader-to-creator subscriptions are not enabled yet. StoryVerse Plus is a platform membership, not an author payout.</div>
 </div></section>
 
-<section id="stories" class="page"><div class="section-head"><h2>Library</h2><button class="btn" onclick="newStory()">＋ New story</button></div><p class="small">Your work in progress and stories you choose to keep. Touch and hold a story for actions.</p><input class="field" id="storySearch" placeholder="Search titles, genres, authors or stories…" oninput="renderStories()"><div id="storyList"></div></section>
+<section id="stories" class="page"><div class="section-head"><h2>Library</h2><button class="btn" onclick="newStory()">＋ New story</button></div><p class="small">Your work in progress and stories you choose to keep. Touch and hold a story for actions.</p><input class="field" id="storySearch" placeholder="Search titles, genres, authors or stories…" oninput="renderStories()"><div id="storyList"></div><section id="libraryVersionPanel" class="card" style="display:none;padding:14px;margin-top:14px"><div class="row" style="justify-content:space-between;align-items:center"><h3 id="libraryVersionTitle" style="margin:0">Saved versions</h3><button class="btn ghost" onclick="closeLibraryVersions()">Close</button></div><p class="small">Choose a previous saved version to restore it in the editor. Your current draft is preserved first.</p><div id="libraryVersionList" class="toolbar"></div></section></section>
 
 <section id="read" class="page">
 <button class="btn ghost" onclick="go('stories')">← Back to stories</button>
@@ -596,8 +596,9 @@ function storyCard(s){
  const saved=selectedLibraryIds().includes(String(s.id));
  const saveBtn=s.published?`<button class="btn secondary" onclick="event.stopPropagation();toggleLibrarySaved('${sid}')">${saved?'Remove from library':'Save to library'}</button>`:'';
  const editBtn=canEdit(s)?`<button class="btn secondary" onclick="event.stopPropagation();editStory('${sid}')">✎ Edit</button>`:'';
+ const historyBtn=canEdit(s)?`<button class="btn secondary" onclick="event.stopPropagation();openLibraryVersions('${sid}')">↶ Versions</button>`:'';
  const menuBtn=canEdit(s)?`<button class="btn ghost" aria-label="Story options" onclick="event.stopPropagation();openStoryMenu('${sid}')">⋯</button>`:'';
- return `<div class="story" role="button" tabindex="0" onclick="openStory('${sid}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openStory('${sid}')}" oncontextmenu="event.preventDefault();openStoryMenu('${sid}')"><div class="cover">${escapeHtml(s.icon||'📖')}</div><div class="story-info"><h3>${escapeHtml(s.title)}</h3><p>${escapeHtml(s.desc||'A new story is beginning…')}</p><span class="tag">${escapeHtml(s.genre||'Other')} · ${escapeHtml(storyLabel(s))}</span><div class="toolbar" style="margin-top:8px">${saveBtn}${editBtn}${menuBtn}</div></div></div>`;
+ return `<div class="story" role="button" tabindex="0" onclick="openStory('${sid}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openStory('${sid}')}" oncontextmenu="event.preventDefault();openStoryMenu('${sid}')"><div class="cover">${escapeHtml(s.icon||'📖')}</div><div class="story-info"><h3>${escapeHtml(s.title)}</h3><p>${escapeHtml(s.desc||'A new story is beginning…')}</p><span class="tag">${escapeHtml(s.genre||'Other')} · ${escapeHtml(storyLabel(s))}</span><div class="toolbar" style="margin-top:8px">${saveBtn}${editBtn}${historyBtn}${menuBtn}</div></div></div>`;
 }
 function toggleLibrarySaved(id){
  const key=String(id),items=selectedLibraryIds(),next=items.includes(key)?items.filter(x=>x!==key):[...items,key];
@@ -1059,7 +1060,41 @@ function renderStoryVersions(){
  count.textContent=list.length+' / 3';
  wrap.innerHTML=list.map((v,i)=>'<button class="btn secondary" onclick="restoreStoryVersion('+i+')">Version '+(i+1)+' · '+new Date(v.savedAt).toLocaleString()+'</button>').join('')||'<span class="small">Saved versions will appear here.</span>';
 }
-async function restoreStoryVersion(i){
+async async function openLibraryVersions(id){
+ const story=findStory(id);if(!story||!canEdit(story))return;
+ const panel=$('libraryVersionPanel'),list=$('libraryVersionList');if(!panel||!list)return;
+ panel.style.display='block';$('libraryVersionTitle').textContent='Saved versions · '+(story.title||'Untitled');
+ list.innerHTML='<span class="small">Loading saved versions…</span>';
+ const key='sv_story_versions_'+String(story.id),dbId=story.cloud?Number(story.dbId):null;
+ try{
+  if(sb&&me&&dbId){
+   const {data,error}=await sb.from('story_versions').select('title,genre,description,body,story_plan,created_at').eq('story_id',dbId).eq('user_id',me.id).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(3);
+   if(error)throw error;
+   store(key,(data||[]).map(v=>({title:v.title,genre:v.genre,desc:v.description,body:v.body,plan:v.story_plan||{},savedAt:v.created_at})));
+  }
+  const versions=load(key,[]);
+  list.innerHTML=versions.length?versions.map((v,i)=>'<button class="btn secondary" onclick="restoreLibraryStoryVersion(\\''+String(story.id).replace(/\\\\/g,'')+'\\','+i+')">Version '+(i+1)+' · '+new Date(v.savedAt).toLocaleString()+'</button>').join(''):'<span class="small">No saved versions yet. Save this story after making changes to create a version.</span>';
+ }catch(e){list.innerHTML='<span class="small">Could not load saved versions: '+escapeHtml(e.message||'Unknown error')+'</span>'}
+}
+function closeLibraryVersions(){const p=$('libraryVersionPanel');if(p)p.style.display='none'}
+async function restoreLibraryStoryVersion(id,index){
+ const story=findStory(id),versions=load('sv_story_versions_'+String(id),[]),version=versions[index];
+ if(!story||!version||!canEdit(story))return;
+ if(!confirm('Restore this saved version? Your current story will be saved first.'))return;
+ editStory(id);
+ try{
+  await saveStoryVersion($('storyBody').value);
+  $('storyTitle').value=version.title||story.title||'Untitled';
+  $('storyGenre').value=version.genre||story.genre||'Other';
+  $('storyDesc').value=version.desc||'';
+  $('storyBody').value=version.body||'';
+  writeStoryPlan(version.plan||{});
+  $('storyBody').dispatchEvent(new Event('input',{bubbles:true}));
+  await autosaveWorkingText();
+  showToast('Saved version restored in the editor.');
+ }catch(e){showToast('Could not restore version: '+(e.message||'Please try again.'))}
+}
+function restoreStoryVersion(i){
  const list=load(versionsKey(),[]),v=list[i];if(!v)return;
  if(!confirm('Restore this version? Save the current draft first.'))return;
  try{
