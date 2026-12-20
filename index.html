@@ -747,7 +747,7 @@ const STORYVERSE_VOICE_ID='22ab4053a1cc4390bb4a6987e5cdecb6';
 let narrationAudio=null,narrationSegments=[],narrationSegmentIndex=0,narrationRequestId=0;
 function loadVoices(){
  const sel=$('voiceSel');if(!sel)return;
- sel.innerHTML='<option value="'+STORYVERSE_VOICE_ID+'">Curtis Weal · My voice</option>';
+ sel.innerHTML='<option value="'+STORYVERSE_VOICE_ID+'">Free device voice · No credits needed</option>';
  let saved=STORYVERSE_VOICE_ID;try{saved=localStorage.getItem('sv_voice')||STORYVERSE_VOICE_ID}catch(e){}
  sel.value=saved===STORYVERSE_VOICE_ID?saved:STORYVERSE_VOICE_ID;
  narrationVoiceId=sel.value;
@@ -780,6 +780,8 @@ async function speakNext(id){
  }
  const segment=narrationSegments[narrationSegmentIndex];
  mark(segment.first);
+ // Reliable default: use the phone/browser speech engine first. HeyGen is not required for Read Aloud.
+ if(window.speechSynthesis&&window.SpeechSynthesisUtterance){freeVoiceMode=true;speakFreeFrom(segment.first,id);return;}
  try{
   if(freeVoiceMode||!sb||!me){freeVoiceMode=true;speakFreeFrom(segment.first,id);return}
    const {data,error}=await sb.functions.invoke('story-media',{body:{action:'speak',text:segment.text,voiceId:narrationVoiceId||STORYVERSE_VOICE_ID}});
