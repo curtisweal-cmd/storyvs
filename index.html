@@ -297,13 +297,13 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 
 
 
-<div id="toast" class="toast"></div><div id="storyActionMenu" style="display:none;position:fixed;left:14px;right:14px;bottom:90px;z-index:10000;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 12px 40px #0005"></div><button id="writerFloat" class="writer-float" aria-controls="writerFloatMenu" aria-expanded="false" onclick="toggleWriterMenu()">✦ Writing Tools</button><div id="writerFloatMenu" class="writer-float-menu" style="display:none"><label for="aiProviderSelect">AI model</label><section id="quickAiPanel" class="quick-ai-panel" aria-label="StoryVerse AI assistant">
+<div id="toast" class="toast"></div><div id="storyActionMenu" style="display:none;position:fixed;left:14px;right:14px;bottom:90px;z-index:10000;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 12px 40px #0005"></div><button id="writerFloat" class="writer-float" aria-controls="writerFloatMenu" aria-expanded="false" onclick="toggleWriterMenu()">✦ Writing Tools</button><div id="writerFloatMenu" class="writer-float-menu" style="display:none"><section id="quickAiPanel" class="quick-ai-panel" aria-label="StoryVerse AI assistant">
  <strong>✦ StoryVerse AI</strong>
  <p class="small" style="margin:6px 0 10px">Ask for writing help, story ideas, plot advice, or feedback on your current draft.</p>
  <textarea id="quickAiQuestion" class="field" rows="3" placeholder="What would you like help with?"></textarea>
  <div class="toolbar" style="margin-top:8px"><button id="quickAiSend" class="btn" type="button" onclick="quickAskAI()">Ask AI</button><button class="btn secondary" type="button" onclick="quickAskAI(true)">Review my draft</button></div>
  <div id="quickAiAnswer" class="quick-ai-answer" aria-live="polite"></div>
-</section><select id="aiProviderSelect" class="field" onchange="saveAIProvider(this.value)"><option value="auto">Automatic (recommended)</option><option value="groq">Groq</option><option value="mistral">Mistral</option><option value="openrouter">OpenRouter</option><option value="gemini">Gemini</option></select><button onclick="runBookAI('continue')">✍ Continue writing · 1 token</button><button onclick="runBookAI('edit')">✦ Edit my work · 1 token</button>
+</section><label for="aiProviderSelect">AI model</label><select id="aiProviderSelect" class="field" onchange="saveAIProvider(this.value)"><option value="auto">Automatic (recommended)</option><option value="groq">Groq</option><option value="mistral">Mistral</option><option value="openrouter">OpenRouter</option><option value="gemini">Gemini</option></select><button onclick="runBookAI('continue')">✍ Continue writing · 1 token</button><button onclick="runBookAI('edit')">✦ Edit my work · 1 token</button>
 <button type="button" onclick="showSelectionEditor()">✦ Edit highlighted text</button>
 <div id="selectionEditPanel" style="display:none;border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;background:var(--panel)">
  <b>Edit only what I highlighted</b>
