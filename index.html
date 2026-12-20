@@ -316,7 +316,8 @@ function go(page,fromBack=false){
  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
  target.classList.add('active');
  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page||(page==='read'&&b.dataset.page==='stories')));
- if(page==='stories'){renderStories();refreshLibrary()}\n if(page==='community'){loadCollaboration();if(location.hash==='#suggestions')setTimeout(()=>$('suggestions')?.scrollIntoView({behavior:'smooth'}),120)}
+ if(page==='stories'){renderStories();refreshLibrary()}
+ if(page==='community'){loadCollaboration();if(location.hash==='#suggestions')setTimeout(()=>$('suggestions')?.scrollIntoView({behavior:'smooth'}),120)}
  window.scrollTo({top:0,behavior:'auto'});
  if(requested==='profile'||requested==='account')setTimeout(()=>{const box=$('creditsBox')||$('accountSection');if(box)box.scrollIntoView({behavior:'smooth',block:'start'})},80);
 }
@@ -837,7 +838,7 @@ async function logout(){if(sb)await sb.auth.signOut();me=null;cloud=[];cloudIdea
 function renderAcct(){let on=!!sb;
  $('notConnected').style.display=on?'none':'block';
  $('acctOut').style.display=on&&!me?'block':'none';$('acctIn').style.display=on&&me?'block':'none';
- if(me){$('acctWho').textContent=me.email||myName();loadWallet();loadPacks();loadMembership();loadCreatorEarnings();checkAdmin()}else{loadCreatorEarnings()}else{isAdmin=false;$('adminBtn').style.display='none'}
+ if(me){$('acctWho').textContent=me.email||myName();loadWallet();loadPacks();loadMembership();loadCreatorEarnings();checkAdmin()}else{loadCreatorEarnings();isAdmin=false;$('adminBtn').style.display='none'}
  $('coinCount').textContent=me?'… coins':'Log in';setSaveLabel()}
 /* ---------- Credits ---------- */
 let packsLoaded=false,payOn=false;
@@ -1270,7 +1271,7 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 
 try{localStorage.removeItem('sv_ai_key');localStorage.removeItem('sv_ai_on')}catch(e){}
 $('displayName').value=localStorage.getItem('sv_name')||'';$('aboutMe').value=localStorage.getItem('sv_about')||'';
-renderStories();renderIdeas();renderArts();initAcct();if(new URLSearchParams(location.search).get('page')==='community'||location.hash==='#suggestions'){go('community',true);if(location.hash==='#suggestions')setTimeout(()=>$('suggestions')?.scrollIntoView({behavior:'smooth'}),250)}$('storyBody').addEventListener('input',updateDraftStats);updateDraftStats();installEditorHistory();setupWritingBoxes();addSimpleAutosaveStatus();restoreWorkingBackup();installStoryHoldMenu();go('write',true);openDeepLink();
+renderStories();renderIdeas();renderArts();initAcct();const openCommunityOnLoad=new URLSearchParams(location.search).get('page')==='community'||location.hash==='#suggestions';$('storyBody').addEventListener('input',updateDraftStats);updateDraftStats();installEditorHistory();setupWritingBoxes();addSimpleAutosaveStatus();restoreWorkingBackup();installStoryHoldMenu();go('write',true);openDeepLink();if(openCommunityOnLoad){go('community',true);if(location.hash==='#suggestions')setTimeout(()=>$('suggestions')?.scrollIntoView({behavior:'smooth'}),250)}
 const membershipResult=new URLSearchParams(location.search).get('membership');
 if(membershipResult==='success'){showToast('Checkout returned successfully. Stripe is confirming your membership.');setTimeout(()=>{if(me)loadMembership()},2500)}
 else if(membershipResult==='cancelled')showToast('Checkout cancelled. You are still on the free plan.');
