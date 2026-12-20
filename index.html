@@ -58,7 +58,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 /* Focused writing experience */
 #homeStories,#homeClassics{display:none!important}
 /* Keep the AI teacher reachable from every screen without scrolling. */
-.quick-ai-launch{display:block!important}
+.quick-ai-launch{display:none!important}#quickAiPanel{display:none!important}
 #write #writingSchool,#write #aiWritingCoach,#write #storyPlanBox{display:none!important}
 #write .toolbar:has(button[aria-label^="Get AI help"]){display:none!important}
 #write .sv-box{display:none!important}
@@ -780,6 +780,52 @@ function setupWritingBoxes(){
  if(chapter&&!chapter.closest('.sv-box')){const label=Array.from(page.querySelectorAll('label')).find(x=>x.textContent.includes('Chapter 1'));if(label){const card=document.createElement('div');card.className='card';card.style.cssText='padding:14px;margin:12px 0;background:var(--card);border:1px solid var(--line)';page.insertBefore(card,label);let node=label;while(node&&node!==progress?.parentElement){const next=node.nextSibling;if(node===progress)break;card.appendChild(node);node=next;if(node&&node.id==='publishWrap')break}makeHideableBox(card,'Chapter writing',false)}}
  addSectionAiTools();
 }
+
+/* Book-first AI workflow: save a recoverable version before any paid AI change. */
+function aiSnapshotKey(){return 'sv_ai_snapshot_'+String(editingId??'new')}
+async function runBookAI(action){
+ if(!sb){showToast('Log in to use AI writing.');return}
+ const isEdit=action==='edit',body=$('storyBody').value, title=$('storyTitle').value.trim()||'Untitled';
+ if(!body.trim()){showToast('Write or open some book text first.');return}
+ if(!confirm((isEdit?'Edit my work':'Continue writing')+' will use 1 AI credit. Your current version will be saved first. Continue?'))return;
+ const btn=$(isEdit?'editWorkBtn':'takeBtn');if(btn){btn.disabled=true;btn.textContent='Saving…'}
+ try{
+  await autosaveWorkingText();
+  const snapshot={id:editingId,title,genre:$('storyGenre').value,desc:$('storyDesc').value,body,plan:readStoryPlan(),savedAt:new Date().toISOString()};
+  store(aiSnapshotKey(),snapshot);
+  if(btn)btn.textContent=isEdit?'Editing…':'Continuing…';
+  const {data,error}=await sb.functions.invoke('story-ai',{body:{
+   mode:'assist',action:isEdit?'improve':'continue',section:'Current chapter',content:body,
+   title,genre:$('storyGenre').value,description:$('storyDesc').value,
+   story:body,plan:readStoryPlan(),words:350
+  }});
+  if(error){
+   let msg='',status=error.context?.status,j=null;
+   try{j=await error.context.json();msg=j?.error;if(Number.isInteger(j?.credits))setCredits(j.credits);if(j?.plusMember&&Number.isInteger(j?.plusRemaining))$('aiStatus').textContent='StoryVerse Plus: '+j.plusRemaining+' AI generations left this billing period.'}catch(_){}
+   if(status===402){showToast(msg||'You are out of AI credits.');openCredits();return}
+   if(status===401){showToast(msg||'Please log in to use AI writing.');openCredits();return}
+   throw new Error(msg||'The AI could not complete this change.');
+  }
+  const result=String(data?.text||'').trim();if(!result)throw new Error(data?.error||'The AI returned an empty result.');
+  setCredits(data?.credits);if(data?.plusMember)$('aiStatus').textContent='StoryVerse Plus: '+data.plusRemaining+' AI generations left this billing period.';
+  if(isEdit){recordEdit('storyBody',body,result);$('storyBody').value=result}
+  else addAiText(body,result);
+  $('storyBody').dispatchEvent(new Event('input',{bubbles:true}));
+  await autosaveWorkingText();
+  showToast(isEdit?'Your edited book is saved. Use Undo to restore the previous version.':'Your next passage is saved. Use Undo to restore the previous version.');
+ }catch(e){showToast(e.message||'AI writing failed. Your saved version is unchanged.')}
+ finally{if(btn){btn.disabled=false;btn.textContent=isEdit?'✦ Edit my work':'✍ Continue writing'}}
+}
+function undoLastAiChange(){
+ const snapshot=load(aiSnapshotKey(),null);
+ if(!snapshot||!snapshot.body){showToast('There is no saved AI version to undo on this device.');return}
+ if(!confirm('Restore the version saved before the last AI change?'))return;
+ $('storyTitle').value=snapshot.title||'Untitled';$('storyGenre').value=snapshot.genre||'Other';
+ $('storyDesc').value=snapshot.desc||'';$('storyBody').value=snapshot.body||'';writeStoryPlan(snapshot.plan||{});
+ $('storyBody').dispatchEvent(new Event('input',{bubbles:true}));
+ autosaveWorkingText().then(()=>showToast('Previous version restored.'));
+}
+
 /* ---------- Secure AI writing ---------- */
 async function takeOver(){
  if(!sb){showToast('Connect Supabase before using AI writing.');return}
