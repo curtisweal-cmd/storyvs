@@ -136,7 +136,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 </div>
 <div class="section" style="padding:0"><h2>Creator earnings</h2><p class="muted">Author memberships, paid chapters and creator payouts are planned for a later release. StoryVerse Plus is the platform membership and does not yet pay individual authors.</p><div class="notice">We are building reader-to-creator subscriptions separately so writers can set their own supporter tiers and keep clear earnings records.</div></div></section>
 
-<section id="stories" class="page"><div class="section-head"><h2>Library</h2><button class="btn" onclick="newStory()">＋ New story</button></div><p class="small">Your work in progress and stories you choose to keep. Touch and hold a story for actions.</p><input class="field" id="storySearch" placeholder="Search stories or genres…" oninput="renderStories()"><div id="storyList"></div></section>
+<section id="stories" class="page"><div class="section-head"><h2>Library</h2><button class="btn" onclick="newStory()">＋ New story</button></div><p class="small">Your work in progress and stories you choose to keep. Touch and hold a story for actions.</p><input class="field" id="storySearch" placeholder="Search titles, genres, authors or stories…" oninput="renderStories()"><div id="storyList"></div></section>
 
 <section id="read" class="page">
 <button class="btn ghost" onclick="go('stories')">← Back to stories</button>
@@ -560,7 +560,7 @@ function draftCard(s){let sid=String(s.id).replace(/[^a-zA-Z0-9_-]/g,'');return 
 function selectedLibraryIds(){return load('sv_library_selected',[]).map(String)}
 function renderStories(){
  const q=($('storySearch')?.value||'').toLowerCase();
- const match=s=>(String(s.title||'')+' '+String(s.genre||'')+' '+String(s.desc||'')).toLowerCase().includes(q);
+ const match=s=>(String(s.title||'')+' '+String(s.genre||'')+' '+String(s.desc||'')+' '+String(s.author||'')).toLowerCase().includes(q);
  // Include every public story and every private story owned by the signed-in user.
  // Keep other creators' private drafts private; include every local draft on this device.
  const available=cloud.filter(s=>s.published||(me&&s.user_id===me.id));
@@ -1041,7 +1041,7 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 
 try{localStorage.removeItem('sv_ai_key');localStorage.removeItem('sv_ai_on')}catch(e){}
 $('displayName').value=localStorage.getItem('sv_name')||'';$('aboutMe').value=localStorage.getItem('sv_about')||'';
-moveWritingSchool();renderStories();renderIdeas();renderArts();initAcct();$('storyBody').addEventListener('input',updateDraftStats);updateDraftStats();installEditorHistory();setupWritingBoxes();addSimpleAutosaveStatus();restoreWorkingBackup();installStoryHoldMenu();go('write');
+renderStories();renderIdeas();renderArts();initAcct();$('storyBody').addEventListener('input',updateDraftStats);updateDraftStats();installEditorHistory();setupWritingBoxes();addSimpleAutosaveStatus();restoreWorkingBackup();installStoryHoldMenu();go('write');
 const membershipResult=new URLSearchParams(location.search).get('membership');
 if(membershipResult==='success'){showToast('Checkout returned successfully. Stripe is confirming your membership.');setTimeout(()=>{if(me)loadMembership()},2500)}
 else if(membershipResult==='cancelled')showToast('Checkout cancelled. You are still on the free plan.');
@@ -1054,7 +1054,7 @@ let storyMenuTimer=null,storyMenuId=null,suppressStoryClick=false,storyMenuClick
 function openStoryMenu(id){
  const s=findStory(id);if(!s||s.classic)return;closeStoryMenu();storyMenuId=String(id);
  const back=document.createElement('div');back.id='storyMenuBackdrop';back.className='story-menu-backdrop';
- back.innerHTML='<div class="story-menu" role="dialog" aria-modal="true"><h3>'+escapeHtml(s.title||'Untitled story')+'</h3><p>Book actions · AI actions use 1 credit</p><button onclick="storyMenuAction(\'continue\')">✍ Continue writing · 1 credit</button><button onclick="storyMenuAction(\'edit\')">✦ Edit my work · 1 credit</button><button onclick="storyMenuAction(\'speak\')">▶ Read aloud</button><button class="danger" onclick="storyMenuAction(\'delete\')">🗑 Delete work</button><button onclick="closeStoryMenu()">Cancel</button></div>';
+ back.innerHTML='<div class="story-menu" role="dialog" aria-modal="true"><h3>'+escapeHtml(s.title||'Untitled story')+'</h3><p>Story options</p><button onclick="storyMenuAction(\\'read\\')">📖 Open story</button><button onclick="storyMenuAction(\\'edit\\')">✎ Edit story details and manuscript</button><button onclick="storyMenuAction(\\'speak\\')">▶ Read aloud</button><button onclick="storyMenuAction(\\'continue\\')">✦ AI continue writing · 1 credit</button><button class="danger" onclick="storyMenuAction(\\'delete\\')">🗑 Delete work</button><button onclick="closeStoryMenu()">Cancel</button></div>';
  back.addEventListener('click',e=>{if(e.target===back)closeStoryMenu()});document.body.appendChild(back);
 }
 async function storyMenuAction(action){
@@ -1062,7 +1062,7 @@ async function storyMenuAction(action){
  if(action==='read'){openStory(id);return}
  if(action==='speak'){editStory(id);setTimeout(()=>readDraftAloud(),150);return}
  if(action==='undo'){editStory(id);undoLastAiChange();return}
- if(action==='continue'||action==='edit'){if(!canEdit(s)){showToast('Open your own draft to use AI writing.');return}editStory(id);setTimeout(()=>runBookAI(action),150);return}
+ if(action==='edit'){if(!canEdit(s)){showToast('You can only edit your own stories.');return}editStory(id);return}\n if(action==='continue'){if(!canEdit(s)){showToast('Open your own draft to use AI writing.');return}editStory(id);setTimeout(()=>runBookAI('continue'),150);return}
  if(action==='keep'){let ids=selectedLibraryIds();ids=ids.includes(String(id))?ids.filter(x=>x!==String(id)):[...ids,String(id)];store('sv_library_selected',ids);renderStories();showToast(ids.includes(String(id))?'Kept in Library.':'Removed from Library.');return}
  if(action==='assistant'||action==='tips'){
   if(canEdit(s))editStory(id);
