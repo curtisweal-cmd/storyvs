@@ -167,7 +167,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 </div>
 <label>Chapter 1 — write your story</label><div class="toolbar" style="margin:6px 0 8px"><button class="btn secondary" id="editorUndo" onclick="undoEdit()" disabled>↶ Undo</button><button class="btn secondary" id="editorRedo" onclick="redoEdit()" disabled>↷ Redo</button></div><div class="toolbar" style="margin:6px 0 8px"><button class="btn secondary" onclick="readDraftAloud()">▶ Read my draft while I write</button><span class="small">Reading uses your selected voice and speed.</span></div><textarea class="field" id="storyBody" rows="12" placeholder="Start writing here, or ask StoryVerse to write the opening using your plan…"></textarea>
 <div class="card" style="padding:12px;margin:8px 0 14px"><div class="row" style="justify-content:space-between"><b>Draft progress</b><span class="small" id="draftStats">0 words · 0 characters</span></div><div class="small" id="draftTip" style="margin-top:5px">A first draft doesn't need to be perfect. Keep going.</div></div>
-<div class="ai-box">
+<div class="card" id="storyVersions" style="padding:12px;margin:12px 0"><b>Saved versions</b> <span id="versionCount">0 / 3</span><p class="small">Your three most recent versions are kept here.</p><div id="versionList" class="toolbar"></div></div><div class="ai-box">
 <div class="toolbar">
 <button class="btn" id="takeBtn" onclick="runBookAI('continue')">✍ Continue writing</button><button class="btn secondary" id="editWorkBtn" onclick="runBookAI('edit')">✦ Edit my work</button>
 </div>
@@ -192,15 +192,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 </nav>
 <div id="soundDock" class="sound-dock" aria-live="polite"><div class="sound-row"><span id="dockStatus">StoryVerse audio</span><div class="sound-actions"><button class="btn secondary" id="dockReadBtn" onclick="playPause()">▶ Read</button></div></div></div>
 
-<div class="quick-ai-panel" id="quickAiPanel" role="dialog" aria-label="StoryVerse AI writing teacher" aria-modal="false">
- <div class="section-head"><strong>✨ Your AI writing teacher</strong><button class="btn ghost" onclick="toggleQuickAI(false)" aria-label="Close AI teacher">✕</button></div>
- <p class="small">Ask for help with your story, a scene, characters, dialogue or writing skills.</p>
- <textarea class="field" id="quickAiQuestion" placeholder="What are you working on? What would you like help with?"></textarea>
- <div class="toolbar"><button class="btn" id="quickAiSend" onclick="quickAskAI()">Ask my teacher</button><button class="btn secondary" onclick="quickAskAI(true)">Feedback on my draft</button></div>
- <div class="quick-ai-answer" id="quickAiAnswer" aria-live="polite">Your teacher is ready whenever you need help.</div>
- <p class="small">AI suggestions never replace your original story unless you choose to use them.</p>
-</div>
-<button class="quick-ai-launch" id="quickAiLaunch" onclick="toggleQuickAI()">✨ AI Assist</button>
+
 
 <div id="toast" class="toast"></div><button id="writerFloat" class="writer-float" onclick="toggleWriterMenu()">✦ Writing tools</button><div id="writerFloatMenu" class="writer-float-menu" style="display:none"><button onclick="runBookAI('continue')">✍ Continue writing · 1 credit</button><button onclick="runBookAI('edit')">✦ Edit my work · 1 credit</button><button onclick="readDraftAloud()">▶ Read aloud</button><button onclick="toggleWriterMenu(false)">Close</button></div>
 </div>
@@ -473,7 +465,7 @@ function offerStoryTextCopy(story){
 function clearEditor(){Object.keys(editHistory).forEach(k=>delete editHistory[k]);activeEditId='storyBody';editingId=null;$('storyTitle').value='';$('storyDesc').value='';$('storyBody').value='';writeStoryPlan();$('storyGenre').selectedIndex=0;$('storyPublish').checked=false;$('editorTitle').textContent='Create a story';setSaveLabel();hideUndo()}
 function setSaveLabel(){let s=editingId!==null?findStory(editingId):null;let cloudSave=me&&sb&&(!s||s.cloud);$('publishWrap').style.display=cloudSave?'flex':'none';$('saveBtn').textContent=s?'Save changes':(cloudSave?'Save story':'Save draft on this phone')}
 function canEdit(s){return s&&!s.classic&&(!s.cloud||(me&&s.user_id===me.id))}
-function editStory(id){let s=findStory(id);if(!canEdit(s))return;editingId=s.id;store('sv_active_story',s.id);$('storyTitle').value=s.title;$('storyGenre').value=s.genre;$('storyDesc').value=s.desc||'';$('storyBody').value=s.editedBody||s.body||'';writeStoryPlan(s.plan||{});$('storyPublish').checked=!!s.published;$('editorTitle').textContent='Edit story';hideUndo();go('write');setSaveLabel()}
+function editStory(id){let s=findStory(id);if(!canEdit(s))return;editingId=s.id;store('sv_active_story',s.id);$('storyTitle').value=s.title;$('storyGenre').value=s.genre;$('storyDesc').value=s.desc||'';$('storyBody').value=s.editedBody||s.body||'';writeStoryPlan(s.plan||{});$('storyPublish').checked=!!s.published;$('editorTitle').textContent='Edit story';hideUndo();go('write');setSaveLabel();renderStoryVersions()}
 function findStory(id){id=String(id);return stories.find(x=>String(x.id)===id)||cloud.find(x=>x.id===id)||CLASSICS.find(x=>x.id===id)}
 function storyLabel(s){return s.classic?'Classic':s.ai?'✦ AI-written':s.cloud?(s.published?'by '+(s.author||'a creator'):'Private'):'Draft on phone'}
 function storyCard(s){let sid=String(s.id).replace(/[^a-zA-Z0-9_-]/g,'');return `<div class="story" role="button" tabindex="0" onclick="openStory('${sid}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openStory('${sid}')}"><div class="cover">${escapeHtml(s.icon||'📖')}</div><div class="story-info"><h3>${escapeHtml(s.title)}</h3><p>${escapeHtml(s.desc||'A new story is beginning…')}</p><span class="tag">${escapeHtml(s.genre||'Other')} · ${escapeHtml(storyLabel(s))}</span></div></div>`}
@@ -793,6 +785,10 @@ function setupWritingBoxes(){
 }
 
 function toggleWriterMenu(show){const m=$('writerFloatMenu');if(m)m.style.display=show===false?'none':m.style.display==='none'?'block':'none'}
+function versionsKey(){return 'sv_story_versions_'+String(editingId??'new')}
+function saveStoryVersion(body){body=body===undefined?$('storyBody').value:String(body);if(!body.trim())return;let list=load(versionsKey(),[]);if(list[0]?.body!==body){list.unshift({title:$('storyTitle').value||'Untitled',genre:$('storyGenre').value,desc:$('storyDesc').value,body:body,savedAt:new Date().toISOString()});store(versionsKey(),list.slice(0,3))}renderStoryVersions()}
+function renderStoryVersions(){const list=load(versionsKey(),[]),wrap=$('versionList'),count=$('versionCount');if(!wrap||!count)return;count.textContent=list.length+' / 3';wrap.innerHTML=list.map((v,i)=>'<button class="btn secondary" onclick="restoreStoryVersion('+i+')">Version '+(i+1)+' · '+new Date(v.savedAt).toLocaleString()+'</button>').join('')||'<span class="small">Saved versions will appear here.</span>'}
+function restoreStoryVersion(i){const list=load(versionsKey(),[]),v=list[i];if(!v)return;if(!confirm('Restore this version? Save the current draft first.'))return;saveStoryVersion($('storyBody').value);$('storyTitle').value=v.title||'Untitled';$('storyGenre').value=v.genre||'Other';$('storyDesc').value=v.desc||'';$('storyBody').value=v.body||'';$('storyBody').dispatchEvent(new Event('input',{bubbles:true}));autosaveWorkingText().then(()=>{renderStoryVersions();showToast('Version restored.')})}
 /* Book-first AI workflow: save a recoverable version before any paid AI change. */
 function aiSnapshotKey(){return 'sv_ai_snapshot_'+String(editingId??'new')}
 async function runBookAI(action){
@@ -804,6 +800,7 @@ async function runBookAI(action){
  const btn=$(isEdit?'editWorkBtn':'takeBtn');if(btn){btn.disabled=true;btn.textContent='Saving…'}
  try{
   await autosaveWorkingText();
+  saveStoryVersion(body);
   const snapshot={id:editingId,title,genre:$('storyGenre').value,desc:$('storyDesc').value,body,plan:readStoryPlan(),savedAt:new Date().toISOString()};
   store(aiSnapshotKey(),snapshot);
   if(btn)btn.textContent=isEdit?'Editing…':'Continuing…';
@@ -956,12 +953,13 @@ function closeStoryMenu(){const n=$('storyMenuBackdrop');if(n)n.remove();storyMe
 function openStoryMenu(id){
  const s=findStory(id);if(!s||s.classic)return;closeStoryMenu();storyMenuId=String(id);
  const back=document.createElement('div');back.id='storyMenuBackdrop';back.className='story-menu-backdrop';
- back.innerHTML='<div class="story-menu" role="dialog" aria-modal="true"><h3>'+escapeHtml(s.title||'Untitled story')+'</h3><p>Book actions · AI actions use 1 credit</p><button onclick="storyMenuAction(\'read\')">📖 Read book</button><button onclick="storyMenuAction(\'continue\')">✍ Continue writing · 1 credit</button><button onclick="storyMenuAction(\'edit\')">✦ Edit my work · 1 credit</button><button onclick="storyMenuAction(\'undo\')">↶ Undo last AI change</button><button onclick="storyMenuAction(\'keep\')">📚 '+(selectedLibraryIds().includes(String(id))?'Remove from':'Keep in')+' Library</button><button class="danger" onclick="storyMenuAction(\'delete\')">🗑 Delete story</button><button onclick="closeStoryMenu()">Cancel</button></div>';
+ back.innerHTML='<div class="story-menu" role="dialog" aria-modal="true"><h3>'+escapeHtml(s.title||'Untitled story')+'</h3><p>Book actions · AI actions use 1 credit</p><button onclick="storyMenuAction(\'continue\')">✍ Continue writing · 1 credit</button><button onclick="storyMenuAction(\'edit\')">✦ Edit my work · 1 credit</button><button onclick="storyMenuAction(\'speak\')">▶ Read aloud</button><button class="danger" onclick="storyMenuAction(\'delete\')">🗑 Delete work</button><button onclick="closeStoryMenu()">Cancel</button></div>';
  back.addEventListener('click',e=>{if(e.target===back)closeStoryMenu()});document.body.appendChild(back);
 }
 async function storyMenuAction(action){
  const id=storyMenuId,s=findStory(id);if(!s)return;closeStoryMenu();
  if(action==='read'){openStory(id);return}
+ if(action==='speak'){editStory(id);setTimeout(()=>readDraftAloud(),150);return}
  if(action==='undo'){editStory(id);undoLastAiChange();return}
  if(action==='continue'||action==='edit'){if(!canEdit(s)){showToast('Open your own draft to use AI writing.');return}editStory(id);setTimeout(()=>runBookAI(action),150);return}
  if(action==='keep'){let ids=selectedLibraryIds();ids=ids.includes(String(id))?ids.filter(x=>x!==String(id)):[...ids,String(id)];store('sv_library_selected',ids);renderStories();showToast(ids.includes(String(id))?'Kept in Library.':'Removed from Library.');return}
