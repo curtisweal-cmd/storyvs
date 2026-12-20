@@ -52,8 +52,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 @media(max-width:380px){.quick-ai-launch{right:10px;padding:10px 13px;font-size:13px}.quick-ai-panel{right:8px;width:calc(100vw - 16px)}}
 
 
-/* TEMPORARILY HIDE STRIPE CHECKOUT: preserve backend and payment code for later reactivation. */
-#packList,#payNote,#acctIn .profilebox:has(#membershipBuy){display:none!important}
+/* Billing controls remain visible so account holders can manage Plus and credits. */
 
 /* Focused writing experience */
 #homeStories,#homeClassics{display:none!important}
@@ -503,7 +502,7 @@ function storyCard(s){
  const saved=selectedLibraryIds().includes(String(s.id));
  const saveBtn=s.published?`<button class="btn secondary" onclick="event.stopPropagation();toggleLibrarySaved('${sid}')">${saved?'Remove from library':'Save to library'}</button>`:'';
  const menuBtn=canEdit(s)?`<button class="btn ghost" aria-label="Story options" onclick="event.stopPropagation();showStoryMenu('${sid}')">⋯</button>`:'';
- return `<div class="story" role="button" tabindex="0" onclick="openStory('${sid}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openStory('${sid}')}" oncontextmenu="event.preventDefault();showStoryMenu('${sid}')" onpointerdown="startStoryHold('${sid}',event)" onpointerup="cancelStoryHold()" onpointerleave="cancelStoryHold()" onpointercancel="cancelStoryHold()"><div class="cover">${escapeHtml(s.icon||'📖')}</div><div class="story-info"><h3>${escapeHtml(s.title)}</h3><p>${escapeHtml(s.desc||'A new story is beginning…')}</p><span class="tag">${escapeHtml(s.genre||'Other')} · ${escapeHtml(storyLabel(s))}</span><div class="toolbar" style="margin-top:8px">${saveBtn}${menuBtn}</div></div></div>`;
+ return `<div class="story" role="button" tabindex="0" onclick="openStory('${sid}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openStory('${sid}')}" oncontextmenu="event.preventDefault();showStoryMenu('${sid}')" onpointerdown="startStoryHold('${sid}',event)" onpointerup="cancelStoryHold()" onpointerleave="cancelStoryHold()" onpointercancel="cancelStoryHold()"><div class="cover">${escapeHtml(s.icon||'📖')}</div><div class="story-info"><h3>${escapeHtml(s.title)}</h3><p>${escapeHtml(s.desc||'A new story is beginning…')}</p><span class="tag">${escapeHtml(s.genre||'Other')} · ${escapeHtml(storyLabel(s))}</span><div class="toolbar" style="margin-top:8px">${saveBtn}${editBtn}${menuBtn}</div></div></div>`;
 }
 function toggleLibrarySaved(id){
  const key=String(id),items=selectedLibraryIds(),next=items.includes(key)?items.filter(x=>x!==key):[...items,key];
@@ -677,10 +676,10 @@ function renderAcct(){let on=!!sb;
  $('notConnected').style.display=on?'none':'block';
  $('acctOut').style.display=on&&!me?'block':'none';$('acctIn').style.display=on&&me?'block':'none';
  if(me){$('acctWho').textContent=me.email||myName();loadWallet();loadPacks();loadMembership();checkAdmin()}else{isAdmin=false;$('adminBtn').style.display='none'}
- $('coinCount').textContent=me?myName():'Log in';setSaveLabel()}
+ $('coinCount').textContent=me?'… coins':'Log in';setSaveLabel()}
 /* ---------- Credits ---------- */
 let packsLoaded=false,payOn=false;
-function setCredits(n){if(n===null||n===undefined)return;$('creditCount').textContent=n}
+function setCredits(n){if(n===null||n===undefined)return;$('creditCount').textContent=n;$('coinCount').textContent=String(n)+' coins'}
 let walletAt=0,membershipActive=false;
 async function loadMembership(){
  if(!sb||!me){membershipActive=false;return}
