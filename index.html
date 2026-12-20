@@ -414,8 +414,8 @@ async function quickAskAI(feedback=false){
  if(!question){$('quickAiQuestion').focus();showToast('Tell your AI teacher what you need help with.');return}
  const btn=$('quickAiSend'),answer=$('quickAiAnswer');btn.disabled=true;answer.textContent='Your AI teacher is thinking…';
  try{
-  const draft=$('storyBody')?.value?.trim()||'';
-  const {data,error}=await sb.functions.invoke('story-ai',{body:{mode:'teach',question,story:feedback?draft:'',title:$('storyTitle')?.value?.trim()||'My story',genre:$('storyGenre')?.value||'Other',words:180}});
+  const context=currentStoryContext(),draft=context.manuscript.trim();
+   const {data,error}=await sb.functions.invoke('story-ai',{body:{mode:'teach',question,story:feedback?draft:'',title:context.title,genre:context.genre,description:context.description,plan:context.plan,words:180}});
   if(error){let msg='';try{const j=await error.context.json();msg=j?.error;if(Number.isInteger(j?.credits))setCredits(j.credits)}catch(_){}throw new Error(msg||'Your AI teacher could not be reached.')}
   const result=String(data?.text||'').trim();if(!result)throw new Error(data?.error||'The AI returned an empty lesson.');
   setCredits(data?.credits);answer.textContent=result;
@@ -588,6 +588,7 @@ With the golden eggs and the singing harp, Jack and his mother were never poor a
 
 /* ---------- Stories ---------- */
 function readStoryPlan(){return {idea:$('planIdea').value,hero:$('planHero').value,conflict:$('planConflict').value,setting:$('planSetting').value,plot:$('planPlot').value,cast:$('planCast').value,chapters:$('planChapters').value,pov:$('novelPOV')?.value||'Third person omniscient',tense:$('novelTense')?.value||'Past tense',audience:$('novelAudience')?.value||'Adult',length:$('novelLength')?.value||'Full-length novel',chapterTitle:$('chapterTitle')?.value||'Chapter 1'}}
+function currentStoryContext(){const plan=readStoryPlan();return {storyId:editingId,title:$('storyTitle')?.value?.trim()||'Untitled',genre:$('storyGenre')?.value||'Other',description:$('storyDesc')?.value?.trim()||'',plan,chapterTitle:plan.chapterTitle,manuscript:$('storyBody')?.value||''};}
 function writeStoryPlan(p={}){const ids={idea:'planIdea',hero:'planHero',conflict:'planConflict',setting:'planSetting',plot:'planPlot',cast:'planCast',chapters:'planChapters'};for(const [k,id] of Object.entries(ids))$(id).value=p?.[k]||'';if($('novelPOV'))$('novelPOV').value=p?.pov||'Third person omniscient';if($('novelTense'))$('novelTense').value=p?.tense||'Past tense';if($('novelAudience'))$('novelAudience').value=p?.audience||'Adult';if($('novelLength'))$('novelLength').value=p?.length||'Full-length novel';if($('chapterTitle'))$('chapterTitle').value=p?.chapterTitle||'Chapter 1'}
 
 function newStory(){clearEditor();store('sv_active_story',null);skipActiveDraftRestore=true;go('write')}
@@ -1263,7 +1264,7 @@ function discardSelectionEdit(){
 
 async function runBookAI(action){
  if(!sb){showToast('Log in to use AI writing.');return}
- const isEdit=action==='edit',body=$('storyBody').value, title=$('storyTitle').value.trim()||'Untitled';
+ const isEdit=action==='edit',context=currentStoryContext(),body=context.manuscript,title=context.title;
  if(isEdit&&!body.trim()){showToast('Write or open some book text first.');return}
  if(!body.trim()&&!title){showToast('Give your new book a title first.');return}
  if(!confirm((isEdit?'Edit my work':'Continue writing')+' will use 1 AI credit. Your current version will be saved first. Continue?'))return;
@@ -1276,8 +1277,8 @@ async function runBookAI(action){
   if(btn)btn.textContent=isEdit?'Editing…':'Continuing…';
   const {data,error}=await sb.functions.invoke('story-ai',{body:{
    mode:isEdit?'assist':(body.trim()?'assist':'write'),action:isEdit?'improve':'continue',section:'Entire manuscript',content:body,
-    title,genre:$('storyGenre').value,description:$('storyDesc').value,
-    story:body,plan:readStoryPlan(),words:isEdit?Math.min(7500,Math.max(350,Math.ceil(body.trim().split(/\\s+/).length*1.25))):350,provider:getAIProvider()
+    title,genre:context.genre,description:context.description,
+     story:body,plan:context.plan,storyContext:context,words:isEdit?Math.min(7500,Math.max(350,Math.ceil(body.trim().split(/\\s+/).length*1.25))):350,provider:getAIProvider()
   }});
   if(error){
    let msg='',status=error.context?.status,j=null;
