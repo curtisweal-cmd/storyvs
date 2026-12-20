@@ -1073,7 +1073,7 @@ async async function openLibraryVersions(id){
    store(key,(data||[]).map(v=>({title:v.title,genre:v.genre,desc:v.description,body:v.body,plan:v.story_plan||{},savedAt:v.created_at})));
   }
   const versions=load(key,[]);
-  list.innerHTML=versions.length?versions.map((v,i)=>'<button class="btn secondary" onclick="restoreLibraryStoryVersion(\\''+String(story.id).replace(/\\\\/g,'')+'\\','+i+')">Version '+(i+1)+' · '+new Date(v.savedAt).toLocaleString()+'</button>').join(''):'<span class="small">No saved versions yet. Save this story after making changes to create a version.</span>';
+  list.innerHTML=versions.length?versions.map((v,i)=>'<button class="btn secondary" onclick="restoreLibraryStoryVersion(&quot;'+String(story.id)+'&quot;,'+i+')">Version '+(i+1)+' · '+new Date(v.savedAt).toLocaleString()+'</button>').join(''):'<span class="small">No saved versions yet. Save this story after making changes to create a version.</span>';
  }catch(e){list.innerHTML='<span class="small">Could not load saved versions: '+escapeHtml(e.message||'Unknown error')+'</span>'}
 }
 function closeLibraryVersions(){const p=$('libraryVersionPanel');if(p)p.style.display='none'}
