@@ -253,12 +253,13 @@ function restoreActiveDraft(){
  editingId=source.id??null;$('storyTitle').value=source.title||'';$('storyGenre').value=source.genre||'Fantasy';$('storyDesc').value=source.desc||'';$('storyBody').value=source.body||'';writeStoryPlan(source.plan||{});
  $('editorTitle').textContent=editingId!==null?'Edit story':'Create a story';setSaveLabel();updateDraftStats();if(typeof renderStoryVersions==='function'){renderStoryVersions();loadStoryVersions()}return true;
 }
-function go(page){
+function go(page,fromBack=false){
  const aliases={home:'write',profile:'profile',account:'profile',art:'profile',community:'profile',library:'stories',drafts:'stories',teacher:'school'};
  const requested=page;page=aliases[page]||page;
  if(page==='write'&&editingId===null){if(skipActiveDraftRestore)skipActiveDraftRestore=false;else restoreActiveDraft()}
  const target=$(page);
  if(!target||!target.classList.contains('page')){showToast('That section is not available yet.');return}
+ if(!fromBack){history.pushState({storyVersePage:page},'',location.href)}
  if(page!=='read'&&page!=='write')stopReading();
  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
  target.classList.add('active');
@@ -267,6 +268,17 @@ function go(page){
  window.scrollTo({top:0,behavior:'auto'});
  if(requested==='profile'||requested==='account')setTimeout(()=>{const box=$('creditsBox')||$('accountSection');if(box)box.scrollIntoView({behavior:'smooth',block:'start'})},80);
 }
+let storyVerseBackArmedAt=0;
+history.replaceState({storyVerseRoot:true,storyVersePage:'write'},'',location.href);
+window.addEventListener('popstate',event=>{
+ const previous=event.state&&event.state.storyVersePage;
+ if(previous){go(previous,true);return}
+ const now=Date.now();
+ if(now-storyVerseBackArmedAt<2000){storyVerseBackArmedAt=0;return}
+ storyVerseBackArmedAt=now;
+ history.pushState({storyVerseRoot:true,storyVersePage:document.querySelector('.page.active')?.id||'write'},'',location.href);
+ showToast('Press back again to exit StoryVerse');
+});
 function showToast(msg){let t=$('toast');t.textContent=msg;t.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.style.display='none',3200)}
 
 
