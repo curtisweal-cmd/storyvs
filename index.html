@@ -901,7 +901,7 @@ function setupWritingBoxes(){
  addSectionAiTools();
 }
 
-function toggleWriterMenu(show){const m=$('writerFloatMenu');if(m)m.style.display=show===false?'none':m.style.display==='none'?'block':'none'}
+function toggleWriterMenu(show){const m=$('writerFloatMenu');if(!m)return;const opening=show===true||(show!==false&&m.style.display==='none');m.style.display=opening?'block':'none';if(opening)initAIProvider()}
 function versionsKey(){return 'sv_story_versions_'+String(editingId??'new')}
 function versionStoryDbId(){
  const s=findStory(editingId);
