@@ -233,7 +233,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 </section>
 <button id="writerFloat" class="writer-float" onclick="toggleWriterMenu()">✦ Writing tools</button><div id="writerFloatMenu" class="writer-float-menu" style="display:none"><label for="aiProviderSelect">AI model</label><select id="aiProviderSelect" class="field" onchange="saveAIProvider(this.value)"><option value="auto">Automatic (recommended)</option><option value="groq">Groq</option><option value="mistral">Mistral</option><option value="openrouter">OpenRouter</option><option value="gemini">Gemini</option></select><button onclick="runBookAI('continue')">✍ Continue writing · 1 token</button><button onclick="runBookAI('edit')">✦ Edit my work · 1 token</button><button onclick="readDraftAloud()">▶ Read aloud</button><button onclick="toggleWriterMenu(false)">Close</button></div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2'"></script>
 <script>
 // Accounts, shared stories, ideas and art are stored in Supabase.
 // ===== Supabase connection =====
