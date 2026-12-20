@@ -222,9 +222,20 @@ let ideas=load('sv_ideas',[]);
 let arts=load('sv_arts',[]);
 let editingId=null,currentId=null,readerVersion='edited';
 
+let skipActiveDraftRestore=false;
+function restoreActiveDraft(){
+ const active=load('sv_active_story',null),backup=load('sv_editor_backup',null);
+ let source=null;
+ if(backup&&(backup.title||backup.body||backup.desc)&&(active===null||String(backup.id)===String(active)))source=backup;
+ if(!source&&active!==null){const saved=findStory(active);if(saved&&canEdit(saved))source={id:saved.id,title:saved.title,genre:saved.genre,desc:saved.desc||'',body:saved.editedBody||saved.body||'',plan:saved.plan||{}}}
+ if(!source)return false;
+ editingId=source.id??null;$('storyTitle').value=source.title||'';$('storyGenre').value=source.genre||'Fantasy';$('storyDesc').value=source.desc||'';$('storyBody').value=source.body||'';writeStoryPlan(source.plan||{});
+ $('editorTitle').textContent=editingId!==null?'Edit story':'Create a story';setSaveLabel();updateDraftStats();return true;
+}
 function go(page){
  const aliases={home:'write',profile:'profile',account:'profile',art:'profile',community:'profile',library:'stories',drafts:'stories',teacher:'school'};
  const requested=page;page=aliases[page]||page;
+ if(page==='write'&&editingId===null){if(skipActiveDraftRestore)skipActiveDraftRestore=false;else restoreActiveDraft()}
  const target=$(page);
  if(!target||!target.classList.contains('page')){showToast('That section is not available yet.');return}
  if(page!=='read'&&page!=='write')stopReading();
@@ -426,7 +437,7 @@ With the golden eggs and the singing harp, Jack and his mother were never poor a
 function readStoryPlan(){return {idea:$('planIdea').value,hero:$('planHero').value,conflict:$('planConflict').value,setting:$('planSetting').value,plot:$('planPlot').value,cast:$('planCast').value,chapters:$('planChapters').value}}
 function writeStoryPlan(p={}){const ids={idea:'planIdea',hero:'planHero',conflict:'planConflict',setting:'planSetting',plot:'planPlot',cast:'planCast',chapters:'planChapters'};for(const [k,id] of Object.entries(ids))$(id).value=p?.[k]||''}
 
-function newStory(){clearEditor();go('write')}
+function newStory(){clearEditor();store('sv_active_story',null);skipActiveDraftRestore=true;go('write')}
 async function saveStory(){let title=$('storyTitle').value.trim();if(!title){showToast('Add a title first.');return}
  let data={title,genre:$('storyGenre').value,desc:$('storyDesc').value,body:$('storyBody').value,plan:readStoryPlan()};
  let s=editingId!==null?findStory(editingId):null;
@@ -462,7 +473,7 @@ function offerStoryTextCopy(story){
 function clearEditor(){Object.keys(editHistory).forEach(k=>delete editHistory[k]);activeEditId='storyBody';editingId=null;$('storyTitle').value='';$('storyDesc').value='';$('storyBody').value='';writeStoryPlan();$('storyGenre').selectedIndex=0;$('storyPublish').checked=false;$('editorTitle').textContent='Create a story';setSaveLabel();hideUndo()}
 function setSaveLabel(){let s=editingId!==null?findStory(editingId):null;let cloudSave=me&&sb&&(!s||s.cloud);$('publishWrap').style.display=cloudSave?'flex':'none';$('saveBtn').textContent=s?'Save changes':(cloudSave?'Save story':'Save draft on this phone')}
 function canEdit(s){return s&&!s.classic&&(!s.cloud||(me&&s.user_id===me.id))}
-function editStory(id){let s=findStory(id);if(!canEdit(s))return;editingId=s.id;$('storyTitle').value=s.title;$('storyGenre').value=s.genre;$('storyDesc').value=s.desc||'';$('storyBody').value=s.editedBody||s.body||'';writeStoryPlan(s.plan||{});$('storyPublish').checked=!!s.published;$('editorTitle').textContent='Edit story';hideUndo();go('write');setSaveLabel()}
+function editStory(id){let s=findStory(id);if(!canEdit(s))return;editingId=s.id;store('sv_active_story',s.id);$('storyTitle').value=s.title;$('storyGenre').value=s.genre;$('storyDesc').value=s.desc||'';$('storyBody').value=s.editedBody||s.body||'';writeStoryPlan(s.plan||{});$('storyPublish').checked=!!s.published;$('editorTitle').textContent='Edit story';hideUndo();go('write');setSaveLabel()}
 function findStory(id){id=String(id);return stories.find(x=>String(x.id)===id)||cloud.find(x=>x.id===id)||CLASSICS.find(x=>x.id===id)}
 function storyLabel(s){return s.classic?'Classic':s.ai?'✦ AI-written':s.cloud?(s.published?'by '+(s.author||'a creator'):'Private'):'Draft on phone'}
 function storyCard(s){let sid=String(s.id).replace(/[^a-zA-Z0-9_-]/g,'');return `<div class="story" role="button" tabindex="0" onclick="openStory('${sid}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openStory('${sid}')}"><div class="cover">${escapeHtml(s.icon||'📖')}</div><div class="story-info"><h3>${escapeHtml(s.title)}</h3><p>${escapeHtml(s.desc||'A new story is beginning…')}</p><span class="tag">${escapeHtml(s.genre||'Other')} · ${escapeHtml(storyLabel(s))}</span></div></div>`}
@@ -514,7 +525,7 @@ function pickVoice(info){const base=voices.find(v=>v.name===$('voiceSel').value)
  let pick=null;for(let k=0;k<list.length*pitches.length;k++){const v=list[(h+k)%list.length],p=pitches[(Math.floor(h/7)+k)%pitches.length];if(!used.includes((v&&v.name)+'|'+p)){pick={v,pitch:p,rate:fem?1.02:0.96};break}}
  if(!pick)pick={v:list[h%list.length],pitch:pitches[h%pitches.length],rate:1};
  return castMap[key]=pick}
-function openStory(id){let s=findStory(id);if(!s)return;currentId=s.id;readerVersion='edited';$('readTitle').textContent=s.title;$('readGenre').textContent=(s.genre||'Other')+' · '+storyLabel(s);$('editBtn').style.display=canEdit(s)?'':'none';$('classicNote').style.display=s.classic?'':'none';$('readDesc').textContent=s.desc||'';const original=String(s.originalBody??s.body??''),edited=String(s.editedBody??s.body??'');const tabs=$('readerVersionTabs');tabs.style.display=!s.classic&&original!==edited?'flex':'none';$('readEditedTab').classList.add('on');$('readOriginalTab').classList.remove('on');buildReader({...s,body:edited});go('read');
+function openStory(id){let s=findStory(id);if(!s)return;currentId=s.id;store('sv_active_story',s.id);readerVersion='edited';$('readTitle').textContent=s.title;$('readGenre').textContent=(s.genre||'Other')+' · '+storyLabel(s);$('editBtn').style.display=canEdit(s)?'':'none';$('classicNote').style.display=s.classic?'':'none';$('readDesc').textContent=s.desc||'';const original=String(s.originalBody??s.body??''),edited=String(s.editedBody??s.body??'');const tabs=$('readerVersionTabs');tabs.style.display=!s.classic&&original!==edited?'flex':'none';$('readEditedTab').classList.add('on');$('readOriginalTab').classList.remove('on');buildReader({...s,body:edited});go('read');
  try{const u=new URL(location.href);u.searchParams.set('story',String(s.dbId||s.id));history.replaceState(null,'',u);document.title=s.title+' · StoryVerse'}catch(e){}
  if(s.dbId&&sb){sb.rpc('sv_log_view',{p_story:s.dbId}).then(()=>{},()=>{})}}
 function showStoryVersion(which){const s=findStory(currentId);if(!s)return;readerVersion=which==='original'?'original':'edited';const original=String(s.originalBody??s.body??''),edited=String(s.editedBody??s.body??'');$('readOriginalTab').classList.toggle('on',readerVersion==='original');$('readEditedTab').classList.toggle('on',readerVersion==='edited');stopReading();buildReader({...s,body:readerVersion==='original'?original:edited});}
@@ -983,7 +994,7 @@ async function autosaveWorkingText(){
  const title=$('storyTitle').value.trim(),body=$('storyBody').value,desc=$('storyDesc').value;
  if(!title&&!body.trim()&&!desc.trim())return;
  const backup={id:editingId,title,genre:$('storyGenre').value,desc,body,plan:readStoryPlan(),savedAt:new Date().toISOString()};
- store('sv_editor_backup',backup);
+ store('sv_editor_backup',backup);if(editingId!==null)store('sv_active_story',editingId);
  const status=$('autosaveStatus');if(status)status.textContent='Saved on this device';
  if(!me||!sb){
   let draft=editingId!==null?stories.find(x=>String(x.id)===String(editingId)):null;
