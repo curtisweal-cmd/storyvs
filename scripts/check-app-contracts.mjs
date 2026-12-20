@@ -9,6 +9,7 @@ const sqlFiles = [
   "../supabase/migrations/202612190001_storyverse_versions.sql",
   "../supabase/migrations/202612190001_storyverse_views_rewards_series.sql",
   "../supabase/migrations/202612200001_story_versions_history.sql",
+  "../supabase/migrations/202612200002_purchases_schema.sql",
 ];
 const sql = sqlFiles.map((path) => readFileSync(new URL(path, import.meta.url), "utf8")).join("\n");
 const errors = [];
