@@ -28,7 +28,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .story:hover,.tile:hover{border-color:#74618f}
 img{max-width:100%}
 @media(min-width:700px){.app{box-shadow:0 0 50px #0008}}.ai-box p{margin:6px 0 0}
-.sound-dock{position:fixed;left:50%;transform:translateX(-50%);bottom:76px;width:min(390px,calc(100% - 24px));z-index:30;padding:8px 10px;border:1px solid #514366;border-radius:14px;background:#211c31f5;box-shadow:0 5px 24px #0008;backdrop-filter:blur(12px);display:none}.sound-dock.on{display:block}.sound-dock.minimized{left:auto;right:10px;transform:none;width:auto;max-width:calc(100% - 20px);padding:6px 8px}.sound-dock.minimized #dockStatus{display:none}.sound-row{display:flex;align-items:center;justify-content:space-between;gap:10px}.sound-row+.sound-row{margin-top:6px}.sound-row label,.sound-row span{font-size:11px;color:var(--muted)}.sound-actions{display:flex;gap:6px}.sound-actions .btn{padding:7px 10px;font-size:12px}.sound-dock.minimized .sound-actions .btn{padding:8px 11px}.sound-row input[type=range]{width:55%;accent-color:var(--gold)}@media(max-width:370px){.sound-actions .btn{padding:6px;font-size:11px}}.sv-box{border-radius:14px}.sv-box-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}.sv-box-title{font-size:15px;color:var(--text)}.sv-box-toggle{white-space:nowrap;padding:6px 10px;font-size:12px}.sv-box-content[hidden]{display:none!important}.sv-box-content>*:first-child{margin-top:0}.sv-box-content>*:last-child{margin-bottom:0}/* Writing lessons and creator destinations remain available in their own sections. */
+.sound-dock{position:static;width:100%;max-width:none;transform:none;z-index:auto;margin-top:10px;padding:8px 10px;border:1px solid #514366;border-radius:12px;background:#211c31f5;box-shadow:none;backdrop-filter:none;display:none}.sound-dock.on{display:block}.sound-row{display:flex;align-items:center;justify-content:space-between;gap:10px}.sound-row+.sound-row{margin-top:6px}.sound-row label,.sound-row span{font-size:11px;color:var(--muted)}.sound-actions{display:flex;gap:6px}.sound-actions .btn{padding:7px 10px;font-size:12px}.sound-dock.minimized .sound-actions .btn{padding:8px 11px}.sound-row input[type=range]{width:55%;accent-color:var(--gold)}@media(max-width:370px){.sound-actions .btn{padding:6px;font-size:11px}}.sv-box{border-radius:14px}.sv-box-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}.sv-box-title{font-size:15px;color:var(--text)}.sv-box-toggle{white-space:nowrap;padding:6px 10px;font-size:12px}.sv-box-content[hidden]{display:none!important}.sv-box-content>*:first-child{margin-top:0}.sv-box-content>*:last-child{margin-bottom:0}/* Writing lessons and creator destinations remain available in their own sections. */
 /* Simple, consistent mobile-first layout */
 :root{--bg:#111018;--panel:#1b1922;--panel2:#25222d;--line:#373340;--gold:#e7c77e;--purple:#a99bc8;--muted:#bdb8c7}
 body{background:var(--bg)}.app{max-width:600px;background:var(--bg);padding-bottom:82px}
@@ -48,30 +48,12 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 .sv-box-head{margin-bottom:8px}.sv-box-title{font-size:14px}.sv-box-toggle{font-size:11px;padding:5px 8px}
 @media(min-width:520px){.grid{grid-template-columns:1fr 1fr}.tile{display:block}.tile-art{width:auto;height:76px;margin:0}.tile-body{padding:10px}}
 
-/* Persistent quick AI teacher */
-.quick-ai-launch{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(78px + env(safe-area-inset-bottom));z-index:30;border:1px solid #76649a;border-radius:999px;padding:12px 16px;background:#a88bff;color:#171326;font-weight:850;box-shadow:0 6px 22px #0008}
-.quick-ai-panel{display:none;position:fixed;right:12px;bottom:calc(138px + env(safe-area-inset-bottom));z-index:31;width:min(390px,calc(100vw - 24px));max-height:min(68vh,560px);overflow:auto;padding:14px;background:#211c31;border:1px solid #76649a;border-radius:16px;box-shadow:0 12px 38px #000b}
-.quick-ai-panel.on{display:block}.quick-ai-panel textarea{min-height:84px}.quick-ai-panel .quick-ai-answer{white-space:pre-wrap;line-height:1.55;max-height:34vh;overflow:auto;color:var(--text);font-size:14px;margin-top:10px}
-
-@media(max-width:380px){.quick-ai-launch{right:10px;padding:10px 13px;font-size:13px}.quick-ai-panel{right:8px;width:calc(100vw - 16px)}}
-
-
 /* Billing controls remain visible so account holders can manage Plus and credits. */
 
 /* Focused writing experience */
 #homeStories,#homeClassics{display:none!important}
 /* Restore the story planner and writing boxes in the Write tab. */
 #write #storyPlanBox,#write .sv-box{display:block!important}
-/* Persistent StoryVerse AI chatbot: visible on every page, with a separate writing-tools dock. */
-#quickAiLaunch{display:block!important;position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(142px + env(safe-area-inset-bottom));z-index:10001;border:1px solid #76649a;border-radius:999px;padding:12px 16px;background:#a88bff;color:#171326;font-weight:850;box-shadow:0 6px 22px #0008}
-#quickAiPanel{display:none!important;position:fixed;right:12px;bottom:calc(198px + env(safe-area-inset-bottom));z-index:10002;width:min(390px,calc(100vw - 24px));max-height:min(65vh,560px);overflow:auto;padding:14px;background:#211c31;border:1px solid #76649a;border-radius:16px;box-shadow:0 12px 38px #000b}
-#quickAiPanel.on{display:block!important}
-.writer-float{position:fixed;right:14px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:10000;border:0;border-radius:28px;padding:11px 15px;background:#7654bd;color:white;font-weight:700}
-.writer-float-menu{position:fixed;right:12px;bottom:calc(132px + env(safe-area-inset-bottom));z-index:10000;width:min(320px,calc(100vw - 24px));padding:12px;background:#211e2a;border:1px solid var(--line);border-radius:16px}
-.writer-float-menu button{display:block;width:100%;text-align:left;margin:6px 0;padding:12px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px}
-@media(max-width:380px){#quickAiLaunch{right:10px;padding:10px 13px;font-size:13px}#quickAiPanel{right:8px;width:calc(100vw - 16px)}}
-#write .toolbar:has(button[aria-label^="Get AI help"]){display:none!important}
-
 #write #storyBody{min-height:58vh;font:18px/1.7 Georgia,serif;padding:16px}
 #storyList .story,#homeDrafts .story{touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .story-menu-backdrop{position:fixed;inset:0;background:#0009;z-index:80;display:flex;align-items:flex-end;justify-content:center}
@@ -106,25 +88,6 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 #write .sv-box{display:block!important}
 #write .sv-box-content[hidden]{display:none!important}
 
-/* StoryVerse AI floating assistant: restored and kept above the mobile navigation. */
-.quick-ai-launch{display:block!important;position:fixed!important;right:max(14px,env(safe-area-inset-right))!important;bottom:calc(76px + env(safe-area-inset-bottom))!important;z-index:120!important;border:1px solid #76649a!important;border-radius:999px!important;padding:12px 16px!important;background:#a88bff!important;color:#171326!important;font-weight:850!important;box-shadow:0 6px 22px #0008!important}
-.quick-ai-panel{display:none;position:fixed!important;right:12px!important;bottom:calc(138px + env(safe-area-inset-bottom))!important;z-index:121!important;width:min(390px,calc(100vw - 24px))!important;max-height:min(68vh,560px)!important;overflow:auto!important;padding:14px!important;background:#211c31!important;border:1px solid #76649a!important;border-radius:16px!important;box-shadow:0 12px 38px #000b!important}
-.quick-ai-panel.on{display:block!important}
-.quick-ai-panel textarea{min-height:84px}
-.quick-ai-panel .quick-ai-answer{white-space:pre-wrap;line-height:1.55;max-height:34vh;overflow:auto;color:var(--text);font-size:14px;margin-top:10px}
-#write .toolbar:has(button[aria-label^="Get AI help"]){display:flex!important}
-@media(max-width:380px){.quick-ai-launch{right:10px!important;padding:10px 13px!important;font-size:13px}.quick-ai-panel{right:8px!important;width:calc(100vw - 16px)!important}}
-
-/* Separate the two floating controls so neither hides the other on phones. */
-#writerFloat{left:14px!important;right:auto!important;bottom:calc(76px + env(safe-area-inset-bottom))!important}
-/* Read-aloud floating control: keep it above navigation and other floating tools. */
-.sound-dock{z-index:125!important;bottom:calc(72px + env(safe-area-inset-bottom))!important;touch-action:manipulation}
-.sound-dock .sound-actions button{min-height:38px;min-width:42px;touch-action:manipulation}
-.sound-dock.minimized{position:fixed!important;left:auto!important;right:12px!important;bottom:calc(72px + env(safe-area-inset-bottom))!important;transform:none!important;width:auto!important;max-width:calc(100vw - 24px)!important;padding:5px 7px!important;border-radius:999px!important}
-.sound-dock.minimized #dockStatus{display:none!important}
-.sound-dock.minimized .sound-row{gap:4px}
-.sound-dock.minimized .sound-actions{gap:4px}
-.sound-dock.minimized .sound-actions .btn{min-height:40px;padding:7px 10px!important}
 .story-setup-group>.sv-box{margin:10px 0!important}.story-setup-group>.sv-box:last-child{margin-bottom:0!important}.story-setup-group .sv-box-content{padding-top:4px}
 .forum-list{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;scroll-snap-type:x mandatory}.forum-chip{flex:0 0 min(78%,260px);text-align:left;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:12px;padding:11px;scroll-snap-align:start}.forum-chip.active{border-color:var(--purple);box-shadow:0 0 0 1px var(--purple)}.forum-chip strong,.forum-chip span{display:block}.forum-chip span{font-size:12px;color:var(--muted);margin-top:4px}.forum-heading{padding:8px 0}.forum-heading h4{margin:0}.collab-post{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:13px;margin:10px 0}.collab-post h4{margin:10px 0 6px}.collab-body{white-space:normal;overflow-wrap:anywhere}.collab-comments{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}.collab-comment{background:var(--panel2);border-radius:10px;padding:9px;margin:8px 0}.collab-comment p{margin:0 0 5px;overflow-wrap:anywhere}.collab-comments textarea{margin-top:8px}.collab-comments button{margin-top:6px}@media(max-width:420px){.forum-chip{flex-basis:84%}.collab-post{padding:10px}}.writer-float-menu{max-height:min(72vh,620px)!important;overflow-y:auto!important}
 .writer-float-menu #soundDock{position:static!important;left:auto!important;right:auto!important;bottom:auto!important;transform:none!important;z-index:auto!important;width:100%!important;max-width:none!important;margin:10px 0 0!important;padding:10px!important;border:1px solid var(--line)!important;border-radius:12px!important;box-shadow:none!important;backdrop-filter:none!important;background:#17151d!important}
