@@ -4,9 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#171326">
-<meta name="description" content="StoryVerse — learn to write and create your own stories." />
+<meta name="description" content="StoryVerse — create, write, read and share your stories." />
 <meta name="color-scheme" content="dark">
-<link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="./app-icon.svg">
+<link rel="apple-touch-icon" href="./app-icon.svg">
 <title>StoryVerse</title>
 <style>
 :root{--bg:#100e19;--panel:#1b1828;--panel2:#242036;--text:#f7f3ff;--muted:#b9b1ca;--gold:#f1c66d;--purple:#a88bff;--line:#39334b;--green:#8fe0b0}
@@ -1373,6 +1378,16 @@ function addSimpleAutosaveStatus(){
  ['storyTitle','storyGenre','storyDesc','storyBody','planIdea','planHero','planConflict','planSetting','planPlot','planCast','planChapters','novelPOV','novelTense','novelAudience','novelLength','chapterTitle'].forEach(id=>{const el=$(id);if(el){el.addEventListener('input',scheduleStoryAutosave);el.addEventListener('change',scheduleStoryAutosave)}});
 }
 
+</script>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js").catch(error => {
+      console.warn("StoryVerse offline support could not start:", error);
+    });
+  });
+}
 </script>
 </body>
 </html>
