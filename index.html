@@ -22,7 +22,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .story:hover,.tile:hover{border-color:#74618f}
 img{max-width:100%}
 @media(min-width:700px){.app{box-shadow:0 0 50px #0008}}.ai-box p{margin:6px 0 0}
-.sound-dock{position:fixed;left:50%;transform:translateX(-50%);bottom:68px;width:min(500px,calc(100% - 20px));z-index:9;padding:9px 11px;border:1px solid #514366;border-radius:14px;background:#211c31f5;box-shadow:0 5px 24px #0008;backdrop-filter:blur(12px);display:none}.sound-dock.on{display:block}.sound-row{display:flex;align-items:center;justify-content:space-between;gap:10px}.sound-row+.sound-row{margin-top:6px}.sound-row label,.sound-row span{font-size:11px;color:var(--muted)}.sound-actions{display:flex;gap:6px}.sound-actions .btn{padding:7px 10px;font-size:12px}.sound-row input[type=range]{width:55%;accent-color:var(--gold)}@media(max-width:370px){.sound-actions .btn{padding:6px;font-size:11px}}.sv-box{border-radius:14px}.sv-box-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}.sv-box-title{font-size:15px;color:var(--text)}.sv-box-toggle{white-space:nowrap;padding:6px 10px;font-size:12px}.sv-box-content[hidden]{display:none!important}.sv-box-content>*:first-child{margin-top:0}.sv-box-content>*:last-child{margin-bottom:0}/* Writing lessons and creator destinations remain available in their own sections. */
+.sound-dock{position:fixed;left:50%;transform:translateX(-50%);bottom:76px;width:min(390px,calc(100% - 24px));z-index:30;padding:8px 10px;border:1px solid #514366;border-radius:14px;background:#211c31f5;box-shadow:0 5px 24px #0008;backdrop-filter:blur(12px);display:none}.sound-dock.on{display:block}.sound-dock.minimized{left:auto;right:10px;transform:none;width:auto;max-width:calc(100% - 20px);padding:6px 8px}.sound-dock.minimized #dockStatus{display:none}.sound-row{display:flex;align-items:center;justify-content:space-between;gap:10px}.sound-row+.sound-row{margin-top:6px}.sound-row label,.sound-row span{font-size:11px;color:var(--muted)}.sound-actions{display:flex;gap:6px}.sound-actions .btn{padding:7px 10px;font-size:12px}.sound-dock.minimized .sound-actions .btn{padding:8px 11px}.sound-row input[type=range]{width:55%;accent-color:var(--gold)}@media(max-width:370px){.sound-actions .btn{padding:6px;font-size:11px}}.sv-box{border-radius:14px}.sv-box-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}.sv-box-title{font-size:15px;color:var(--text)}.sv-box-toggle{white-space:nowrap;padding:6px 10px;font-size:12px}.sv-box-content[hidden]{display:none!important}.sv-box-content>*:first-child{margin-top:0}.sv-box-content>*:last-child{margin-bottom:0}/* Writing lessons and creator destinations remain available in their own sections. */
 /* Simple, consistent mobile-first layout */
 :root{--bg:#111018;--panel:#1b1922;--panel2:#25222d;--line:#373340;--gold:#e7c77e;--purple:#a99bc8;--muted:#bdb8c7}
 body{background:var(--bg)}.app{max-width:600px;background:var(--bg);padding-bottom:82px}
@@ -230,11 +230,11 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 <button data-page="community" onclick="go('community')"><b>🌎</b>Community</button>
 <button data-page="profile" onclick="go('profile')"><b>☻</b>Account</button>
 </nav>
-<div id="soundDock" class="sound-dock" aria-live="polite"><div class="sound-row"><span id="dockStatus">StoryVerse audio</span><div class="sound-actions"><button class="btn secondary" id="dockReadBtn" onclick="playPause()">▶ Read</button></div></div></div>
+<div id="soundDock" class="sound-dock" aria-live="polite"><div class="sound-row"><span id="dockStatus">Reading aloud</span><div class="sound-actions"><button class="btn secondary" id="dockReadBtn" onclick="playPause()">⏸ Pause</button><button class="btn ghost" id="dockMinBtn" aria-label="Minimize read aloud" onclick="toggleSoundDock()">−</button></div></div></div>
 
 
 
-<div id="toast" class="toast"></div><div id="storyActionMenu" style="display:none;position:fixed;left:14px;right:14px;bottom:90px;z-index:10000;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 12px 40px #0005"></div><button id="writerFloat" class="writer-float" onclick="toggleWriterMenu()">✦ Writing tools</button><div id="writerFloatMenu" class="writer-float-menu" style="display:none"><button onclick="runBookAI('continue')">✍ Continue writing · 1 credit</button><button onclick="runBookAI('edit')">✦ Edit my work · 1 credit</button><button onclick="readDraftAloud()">▶ Read aloud</button><button onclick="toggleWriterMenu(false)">Close</button></div>
+<div id="toast" class="toast"></div><div id="storyActionMenu" style="display:none;position:fixed;left:14px;right:14px;bottom:90px;z-index:10000;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 12px 40px #0005"></div><button id="writerFloat" class="writer-float" onclick="toggleWriterMenu()">✦ Writing tools</button><div id="writerFloatMenu" class="writer-float-menu" style="display:none"><label for="aiProviderSelect">AI model</label><select id="aiProviderSelect" class="field" onchange="saveAIProvider(this.value)"><option value="auto">Automatic (recommended)</option><option value="groq">Groq</option><option value="mistral">Mistral</option><option value="openrouter">OpenRouter</option><option value="gemini">Gemini</option></select><button onclick="runBookAI('continue')">✍ Continue writing · 1 token</button><button onclick="runBookAI('edit')">✦ Edit my work · 1 token</button><button onclick="readDraftAloud()">▶ Read aloud</button><button onclick="toggleWriterMenu(false)">Close</button></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -594,7 +594,7 @@ function renderStories(){
 function renderHome(){ return; }
 /* ---------- Reader + read aloud ---------- */
 const canSpeak='speechSynthesis' in window;
-let chunks=[],chunkInfo=[],ci=0,speaking=false,runId=0,voices=[];
+let chunks=[],chunkInfo=[],ci=0,speaking=false,readerActive=false,runId=0,voices=[];
 const SAY='said|says|asked|asks|whispered|shouted|replied|called|yelled|laughed|sneered|purred|growled|snapped|murmured|cried|answered|added|hissed|roared|muttered|demanded|breathed|teased|grinned|smiled|sighed|told|warned|begged|admitted|announced|ordered|agreed|read|went on|continued|insisted|gasped|groaned|grumbled|chuckled|joked|explained|declared|screamed|barked|spat|scoffed|drawled|blurted';
 const NOT_NAMES=/^(The|He|She|They|It|I|We|You|His|Her|Their|And|But|Then|A|An|Someone|Everyone|Nobody|Somebody|One|This|That|There|What|When|Who|Well|Yes|No|Oh|So|If|For|At|In|On|Behind|Below|Above|Outside|Inside|Far|Even|Only|Just|Now|Still)$/;
 const FEMALE_NAMES=/^(Demi|Lira|Woman|Pip|Bettany|Maren|Seraphine|Wren|Vael|Hessa|Ysmay|Edda|Bess|Orla|Isa|Tamsin|Fernlight|Mrs|Miss|Lady|Queen|Mother|Grandma|Aunt|Sister|Dame|Mara|Edda)$/i;
@@ -669,29 +669,33 @@ try{if(localStorage.getItem('sv_multivoice')==='0')$('multiVoice').checked=false
 function setPlayLabel(){$('playBtn').textContent=speaking?'⏸ Pause':(ci>0&&ci<chunks.length?'▶ Resume':'▶ Read aloud');updateSoundDock()}
 function mark(i){document.querySelectorAll('.reader-body span.now').forEach(e=>e.classList.remove('now'));let el=$('ck'+i);if(el){el.classList.add('now');if($('read').classList.contains('active'))el.scrollIntoView({block:'center',behavior:'smooth'})}}
 function speakNext(id){if(id!==runId||!speaking)return;
- if(ci>=chunks.length){speaking=false;ci=0;mark(-1);setPlayLabel();return}
+ if(ci>=chunks.length){speaking=false;readerActive=false;ci=0;mark(-1);setPlayLabel();return}
  let u=new SpeechSynthesisUtterance(chunks[ci].replace(/^\[|\]$/g,''));let pv=pickVoice(chunkInfo[ci]||{role:'narrator'});
  u.rate=+$('readRate').value*pv.rate;u.pitch=pv.pitch;let v=pv.v;if(v){u.voice=v;u.lang=v.lang}
  u.onend=()=>{if(id!==runId)return;const spoken=chunks[ci]||'';const pause=/[.!?…][”’\"')\]]*$/.test(spoken)?260:/[,;:]$/.test(spoken)?150:90;ci++;setTimeout(()=>speakNext(id),pause)};
  u.onerror=e=>{if(id!==runId)return;if(e.error==='interrupted'||e.error==='canceled')return;ci++;speakNext(id)};
  mark(ci);speechSynthesis.speak(u)}
-function startSpeaking(){if(!voices.length)loadVoices();runId++;speechSynthesis.cancel();speaking=true;setPlayLabel();let id=runId;setTimeout(()=>speakNext(id),100)}
+function startSpeaking(){if(!voices.length)loadVoices();runId++;speechSynthesis.cancel();speaking=true;readerActive=true;setPlayLabel();let id=runId;setTimeout(()=>speakNext(id),100)}
 function playPause(){
  if(!canSpeak){showToast('This browser has no built-in voice. Try opening StoryVerse in Chrome.');return}
  if(!chunks.length){showToast('Nothing to read yet.');return}
  if(speaking){runId++;speaking=false;speechSynthesis.cancel();setPlayLabel();return}
  if(ci>=chunks.length)ci=0;startSpeaking()}
 function readFrom(i){if(!canSpeak)return;ci=i;startSpeaking()}
-function stopReading(){runId++;speaking=false;ci=0;if(canSpeak)speechSynthesis.cancel();mark(-1);if($('playBtn'))setPlayLabel()}
+function stopReading(){runId++;speaking=false;readerActive=false;ci=0;if(canSpeak)speechSynthesis.cancel();mark(-1);if($('playBtn'))setPlayLabel()}
 function rateChanged(){store('sv_voice',$('voiceSel').value);if(speaking)startSpeaking()}
 
 /* ---------- Compact read-aloud dock ---------- */
 function updateSoundDock(){
  const dock=$('soundDock');if(!dock)return;
- dock.classList.toggle('on',speaking);
- $('dockStatus').textContent=speaking?'Reading aloud — you can keep writing':'StoryVerse audio';
- $('dockReadBtn').textContent=speaking?'⏸ Pause reading':(ci>0&&ci<chunks.length?'▶ Resume reading':'▶ Read aloud');
+ dock.classList.toggle('on',readerActive);
+ $('dockStatus').textContent=speaking?'Reading aloud — you can keep writing':'Read-aloud paused';
+ $('dockReadBtn').textContent=speaking?'⏸ Pause':(readerActive?'▶ Resume':'▶ Read aloud');
 }
+function toggleSoundDock(){const dock=$('soundDock');if(!dock)return;const small=dock.classList.toggle('minimized');$('dockMinBtn').textContent=small?'＋':'−';$('dockMinBtn').setAttribute('aria-label',small?'Expand read aloud':'Minimize read aloud')}
+function saveAIProvider(value){store('sv_ai_provider',value);showToast('AI model preference saved.')}
+function getAIProvider(){return $('aiProviderSelect')?.value||load('sv_ai_provider','auto')}
+function initAIProvider(){const el=$('aiProviderSelect');if(el)el.value=load('sv_ai_provider','auto')}
 
 /* ---------- Accounts and Supabase data ---------- */
 let acctMode='login';
@@ -813,7 +817,7 @@ async function askWritingCoach(includeDraft=false){
  const btn=$('coachBtn'),answer=$('coachAnswer'),draft=includeDraft?$('storyBody').value.trim():'';
  btn.disabled=true;btn.textContent='🎓 Teaching…';answer.textContent='Your writing teacher is preparing a lesson…';
  try{
-  const {data,error}=await sb.functions.invoke('story-ai',{body:{mode:'teach',question,story:draft,title:$('storyTitle').value.trim()||'My story',genre:$('storyGenre').value,words:150}});
+  const {data,error}=await sb.functions.invoke('story-ai',{body:{mode:'teach',question,story:draft,title:$('storyTitle').value.trim()||'My story',genre:$('storyGenre').value,words:150,provider:getAIProvider()}});
   if(error){
    let msg='',status=error.context&&error.context.status,j=null;
    try{j=await error.context.json();msg=j&&j.error;if(Number.isInteger(j?.credits))setCredits(j.credits);if(j?.plusMember&&Number.isInteger(j?.plusRemaining))$('aiStatus').textContent='StoryVerse Plus: '+j.plusRemaining+' AI generations left this billing period.'}catch(_){}
@@ -835,7 +839,7 @@ function showWritingLesson(){const l=WRITING_LESSONS[$('writingLesson').value];$
 function insertWritingExercise(){const l=WRITING_LESSONS[$('writingLesson').value],ta=$('storyBody');const text='\n\n[Writing exercise — '+l.title+']\n'+l.exercise+'\n';ta.value+=(ta.value?'':'')+text;ta.focus();updateDraftStats();showToast('Exercise added to your draft. Write your answer beneath it.')}
 function nextWritingLesson(){const el=$('writingLesson');el.selectedIndex=(el.selectedIndex+1)%el.options.length;showWritingLesson()}
 function updateDraftStats(){const t=$('storyBody').value,words=t.trim()?t.trim().split(/\s+/).length:0;$('draftStats').textContent=words+' words · '+t.length+' characters';$('draftTip').textContent=words<100?'Keep drafting. A rough beginning is a real beginning.':words<500?'Good start. Add a goal, an obstacle and a change in the scene.':'You have material to shape. Try the revision lesson before polishing every sentence.'}
-function readDraftAloud(){if(!canSpeak){showToast('Open StoryVerse in Chrome to use read aloud.');return}const t=$('storyBody').value.trim();if(!t){showToast('Write a little first, then tap Read my draft.');return}chunks=splitSentences(t.replace(/\n+/g,' '));chunkInfo=chunks.map(()=>({role:'narrator'}));ci=0;/* Automatically use the best available English narrator unless the reader has chosen one. */if($('voiceSel')&&!$('voiceSel').value){loadVoices();const best=voices.filter(v=>/^en/i.test(v.lang)).sort((a,b)=>voiceQuality(a)-voiceQuality(b))[0];if(best)$('voiceSel').value=best.name}if($('readRate'))$('readRate').value='0.92';startSpeaking();updateSoundDock()}
+function readDraftAloud(){if(!canSpeak){showToast('Open StoryVerse in Chrome to use read aloud.');return}const t=$('storyBody').value.trim();if(!t){showToast('Write a little first, then tap Read my draft.');return}chunks=splitSentences(t.replace(/\n+/g,' '));chunkInfo=chunks.map(()=>({role:'narrator'}));ci=0;readerActive=true;$('soundDock')?.classList.remove('minimized');if($('dockMinBtn'))$('dockMinBtn').textContent='−';/* Automatically use the best available English narrator unless the reader has chosen one. */if($('voiceSel')&&!$('voiceSel').value){loadVoices();const best=voices.filter(v=>/^en/i.test(v.lang)).sort((a,b)=>voiceQuality(a)-voiceQuality(b))[0];if(best)$('voiceSel').value=best.name}if($('readRate'))$('readRate').value='0.92';startSpeaking();updateSoundDock()}
 
 const editHistory={};let activeEditId='storyBody';
 function hist(id){return editHistory[id]||(editHistory[id]={undo:[],redo:[],pending:null})}
@@ -977,7 +981,7 @@ async function runBookAI(action){
   const {data,error}=await sb.functions.invoke('story-ai',{body:{
    mode:isEdit?'assist':(body.trim()?'assist':'write'),action:isEdit?'improve':'continue',section:'Current chapter',content:body,
    title,genre:$('storyGenre').value,description:$('storyDesc').value,
-   story:body,plan:readStoryPlan(),words:350
+   story:body,plan:readStoryPlan(),words:350,provider:getAIProvider()
   }});
   if(error){
    let msg='',status=error.context?.status,j=null;
