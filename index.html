@@ -412,7 +412,7 @@ function showToast(msg){let t=$('toast');t.textContent=msg;t.style.display='bloc
 document.addEventListener('click',function(event){
  const control=event.target.closest?.('[data-page], [onclick*="go("]');
  if(!control)return;
- const page=control.getAttribute('data-page')||control.getAttribute('onclick')?.match(/\\bgo\\s*\\(\\s*['"]([^'"]+)['"]/)?.[1];
+ const page=control.getAttribute('data-page')||control.getAttribute('onclick')?.match(/\bgo\s*\(\s*['"]([^'"]+)['"]/)?.[1];
  if(!page)return;
  event.preventDefault();
  event.stopImmediatePropagation();
