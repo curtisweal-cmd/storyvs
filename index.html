@@ -295,7 +295,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
  <div class="toolbar" style="margin-top:8px"><button id="quickAiSend" class="btn" type="button" onclick="quickAskAI()">Ask AI</button><button class="btn secondary" type="button" onclick="quickAskAI(true)">Review my draft</button></div>
  <div id="quickAiAnswer" class="quick-ai-answer" aria-live="polite"></div>
 </section>
-<button id="writerFloat" class="writer-float" onclick="toggleWriterMenu()">✦ Writing tools</button><div id="writerFloatMenu" class="writer-float-menu" style="display:none"><label for="aiProviderSelect">AI model</label><select id="aiProviderSelect" class="field" onchange="saveAIProvider(this.value)"><option value="auto">Automatic (recommended)</option><option value="groq">Groq</option><option value="mistral">Mistral</option><option value="openrouter">OpenRouter</option><option value="gemini">Gemini</option></select><button onclick="runBookAI('continue')">✍ Continue writing · 1 token</button><button onclick="runBookAI('edit')">✦ Edit my work · 1 token</button><button onclick="readDraftAloud()">▶ Read aloud</button><button type="button" onclick="toggleWriterMenu(false)">Minimize</button><div id="soundDock" class="sound-dock" aria-live="polite"><div class="sound-row"><span id="dockStatus">Reading aloud</span><div class="sound-actions"><button class="btn secondary" id="dockReadBtn" onclick="playPause()">⏸ Pause</button><button class="btn ghost" id="dockStopBtn" onclick="stopReading()" aria-label="Stop narration">■</button><button class="btn ghost" id="dockMinBtn" aria-label="Minimize read aloud" onclick="toggleSoundDock()">−</button></div></div></div></div>
+<button id="writerFloat" class="writer-float" aria-controls="writerFloatMenu" aria-expanded="false" onclick="toggleWriterMenu()">✦ Writing &amp; reading</button><div id="writerFloatMenu" class="writer-float-menu" style="display:none"><label for="aiProviderSelect">AI model</label><select id="aiProviderSelect" class="field" onchange="saveAIProvider(this.value)"><option value="auto">Automatic (recommended)</option><option value="groq">Groq</option><option value="mistral">Mistral</option><option value="openrouter">OpenRouter</option><option value="gemini">Gemini</option></select><button onclick="runBookAI('continue')">✍ Continue writing · 1 token</button><button onclick="runBookAI('edit')">✦ Edit my work · 1 token</button><button onclick="readDraftAloud()">▶ Read aloud</button><button type="button" onclick="toggleWriterMenu(false)">Minimize</button><div id="soundDock" class="sound-dock" aria-live="polite"><div class="sound-row"><span id="dockStatus">Reading aloud</span><div class="sound-actions"><button class="btn secondary" id="dockReadBtn" onclick="playPause()">⏸ Pause</button><button class="btn ghost" id="dockStopBtn" onclick="stopReading()" aria-label="Stop narration">■</button><button class="btn ghost" id="dockMinBtn" aria-label="Minimize read aloud" onclick="toggleSoundDock()">−</button></div></div></div></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2'"></script>
 <script>
@@ -802,7 +802,7 @@ function startSpeaking(){
  if(narrationAudio){narrationAudio.pause();narrationAudio=null}
  narrationSegments=makeNarrationSegments(ci);narrationSegmentIndex=0;
  if(!narrationSegments.length){showToast('Nothing to read yet.');return}
- speaking=true;readerActive=true;setPlayLabel();speakNext(id);
+ speaking=true;readerActive=true;setPlayLabel();toggleWriterMenu(true);speakNext(id);
 }
 function playPause(){
  if(!chunks.length){showToast('Nothing to read yet.');return}
@@ -818,7 +818,7 @@ function readFrom(i){
  if(narrationAudio){narrationAudio.pause();narrationAudio=null}
  runId++;ci=i;readerActive=true;speaking=true;
  narrationSegments=makeNarrationSegments(i);narrationSegmentIndex=0;
- setPlayLabel();speakNext(runId);
+ setPlayLabel();toggleWriterMenu(true);speakNext(runId);
 }
 function stopReading(){
  runId++;narrationRequestId++;speaking=false;readerActive=false;ci=0;
