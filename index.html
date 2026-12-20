@@ -88,6 +88,11 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 #write #storyBody {min-height:58vh;font:18px/1.7 Georgia,serif;padding:16px}
 
 
+/* Navigation repair: expose main destinations on every screen. */
+.nav{grid-template-columns:repeat(4,minmax(0,1fr))}
+.nav button{min-width:0;white-space:nowrap;font-size:10px}
+.nav button b{font-size:18px}
+
 /* Keep StoryVerse focused on the manuscript: no chat assistant or writing-school screens. */
 #quickAiLaunch,#quickAiPanel,#school,.nav [data-page="school"] {display:none!important}
 </style>
@@ -218,7 +223,9 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 
 <nav class="nav" aria-label="Main navigation">
 <button class="active" data-page="write" onclick="go('write')"><b>✎</b>Write</button>
-<button data-page="stories" onclick="go('stories')"><b>▤</b>Drafts &amp; Library</button>
+<button data-page="stories" onclick="go('stories')"><b>▤</b>Library</button>
+<button data-page="community" onclick="go('community')"><b>🌎</b>Community</button>
+<button data-page="profile" onclick="go('profile')"><b>☻</b>Account</button>
 </nav>
 <div id="soundDock" class="sound-dock" aria-live="polite"><div class="sound-row"><span id="dockStatus">StoryVerse audio</span><div class="sound-actions"><button class="btn secondary" id="dockReadBtn" onclick="playPause()">▶ Read</button></div></div></div>
 
