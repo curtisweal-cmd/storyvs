@@ -76,7 +76,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 
 
 /* Navigation repair: expose main destinations on every screen. */
-.nav{grid-template-columns:repeat(4,minmax(0,1fr));z-index:10050;pointer-events:auto;isolation:isolate}
+.nav{grid-template-columns:repeat(4,minmax(0,1fr));position:fixed;bottom:0;left:50%;transform:translateX(-50%);z-index:2147483000;pointer-events:auto;isolation:isolate;visibility:visible}
 .nav button{min-width:0;min-height:48px;white-space:nowrap;font-size:10px;pointer-events:auto;touch-action:manipulation}
 .nav button b{font-size:18px}
 
@@ -407,17 +407,33 @@ window.addEventListener('popstate',event=>{
 });
 function showToast(msg){let t=$('toast');t.textContent=msg;t.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.style.display='none',3200)}
 
-/* Reliable delegated navigation: keep page changes working on touch devices
-   even when inline handlers are blocked or a child element receives the tap. */
-document.addEventListener('click',function(event){
- const control=event.target.closest?.('[data-page], [onclick]');
- if(!control)return;
- const page=control.getAttribute('data-page')||control.getAttribute('onclick')?.match(/\bgo\s*\(\s*['"]([^'"]+)['"]/)?.[1];
- if(!page)return;
- event.preventDefault();
- event.stopImmediatePropagation();
- go(page);
-},true);
+/* Mobile-safe primary navigation. Handle pointer/touch activation directly on the
+   fixed navigation bar, with click as a keyboard/accessibility fallback. */
+(function(){
+ const bar=document.querySelector('.nav');
+ if(!bar)return;
+ let lastActivation=0;
+ function activate(event){
+  const button=event.target.closest?.('.nav button[data-page]');
+  if(!button||!bar.contains(button))return;
+  const page=button.dataset.page;
+  if(!page)return;
+  const now=Date.now();
+  if(event.type==='click'&&now-lastActivation<800)return;
+  lastActivation=now;
+  event.preventDefault();
+  event.stopPropagation();
+  go(page);
+ }
+ bar.addEventListener('pointerup',activate,true);
+ bar.addEventListener('click',activate,true);
+ bar.addEventListener('keydown',function(event){
+  if((event.key==='Enter'||event.key===' ')&&event.target.matches('.nav button[data-page]')){
+   event.preventDefault();
+   activate({target:event.target,type:'keyboard',preventDefault(){},stopPropagation(){}});
+  }
+ },true);
+})();
 
 
 
