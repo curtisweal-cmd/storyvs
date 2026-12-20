@@ -56,10 +56,8 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 #homeStories,#homeClassics{display:none!important}
 /* Restore the story planner and writing boxes in the Write tab. */
 #write #storyPlanBox,#write .sv-box{display:block!important}
-#write #writingSchool,#write #aiWritingCoach{display:none!important}
 /* Keep the AI teacher reachable from every screen without scrolling. */
 .quick-ai-launch,#quickAiPanel{display:none!important}.writer-float{position:fixed;right:14px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:40;border:0;border-radius:28px;padding:13px 17px;background:#7654bd;color:white;font-weight:700}.writer-float-menu{position:fixed;right:12px;bottom:calc(132px + env(safe-area-inset-bottom));z-index:41;width:min(320px,calc(100vw - 24px));padding:12px;background:#211e2a;border:1px solid var(--line);border-radius:16px}.writer-float-menu button{display:block;width:100%;text-align:left;margin:6px 0;padding:12px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px}
-#write #writingSchool,#write #aiWritingCoach{display:none!important}
 #write .toolbar:has(button[aria-label^="Get AI help"]){display:none!important}
 
 #write #storyBody{min-height:58vh;font:18px/1.7 Georgia,serif;padding:16px}
@@ -80,8 +78,6 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 #write .sv-box,
 #write #storyPlanner {display:block!important;visibility:visible!important}
 #write .sv-box-content {display:block!important;visibility:visible!important}
-#write #writingSchool,
-#write #aiWritingCoach {display:none!important}
 #write #storyBody {min-height:58vh;font:18px/1.7 Georgia,serif;padding:16px}
 
 
@@ -142,8 +138,6 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 
 <section id="stories" class="page"><div class="section-head"><h2>Library</h2><button class="btn" onclick="newStory()">＋ New story</button></div><p class="small">Your work in progress and stories you choose to keep. Touch and hold a story for actions.</p><input class="field" id="storySearch" placeholder="Search stories or genres…" oninput="renderStories()"><div id="storyList"></div></section>
 
-<section id="school" class="page"><div class="section-head"><h2>Writing School</h2></div><p class="muted">Learn one writing skill at a time, ask your AI teacher for help, then practise in your own story.</p><div class="notice">Choose a lesson or ask your teacher a question. Your exercises stay in your draft until you save them.</div></section>
-
 <section id="read" class="page">
 <button class="btn ghost" onclick="go('stories')">← Back to stories</button>
 <h2 id="readTitle" style="margin:8px 0 4px"></h2>
@@ -177,23 +171,6 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 <label>7. Chapter ideas (optional)</label><textarea class="field" id="planChapters" rows="3" placeholder="Chapter 1 — The discovery&#10;Chapter 2 — The first setback&#10;Chapter 3 — The secret is revealed"></textarea>
 <div class="small">Tip: rough notes are perfect. You can leave boxes blank and let the AI help fill the gaps.</div>
 </div>
-<div class="card" style="padding:16px;margin:16px 0;background:var(--panel);border:1px solid var(--line)" id="writingSchool">
-<h3 style="margin:0 0 5px">🎓 StoryVerse Writing School</h3><p class="small">Learn the craft one small step at a time. Choose a lesson, see an example, then practise in your own story.</p>
-<label for="writingLesson">Choose a lesson</label><select class="field" id="writingLesson" onchange="showWritingLesson()">
-<option value="idea">1 · Turn an idea into a story</option><option value="character">2 · Create memorable characters</option><option value="setting">3 · Build a vivid setting</option><option value="conflict">4 · Give your story a problem</option><option value="plot">5 · Shape a beginning, middle and end</option><option value="scene">6 · Write a strong scene</option><option value="dialogue">7 · Write natural dialogue</option><option value="show">8 · Show, don't just tell</option><option value="revision">9 · Edit and improve your writing</option>
-</select><div id="writingLessonBody" class="notice" style="margin-top:0"></div>
-<div class="toolbar" style="margin-top:10px"><button class="btn secondary" onclick="insertWritingExercise()">＋ Add exercise to my draft</button><button class="btn ghost" onclick="nextWritingLesson()">Next lesson →</button></div>
-<div class="small" style="margin-top:8px">Your practice belongs to you. Nothing is published unless you choose to share your story.</div>
-</div>
-<div class="card" style="padding:16px;margin:16px 0;background:var(--panel);border:1px solid var(--line)" id="aiWritingCoach">
-<h3 style="margin:0 0 5px">🤖 Your personal AI writing teacher</h3>
-<p class="small">Your AI teacher helps you learn story craft step by step, with clear explanations and examples you can practise.</p>
-<label for="coachQuestion">What would you like to learn?</label>
-<textarea class="field" id="coachQuestion" rows="3" placeholder="Example: Teach me how to write a suspenseful opening."></textarea>
-<div class="toolbar"><button class="btn" id="coachBtn" onclick="askWritingCoach()">🎓 Teach me</button><button class="btn secondary" onclick="coachUseDraft()">Get feedback on my draft</button></div>
-<div id="coachAnswer" class="notice coach-answer" aria-live="polite">Your teacher will explain the idea, show a short example, and give you one exercise to practise.</div>
-<div class="small" style="margin-top:8px">Your draft is only sent when you choose the feedback button. You stay in control of every change.</div>
-</div>
 <div class="card" id="novelFormatBox" style="padding:14px;margin:14px 0;background:var(--panel);border:1px solid var(--line)">
 <h3 style="margin:0 0 6px">📚 Novel format</h3><p class="small">Set the manuscript style once. These choices are saved with your story and guide AI writing.</p>
 <label for="novelPOV">Point of view</label><select class="field" id="novelPOV"><option>Third person limited</option><option>First person</option><option>Third person omniscient</option><option>Second person</option></select>
@@ -225,7 +202,6 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 
 <nav class="nav" aria-label="Main navigation">
 <button class="active" data-page="write" onclick="go('write')"><b>✎</b>Write</button>
-<button data-page="school" onclick="go('school')"><b>🎓</b>Learn</button>
 <button data-page="stories" onclick="go('stories')"><b>▤</b>Library</button>
 <button data-page="community" onclick="go('community')"><b>🌎</b>Community</button>
 <button data-page="profile" onclick="go('profile')"><b>☻</b>Account</button>
@@ -265,7 +241,7 @@ function restoreActiveDraft(){
  $('editorTitle').textContent=editingId!==null?'Edit story':'Create a story';setSaveLabel();updateDraftStats();if(typeof renderStoryVersions==='function'){renderStoryVersions();loadStoryVersions()}return true;
 }
 function go(page,fromBack=false){
- const aliases={home:'write',profile:'profile',account:'profile',library:'stories',drafts:'stories',teacher:'school'};
+ const aliases={home:'write',profile:'profile',account:'profile',library:'stories',drafts:'stories'};
  const requested=page;page=aliases[page]||page;
  if(page==='write'&&editingId===null){if(skipActiveDraftRestore)skipActiveDraftRestore=false;else restoreActiveDraft()}
  const target=$(page);
@@ -798,46 +774,6 @@ function initAcct(){renderAcct();if(!sb){$('aiStatus').textContent="AI writing i
  sb.auth.getSession().then(({data,error})=>{if(error)throw error;me=data?.session?.user||null;renderAcct();loadCloud()}).catch(e=>showToast('Account check failed: '+e.message));
  sb.auth.onAuthStateChange((ev,session)=>{me=session?.user||null;renderAcct();if(ev!=='TOKEN_REFRESHED'&&ev!=='USER_UPDATED')setTimeout(loadCloud,0)})}
 
-/* ---------- Writing School: beginner-friendly lessons and practice ---------- */
-const WRITING_LESSONS={
- idea:{title:'Turn an idea into a story',teach:'A story begins with a person who wants something. Give them a goal, then add something that makes getting it difficult. That creates a reason for the reader to keep turning pages.',example:'A lonely lighthouse keeper wants to find the source of a mysterious signal, but every night it moves closer to shore.',exercise:'Write one sentence: Who is your main character, what do they want, and what makes it difficult?'},
- character:{title:'Create memorable characters',teach:'Give each important character a want, a fear, a strength and a flaw. Characters become interesting when those traits affect the choices they make.',example:'Mira wants to prove she is brave. She is clever and loyal, but hides the truth whenever she is frightened.',exercise:'Describe your main character’s goal, biggest fear, best quality and biggest flaw.'},
- setting:{title:'Build a vivid setting',teach:'Choose a few specific details that appeal to the senses. Let the setting affect what characters can do instead of listing facts about the place.',example:'Rain tapped the rusted roof. Salt filled the air, and the old pier groaned beneath every wave.',exercise:'Describe your scene using one sight, one sound, one smell and one physical sensation.'},
- conflict:{title:'Give your story a problem',teach:'Conflict is the obstacle between a character and what they want. It can come from another person, nature, a mystery, a difficult choice or the character themselves.',example:'The map shows the way home, but every time Jonah follows it, someone he loves disappears.',exercise:'Write what your character wants, what stands in the way, and what happens if they fail.'},
- plot:{title:'Shape a beginning, middle and end',teach:'Beginning: introduce the character, world and problem. Middle: make the problem harder and force choices. End: let the choices cause a meaningful result. You can change this outline as your story grows.',example:'Beginning: a courier finds a forbidden letter. Middle: the city hunts them as they uncover the truth. End: they must decide whether to reveal it and risk everything.',exercise:'Write one sentence for the beginning, one for the biggest middle complication, and one for a possible ending.'},
- scene:{title:'Write a strong scene',teach:'A scene works best when someone wants something right now. Give the scene a goal, resistance and a change by the end. Start close to the action and leave when something has shifted.',example:'Instead of “They argued for hours,” write the moment one character puts the key on the table and walks away.',exercise:'Write a short scene where your character tries to get something and meets resistance.'},
- dialogue:{title:'Write natural dialogue',teach:'Give each speaker a different purpose and way of talking. Use actions and pauses between lines. People often avoid saying exactly what they mean, especially when emotions are high.',example:'“You kept it?” Mara asked.\nJon hid the letter behind his back. “I was going to tell you.”\n“When?”\n“Before you found it.”',exercise:'Write a conversation where two characters want different things but neither says their real reason.'},
- show:{title:'Show, don’t just tell',teach:'Telling names an emotion. Showing gives the reader clues through action, dialogue, body language and sensory detail. Use both: telling can be useful when you need to move quickly.',example:'Tell: “He was nervous.”\nShow: “He rubbed his thumb raw against the edge of the ticket and checked the door again.”',exercise:'Choose one emotion in your story and rewrite it using an action, a physical detail or dialogue.'},
- revision:{title:'Edit and improve your writing',teach:'Revision is not just fixing spelling. First check whether the scene makes sense and moves the story forward. Then strengthen vague verbs, remove repeated ideas, read dialogue aloud and check punctuation.',example:'First draft: “She quickly ran fast down the long hallway.”\nTighter: “She sprinted down the hallway.”',exercise:'Pick one paragraph. Remove repeated words, replace one vague verb, and read it aloud to check the rhythm.'}
-};
-async function askWritingCoach(includeDraft=false){
- if(!sb){showToast('Connect StoryVerse to its Supabase project before using the AI teacher.');return}
- const question=$('coachQuestion').value.trim();
- if(!question){showToast('Tell your writing teacher what you want to learn.');$('coachQuestion').focus();return}
- const btn=$('coachBtn'),answer=$('coachAnswer'),draft=includeDraft?$('storyBody').value.trim():'';
- btn.disabled=true;btn.textContent='🎓 Teaching…';answer.textContent='Your writing teacher is preparing a lesson…';
- try{
-  const {data,error}=await sb.functions.invoke('story-ai',{body:{mode:'teach',question,story:draft,title:$('storyTitle').value.trim()||'My story',genre:$('storyGenre').value,words:150,provider:getAIProvider()}});
-  if(error){
-   let msg='',status=error.context&&error.context.status,j=null;
-   try{j=await error.context.json();msg=j&&j.error;if(Number.isInteger(j?.credits))setCredits(j.credits);if(j?.plusMember&&Number.isInteger(j?.plusRemaining))$('aiStatus').textContent='StoryVerse Plus: '+j.plusRemaining+' AI generations left this billing period.'}catch(_){}
-   if(status===402){if(!j?.plusMember)setCredits(0);showToast(msg||'You are out of AI credits.');openCredits();answer.textContent=msg||'Add credits to continue learning.';return}
-   if(status===401){showToast(msg||'Log in to use your AI writing teacher.');go('profile');answer.textContent='Please log in, then ask your question again.';return}
-   throw new Error(msg||'Could not reach your writing teacher. Try again.');
-  }
-  const lesson=String(data?.text||'').trim();if(!lesson)throw new Error(data?.error||'The teacher returned an empty lesson.');
-  setCredits(data?.credits);if(data?.plusMember)$('aiStatus').textContent='StoryVerse Plus: '+data.plusRemaining+' AI generations left this billing period.';
-  answer.textContent=lesson;
- }catch(e){answer.textContent=e.message||'Your writing teacher is unavailable right now.';showToast(answer.textContent)}
- finally{btn.disabled=false;btn.textContent='🎓 Teach me'}
-}
-function coachUseDraft(){
- const q=$('coachQuestion');if(!q.value.trim())q.value='Please give me kind, specific feedback on my draft. Show one way to improve it, explain why, and give me a small exercise to practise.';
- askWritingCoach(true);
-}
-function showWritingLesson(){const l=WRITING_LESSONS[$('writingLesson').value];$('writingLessonBody').innerHTML='<b>'+escapeHtml(l.title)+'</b><p>'+escapeHtml(l.teach)+'</p><p><b>Example:</b><br>'+escapeHtml(l.example).replace(/\n/g,'<br>')+'</p><p><b>Your exercise:</b> '+escapeHtml(l.exercise)+'</p>'}
-function insertWritingExercise(){const l=WRITING_LESSONS[$('writingLesson').value],ta=$('storyBody');const text='\n\n[Writing exercise — '+l.title+']\n'+l.exercise+'\n';ta.value+=(ta.value?'':'')+text;ta.focus();updateDraftStats();showToast('Exercise added to your draft. Write your answer beneath it.')}
-function nextWritingLesson(){const el=$('writingLesson');el.selectedIndex=(el.selectedIndex+1)%el.options.length;showWritingLesson()}
 function updateDraftStats(){const t=$('storyBody').value,words=t.trim()?t.trim().split(/\s+/).length:0;$('draftStats').textContent=words+' words · '+t.length+' characters';$('draftTip').textContent=words<100?'Keep drafting. A rough beginning is a real beginning.':words<500?'Good start. Add a goal, an obstacle and a change in the scene.':'You have material to shape. Try the revision lesson before polishing every sentence.'}
 function readDraftAloud(){if(!canSpeak){showToast('Open StoryVerse in Chrome to use read aloud.');return}const t=$('storyBody').value.trim();if(!t){showToast('Write a little first, then tap Read my draft.');return}chunks=splitSentences(t.replace(/\n+/g,' '));chunkInfo=chunks.map(()=>({role:'narrator'}));ci=0;readerActive=true;$('soundDock')?.classList.remove('minimized');if($('dockMinBtn'))$('dockMinBtn').textContent='−';/* Automatically use the best available English narrator unless the reader has chosen one. */if($('voiceSel')&&!$('voiceSel').value){loadVoices();const best=voices.filter(v=>/^en/i.test(v.lang)).sort((a,b)=>voiceQuality(a)-voiceQuality(b))[0];if(best)$('voiceSel').value=best.name}if($('readRate'))$('readRate').value='0.92';startSpeaking();updateSoundDock()}
 
@@ -865,14 +801,6 @@ function addSectionAiTools(){return;
 }
 async function assistSection(id,action,btn){if(!sb){showToast('AI connection is not ready.');return}const el=$(id),content=el.value.trim();if(!content&&action!=='help'){showToast('Add a few notes first, or choose Help me write.');return}const labels={storyTitle:'Story title',storyDesc:'Story description',planIdea:'Big idea',planHero:'Main character',planConflict:'Conflict',planSetting:'Setting',planPlot:'Plot',planCast:'Supporting characters',planChapters:'Chapter ideas',storyBody:'Chapter 1'};btn.disabled=true;btn.textContent='✨ Working…';try{const {data,error}=await sb.functions.invoke('story-ai',{body:{mode:'assist',section:labels[id],action,content,title:$('storyTitle').value.trim()||'Untitled',genre:$('storyGenre').value,description:$('storyDesc').value,story:$('storyBody').value,plan:readStoryPlan(),words:id==='storyBody'?350:180}});if(error){let msg='';try{const j=await error.context.json();msg=j?.error;if(Number.isInteger(j?.credits))setCredits(j.credits)}catch(_){}throw new Error(msg||'Could not reach the AI.')}const suggestion=String(data?.text||'').trim();if(!suggestion)throw new Error('The AI returned an empty suggestion.');setCredits(data?.credits);if(action==='continue'&&id==='storyBody'){addAiText(el.value,suggestion);showToast('Story continued. You can edit it or Undo.')}else if(confirm('AI suggestion for '+labels[id]+':\\n\\n'+suggestion+'\\n\\nOK replaces this section. Cancel keeps your writing.')){recordEdit(id,el.value,suggestion);el.value=suggestion;el.dispatchEvent(new Event('input',{bubbles:true}));showToast('Section updated. You can Undo it.')}else showToast('Your original writing is unchanged.')}catch(err){showToast(err.message||'AI help is unavailable.')}finally{btn.disabled=false;btn.textContent='✨ AI help'}}
 
-/* Put lessons and the AI teacher on their own reachable main-navigation page. */
-function moveWritingSchool(){
- const target=$('school'),lesson=$('writingSchool'),teacher=$('aiWritingCoach');
- if(!target||target.dataset.ready)return;
- if(lesson)target.appendChild(lesson);
- if(teacher)target.appendChild(teacher);
- target.dataset.ready='1';
-}
 /* Consistent show/hide controls for every writing workspace box. */
 function makeHideableBox(box,title,collapsed=false){
  if(!box||box.dataset.hideReady)return;box.dataset.hideReady='1';
@@ -890,8 +818,7 @@ function setupWritingBoxes(){
  const page=$('write');if(!page||page.dataset.boxesReady)return;page.dataset.boxesReady='1';
  const planner=$('storyPlanner')||page.querySelector('.card');
  if(planner)makeHideableBox(planner,'Story planner & plot',false);
- const school=$('writingSchool');if(school)makeHideableBox(school,'Writing lessons',true);
- const coach=$('aiWritingCoach');if(coach)makeHideableBox(coach,'AI writing teacher',true);
+
  const ai=page.querySelector('.ai-box');if(ai)makeHideableBox(ai,'AI writing assistant',true);
  const progress=page.querySelector('#draftStats')?.closest('.card');if(progress)makeHideableBox(progress,'Draft progress',false);
  const titleInput=$('storyTitle');
