@@ -62,8 +62,14 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 #homeStories,#homeClassics{display:none!important}
 /* Restore the story planner and writing boxes in the Write tab. */
 #write #storyPlanBox,#write .sv-box{display:block!important}
-/* Keep the AI teacher reachable from every screen without scrolling. */
-.quick-ai-launch,#quickAiPanel{display:none!important}.writer-float{position:fixed;right:14px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:40;border:0;border-radius:28px;padding:13px 17px;background:#7654bd;color:white;font-weight:700}.writer-float-menu{position:fixed;right:12px;bottom:calc(132px + env(safe-area-inset-bottom));z-index:41;width:min(320px,calc(100vw - 24px));padding:12px;background:#211e2a;border:1px solid var(--line);border-radius:16px}.writer-float-menu button{display:block;width:100%;text-align:left;margin:6px 0;padding:12px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px}
+/* Persistent StoryVerse AI chatbot: visible on every page, with a separate writing-tools dock. */
+#quickAiLaunch{display:block!important;position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(142px + env(safe-area-inset-bottom));z-index:10001;border:1px solid #76649a;border-radius:999px;padding:12px 16px;background:#a88bff;color:#171326;font-weight:850;box-shadow:0 6px 22px #0008}
+#quickAiPanel{display:none!important;position:fixed;right:12px;bottom:calc(198px + env(safe-area-inset-bottom));z-index:10002;width:min(390px,calc(100vw - 24px));max-height:min(65vh,560px);overflow:auto;padding:14px;background:#211c31;border:1px solid #76649a;border-radius:16px;box-shadow:0 12px 38px #000b}
+#quickAiPanel.on{display:block!important}
+.writer-float{position:fixed;right:14px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:10000;border:0;border-radius:28px;padding:11px 15px;background:#7654bd;color:white;font-weight:700}
+.writer-float-menu{position:fixed;right:12px;bottom:calc(132px + env(safe-area-inset-bottom));z-index:10000;width:min(320px,calc(100vw - 24px));padding:12px;background:#211e2a;border:1px solid var(--line);border-radius:16px}
+.writer-float-menu button{display:block;width:100%;text-align:left;margin:6px 0;padding:12px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px}
+@media(max-width:380px){#quickAiLaunch{right:10px;padding:10px 13px;font-size:13px}#quickAiPanel{right:8px;width:calc(100vw - 16px)}}
 #write .toolbar:has(button[aria-label^="Get AI help"]){display:none!important}
 
 #write #storyBody{min-height:58vh;font:18px/1.7 Georgia,serif;padding:16px}
@@ -269,7 +275,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 <button data-page="community" onclick="go('community')"><b>🌎</b>Community</button>
 <button data-page="profile" onclick="go('profile')"><b>☻</b>Account</button>
 </nav>
-<div id="soundDock" class="sound-dock" aria-live="polite"><div class="sound-row"><span id="dockStatus">Reading aloud</span><div class="sound-actions"><button class="btn secondary" id="dockReadBtn" onclick="playPause()">⏸ Pause</button><button class="btn ghost" id="dockMinBtn" aria-label="Minimize read aloud" onclick="toggleSoundDock()">−</button></div></div></div>
+<div id="soundDock" class="sound-dock" aria-live="polite"><div class="sound-row"><span id="dockStatus">Reading aloud</span><div class="sound-actions"><button class="btn secondary" id="dockReadBtn" onclick="playPause()">⏸ Pause</button><button class="btn ghost" id="dockStopBtn" onclick="stopReading()" aria-label="Stop narration">■</button><button class="btn ghost" id="dockMinBtn" aria-label="Minimize read aloud" onclick="toggleSoundDock()">−</button></div></div></div>
 
 
 
