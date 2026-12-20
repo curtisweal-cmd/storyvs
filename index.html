@@ -799,17 +799,25 @@ async function speakNext(id){
    narrationSegmentIndex++;speakNext(id);
   };
   narrationAudio.onerror=()=>{
-   if(id!==runId)return;
-   speaking=false;setPlayLabel();showToast('The narration audio could not play. Tap Resume to try again.');
+   if(id!==runId||!speaking)return;
+   narrationAudio=null;
+   if(window.speechSynthesis&&window.SpeechSynthesisUtterance){
+    freeVoiceMode=true;
+    showToast('HeyGen audio could not play. Continuing with a free device voice.');
+    speakFreeFrom(segment.first,id);
+   }else{speaking=false;readerActive=false;setPlayLabel();showToast('Audio could not play and no built-in speech voice is available.')}
   };
   await narrationAudio.play();
  }catch(e){
    if(id!==runId)return;
-   const msg=String(e?.message||'');
-   if(/credit|quota|billing|402|paid api|insufficient/i.test(msg)){
-    freeVoiceMode=true;showToast('HeyGen credits are unavailable. Switching to a free device voice.');speakFreeFrom(segment.first,id);return;
+   // Any HeyGen/API failure must fall back to the device voice so reading continues.
+   if(window.speechSynthesis&&window.SpeechSynthesisUtterance){
+    freeVoiceMode=true;
+    showToast('HeyGen narration is unavailable. Continuing with a free device voice.');
+    speakFreeFrom(segment.first,id);
+    return;
    }
-   speaking=false;setPlayLabel();showToast(msg||'Your HeyGen narration could not start.');
+   speaking=false;readerActive=false;setPlayLabel();showToast('HeyGen is unavailable and this browser has no built-in speech voice.');
   }
  }
  function speakFreeFrom(index,id){
