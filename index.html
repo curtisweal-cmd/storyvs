@@ -690,10 +690,10 @@ function makeNarrationSegments(fromIndex){
  const out=[];let text='',first=fromIndex;
  for(let i=fromIndex;i<chunks.length;i++){
   const next=String(chunks[i]||'').trim();if(!next)continue;
-  if(text&&text.length+next.length+1>8500){out.push({text,first});text='';first=i}
+  if(text&&text.length+next.length+1>8500){out.push({text,first,end:i});text='';first=i}
   text+=(text?' ':'')+next;
  }
- if(text)out.push({text,first});
+ if(text)out.push({text,first,end:chunks.length});
  return out;
 }
 async function speakNext(id){
@@ -718,7 +718,7 @@ async function speakNext(id){
   narrationAudio.playbackRate=Math.max(.75,Math.min(1.25,Number($('readRate')?.value||1)));
   narrationAudio.onended=()=>{
    if(id!==runId)return;
-   ci=Math.min(chunks.length,segment.first+chunks.slice(segment.first).filter(Boolean).length);
+   ci=segment.end;narrationAudio=null;
    narrationSegmentIndex++;speakNext(id);
   };
   narrationAudio.onerror=()=>{
