@@ -1062,7 +1062,8 @@ async function storyMenuAction(action){
  if(action==='read'){openStory(id);return}
  if(action==='speak'){editStory(id);setTimeout(()=>readDraftAloud(),150);return}
  if(action==='undo'){editStory(id);undoLastAiChange();return}
- if(action==='edit'){if(!canEdit(s)){showToast('You can only edit your own stories.');return}editStory(id);return}\n if(action==='continue'){if(!canEdit(s)){showToast('Open your own draft to use AI writing.');return}editStory(id);setTimeout(()=>runBookAI('continue'),150);return}
+ if(action==='edit'){if(!canEdit(s)){showToast('You can only edit your own stories.');return}editStory(id);return}
+ if(action==='continue'){if(!canEdit(s)){showToast('Open your own draft to use AI writing.');return}editStory(id);setTimeout(()=>runBookAI('continue'),150);return}
  if(action==='keep'){let ids=selectedLibraryIds();ids=ids.includes(String(id))?ids.filter(x=>x!==String(id)):[...ids,String(id)];store('sv_library_selected',ids);renderStories();showToast(ids.includes(String(id))?'Kept in Library.':'Removed from Library.');return}
  if(action==='assistant'||action==='tips'){
   if(canEdit(s))editStory(id);
