@@ -93,6 +93,15 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 #write #storyPlanBox{display:block!important}
 #write .sv-box{display:block!important}
 #write .sv-box-content[hidden]{display:none!important}
+
+/* StoryVerse AI floating assistant: restored and kept above the mobile navigation. */
+.quick-ai-launch{display:block!important;position:fixed!important;right:max(14px,env(safe-area-inset-right))!important;bottom:calc(76px + env(safe-area-inset-bottom))!important;z-index:120!important;border:1px solid #76649a!important;border-radius:999px!important;padding:12px 16px!important;background:#a88bff!important;color:#171326!important;font-weight:850!important;box-shadow:0 6px 22px #0008!important}
+.quick-ai-panel{display:none;position:fixed!important;right:12px!important;bottom:calc(138px + env(safe-area-inset-bottom))!important;z-index:121!important;width:min(390px,calc(100vw - 24px))!important;max-height:min(68vh,560px)!important;overflow:auto!important;padding:14px!important;background:#211c31!important;border:1px solid #76649a!important;border-radius:16px!important;box-shadow:0 12px 38px #000b!important}
+.quick-ai-panel.on{display:block!important}
+.quick-ai-panel textarea{min-height:84px}
+.quick-ai-panel .quick-ai-answer{white-space:pre-wrap;line-height:1.55;max-height:34vh;overflow:auto;color:var(--text);font-size:14px;margin-top:10px}
+#write .toolbar:has(button[aria-label^="Get AI help"]){display:flex!important}
+@media(max-width:380px){.quick-ai-launch{right:10px!important;padding:10px 13px!important;font-size:13px}.quick-ai-panel{right:8px!important;width:calc(100vw - 16px)!important}}
 </style>
 </head>
 <body>
@@ -210,7 +219,15 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 
 
 
-<div id="toast" class="toast"></div><div id="storyActionMenu" style="display:none;position:fixed;left:14px;right:14px;bottom:90px;z-index:10000;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 12px 40px #0005"></div><button id="writerFloat" class="writer-float" onclick="toggleWriterMenu()">✦ Writing tools</button><div id="writerFloatMenu" class="writer-float-menu" style="display:none"><label for="aiProviderSelect">AI model</label><select id="aiProviderSelect" class="field" onchange="saveAIProvider(this.value)"><option value="auto">Automatic (recommended)</option><option value="groq">Groq</option><option value="mistral">Mistral</option><option value="openrouter">OpenRouter</option><option value="gemini">Gemini</option></select><button onclick="runBookAI('continue')">✍ Continue writing · 1 token</button><button onclick="runBookAI('edit')">✦ Edit my work · 1 token</button><button onclick="readDraftAloud()">▶ Read aloud</button><button onclick="toggleWriterMenu(false)">Close</button></div>
+<div id="toast" class="toast"></div><div id="storyActionMenu" style="display:none;position:fixed;left:14px;right:14px;bottom:90px;z-index:10000;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 12px 40px #0005"></div><button id="quickAiLaunch" class="quick-ai-launch" type="button" onclick="toggleQuickAI()">✦ Ask StoryVerse AI</button>
+<section id="quickAiPanel" class="quick-ai-panel" aria-label="StoryVerse AI assistant">
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><strong>✦ StoryVerse AI</strong><button type="button" class="btn ghost" onclick="toggleQuickAI(false)" aria-label="Close AI assistant">✕</button></div>
+ <p class="small" style="margin:6px 0 10px">Ask for writing help, story ideas, plot advice, or feedback on your current draft.</p>
+ <textarea id="quickAiQuestion" class="field" rows="3" placeholder="What would you like help with?"></textarea>
+ <div class="toolbar" style="margin-top:8px"><button id="quickAiSend" class="btn" type="button" onclick="quickAskAI()">Ask AI</button><button class="btn secondary" type="button" onclick="quickAskAI(true)">Review my draft</button></div>
+ <div id="quickAiAnswer" class="quick-ai-answer" aria-live="polite"></div>
+</section>
+<button id="writerFloat" class="writer-float" onclick="toggleWriterMenu()">✦ Writing tools</button><div id="writerFloatMenu" class="writer-float-menu" style="display:none"><label for="aiProviderSelect">AI model</label><select id="aiProviderSelect" class="field" onchange="saveAIProvider(this.value)"><option value="auto">Automatic (recommended)</option><option value="groq">Groq</option><option value="mistral">Mistral</option><option value="openrouter">OpenRouter</option><option value="gemini">Gemini</option></select><button onclick="runBookAI('continue')">✍ Continue writing · 1 token</button><button onclick="runBookAI('edit')">✦ Edit my work · 1 token</button><button onclick="readDraftAloud()">▶ Read aloud</button><button onclick="toggleWriterMenu(false)">Close</button></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -785,7 +802,7 @@ function undoEdit(){const el=$(activeEditId),x=hist(activeEditId);if(!el||!x.und
 function redoEdit(){const el=$(activeEditId),x=hist(activeEditId);if(!el||!x.redo.length)return;x.undo.push(el.value);el.value=x.redo.pop();el.dispatchEvent(new Event('input',{bubbles:true}));refreshHistory()}
 function installEditorHistory(){document.querySelectorAll('#write textarea,#write input').forEach(el=>{if(el.dataset.historyReady)return;el.dataset.historyReady='1';const id=el.id,x=hist(id);el.addEventListener('focus',()=>{activeEditId=id;refreshHistory()});el.addEventListener('beforeinput',()=>{x.pending=el.value});el.addEventListener('input',()=>{if(x.pending!==null&&x.pending!==el.value){recordEdit(id,x.pending,el.value);x.pending=null}if(id==='storyBody')updateDraftStats()})});refreshHistory()}
 const SECTION_AI_ACTIONS=[['Help me write','help'],['Continue this part','continue'],['Improve my writing','improve'],['Fix spelling & grammar','grammar'],['Expand my ideas','expand'],['Make it more interesting','engaging']];
-function addSectionAiTools(){return;
+function addSectionAiTools(){
  if(document.body.dataset.sectionAiReady)return;document.body.dataset.sectionAiReady='1';
  const fields=['storyTitle','storyDesc','planIdea','planHero','planConflict','planSetting','planPlot','planCast','planChapters','storyBody'];
  fields.forEach(id=>{
