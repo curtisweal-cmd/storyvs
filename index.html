@@ -76,8 +76,8 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 
 
 /* Navigation repair: expose main destinations on every screen. */
-.nav{grid-template-columns:repeat(4,minmax(0,1fr))}
-.nav button{min-width:0;white-space:nowrap;font-size:10px}
+.nav{grid-template-columns:repeat(4,minmax(0,1fr));z-index:10050;pointer-events:auto;isolation:isolate}
+.nav button{min-width:0;min-height:48px;white-space:nowrap;font-size:10px;pointer-events:auto;touch-action:manipulation}
 .nav button b{font-size:18px}
 
 
@@ -406,6 +406,19 @@ window.addEventListener('popstate',event=>{
  showToast('Press back again to exit StoryVerse');
 });
 function showToast(msg){let t=$('toast');t.textContent=msg;t.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.style.display='none',3200)}
+
+/* Reliable delegated navigation: keep page changes working on touch devices
+   even when inline handlers are blocked or a child element receives the tap. */
+document.addEventListener('click',function(event){
+ const control=event.target.closest?.('[data-page], [onclick*="go("]');
+ if(!control)return;
+ const page=control.getAttribute('data-page')||control.getAttribute('onclick')?.match(/\\bgo\\s*\\(\\s*['"]([^'"]+)['"]/)?.[1];
+ if(!page)return;
+ event.preventDefault();
+ event.stopImmediatePropagation();
+ go(page);
+},true);
+
 
 
 /* ---------- Always-available AI writing helper ---------- */
