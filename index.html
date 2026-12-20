@@ -474,11 +474,12 @@ function selectedLibraryIds(){return load('sv_library_selected',[]).map(String)}
 function renderStories(){
  const q=($('storySearch')?.value||'').toLowerCase();
  const match=s=>(String(s.title||'')+' '+String(s.genre||'')+' '+String(s.desc||'')).toLowerCase().includes(q);
- const mine=[...cloud.filter(s=>me&&s.user_id===me.id&&!s.published),...stories];
+ // Keep every in-progress draft, every AI-written book, and any published story the creator explicitly saved.
+ const mine=[...cloud.filter(s=>me&&s.user_id===me.id&&(!s.published||s.ai)),...stories];
  const selected=selectedLibraryIds();
  const kept=cloud.filter(s=>me&&s.user_id===me.id&&selected.includes(String(s.id)));
  const items=[...new Map([...mine,...kept].map(s=>[String(s.id),s])).values()].filter(match);
- $('storyList').innerHTML=items.length?items.map(draftCard).join(''):'<div class="empty">Nothing here yet. Your current draft appears here automatically. Hold a story to keep it in your Library.</div>';
+ $('storyList').innerHTML=items.length?items.map(storyCard).join(''):'<div class="empty">Your drafts and saved stories will appear here. AI-written books are added automatically.</div>';
 }
 function renderHome(){ return; }
 /* ---------- Reader + read aloud ---------- */
