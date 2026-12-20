@@ -1218,6 +1218,7 @@ function renderCollaborationForums(){
 }
 async function selectCollaborationForum(id){activeForumId=id;renderCollaborationForums();await loadCollaborationPosts()}
 async function loadCollaborationPosts(){
+ if(!sb){$('forumPosts').innerHTML='<div class="notice">Sign in to StoryVerse and reconnect to load collaboration posts.</div>';return}
  if(!activeForumId)return;
  $('forumPosts').innerHTML='<div class="empty">Loading posts…</div>';
  try{
@@ -1239,6 +1240,7 @@ function renderCollaborationPosts(){
  }).join('');
 }
 async function createCollaborationPost(){
+ if(!sb){showToast('The secure community connection is unavailable. Refresh StoryVerse and try again.');return}
  if(!me){showToast('Log in to post in collaboration forums.');openCredits();return}
  if(!activeForumId){showToast('Choose a collaboration forum first.');return}
  const title=$('collabPostTitle').value.trim(),body=$('collabPostBody').value.trim(),post_type=$('collabPostType').value;
@@ -1248,6 +1250,7 @@ async function createCollaborationPost(){
  $('collabPostTitle').value='';$('collabPostBody').value='';await loadCollaborationPosts();showToast(post_type==='note'?'Collaboration note saved.':'Discussion posted.');
 }
 async function addCollaborationComment(postId){
+ if(!sb){showToast('The secure community connection is unavailable. Refresh StoryVerse and try again.');return}
  if(!me){showToast('Log in to comment.');openCredits();return}
  const field=$('collabComment_'+postId),body=field?.value.trim();if(!body){showToast('Write a comment first.');return}
  const {error}=await sb.from('collaboration_comments').insert({post_id:postId,user_id:me.id,author:myName(),body});
@@ -1255,6 +1258,7 @@ async function addCollaborationComment(postId){
  await loadCollaborationPosts();showToast('Comment saved.');
 }
 async function deleteCollaborationPost(postId){
+ if(!sb){showToast('The secure community connection is unavailable. Refresh StoryVerse and try again.');return}
  if(!me||!confirm('Delete your collaboration post and its comments?'))return;
  const {error}=await sb.from('collaboration_posts').delete().eq('id',postId).eq('user_id',me.id);
  if(error){showToast('Could not delete your post: '+error.message);return}
