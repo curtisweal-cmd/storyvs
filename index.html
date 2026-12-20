@@ -155,7 +155,16 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 <p class="small">AI writing runs through a secure Supabase Edge Function. Your AI provider key stays on the server and is never stored in this page or in your browser.</p>
 <div class="notice" id="aiStatus">Log in to use AI writing. Each write uses 1 credit.</div>
 </div>
-<div class="section" style="padding:0"><h2>Creator earnings</h2><p class="muted">Author memberships, paid chapters and creator payouts are planned for a later release. StoryVerse Plus is the platform membership and does not yet pay individual authors.</p><div class="notice">We are building reader-to-creator subscriptions separately so writers can set their own supporter tiers and keep clear earnings records.</div></div></section>
+<div class="section" style="padding:0" id="creatorEarningsBox">
+<h2>Creator earnings</h2>
+<p class="muted">Track the creator rewards and readership connected to your published stories.</p>
+<div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+ <div class="profilebox"><div class="small">Creator reward credits</div><div class="bignum" id="creatorRewardCredits">—</div></div>
+ <div class="profilebox"><div class="small">Published story views</div><div class="bignum" id="creatorStoryViews">—</div></div>
+</div>
+<div class="profilebox" style="margin-top:10px"><div class="small">Reward activity</div><div id="creatorRewardActivity" class="small">Sign in to load your creator activity.</div></div>
+<div class="notice" style="margin-top:10px">These are StoryVerse reward credits and readership statistics, not cash. Cash payouts and reader-to-creator subscriptions are not enabled yet. StoryVerse Plus is a platform membership, not an author payout.</div>
+</div></section>
 
 <section id="stories" class="page"><div class="section-head"><h2>Library</h2><button class="btn" onclick="newStory()">＋ New story</button></div><p class="small">Your work in progress and stories you choose to keep. Touch and hold a story for actions.</p><input class="field" id="storySearch" placeholder="Search titles, genres, authors or stories…" oninput="renderStories()"><div id="storyList"></div></section>
 
@@ -828,7 +837,7 @@ async function logout(){if(sb)await sb.auth.signOut();me=null;cloud=[];cloudIdea
 function renderAcct(){let on=!!sb;
  $('notConnected').style.display=on?'none':'block';
  $('acctOut').style.display=on&&!me?'block':'none';$('acctIn').style.display=on&&me?'block':'none';
- if(me){$('acctWho').textContent=me.email||myName();loadWallet();loadPacks();loadMembership();checkAdmin()}else{isAdmin=false;$('adminBtn').style.display='none'}
+ if(me){$('acctWho').textContent=me.email||myName();loadWallet();loadPacks();loadMembership();loadCreatorEarnings();checkAdmin()}else{loadCreatorEarnings()}else{isAdmin=false;$('adminBtn').style.display='none'}
  $('coinCount').textContent=me?'… coins':'Log in';setSaveLabel()}
 /* ---------- Credits ---------- */
 let packsLoaded=false,payOn=false;
@@ -1186,6 +1195,27 @@ async function saveArt(){let file=$('artFile').files[0],title=$('artTitle').valu
  let reader=new FileReader();reader.onload=()=>{arts.unshift({title,type,data:reader.result});store('sv_arts',arts);$('artTitle').value='';$('artFile').value='';renderArts();showToast('Artwork added to this phone.')};reader.readAsDataURL(file)}
 function renderArts(){let all=[...cloudArts.map(a=>({title:a.title,type:(a.type||'Art')+' · by '+(a.author||'a creator'),src:/^https:\/\//i.test(a.image_url||'')?a.image_url:''})),...arts.map(a=>({title:a.title,type:a.type+' · on this phone',src:a.data}))].filter(a=>a.src);
  $('artGallery').innerHTML=all.length?'<h3>Gallery</h3><div class="grid">'+all.map(a=>`<div class="tile"><img src="${escapeHtml(a.src)}" alt="" loading="lazy" style="width:100%;height:130px;object-fit:cover"><div class="tile-body"><h3>${escapeHtml(a.title)}</h3><p>${escapeHtml(a.type)}</p></div></div>`).join('')+'</div>':'<div class="empty">The gallery is waiting for its first creation.</div>'}
+async function loadCreatorEarnings(){
+ const credits=$('creatorRewardCredits'),views=$('creatorStoryViews'),activity=$('creatorRewardActivity');
+ if(!credits||!views||!activity)return;
+ if(!me||!sb){credits.textContent='—';views.textContent='—';activity.textContent='Sign in to load your creator activity.';return}
+ credits.textContent='…';views.textContent='…';activity.textContent='Loading…';
+ try{
+  const [rewards,storiesResult]=await Promise.all([
+   sb.from('creator_rewards').select('story_id,credits,created_at').eq('user_id',me.id).order('created_at',{ascending:false}).limit(100),
+   sb.from('stories').select('id,title').eq('user_id',me.id).eq('published',true).limit(200)
+  ]);
+  if(rewards.error)throw rewards.error;if(storiesResult.error)throw storiesResult.error;
+  const rewardRows=rewards.data||[],published=storiesResult.data||[];
+  const total=rewardRows.reduce((n,x)=>n+(Number(x.credits)||0),0);
+  credits.textContent=String(total);
+  if(published.length){
+   const {count,error}=await sb.from('story_views').select('id',{count:'exact',head:true}).in('story_id',published.map(x=>x.id));
+   if(error)throw error;views.textContent=String(count||0);
+  }else views.textContent='0';
+  activity.innerHTML=rewardRows.length?rewardRows.slice(0,6).map(x=>'<div style="padding:7px 0;border-bottom:1px solid var(--line)">'+escapeHtml(String(x.credits))+' reward credits · Story #'+escapeHtml(String(x.story_id))+' · '+escapeHtml(new Date(x.created_at).toLocaleDateString())+'</div>').join(''):'No creator rewards have been recorded yet.';
+ }catch(e){credits.textContent='—';views.textContent='—';activity.textContent='Creator activity could not load: '+e.message}
+}
 async function saveProfile(){store('sv_name',$('displayName').value);store('sv_about',$('aboutMe').value);
  if(me&&sb){let {error}=await sb.from('profiles').upsert({id:me.id,name:$('displayName').value.trim(),about:$('aboutMe').value});if(error){showToast('Could not save: '+error.message);return}renderAcct();showToast('Profile saved to your account.');return}
  showToast('Profile saved on this phone.')}
