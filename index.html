@@ -410,7 +410,7 @@ function showToast(msg){let t=$('toast');t.textContent=msg;t.style.display='bloc
 /* Reliable delegated navigation: keep page changes working on touch devices
    even when inline handlers are blocked or a child element receives the tap. */
 document.addEventListener('click',function(event){
- const control=event.target.closest?.('[data-page], [onclick*="go("]');
+ const control=event.target.closest?.('[data-page], [onclick]');
  if(!control)return;
  const page=control.getAttribute('data-page')||control.getAttribute('onclick')?.match(/\bgo\s*\(\s*['"]([^'"]+)['"]/)?.[1];
  if(!page)return;
