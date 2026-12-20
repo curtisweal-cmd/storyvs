@@ -513,8 +513,8 @@ function storyCard(s){
  const saved=selectedLibraryIds().includes(String(s.id));
  const saveBtn=s.published?`<button class="btn secondary" onclick="event.stopPropagation();toggleLibrarySaved('${sid}')">${saved?'Remove from library':'Save to library'}</button>`:'';
  const editBtn=canEdit(s)?`<button class="btn secondary" onclick="event.stopPropagation();editStory('${sid}')">✎ Edit</button>`:'';
- const menuBtn=canEdit(s)?`<button class="btn ghost" aria-label="Story options" onclick="event.stopPropagation();showStoryMenu('${sid}')">⋯</button>`:'';
- return `<div class="story" role="button" tabindex="0" onclick="openStory('${sid}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openStory('${sid}')}" oncontextmenu="event.preventDefault();showStoryMenu('${sid}')" onpointerdown="startStoryHold('${sid}',event)" onpointerup="cancelStoryHold()" onpointerleave="cancelStoryHold()" onpointercancel="cancelStoryHold()"><div class="cover">${escapeHtml(s.icon||'📖')}</div><div class="story-info"><h3>${escapeHtml(s.title)}</h3><p>${escapeHtml(s.desc||'A new story is beginning…')}</p><span class="tag">${escapeHtml(s.genre||'Other')} · ${escapeHtml(storyLabel(s))}</span><div class="toolbar" style="margin-top:8px">${saveBtn}${editBtn}${menuBtn}</div></div></div>`;
+ const menuBtn=canEdit(s)?`<button class="btn ghost" aria-label="Story options" onclick="event.stopPropagation();openStoryMenu('${sid}')">⋯</button>`:'';
+ return `<div class="story" role="button" tabindex="0" onclick="openStory('${sid}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openStory('${sid}')}" oncontextmenu="event.preventDefault();openStoryMenu('${sid}')"><div class="cover">${escapeHtml(s.icon||'📖')}</div><div class="story-info"><h3>${escapeHtml(s.title)}</h3><p>${escapeHtml(s.desc||'A new story is beginning…')}</p><span class="tag">${escapeHtml(s.genre||'Other')} · ${escapeHtml(storyLabel(s))}</span><div class="toolbar" style="margin-top:8px">${saveBtn}${editBtn}${menuBtn}</div></div></div>`;
 }
 function toggleLibrarySaved(id){
  const key=String(id),items=selectedLibraryIds(),next=items.includes(key)?items.filter(x=>x!==key):[...items,key];
@@ -530,7 +530,7 @@ function showStoryMenu(id){
  menu.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><b>${escapeHtml(s.title||'Story options')}</b><button class="btn ghost" onclick="closeStoryMenu()">✕</button></div><div class="toolbar" style="margin-top:10px"><button class="btn secondary" onclick="openStoryFromMenu()">Open story</button>${canEdit(s)?'<button class="btn secondary" onclick="editStoryFromMenu()">Edit story</button><button class="btn danger" onclick="deleteStoryFromMenu()">Delete story</button>':''}</div>`;
  menu.style.display='block';
 }
-function closeStoryMenu(){const m=$('storyActionMenu');if(m)m.style.display='none';contextStoryId=null}
+function closeStoryMenu(){const m=$('storyActionMenu');if(m)m.style.display='none';const n=$('storyMenuBackdrop');if(n)n.remove();contextStoryId=null;storyMenuId=null}
 function openStoryFromMenu(){const id=contextStoryId;closeStoryMenu();if(id)openStory(id)}
 function editStoryFromMenu(){const id=contextStoryId;closeStoryMenu();if(id)editStory(id)}
 async function deleteStoryFromMenu(){
@@ -1089,7 +1089,7 @@ window.addEventListener('unhandledrejection',e=>{console.error('StoryVerse error
 
 /* Simple story-first actions and autosave */
 let storyMenuTimer=null,storyMenuId=null,suppressStoryClick=false,storyMenuClickReset=null,autosaveTimer=null;
-function closeStoryMenu(){const n=$('storyMenuBackdrop');if(n)n.remove();storyMenuId=null}
+
 function openStoryMenu(id){
  const s=findStory(id);if(!s||s.classic)return;closeStoryMenu();storyMenuId=String(id);
  const back=document.createElement('div');back.id='storyMenuBackdrop';back.className='story-menu-backdrop';
