@@ -88,6 +88,9 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 #write #school {display:none!important}
 #write #storyBody {min-height:58vh;font:18px/1.7 Georgia,serif;padding:16px}
 
+
+/* Keep StoryVerse focused on the manuscript: no chat assistant or writing-school screens. */
+#quickAiLaunch,#quickAiPanel,#school,.nav [data-page="school"] {display:none!important}
 </style>
 </head>
 <body>
@@ -760,7 +763,7 @@ function undoEdit(){const el=$(activeEditId),x=hist(activeEditId);if(!el||!x.und
 function redoEdit(){const el=$(activeEditId),x=hist(activeEditId);if(!el||!x.redo.length)return;x.undo.push(el.value);el.value=x.redo.pop();el.dispatchEvent(new Event('input',{bubbles:true}));refreshHistory()}
 function installEditorHistory(){document.querySelectorAll('#write textarea,#write input').forEach(el=>{if(el.dataset.historyReady)return;el.dataset.historyReady='1';const id=el.id,x=hist(id);el.addEventListener('focus',()=>{activeEditId=id;refreshHistory()});el.addEventListener('beforeinput',()=>{x.pending=el.value});el.addEventListener('input',()=>{if(x.pending!==null&&x.pending!==el.value){recordEdit(id,x.pending,el.value);x.pending=null}if(id==='storyBody')updateDraftStats()})});refreshHistory()}
 const SECTION_AI_ACTIONS=[['Help me write','help'],['Continue this part','continue'],['Improve my writing','improve'],['Fix spelling & grammar','grammar'],['Expand my ideas','expand'],['Make it more interesting','engaging']];
-function addSectionAiTools(){
+function addSectionAiTools(){return;
  if(document.body.dataset.sectionAiReady)return;document.body.dataset.sectionAiReady='1';
  const fields=['storyTitle','storyDesc','planIdea','planHero','planConflict','planSetting','planPlot','planCast','planChapters','storyBody'];
  fields.forEach(id=>{
