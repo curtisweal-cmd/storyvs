@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#171326">
 <meta name="description" content="StoryVerse — learn to write and create your own stories." />
 <meta name="color-scheme" content="dark">
+<link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <title>StoryVerse</title>
 <style>
 :root{--bg:#100e19;--panel:#1b1828;--panel2:#242036;--text:#f7f3ff;--muted:#b9b1ca;--gold:#f1c66d;--purple:#a88bff;--line:#39334b;--green:#8fe0b0}
@@ -82,7 +83,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 
 
 /* Navigation repair: expose main destinations on every screen. */
-.nav{grid-template-columns:repeat(5,minmax(0,1fr))}
+.nav{grid-template-columns:repeat(4,minmax(0,1fr))}
 .nav button{min-width:0;white-space:nowrap;font-size:10px}
 .nav button b{font-size:18px}
 
@@ -118,13 +119,13 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 <h3 style="margin:0 0 4px">☻ Your account</h3>
 <p class="muted" style="margin:0">One account for publishing stories, art and ideas.</p>
 <p class="small" id="notConnected" style="display:none">Accounts aren't connected yet.</p>
-<div id="acctOut">
-<div class="tabs"><button class="tabbtn on" id="tabLogin" onclick="acctTab('login')">Log in</button><button class="tabbtn" id="tabSignup" onclick="acctTab('signup')">Create account</button></div>
+<form id="acctOut" onsubmit="event.preventDefault();acctSubmit()">
+<div class="tabs"><button type="button" class="tabbtn on" id="tabLogin" onclick="acctTab('login')">Log in</button><button type="button" class="tabbtn" id="tabSignup" onclick="acctTab('signup')">Create account</button></div>
 <div id="nameWrap" style="display:none"><label>Creator name</label><input class="field" id="acctName" placeholder="What should we call you?" autocomplete="nickname"></div>
 <label>Email</label><input class="field" id="acctEmail" type="email" placeholder="you@example.com" autocomplete="email">
 <label>Password</label><input class="field" id="acctPass" type="password" placeholder="At least 8 characters" autocomplete="current-password">
-<button class="btn" id="acctBtn" style="width:100%" onclick="acctSubmit()">Log in</button>
-</div>
+<button class="btn" id="acctBtn" type="submit" style="width:100%">Log in</button>
+</form>
 <div id="acctIn" style="display:none">
 <div class="balance"><div><div class="small">Signed in as</div><div id="acctWho" style="font-weight:700;word-break:break-all"></div></div><div style="text-align:right"><div class="small">AI credits</div><div class="bignum" id="creditCount">–</div></div></div>
 <p class="small" style="margin:12px 0 6px">Free accounts start with 5 AI credits. Plus includes 100 AI writing generations per billing period.</p>
@@ -1064,7 +1065,7 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 
 try{localStorage.removeItem('sv_ai_key');localStorage.removeItem('sv_ai_on')}catch(e){}
 $('displayName').value=localStorage.getItem('sv_name')||'';$('aboutMe').value=localStorage.getItem('sv_about')||'';
-renderStories();renderIdeas();renderArts();initAcct();$('storyBody').addEventListener('input',updateDraftStats);updateDraftStats();installEditorHistory();setupWritingBoxes();addSimpleAutosaveStatus();restoreWorkingBackup();installStoryHoldMenu();go('write');
+renderStories();renderIdeas();renderArts();initAcct();$('storyBody').addEventListener('input',updateDraftStats);updateDraftStats();installEditorHistory();setupWritingBoxes();addSimpleAutosaveStatus();restoreWorkingBackup();installStoryHoldMenu();go('write');openDeepLink();
 const membershipResult=new URLSearchParams(location.search).get('membership');
 if(membershipResult==='success'){showToast('Checkout returned successfully. Stripe is confirming your membership.');setTimeout(()=>{if(me)loadMembership()},2500)}
 else if(membershipResult==='cancelled')showToast('Checkout cancelled. You are still on the free plan.');
