@@ -140,6 +140,12 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 #read .player{position:fixed;top:auto;right:14px;bottom:14px;left:auto;width:min(420px,calc(100vw - 28px));max-height:42vh;overflow:auto;z-index:9999;margin:0;box-sizing:border-box;box-shadow:0 8px 28px #0009}
 #read .reader-body{padding-bottom:190px}
 @media(max-width:520px){#read .player{right:10px;bottom:10px;width:calc(100vw - 20px);max-height:38vh}#read .reader-body{padding-bottom:210px}}
+#read .player.minimized{max-height:none!important;height:auto!important;padding:8px!important;overflow:hidden!important}
+#read .player.minimized #voiceSel,#read .player.minimized #multiVoice,#read .player.minimized .small{display:none!important}
+#read .player.minimized .toolbar{margin:0;display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+#read .player.minimized #readRate{display:none!important}
+#read .player.minimized #readerMinBtn{margin-left:auto;white-space:nowrap}
+@media(max-width:520px){#read .player.minimized{width:auto!important;max-width:calc(100vw - 20px)!important;right:10px!important;bottom:10px!important}}
 </style>
 </head>
 <body>
@@ -205,6 +211,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 <button class="btn" id="playBtn" onclick="playPause()">▶ Read aloud</button>
 <button class="btn secondary" onclick="stopReading()">■ Stop</button>
 <select class="field" id="readRate" onchange="rateChanged()" aria-label="Reading speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+<button class="btn ghost" id="readerMinBtn" type="button" onclick="toggleReaderPlayer()" aria-expanded="true">− Minimize</button>
 </div>
 <select class="field" id="voiceSel" style="margin:10px 0 0" onchange="rateChanged()" aria-label="Voice"></select>
 <label class="small" style="display:flex;align-items:center;gap:8px;margin-top:8px"><input type="checkbox" id="multiVoice" checked onchange="store('sv_multivoice',this.checked?'1':'0');if(speaking)startSpeaking()"> Character voices (narrator, each character and system messages sound different)</label>
@@ -880,7 +887,15 @@ function updateSoundDock(){
  $('dockStatus').textContent=(narrationSource==='draft'?'Your draft':'Your story')+(speaking?' · Curtis Weal’s voice':' · Narration paused');
  $('dockReadBtn').textContent=speaking?'⏸ Pause':(readerActive?'▶ Resume':'▶ Read aloud');
 }
-function toggleSoundDock(){toggleWriterMenu(false)}
+function toggleReaderPlayer(){
+ const player=document.querySelector('#read .player');
+ const btn=$('readerMinBtn');
+ if(!player||!btn)return;
+ const minimized=player.classList.toggle('minimized');
+ btn.textContent=minimized?'＋ Expand':'− Minimize';
+ btn.setAttribute('aria-expanded',String(!minimized));
+}
+function toggleSoundDock(){const dock=$('soundDock');if(!dock)return;const minimized=dock.classList.toggle('minimized');const btn=$('dockMinBtn');if(btn){btn.textContent=minimized?'＋':'−';btn.setAttribute('aria-label',minimized?'Expand read aloud':'Minimize read aloud')}}
  function saveAIProvider(value){store('sv_ai_provider',value);showToast('AI model preference saved.')}
 function getAIProvider(){return $('aiProviderSelect')?.value||load('sv_ai_provider','auto')}
 function initAIProvider(){const el=$('aiProviderSelect');if(el)el.value=load('sv_ai_provider','auto')}
