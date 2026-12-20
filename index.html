@@ -270,8 +270,13 @@ function go(page,fromBack=false){
  if(page==='write'&&editingId===null){if(skipActiveDraftRestore)skipActiveDraftRestore=false;else restoreActiveDraft()}
  const target=$(page);
  if(!target||!target.classList.contains('page')){showToast('That section is not available yet.');return}
- if(!fromBack){history.pushState({storyVersePage:page},'',location.href)}
+ if(!fromBack){
+  const nextUrl=new URL(location.href);
+  if(page!=='read')nextUrl.searchParams.delete('story');
+  history.pushState({storyVersePage:page},'',nextUrl);
+ }
  if(page!=='read'&&page!=='write')stopReading();
+ if(page!=='read')document.title='StoryVerse';
  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
  target.classList.add('active');
  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page||(page==='read'&&b.dataset.page==='stories')));
@@ -624,7 +629,7 @@ function pickVoice(info){const base=voices.find(v=>v.name===$('voiceSel').value)
  if(!pick)pick={v:list[h%list.length],pitch:pitches[h%pitches.length],rate:1};
  return castMap[key]=pick}
 function openStory(id){let s=findStory(id);if(!s)return;currentId=s.id;store('sv_active_story',s.id);readerVersion='edited';$('readTitle').textContent=s.title;$('readGenre').textContent=(s.genre||'Other')+' · '+storyLabel(s);$('editBtn').style.display=canEdit(s)?'':'none';$('classicNote').style.display=s.classic?'':'none';$('readDesc').textContent=s.desc||'';const original=String(s.originalBody??s.body??''),edited=String(s.editedBody??s.body??'');const tabs=$('readerVersionTabs');tabs.style.display=!s.classic&&original!==edited?'flex':'none';$('readEditedTab').classList.add('on');$('readOriginalTab').classList.remove('on');buildReader({...s,body:edited});go('read');
- try{const u=new URL(location.href);u.searchParams.set('story',String(s.dbId||s.id));history.replaceState(null,'',u);document.title=s.title+' · StoryVerse'}catch(e){}
+ try{const u=new URL(location.href);u.searchParams.set('story',String(s.dbId||s.id));history.replaceState({...history.state,storyVersePage:'read'},'',u);document.title=s.title+' · StoryVerse'}catch(e){}
  if(s.dbId&&sb){sb.rpc('sv_log_view',{p_story:s.dbId}).then(()=>{},()=>{})}}
 function showStoryVersion(which){const s=findStory(currentId);if(!s)return;readerVersion=which==='original'?'original':'edited';const original=String(s.originalBody??s.body??''),edited=String(s.editedBody??s.body??'');$('readOriginalTab').classList.toggle('on',readerVersion==='original');$('readEditedTab').classList.toggle('on',readerVersion==='edited');stopReading();buildReader({...s,body:readerVersion==='original'?original:edited});}
 let deepLinkDone=false;
@@ -886,7 +891,7 @@ function setupWritingBoxes(){
  const ai=page.querySelector('.ai-box');if(ai)makeHideableBox(ai,'AI writing assistant',true);
  const progress=page.querySelector('#draftStats')?.closest('.card');if(progress)makeHideableBox(progress,'Draft progress',false);
  const titleInput=$('storyTitle');
- if(titleInput){const first=titleInput.previousElementSibling?.tagName==='LABEL'?titleInput.previousElementSibling:titleInput;const card=document.createElement('div');card.className='card sv-box';card.style.cssText='padding:14px;margin:12px 0;background:var(--card);border:1px solid var(--line)';page.insertBefore(card,planner||first);let node=first;while(node&&node!==planner){const next=node.nextSibling;card.appendChild(node);node=next}makeHideableBox(card,'Story details',false)}
+ if(titleInput){const first=titleInput.previousElementSibling?.tagName==='LABEL'?titleInput.previousElementSibling:titleInput;const card=document.createElement('div');card.className='card sv-box';card.style.cssText='padding:14px;margin:12px 0;background:var(--card);border:1px solid var(--line)';page.insertBefore(card,first);let node=first;while(node&&node!==planner){const next=node.nextSibling;card.appendChild(node);node=next}makeHideableBox(card,'Story details',false)}
  const chapter=$('storyBody');
  if(chapter&&!chapter.closest('.sv-box')){const label=Array.from(page.querySelectorAll('label')).find(x=>x.textContent.includes('Chapter 1'));if(label){const card=document.createElement('div');card.className='card';card.style.cssText='padding:14px;margin:12px 0;background:var(--card);border:1px solid var(--line)';page.insertBefore(card,label);let node=label;while(node&&node!==progress?.parentElement){const next=node.nextSibling;if(node===progress)break;card.appendChild(node);node=next;if(node&&node.id==='publishWrap')break}makeHideableBox(card,'Chapter writing',false)}}
  addSectionAiTools();
@@ -1109,7 +1114,7 @@ moveWritingSchool();renderStories();renderIdeas();renderArts();initAcct();$('sto
 const membershipResult=new URLSearchParams(location.search).get('membership');
 if(membershipResult==='success'){showToast('Checkout returned successfully. Stripe is confirming your membership.');setTimeout(()=>{if(me)loadMembership()},2500)}
 else if(membershipResult==='cancelled')showToast('Checkout cancelled. You are still on the free plan.');
-if(membershipResult)history.replaceState({},'',location.pathname);
+if(membershipResult)history.replaceState(history.state,'',location.pathname);
 window.addEventListener('unhandledrejection',e=>{console.error('StoryVerse error:',e.reason);showToast('Something went wrong. Please refresh and try again.')});
 
 /* Simple story-first actions and autosave */
