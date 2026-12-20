@@ -640,7 +640,7 @@ function loadVoices(){if(!canSpeak)return;voices=speechSynthesis.getVoices();let
  sel.innerHTML='<option value="">Best available device voice</option>'+list.map(v=>`<option value="${escapeHtml(v.name)}">${escapeHtml(v.name)} · ${v.lang}${voiceQuality(v)===0?' · natural / enhanced':''}</option>`).join('');
  if(saved&&list.some(v=>v.name===saved))sel.value=saved;else if(list.length)sel.value=list[0].name;
 }
-if(canSpeak){loadVoices();speechSynthesis.onvoiceschanged=()=>{loadVoices();if(speaking)startSpeaking()}}
+if(canSpeak){loadVoices();speechSynthesis.onvoiceschanged=()=>{const wasSelected=$('voiceSel')?.value||'';loadVoices();if(wasSelected&&voices.some(v=>v.name===wasSelected))$('voiceSel').value=wasSelected}}
 try{if(localStorage.getItem('sv_multivoice')==='0')$('multiVoice').checked=false}catch(e){}
 function setPlayLabel(){$('playBtn').textContent=speaking?'⏸ Pause':(ci>0&&ci<chunks.length?'▶ Resume':'▶ Read aloud');updateSoundDock()}
 function mark(i){document.querySelectorAll('.reader-body span.now').forEach(e=>e.classList.remove('now'));let el=$('ck'+i);if(el){el.classList.add('now');if($('read').classList.contains('active'))el.scrollIntoView({block:'center',behavior:'smooth'})}}
@@ -649,9 +649,9 @@ function speakNext(id){if(id!==runId||!speaking)return;
  let u=new SpeechSynthesisUtterance(chunks[ci].replace(/^\[|\]$/g,''));let pv=pickVoice(chunkInfo[ci]||{role:'narrator'});
  u.rate=+$('readRate').value*pv.rate;u.pitch=pv.pitch;let v=pv.v;if(v){u.voice=v;u.lang=v.lang}
  u.onend=()=>{if(id!==runId)return;const spoken=chunks[ci]||'';const pause=/[.!?…][”’\"')\]]*$/.test(spoken)?260:/[,;:]$/.test(spoken)?150:90;ci++;setTimeout(()=>speakNext(id),pause)};
- u.onerror=e=>{if(id!==runId)return;if(e.error==='interrupted'||e.error==='canceled')return;ci++;speakNext(id)};
+ u.onerror=e=>{if(id!==runId)return;if(e.error==='interrupted'||e.error==='canceled')return;if(e.error==='audio-busy'||e.error==='not-allowed'){speaking=false;setPlayLabel();showToast('Narration was blocked by the device. Tap Resume to continue.');return}ci++;if(ci<chunks.length)speakNext(id);else{speaking=false;readerActive=false;ci=0;setPlayLabel()}};
  mark(ci);speechSynthesis.speak(u)}
-function startSpeaking(){if(!voices.length)loadVoices();runId++;speechSynthesis.cancel();speaking=true;readerActive=true;setPlayLabel();let id=runId;setTimeout(()=>speakNext(id),100)}
+function startSpeaking(){if(!canSpeak||!chunks.length)return;if(!voices.length)loadVoices();runId++;const id=runId;speaking=false;speechSynthesis.cancel();speaking=true;readerActive=true;setPlayLabel();setTimeout(()=>{if(id!==runId||!speaking)return;try{speechSynthesis.resume();speakNext(id)}catch(e){speaking=false;setPlayLabel();showToast('Narration could not start. Please tap Resume.')}},180)}
 function playPause(){
  if(!canSpeak){showToast('This browser has no built-in voice. Try opening StoryVerse in Chrome.');return}
  if(!chunks.length){showToast('Nothing to read yet.');return}
