@@ -1054,7 +1054,7 @@ let storyMenuTimer=null,storyMenuId=null,suppressStoryClick=false,storyMenuClick
 function openStoryMenu(id){
  const s=findStory(id);if(!s||s.classic)return;closeStoryMenu();storyMenuId=String(id);
  const back=document.createElement('div');back.id='storyMenuBackdrop';back.className='story-menu-backdrop';
- back.innerHTML='<div class="story-menu" role="dialog" aria-modal="true"><h3>'+escapeHtml(s.title||'Untitled story')+'</h3><p>Story options</p><button onclick="storyMenuAction(\\'read\\')">📖 Open story</button><button onclick="storyMenuAction(\\'edit\\')">✎ Edit story details and manuscript</button><button onclick="storyMenuAction(\\'speak\\')">▶ Read aloud</button><button onclick="storyMenuAction(\\'continue\\')">✦ AI continue writing · 1 credit</button><button class="danger" onclick="storyMenuAction(\\'delete\\')">🗑 Delete work</button><button onclick="closeStoryMenu()">Cancel</button></div>';
+ back.innerHTML='<div class="story-menu" role="dialog" aria-modal="true"><h3>'+escapeHtml(s.title||'Untitled story')+'</h3><p>Story options</p><button onclick="storyMenuAction(\'read\')">📖 Open story</button><button onclick="storyMenuAction(\'edit\')">✎ Edit story details and manuscript</button><button onclick="storyMenuAction(\'speak\')">▶ Read aloud</button><button onclick="storyMenuAction(\'continue\')">✦ AI continue writing · 1 credit</button><button class="danger" onclick="storyMenuAction(\'delete\')">🗑 Delete work</button><button onclick="closeStoryMenu()">Cancel</button></div>';
  back.addEventListener('click',e=>{if(e.target===back)closeStoryMenu()});document.body.appendChild(back);
 }
 async function storyMenuAction(action){
