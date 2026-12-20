@@ -170,7 +170,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 #read .reader-body{padding-bottom:190px}
 @media(max-width:520px){#read .player{right:10px;bottom:10px;width:calc(100vw - 20px);max-height:38vh}#read .reader-body{padding-bottom:210px}}
 #read .player.minimized{max-height:none!important;height:auto!important;padding:8px!important;overflow:hidden!important}
-#read .player.minimized #voiceSel,#read .player.minimized #multiVoice,#read .player.minimized .small{display:none!important}
+#read .player.minimized .small{display:none!important}
 #read .player.minimized .toolbar{margin:0;display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
 #read .player.minimized #readRate{display:none!important}
 #read .player.minimized #readerMinBtn{margin-left:auto;white-space:nowrap}
@@ -242,8 +242,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 <select class="field" id="readRate" onchange="rateChanged()" aria-label="Reading speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
 <button class="btn ghost" id="readerMinBtn" type="button" onclick="toggleReaderPlayer()" aria-expanded="true">− Minimize</button>
 </div>
-<select class="field" id="voiceSel" style="margin:10px 0 0" onchange="rateChanged()" aria-label="Voice"></select>
-<label class="small" style="display:flex;align-items:center;gap:8px;margin-top:8px"><input type="checkbox" id="multiVoice" checked onchange="store('sv_multivoice',this.checked?'1':'0');if(speaking)startSpeaking()"> Character voices (narrator, each character and system messages sound different)</label>
+<p class="small" style="margin-top:8px">Voice selection is automatic. StoryVerse uses an available free voice on your device.</p>
 <div class="small" style="margin-top:6px">Tap any sentence to start reading from there. To keep this story on your phone: open your browser menu and tap “Add to Home screen”.</div>
 </div>
 <div id="readBody" class="reader-body"></div>
@@ -749,7 +748,7 @@ function renderHome(){ return; }
 /* ---------- Reader + read aloud ---------- */
 const canSpeak=!!(window.speechSynthesis||window.SpeechSynthesisUtterance); // Browser speech is the free fallback.
  let freeVoiceMode=false;
-let chunks=[],chunkInfo=[],ci=0,speaking=false,readerActive=false,runId=0,voices=[],narrationSource='story',narrationVoiceId='';
+let chunks=[],chunkInfo=[],ci=0,speaking=false,readerActive=false,runId=0,narrationSource='story';
 const SAY='said|says|asked|asks|whispered|shouted|replied|called|yelled|laughed|sneered|purred|growled|snapped|murmured|cried|answered|added|hissed|roared|muttered|demanded|breathed|teased|grinned|smiled|sighed|told|warned|begged|admitted|announced|ordered|agreed|read|went on|continued|insisted|gasped|groaned|grumbled|chuckled|joked|explained|declared|screamed|barked|spat|scoffed|drawled|blurted';
 const NOT_NAMES=/^(The|He|She|They|It|I|We|You|His|Her|Their|And|But|Then|A|An|Someone|Everyone|Nobody|Somebody|One|This|That|There|What|When|Who|Well|Yes|No|Oh|So|If|For|At|In|On|Behind|Below|Above|Outside|Inside|Far|Even|Only|Just|Now|Still)$/;
 const FEMALE_NAMES=/^(Demi|Lira|Woman|Pip|Bettany|Maren|Seraphine|Wren|Vael|Hessa|Ysmay|Edda|Bess|Orla|Isa|Tamsin|Fernlight|Mrs|Miss|Lady|Queen|Mother|Grandma|Aunt|Sister|Dame|Mara|Edda)$/i;
@@ -807,18 +806,6 @@ function buildReader(s){chunks=[];chunkInfo=[];ci=0;castMap={};let html='',recen
    chunkInfo.push(sys?{role:'system'}:(seg.q&&who!=='Narrator')?{role:'char',name:who||'?'}:{role:'narrator'});
    let i=chunks.length-1;return `<span id="ck${i}" onclick="readFrom(${i})">${escapeHtml(m)}</span>`}).join(' ')).join(' ')+'</p>'});
  $('readBody').innerHTML=html||'<div class="empty">This story has no chapter text yet. Tap “Edit this story” to write some.</div>';setPlayLabel()}
-/* StoryVerse narration uses Curtis Weal's active HeyGen voice clone. */
-const STORYVERSE_VOICE_ID='22ab4053a1cc4390bb4a6987e5cdecb6';
-let narrationAudio=null,narrationSegments=[],narrationSegmentIndex=0,narrationRequestId=0;
-function loadVoices(){
- const sel=$('voiceSel');if(!sel)return;
- sel.innerHTML='<option value="'+STORYVERSE_VOICE_ID+'">Free device voice · No credits needed</option>';
- let saved=STORYVERSE_VOICE_ID;try{saved=localStorage.getItem('sv_voice')||STORYVERSE_VOICE_ID}catch(e){}
- sel.value=saved===STORYVERSE_VOICE_ID?saved:STORYVERSE_VOICE_ID;
- narrationVoiceId=sel.value;
-}
-loadVoices();
-try{if(localStorage.getItem('sv_multivoice')==='0')$('multiVoice').checked=false;if(localStorage.getItem('sv_sound_dock_minimized')==='1'){$('soundDock')?.classList.add('minimized');if($('dockMinBtn')){$('dockMinBtn').textContent='＋';$('dockMinBtn').setAttribute('aria-label','Expand read aloud');$('dockMinBtn').setAttribute('aria-expanded','false')}}}catch(e){}
 function setPlayLabel(){
  const label=speaking?'⏸ Pause':(readerActive?'▶ Resume':'▶ Read aloud');
  if($('playBtn'))$('playBtn').textContent=label;
@@ -839,56 +826,18 @@ function makeNarrationSegments(fromIndex){
  if(text)out.push({text,first,end:chunks.length});
  return out;
 }
-async function speakNext(id){
+function speakNext(id){
  if(id!==runId||!speaking)return;
  if(narrationSegmentIndex>=narrationSegments.length){
-  speaking=false;readerActive=false;ci=0;narrationAudio=null;mark(-1);setPlayLabel();return;
+  speaking=false;readerActive=false;ci=0;mark(-1);setPlayLabel();return;
  }
  const segment=narrationSegments[narrationSegmentIndex];
  mark(segment.first);
- // Reliable default: use the phone/browser speech engine first. HeyGen is not required for Read Aloud.
- if(window.speechSynthesis&&window.SpeechSynthesisUtterance){freeVoiceMode=true;speakFreeFrom(segment.first,id);return;}
- try{
-  if(freeVoiceMode||!sb||!me){freeVoiceMode=true;speakFreeFrom(segment.first,id);return}
-   const {data,error}=await sb.functions.invoke('story-media',{body:{action:'speak',text:segment.text,voiceId:narrationVoiceId||STORYVERSE_VOICE_ID}});
-  if(id!==runId||!speaking)return;
-  if(error){
-   let message='Your voice narration could not be generated.';
-   try{const detail=await error.context.json();message=detail?.error||message}catch(_){}
-   throw new Error(message);
-  }
-  if(!data?.audioUrl)throw new Error(data?.error||'HeyGen did not return an audio file.');
-  narrationAudio=new Audio(data.audioUrl);
-  narrationAudio.preload='auto';
-  narrationAudio.playbackRate=Math.max(.75,Math.min(1.25,Number($('readRate')?.value||1)));
-  narrationAudio.onended=()=>{
-   if(id!==runId)return;
-   ci=segment.end;narrationAudio=null;
-   narrationSegmentIndex++;speakNext(id);
-  };
-  narrationAudio.onerror=()=>{
-   if(id!==runId||!speaking)return;
-   narrationAudio=null;
-   if(window.speechSynthesis&&window.SpeechSynthesisUtterance){
-    freeVoiceMode=true;
-    showToast('HeyGen audio could not play. Continuing with a free device voice.');
-    speakFreeFrom(segment.first,id);
-   }else{speaking=false;readerActive=false;setPlayLabel();showToast('Audio could not play and no built-in speech voice is available.')}
-  };
-  await narrationAudio.play();
- }catch(e){
-   if(id!==runId)return;
-   // Any HeyGen/API failure must fall back to the device voice so reading continues.
-   if(window.speechSynthesis&&window.SpeechSynthesisUtterance){
-    freeVoiceMode=true;
-    showToast('HeyGen narration is unavailable. Continuing with a free device voice.');
-    speakFreeFrom(segment.first,id);
-    return;
-   }
-   speaking=false;readerActive=false;setPlayLabel();showToast('HeyGen is unavailable and this browser has no built-in speech voice.');
-  }
- }
- function speakFreeFrom(index,id){
+ // Free device speech is the only narration provider. Never call paid voice services.
+ freeVoiceMode=true;
+ speakFreeFrom(segment.first,id);
+}
+function speakFreeFrom(index,id){
   if(id!==runId||!speaking)return;
   if(index>=chunks.length){speaking=false;readerActive=false;ci=0;freeVoiceMode=false;mark(-1);setPlayLabel();return}
   if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){speaking=false;setPlayLabel();showToast('Free narration is not supported by this browser.');return}
@@ -1071,9 +1020,7 @@ function readDraftAloud(){
  if(!t){showToast('Open a story or write a little first, then tap Read aloud.');return}
  narrationSource=readerOpen?'story':'draft';
  chunks=splitSentences(t.replace(/\n+/g,' '));chunkInfo=chunks.map(()=>({role:'narrator'}));ci=0;readerActive=true;
- narrationVoiceId=$('voiceSel')?.value||STORYVERSE_VOICE_ID;
- if(!narrationVoiceId){loadVoices();narrationVoiceId=STORYVERSE_VOICE_ID}
- startSpeaking();updateSoundDock();toggleWriterMenu(true);assistantTab('read');
+  startSpeaking();updateSoundDock();toggleWriterMenu(true);assistantTab('read');
 }
 
 const editHistory={};let activeEditId='storyBody';
