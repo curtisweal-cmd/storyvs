@@ -263,7 +263,7 @@ function go(page){
  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
  target.classList.add('active');
  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page||(page==='read'&&b.dataset.page==='stories')));
- if(page==='stories')renderStories();
+ if(page==='stories'){renderStories();refreshLibrary()}
  window.scrollTo({top:0,behavior:'auto'});
  if(requested==='profile'||requested==='account')setTimeout(()=>{const box=$('creditsBox')||$('accountSection');if(box)box.scrollIntoView({behavior:'smooth',block:'start'})},80);
 }
@@ -548,7 +548,7 @@ function renderStories(){
  // Keep other creators' private drafts private; include every local draft on this device.
  const available=cloud.filter(s=>s.published||(me&&s.user_id===me.id));
  const items=[...new Map([...available,...stories].map(s=>[String(s.id),s])).values()].filter(match);
- $('storyList').innerHTML=items.length?items.map(storyCard).join(''):'<div class="empty">Your stories will appear here. Published stories and your private drafts are included automatically.';
+ $('storyList').innerHTML=items.length?items.map(storyCard).join(''):'<div class="empty">Your stories will appear here. Published stories and your private drafts are included automatically.</div>';
 }
 function renderHome(){ return; }
 /* ---------- Reader + read aloud ---------- */
@@ -729,7 +729,8 @@ function buyPack(id){if(!me){showToast('Log in first so the credits land on your
  let p=(window._packs||[]).find(x=>x.id===id);if(!p||!p.url)return;
  let u=p.url+'?client_reference_id='+encodeURIComponent(me.id)+(me.email?'&prefilled_email='+encodeURIComponent(me.email):'');
  window.open(u,'_blank','noopener');showToast('Checkout opened. Your credits show up here once it goes through.')}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me){loadWallet(true);loadMembership()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me){loadWallet(true);loadMembership();if($('stories')?.classList.contains('active'))refreshLibrary()}});
+setInterval(()=>{if(!document.hidden&&me&&$('stories')?.classList.contains('active'))refreshLibrary()},300000);
 function openCredits(){go('profile');setTimeout(()=>$('creditsBox').scrollIntoView({behavior:'smooth',block:'start'}),50)}
 async function loadProfile(){if(!me)return;
  let {data,error}=await sb.from('profiles').select('*').eq('id',me.id).maybeSingle();if(error)throw error;
@@ -747,6 +748,7 @@ async function loadCloud(){if(!sb)return;
  cloudIdeas=id.data||[];cloudArts=ar.data||[];
  if(me){try{await loadProfile()}catch(e){showToast('Profile could not load: '+e.message)}}
  renderAcct();renderHome();renderStories();renderIdeas();renderArts();if(editingId!==null)loadStoryVersions();openDeepLink()}
+async function refreshLibrary(){if(!sb)return;const {data,error}=await sb.from('stories').select('*').order('updated_at',{ascending:false}).limit(200);if(error){console.warn('Library refresh failed:',error.message);return}cloud=(data||[]).map(r=>({id:'db'+r.id,dbId:r.id,cloud:true,ai:!!r.ai_generated,user_id:r.user_id,author:r.author,title:r.title,genre:r.genre||'Other',desc:r.description||'',body:r.edited_body||r.body||'',editedBody:r.edited_body||r.body||'',originalBody:r.original_body??r.body??'',plan:r.story_plan||{},published:r.published}));renderStories()}
 function initAcct(){renderAcct();if(!sb){$('aiStatus').textContent="AI writing isn't available right now.";return}
  sb.auth.getSession().then(({data,error})=>{if(error)throw error;me=data?.session?.user||null;renderAcct();loadCloud()}).catch(e=>showToast('Account check failed: '+e.message));
  sb.auth.onAuthStateChange((ev,session)=>{me=session?.user||null;renderAcct();if(ev!=='TOKEN_REFRESHED'&&ev!=='USER_UPDATED')setTimeout(loadCloud,0)})}
