@@ -57,6 +57,9 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 
 /* Focused writing experience */
 #homeStories,#homeClassics{display:none!important}
+/* Restore the story planner and writing boxes in the Write tab. */
+#write #storyPlanBox,#write .sv-box{display:block!important}
+#write #writingSchool,#write #aiWritingCoach{display:none!important}
 /* Keep the AI teacher reachable from every screen without scrolling. */
 .quick-ai-launch,#quickAiPanel{display:none!important}.writer-float{position:fixed;right:14px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:40;border:0;border-radius:28px;padding:13px 17px;background:#7654bd;color:white;font-weight:700}.writer-float-menu{position:fixed;right:12px;bottom:calc(132px + env(safe-area-inset-bottom));z-index:41;width:min(320px,calc(100vw - 24px));padding:12px;background:#211e2a;border:1px solid var(--line);border-radius:16px}.writer-float-menu button{display:block;width:100%;text-align:left;margin:6px 0;padding:12px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px}
 #write #writingSchool,#write #aiWritingCoach,#write #storyPlanBox{display:none!important}
@@ -165,7 +168,15 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 <div id="coachAnswer" class="notice coach-answer" aria-live="polite">Your teacher will explain the idea, show a short example, and give you one exercise to practise.</div>
 <div class="small" style="margin-top:8px">Your draft is only sent when you choose the feedback button. You stay in control of every change.</div>
 </div>
-<label>Chapter 1 — write your story</label><div class="toolbar" style="margin:6px 0 8px"><button class="btn secondary" id="editorUndo" onclick="undoEdit()" disabled>↶ Undo</button><button class="btn secondary" id="editorRedo" onclick="redoEdit()" disabled>↷ Redo</button></div><div class="toolbar" style="margin:6px 0 8px"><button class="btn secondary" onclick="readDraftAloud()">▶ Read my draft while I write</button><span class="small">Reading uses your selected voice and speed.</span></div><textarea class="field" id="storyBody" rows="12" placeholder="Start writing here, or ask StoryVerse to write the opening using your plan…"></textarea>
+<div class="card" id="novelFormatBox" style="padding:14px;margin:14px 0;background:var(--panel);border:1px solid var(--line)">
+<h3 style="margin:0 0 6px">📚 Novel format</h3><p class="small">Set the manuscript style once. These choices are saved with your story and guide AI writing.</p>
+<label for="novelPOV">Point of view</label><select class="field" id="novelPOV"><option>Third person limited</option><option>First person</option><option>Third person omniscient</option><option>Second person</option></select>
+<label for="novelTense">Tense</label><select class="field" id="novelTense"><option>Past tense</option><option>Present tense</option></select>
+<label for="novelAudience">Intended audience</label><select class="field" id="novelAudience"><option>Adult</option><option>Young adult</option><option>Middle grade</option><option>Children</option></select>
+<label for="novelLength">Book length</label><select class="field" id="novelLength"><option>Full-length novel</option><option>Novella</option><option>Short story</option><option>Series / multiple books</option></select>
+<label for="chapterTitle">Chapter heading</label><input class="field" id="chapterTitle" value="Chapter 1" placeholder="Chapter 1 — The Beginning">
+</div>
+<label id="chapterBodyLabel">Write your chapter</label><div class="toolbar" style="margin:6px 0 8px"><button class="btn secondary" id="editorUndo" onclick="undoEdit()" disabled>↶ Undo</button><button class="btn secondary" id="editorRedo" onclick="redoEdit()" disabled>↷ Redo</button></div><div class="toolbar" style="margin:6px 0 8px"><button class="btn secondary" onclick="readDraftAloud()">▶ Read my draft while I write</button><span class="small">Reading uses your selected voice and speed.</span></div><textarea class="field" id="storyBody" rows="12" placeholder="Start writing here, or ask StoryVerse to write the opening using your plan…"></textarea>
 <div class="card" style="padding:12px;margin:8px 0 14px"><div class="row" style="justify-content:space-between"><b>Draft progress</b><span class="small" id="draftStats">0 words · 0 characters</span></div><div class="small" id="draftTip" style="margin-top:5px">A first draft doesn't need to be perfect. Keep going.</div></div>
 <div class="card" id="storyVersions" style="padding:12px;margin:12px 0"><b>Saved versions</b> <span id="versionCount">0 / 3</span><p class="small">Your three most recent versions are kept here.</p><div id="versionList" class="toolbar"></div></div><div class="ai-box">
 <div class="toolbar">
@@ -426,8 +437,8 @@ With the golden eggs and the singing harp, Jack and his mother were never poor a
 ];
 
 /* ---------- Stories ---------- */
-function readStoryPlan(){return {idea:$('planIdea').value,hero:$('planHero').value,conflict:$('planConflict').value,setting:$('planSetting').value,plot:$('planPlot').value,cast:$('planCast').value,chapters:$('planChapters').value}}
-function writeStoryPlan(p={}){const ids={idea:'planIdea',hero:'planHero',conflict:'planConflict',setting:'planSetting',plot:'planPlot',cast:'planCast',chapters:'planChapters'};for(const [k,id] of Object.entries(ids))$(id).value=p?.[k]||''}
+function readStoryPlan(){return {idea:$('planIdea').value,hero:$('planHero').value,conflict:$('planConflict').value,setting:$('planSetting').value,plot:$('planPlot').value,cast:$('planCast').value,chapters:$('planChapters').value,pov:$('novelPOV')?.value||'Third person limited',tense:$('novelTense')?.value||'Past tense',audience:$('novelAudience')?.value||'Adult',length:$('novelLength')?.value||'Full-length novel',chapterTitle:$('chapterTitle')?.value||'Chapter 1'}}
+function writeStoryPlan(p={}){const ids={idea:'planIdea',hero:'planHero',conflict:'planConflict',setting:'planSetting',plot:'planPlot',cast:'planCast',chapters:'planChapters'};for(const [k,id] of Object.entries(ids))$(id).value=p?.[k]||'';if($('novelPOV'))$('novelPOV').value=p?.pov||'Third person limited';if($('novelTense'))$('novelTense').value=p?.tense||'Past tense';if($('novelAudience'))$('novelAudience').value=p?.audience||'Adult';if($('novelLength'))$('novelLength').value=p?.length||'Full-length novel';if($('chapterTitle'))$('chapterTitle').value=p?.chapterTitle||'Chapter 1'}
 
 function newStory(){clearEditor();store('sv_active_story',null);skipActiveDraftRestore=true;go('write')}
 async function saveStory(){let title=$('storyTitle').value.trim();if(!title){showToast('Add a title first.');return}if(editingId!==null)saveStoryVersion($('storyBody').value);
@@ -773,7 +784,7 @@ function makeHideableBox(box,title,collapsed=false){
 function setupWritingBoxes(){
  const page=$('write');if(!page||page.dataset.boxesReady)return;page.dataset.boxesReady='1';
  const planner=$('storyPlanner')||page.querySelector('.card');
- if(planner)makeHideableBox(planner,'Story planner',true);
+ if(planner)makeHideableBox(planner,'Story planner & plot',false);
  const school=$('writingSchool');if(school)makeHideableBox(school,'Writing lessons',true);
  const coach=$('aiWritingCoach');if(coach)makeHideableBox(coach,'AI writing teacher',true);
  const ai=page.querySelector('.ai-box');if(ai)makeHideableBox(ai,'AI writing assistant',true);
@@ -1039,7 +1050,7 @@ function restoreWorkingBackup(){
 function addSimpleAutosaveStatus(){
  const body=$('storyBody');if(!body)return;
  const status=document.createElement('div');status.id='autosaveStatus';status.className='save-status';status.textContent='Your writing saves automatically on this device';body.insertAdjacentElement('beforebegin',status);
- ['storyTitle','storyGenre','storyDesc','storyBody'].forEach(id=>$(id)?.addEventListener('input',scheduleStoryAutosave));
+ ['storyTitle','storyGenre','storyDesc','storyBody','planIdea','planHero','planConflict','planSetting','planPlot','planCast','planChapters','novelPOV','novelTense','novelAudience','novelLength','chapterTitle'].forEach(id=>{const el=$(id);if(el){el.addEventListener('input',scheduleStoryAutosave);el.addEventListener('change',scheduleStoryAutosave)}});
 }
 
 </script>
