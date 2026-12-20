@@ -1106,7 +1106,7 @@ async function restoreLibraryStoryVersion(id,index){
   showToast('Saved version restored in the editor.');
  }catch(e){showToast('Could not restore version: '+(e.message||'Please try again.'))}
 }
-function restoreStoryVersion(i){
+async function restoreStoryVersion(i){
  const list=load(versionsKey(),[]),v=list[i];if(!v)return;
  if(!confirm('Restore this version? Save the current draft first.'))return;
  try{
