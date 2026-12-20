@@ -75,6 +75,19 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 /* Final override: the plot planner and novel-format controls must remain visible in Write. */
 #write #storyPlanBox,#write #novelFormatBox,#write .sv-box{display:block!important}
 #write #storyPlanBox .sv-box-content{display:block}
+
+/* StoryVerse workspace correction: keep the planner, manuscript settings and writing panels visible.
+   These final rules intentionally override older temporary hide rules above. */
+#write #storyPlanBox,
+#write #novelFormatBox,
+#write .sv-box,
+#write #storyPlanner {display:block!important;visibility:visible!important}
+#write .sv-box-content {display:block!important;visibility:visible!important}
+#write #writingSchool,
+#write #aiWritingCoach,
+#write #school {display:none!important}
+#write #storyBody {min-height:58vh;font:18px/1.7 Georgia,serif;padding:16px}
+
 </style>
 </head>
 <body>
