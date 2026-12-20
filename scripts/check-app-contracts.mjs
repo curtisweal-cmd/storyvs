@@ -25,22 +25,22 @@ for (const target of navTargets) {
   if (!pageIds.has(target)) errors.push("Navigation target has no page: " + target);
 }
 
-const functions = new Set([...html.matchAll(/(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\\(/g)].map((m) => m[1]));
+const functions = new Set([...html.matchAll(/(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(/g)].map((m) => m[1]));
 const handlerRoots = [...html.matchAll(/onclick\s*=\s*["']([^"']+)["']/gi)]
-  .map((m) => (m[1].match(/^\s*([A-Za-z_$][\w$]*)\s*\\(/) || [])[1])
+  .map((m) => (m[1].match(/^\s*([A-Za-z_$][\w$]*)\s*\(/) || [])[1])
   .filter(Boolean);
 const builtins = new Set(["alert", "confirm", "prompt"]);
 for (const name of new Set(handlerRoots)) {
   if (!functions.has(name) && !builtins.has(name)) errors.push("Button calls missing function: " + name);
 }
 
-const dbTables = new Set([...sql.matchAll(/create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\\.)?([a-zA-Z_][\w]*)/gi)].map((m) => m[1]));
-const appTables = new Set([...html.matchAll(/\\.from\\(["']([^"']+)["']\\)/g)].map((m) => m[1]));
+const dbTables = new Set([...sql.matchAll(/create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?([a-zA-Z_][\w]*)/gi)].map((m) => m[1]));
+const appTables = new Set([...html.matchAll(/\.from\(["']([^"']+)["']\)/g)].map((m) => m[1]));
 for (const table of appTables) {
   if (!dbTables.has(table)) errors.push("App uses a table absent from checked-in SQL: " + table);
 }
 
-const edgeCalls = new Set([...html.matchAll(/functions\\.invoke\\(["']([^"']+)["']/g)].map((m) => m[1]));
+const edgeCalls = new Set([...html.matchAll(/functions\.invoke\(["']([^"']+)["']/g)].map((m) => m[1]));
 const functionDirs = new Set(["story-ai", "story-bot", "story-series", "storyverse-billing", "storyverse-billing-webhook", "payments"]);
 for (const name of edgeCalls) {
   if (!functionDirs.has(name)) errors.push("App invokes an undeclared Edge Function: " + name);
