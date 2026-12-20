@@ -10,7 +10,9 @@ const sqlFiles = [
   "../supabase/migrations/202612190001_storyverse_views_rewards_series.sql",
   "../supabase/migrations/202612200001_story_versions_history.sql",
   "../supabase/migrations/202612200002_purchases_schema.sql",
-  "../supabase/migrations/202612200003_trigger_function_hardening.sql",\n  "../supabase/migrations/202612200004_collaboration_forums.sql",\n  "../supabase/migrations/202612200005_creator_story_views_policy.sql",
+  "../supabase/migrations/202612200003_trigger_function_hardening.sql",
+  "../supabase/migrations/202612200004_collaboration_forums.sql",
+  "../supabase/migrations/202612200005_creator_story_views_policy.sql",
 ];
 const sql = sqlFiles.map((path) => readFileSync(new URL(path, import.meta.url), "utf8")).join("\n");
 const errors = [];
