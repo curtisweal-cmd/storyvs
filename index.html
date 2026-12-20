@@ -273,7 +273,8 @@ function go(page,fromBack=false){
   history.pushState({storyVersePage:page},'',nextUrl);
  }
  if(page!=='read'&&page!=='write')stopReading();
- if(page!=='read')document.title='StoryVerse';
+ const story=page==='read'?findStory(currentId):null;
+ document.title=story?.title?story.title+' · StoryVerse':'StoryVerse';
  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
  target.classList.add('active');
  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page||(page==='read'&&b.dataset.page==='stories')));
@@ -288,6 +289,12 @@ window.addEventListener('popstate',event=>{
  // Intermediate app screens navigate back normally. The root screen is the
  // only place where the two-press exit guard should run.
  if(state.storyVersePage&&!state.storyVerseRoot){go(state.storyVersePage,true);return}
+ if(state.storyVerseRoot&&document.querySelector('.page.active')?.id!==(state.storyVersePage||'write')){
+  go(state.storyVersePage||'write',true);
+  const rootUrl=new URL(location.href);rootUrl.searchParams.delete('story');
+  history.replaceState(state,'',rootUrl);
+  return;
+ }
  const now=Date.now();
  if(now-storyVerseBackArmedAt<2000){storyVerseBackArmedAt=0;return}
  storyVerseBackArmedAt=now;
@@ -1065,7 +1072,7 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 
 try{localStorage.removeItem('sv_ai_key');localStorage.removeItem('sv_ai_on')}catch(e){}
 $('displayName').value=localStorage.getItem('sv_name')||'';$('aboutMe').value=localStorage.getItem('sv_about')||'';
-renderStories();renderIdeas();renderArts();initAcct();$('storyBody').addEventListener('input',updateDraftStats);updateDraftStats();installEditorHistory();setupWritingBoxes();addSimpleAutosaveStatus();restoreWorkingBackup();installStoryHoldMenu();go('write');openDeepLink();
+renderStories();renderIdeas();renderArts();initAcct();$('storyBody').addEventListener('input',updateDraftStats);updateDraftStats();installEditorHistory();setupWritingBoxes();addSimpleAutosaveStatus();restoreWorkingBackup();installStoryHoldMenu();go('write',true);openDeepLink();
 const membershipResult=new URLSearchParams(location.search).get('membership');
 if(membershipResult==='success'){showToast('Checkout returned successfully. Stripe is confirming your membership.');setTimeout(()=>{if(me)loadMembership()},2500)}
 else if(membershipResult==='cancelled')showToast('Checkout cancelled. You are still on the free plan.');
