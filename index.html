@@ -295,7 +295,22 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
  <div class="toolbar" style="margin-top:8px"><button id="quickAiSend" class="btn" type="button" onclick="quickAskAI()">Ask AI</button><button class="btn secondary" type="button" onclick="quickAskAI(true)">Review my draft</button></div>
  <div id="quickAiAnswer" class="quick-ai-answer" aria-live="polite"></div>
 </section>
-<button id="writerFloat" class="writer-float" aria-controls="writerFloatMenu" aria-expanded="false" onclick="toggleWriterMenu()">✦ Writing &amp; reading</button><div id="writerFloatMenu" class="writer-float-menu" style="display:none"><label for="aiProviderSelect">AI model</label><select id="aiProviderSelect" class="field" onchange="saveAIProvider(this.value)"><option value="auto">Automatic (recommended)</option><option value="groq">Groq</option><option value="mistral">Mistral</option><option value="openrouter">OpenRouter</option><option value="gemini">Gemini</option></select><button onclick="runBookAI('continue')">✍ Continue writing · 1 token</button><button onclick="runBookAI('edit')">✦ Edit my work · 1 token</button><button onclick="readDraftAloud()">▶ Read aloud</button><button type="button" onclick="toggleWriterMenu(false)">Minimize</button><div id="soundDock" class="sound-dock" aria-live="polite"><div class="sound-row"><span id="dockStatus">Reading aloud</span><div class="sound-actions"><button class="btn secondary" id="dockReadBtn" onclick="playPause()">⏸ Pause</button><button class="btn ghost" id="dockStopBtn" onclick="stopReading()" aria-label="Stop narration">■</button><button class="btn ghost" id="dockMinBtn" aria-label="Minimize read aloud" onclick="toggleSoundDock()">−</button></div></div></div></div>
+<button id="writerFloat" class="writer-float" aria-controls="writerFloatMenu" aria-expanded="false" onclick="toggleWriterMenu()">✦ Writing &amp; reading</button><div id="writerFloatMenu" class="writer-float-menu" style="display:none"><label for="aiProviderSelect">AI model</label><select id="aiProviderSelect" class="field" onchange="saveAIProvider(this.value)"><option value="auto">Automatic (recommended)</option><option value="groq">Groq</option><option value="mistral">Mistral</option><option value="openrouter">OpenRouter</option><option value="gemini">Gemini</option></select><button onclick="runBookAI('continue')">✍ Continue writing · 1 token</button><button onclick="runBookAI('edit')">✦ Edit my work · 1 token</button>
+<button type="button" onclick="showSelectionEditor()">✦ Edit highlighted text</button>
+<div id="selectionEditPanel" style="display:none;border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;background:var(--panel)">
+ <b>Edit only what I highlighted</b>
+ <p class="small">In your draft, press and hold the words, then drag the handles to highlight the passage. Come back here and tap “Use highlighted text”.</p>
+ <button class="btn secondary" type="button" onclick="captureEditSelection()">Use highlighted text</button>
+ <div id="selectionEditStatus" class="small" style="margin:8px 0">Nothing selected yet.</div>
+ <label for="selectionEditInstruction">What should the AI change?</label>
+ <textarea id="selectionEditInstruction" class="field" rows="3" placeholder="Example: Fix grammar and spelling but keep my wording and meaning."></textarea>
+ <button class="btn" id="selectionEditRun" type="button" onclick="runSelectionEdit()">Preview edit · 1 credit</button>
+ <div id="selectionEditPreview" style="display:none;margin-top:10px">
+  <b>Original</b><div id="selectionEditOriginal" class="small" style="white-space:pre-wrap;margin:6px 0 10px"></div>
+  <b>Suggested edit</b><div id="selectionEditSuggested" class="small" style="white-space:pre-wrap;margin:6px 0 10px"></div>
+  <div class="toolbar"><button class="btn" type="button" onclick="applySelectionEdit()">Accept change</button><button class="btn secondary" type="button" onclick="discardSelectionEdit()">Keep original</button></div>
+ </div>
+</div><button onclick="readDraftAloud()">▶ Read aloud</button><button type="button" onclick="toggleWriterMenu(false)">Minimize</button><div id="soundDock" class="sound-dock" aria-live="polite"><div class="sound-row"><span id="dockStatus">Reading aloud</span><div class="sound-actions"><button class="btn secondary" id="dockReadBtn" onclick="playPause()">⏸ Pause</button><button class="btn ghost" id="dockStopBtn" onclick="stopReading()" aria-label="Stop narration">■</button><button class="btn ghost" id="dockMinBtn" aria-label="Minimize read aloud" onclick="toggleSoundDock()">−</button></div></div></div></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2'"></script>
 <script>
@@ -1139,6 +1154,77 @@ async function restoreStoryVersion(i){
 }
 /* Book-first AI workflow: save a recoverable version before any paid AI change. */
 function aiSnapshotKey(){return 'sv_ai_snapshot_'+String(editingId??'new')}
+
+let pendingSelectionEdit=null;
+function showSelectionEditor(){const panel=$('selectionEditPanel');if(panel)panel.style.display='block';captureEditSelection()}
+function captureEditSelection(){
+ const ta=$('storyBody');if(!ta)return;
+ const start=ta.selectionStart,end=ta.selectionEnd,selected=ta.value.slice(start,end);
+ $('selectionEditPanel').style.display='block';
+ if(end<=start||!selected.trim()){
+  pendingSelectionEdit=null;
+  $('selectionEditStatus').textContent='No highlighted text yet. Go to your draft, highlight the words, then tap Use highlighted text.';
+  showToast('Highlight the words or paragraph in your draft first.');return;
+ }
+ pendingSelectionEdit={start,end,original:selected,fullText:ta.value};
+ $('selectionEditStatus').textContent='Ready: '+selected.length+' characters selected. The rest of your chapter will stay unchanged.';
+ $('selectionEditOriginal').textContent=selected;
+ $('selectionEditPreview').style.display='none';
+ if(!$('selectionEditInstruction').value)$('selectionEditInstruction').value='Improve grammar, spelling and clarity. Preserve my meaning, voice and story facts.';
+}
+async function runSelectionEdit(){
+ if(!sb){showToast('Log in to use AI writing.');return}
+ const sel=pendingSelectionEdit,ta=$('storyBody');
+ if(!sel||!ta||ta.value!==sel.fullText){showToast('Your draft changed. Highlight the passage again.');return}
+ const instruction=$('selectionEditInstruction').value.trim();
+ if(!instruction){showToast('Tell the AI what you want changed.');return}
+ const btn=$('selectionEditRun');btn.disabled=true;btn.textContent='Saving and editing…';
+ try{
+  await autosaveWorkingText();await saveStoryVersion(sel.fullText);
+  store(aiSnapshotKey(),{id:editingId,title:$('storyTitle').value||'Untitled',genre:$('storyGenre').value,desc:$('storyDesc').value,body:sel.fullText,plan:readStoryPlan(),savedAt:new Date().toISOString()});
+  const {data,error}=await sb.functions.invoke('story-ai',{body:{
+   mode:'assist',action:'improve',section:'Selected passage',content:sel.original,instruction,
+   title:$('storyTitle').value.trim()||'Untitled',genre:$('storyGenre').value,
+   description:$('storyDesc').value,story:sel.fullText,plan:readStoryPlan(),
+   words:Math.min(1800,Math.max(150,Math.ceil(sel.original.trim().split(/\s+/).length*1.6))),provider:getAIProvider()
+  }});
+  if(error){
+   let msg='',status=error.context?.status,j=null;
+   try{j=await error.context.json();msg=j?.error;if(Number.isInteger(j?.credits))setCredits(j.credits);if(j?.plusMember&&Number.isInteger(j?.plusRemaining))$('aiStatus').textContent='StoryVerse Plus: '+j.plusRemaining+' AI generations left this billing period.'}catch(_){}
+   if(status===402){showToast(msg||'You are out of AI credits.');openCredits();return}
+   if(status===401){showToast(msg||'Please log in to use AI writing.');openCredits();return}
+   throw new Error(msg||'The AI could not edit this passage.');
+  }
+  const suggestion=String(data?.text||'').trim();if(!suggestion)throw new Error(data?.error||'The AI returned an empty suggestion.');
+  setCredits(data?.credits);if(data?.plusMember)$('aiStatus').textContent='StoryVerse Plus: '+data.plusRemaining+' AI generations left this billing period.';
+  pendingSelectionEdit.suggestion=suggestion;
+  $('selectionEditOriginal').textContent=sel.original;$('selectionEditSuggested').textContent=suggestion;
+  $('selectionEditPreview').style.display='block';
+  $('selectionEditStatus').textContent='Preview ready. Your draft has not changed yet.';
+  showToast('Preview ready. Accept it to replace only the highlighted passage.');
+ }catch(e){showToast(e.message||'AI editing failed. Your original text is unchanged.')}
+ finally{btn.disabled=false;btn.textContent='Preview edit · 1 credit'}
+}
+async function applySelectionEdit(){
+ const sel=pendingSelectionEdit,ta=$('storyBody');if(!sel?.suggestion||!ta)return;
+ if(ta.value!==sel.fullText||ta.value.slice(sel.start,sel.end)!==sel.original){
+  showToast('The draft changed. Select the passage again; nothing was applied.');return;
+ }
+ const next=ta.value.slice(0,sel.start)+sel.suggestion+ta.value.slice(sel.end);
+ recordEdit('storyBody',ta.value,next);ta.value=next;
+ ta.dispatchEvent(new Event('input',{bubbles:true}));
+ try{await autosaveWorkingText();showToast('Accepted. Only the highlighted passage changed. Use Undo to reverse it.')}
+ catch(e){showToast('The change is in the editor, but saving failed: '+(e.message||''))}
+ $('selectionEditPreview').style.display='none';
+ $('selectionEditStatus').textContent='Change accepted. Highlight another passage whenever you want.';
+ pendingSelectionEdit=null;
+}
+function discardSelectionEdit(){
+ pendingSelectionEdit=null;$('selectionEditPreview').style.display='none';
+ $('selectionEditStatus').textContent='Suggestion discarded. Your original writing is unchanged.';
+ showToast('Kept your original writing.');
+}
+
 async function runBookAI(action){
  if(!sb){showToast('Log in to use AI writing.');return}
  const isEdit=action==='edit',body=$('storyBody').value, title=$('storyTitle').value.trim()||'Untitled';
