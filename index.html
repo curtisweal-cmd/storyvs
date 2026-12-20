@@ -600,7 +600,7 @@ function renderStories(){
 }
 function renderHome(){ return; }
 /* ---------- Reader + read aloud ---------- */
-const canSpeak='speechSynthesis' in window;
+const canSpeak=true; // StoryVerse uses streamed HeyGen audio, not browser speech synthesis.
 let chunks=[],chunkInfo=[],ci=0,speaking=false,readerActive=false,runId=0,voices=[];
 const SAY='said|says|asked|asks|whispered|shouted|replied|called|yelled|laughed|sneered|purred|growled|snapped|murmured|cried|answered|added|hissed|roared|muttered|demanded|breathed|teased|grinned|smiled|sighed|told|warned|begged|admitted|announced|ordered|agreed|read|went on|continued|insisted|gasped|groaned|grumbled|chuckled|joked|explained|declared|screamed|barked|spat|scoffed|drawled|blurted';
 const NOT_NAMES=/^(The|He|She|They|It|I|We|You|His|Her|Their|And|But|Then|A|An|Someone|Everyone|Nobody|Somebody|One|This|That|There|What|When|Who|Well|Yes|No|Oh|So|If|For|At|In|On|Behind|Below|Above|Outside|Inside|Far|Even|Only|Just|Now|Still)$/;
@@ -659,47 +659,119 @@ function buildReader(s){chunks=[];chunkInfo=[];ci=0;castMap={};let html='',recen
    chunkInfo.push(sys?{role:'system'}:(seg.q&&who!=='Narrator')?{role:'char',name:who||'?'}:{role:'narrator'});
    let i=chunks.length-1;return `<span id="ck${i}" onclick="readFrom(${i})">${escapeHtml(m)}</span>`}).join(' ')).join(' ')+'</p>'});
  $('readBody').innerHTML=html||'<div class="empty">This story has no chapter text yet. Tap “Edit this story” to write some.</div>';setPlayLabel()}
-function voiceQuality(v){
- const n=(v.name||'').toLowerCase();
- if(/natural|neural|enhanced|premium|google us english|microsoft.*(aria|jenny|guy|sonia|ryan)|samantha|ava|allison|joanna|daniel|karen|moira|tessa/.test(n))return 0;
- if(/google|microsoft|apple/.test(n))return 1;
- return 2;
+/* StoryVerse narration uses Curtis Weal's active HeyGen voice clone. */
+const STORYVERSE_VOICE_ID='22ab4053a1cc4390bb4a6987e5cdecb6';
+let narrationAudio=null,narrationSegments=[],narrationSegmentIndex=0,narrationRequestId=0;
+function loadVoices(){
+ const sel=$('voiceSel');if(!sel)return;
+ sel.innerHTML='<option value="'+STORYVERSE_VOICE_ID+'">Curtis Weal · My voice</option>';
+ sel.value=STORYVERSE_VOICE_ID;
 }
-function loadVoices(){if(!canSpeak)return;voices=speechSynthesis.getVoices();let sel=$('voiceSel'),saved=localStorage.getItem('sv_voice')||'';
- let list=voices.filter(v=>/^en/i.test(v.lang));if(!list.length)list=voices;
- list.sort((a,b)=>voiceQuality(a)-voiceQuality(b)||a.name.localeCompare(b.name));
- sel.innerHTML='<option value="">Best available device voice</option>'+list.map(v=>`<option value="${escapeHtml(v.name)}">${escapeHtml(v.name)} · ${v.lang}${voiceQuality(v)===0?' · natural / enhanced':''}</option>`).join('');
- if(saved&&list.some(v=>v.name===saved))sel.value=saved;else if(list.length)sel.value=list[0].name;
-}
-if(canSpeak){loadVoices();speechSynthesis.onvoiceschanged=()=>{const wasSelected=$('voiceSel')?.value||'';loadVoices();if(wasSelected&&voices.some(v=>v.name===wasSelected))$('voiceSel').value=wasSelected}}
+loadVoices();
 try{if(localStorage.getItem('sv_multivoice')==='0')$('multiVoice').checked=false}catch(e){}
-function setPlayLabel(){$('playBtn').textContent=speaking?'⏸ Pause':(ci>0&&ci<chunks.length?'▶ Resume':'▶ Read aloud');updateSoundDock()}
-function mark(i){document.querySelectorAll('.reader-body span.now').forEach(e=>e.classList.remove('now'));let el=$('ck'+i);if(el){el.classList.add('now');if($('read').classList.contains('active'))el.scrollIntoView({block:'center',behavior:'smooth'})}}
-function speakNext(id){if(id!==runId||!speaking)return;
- if(ci>=chunks.length){speaking=false;readerActive=false;ci=0;mark(-1);setPlayLabel();return}
- let u=new SpeechSynthesisUtterance(chunks[ci].replace(/^\[|\]$/g,''));let pv=pickVoice(chunkInfo[ci]||{role:'narrator'});
- u.rate=+$('readRate').value*pv.rate;u.pitch=pv.pitch;let v=pv.v;if(v){u.voice=v;u.lang=v.lang}
- u.onend=()=>{if(id!==runId)return;const spoken=chunks[ci]||'';const pause=/[.!?…][”’\"')\]]*$/.test(spoken)?260:/[,;:]$/.test(spoken)?150:90;ci++;setTimeout(()=>speakNext(id),pause)};
- u.onerror=e=>{if(id!==runId)return;if(e.error==='interrupted'||e.error==='canceled')return;if(e.error==='audio-busy'||e.error==='not-allowed'){speaking=false;setPlayLabel();showToast('Narration was blocked by the device. Tap Resume to continue.');return}ci++;if(ci<chunks.length)speakNext(id);else{speaking=false;readerActive=false;ci=0;setPlayLabel()}};
- mark(ci);speechSynthesis.speak(u)}
-function startSpeaking(){if(!canSpeak||!chunks.length)return;if(!voices.length)loadVoices();runId++;const id=runId;speaking=false;speechSynthesis.cancel();speaking=true;readerActive=true;setPlayLabel();setTimeout(()=>{if(id!==runId||!speaking)return;try{speechSynthesis.resume();speakNext(id)}catch(e){speaking=false;setPlayLabel();showToast('Narration could not start. Please tap Resume.')}},180)}
+function setPlayLabel(){
+ const label=speaking?'⏸ Pause':(readerActive?'▶ Resume':'▶ Read aloud');
+ if($('playBtn'))$('playBtn').textContent=label;
+ updateSoundDock();
+}
+function mark(i){
+ document.querySelectorAll('.reader-body span.now').forEach(e=>e.classList.remove('now'));
+ const el=$('ck'+i);if(el){el.classList.add('now');if($('read')?.classList.contains('active'))el.scrollIntoView({block:'center',behavior:'smooth'})}
+}
+function makeNarrationSegments(fromIndex){
+ const out=[];let text='',first=fromIndex;
+ for(let i=fromIndex;i<chunks.length;i++){
+  const next=String(chunks[i]||'').trim();if(!next)continue;
+  if(text&&text.length+next.length+1>8500){out.push({text,first});text='';first=i}
+  text+=(text?' ':'')+next;
+ }
+ if(text)out.push({text,first});
+ return out;
+}
+async function speakNext(id){
+ if(id!==runId||!speaking)return;
+ if(narrationSegmentIndex>=narrationSegments.length){
+  speaking=false;readerActive=false;ci=0;narrationAudio=null;mark(-1);setPlayLabel();return;
+ }
+ const segment=narrationSegments[narrationSegmentIndex];
+ mark(segment.first);
+ try{
+  if(!sb||!me)throw new Error('Log in to use your personal HeyGen narration voice.');
+  const {data,error}=await sb.functions.invoke('story-media',{body:{action:'speak',text:segment.text,voiceId:STORYVERSE_VOICE_ID}});
+  if(id!==runId||!speaking)return;
+  if(error){
+   let message='Your voice narration could not be generated.';
+   try{const detail=await error.context.json();message=detail?.error||message}catch(_){}
+   throw new Error(message);
+  }
+  if(!data?.audioUrl)throw new Error(data?.error||'HeyGen did not return an audio file.');
+  narrationAudio=new Audio(data.audioUrl);
+  narrationAudio.preload='auto';
+  narrationAudio.playbackRate=Math.max(.75,Math.min(1.25,Number($('readRate')?.value||1)));
+  narrationAudio.onended=()=>{
+   if(id!==runId)return;
+   ci=Math.min(chunks.length,segment.first+chunks.slice(segment.first).filter(Boolean).length);
+   narrationSegmentIndex++;speakNext(id);
+  };
+  narrationAudio.onerror=()=>{
+   if(id!==runId)return;
+   speaking=false;setPlayLabel();showToast('The narration audio could not play. Tap Resume to try again.');
+  };
+  await narrationAudio.play();
+ }catch(e){
+  if(id!==runId)return;
+  speaking=false;setPlayLabel();showToast(e.message||'Your HeyGen narration could not start.');
+ }
+}
+function startSpeaking(){
+ if(!chunks.length)return;
+ if(!sb||!me){showToast('Log in to hear stories in your Curtis Weal voice.');return}
+ if(narrationAudio&&narrationAudio.paused&&readerActive){
+  speaking=true;setPlayLabel();narrationAudio.play().catch(()=>{speaking=false;setPlayLabel();showToast('Tap Resume to restart narration.')});return;
+ }
+ runId++;const id=runId;
+ if(narrationAudio){narrationAudio.pause();narrationAudio=null}
+ narrationSegments=makeNarrationSegments(ci);narrationSegmentIndex=0;
+ if(!narrationSegments.length){showToast('Nothing to read yet.');return}
+ speaking=true;readerActive=true;setPlayLabel();speakNext(id);
+}
 function playPause(){
- if(!canSpeak){showToast('This browser has no built-in voice. Try opening StoryVerse in Chrome.');return}
  if(!chunks.length){showToast('Nothing to read yet.');return}
- if(speaking){runId++;speaking=false;speechSynthesis.cancel();setPlayLabel();return}
- if(ci>=chunks.length)ci=0;startSpeaking()}
-function readFrom(i){if(!canSpeak)return;ci=i;startSpeaking()}
-function stopReading(){runId++;speaking=false;readerActive=false;ci=0;if(canSpeak)speechSynthesis.cancel();mark(-1);if($('playBtn'))setPlayLabel()}
-function rateChanged(){store('sv_voice',$('voiceSel').value);if(speaking)startSpeaking()}
-
-/* ---------- Compact read-aloud dock ---------- */
+ if(speaking){
+  speaking=false;if(narrationAudio)narrationAudio.pause();setPlayLabel();return;
+ }
+ if(ci>=chunks.length)ci=0;
+ startSpeaking();
+}
+function readFrom(i){
+ if(!Number.isInteger(i)||i<0||i>=chunks.length)return;
+ if(narrationAudio){narrationAudio.pause();narrationAudio=null}
+ runId++;ci=i;readerActive=true;speaking=true;
+ narrationSegments=makeNarrationSegments(i);narrationSegmentIndex=0;
+ setPlayLabel();speakNext(runId);
+}
+function stopReading(){
+ runId++;narrationRequestId++;speaking=false;readerActive=false;ci=0;
+ if(narrationAudio){narrationAudio.pause();narrationAudio.src='';narrationAudio=null}
+ narrationSegments=[];narrationSegmentIndex=0;mark(-1);setPlayLabel();
+}
+function rateChanged(){
+ store('sv_voice',STORYVERSE_VOICE_ID);
+ if(narrationAudio)narrationAudio.playbackRate=Math.max(.75,Math.min(1.25,Number($('readRate')?.value||1)));
+}
 function updateSoundDock(){
  const dock=$('soundDock');if(!dock)return;
  dock.classList.toggle('on',readerActive);
- $('dockStatus').textContent=speaking?'Reading aloud — you can keep writing':'Read-aloud paused';
+ $('dockStatus').textContent=speaking?'Reading in Curtis Weal’s voice':'Narration paused';
  $('dockReadBtn').textContent=speaking?'⏸ Pause':(readerActive?'▶ Resume':'▶ Read aloud');
 }
-function toggleSoundDock(){const dock=$('soundDock');if(!dock)return;const small=dock.classList.toggle('minimized');$('dockMinBtn').textContent=small?'＋':'−';$('dockMinBtn').setAttribute('aria-label',small?'Expand read aloud':'Minimize read aloud')}
+function toggleSoundDock(){
+ const dock=$('soundDock');if(!dock)return;
+ const small=!dock.classList.contains('minimized');
+ dock.classList.toggle('minimized',small);
+ const btn=$('dockMinBtn');
+ if(btn){btn.textContent=small?'＋':'−';btn.setAttribute('aria-label',small?'Expand read aloud':'Minimize read aloud')}
+}
 function saveAIProvider(value){store('sv_ai_provider',value);showToast('AI model preference saved.')}
 function getAIProvider(){return $('aiProviderSelect')?.value||load('sv_ai_provider','auto')}
 function initAIProvider(){const el=$('aiProviderSelect');if(el)el.value=load('sv_ai_provider','auto')}
