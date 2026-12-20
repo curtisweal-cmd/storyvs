@@ -501,6 +501,7 @@ function storyCard(s){
  const sid=String(s.id).replace(/[^a-zA-Z0-9_-]/g,'');
  const saved=selectedLibraryIds().includes(String(s.id));
  const saveBtn=s.published?`<button class="btn secondary" onclick="event.stopPropagation();toggleLibrarySaved('${sid}')">${saved?'Remove from library':'Save to library'}</button>`:'';
+ const editBtn=canEdit(s)?`<button class="btn secondary" onclick="event.stopPropagation();editStory('${sid}')">✎ Edit</button>`:'';
  const menuBtn=canEdit(s)?`<button class="btn ghost" aria-label="Story options" onclick="event.stopPropagation();showStoryMenu('${sid}')">⋯</button>`:'';
  return `<div class="story" role="button" tabindex="0" onclick="openStory('${sid}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openStory('${sid}')}" oncontextmenu="event.preventDefault();showStoryMenu('${sid}')" onpointerdown="startStoryHold('${sid}',event)" onpointerup="cancelStoryHold()" onpointerleave="cancelStoryHold()" onpointercancel="cancelStoryHold()"><div class="cover">${escapeHtml(s.icon||'📖')}</div><div class="story-info"><h3>${escapeHtml(s.title)}</h3><p>${escapeHtml(s.desc||'A new story is beginning…')}</p><span class="tag">${escapeHtml(s.genre||'Other')} · ${escapeHtml(storyLabel(s))}</span><div class="toolbar" style="margin-top:8px">${saveBtn}${editBtn}${menuBtn}</div></div></div>`;
 }
@@ -543,12 +544,11 @@ function selectedLibraryIds(){return load('sv_library_selected',[]).map(String)}
 function renderStories(){
  const q=($('storySearch')?.value||'').toLowerCase();
  const match=s=>(String(s.title||'')+' '+String(s.genre||'')+' '+String(s.desc||'')).toLowerCase().includes(q);
- // Always show published bot-written books, the creator's in-progress drafts, and stories they saved.
- const mine=[...cloud.filter(s=>s.ai&&s.published),...cloud.filter(s=>me&&s.user_id===me.id&&!s.published),...stories];
- const selected=selectedLibraryIds();
- const kept=cloud.filter(s=>s.published&&selected.includes(String(s.id)));
- const items=[...new Map([...mine,...kept].map(s=>[String(s.id),s])).values()].filter(match);
- $('storyList').innerHTML=items.length?items.map(storyCard).join(''):'<div class="empty">Your drafts and saved stories will appear here. AI-written books are added automatically.</div>';
+ // Include every public story and every private story owned by the signed-in user.
+ // Keep other creators' private drafts private; include every local draft on this device.
+ const available=cloud.filter(s=>s.published||(me&&s.user_id===me.id));
+ const items=[...new Map([...available,...stories].map(s=>[String(s.id),s])).values()].filter(match);
+ $('storyList').innerHTML=items.length?items.map(storyCard).join(''):'<div class="empty">Your stories will appear here. Published stories and your private drafts are included automatically.';
 }
 function renderHome(){ return; }
 /* ---------- Reader + read aloud ---------- */
