@@ -667,7 +667,8 @@ function renderStories(){
 }
 function renderHome(){ return; }
 /* ---------- Reader + read aloud ---------- */
-const canSpeak=true; // StoryVerse uses streamed HeyGen audio, not browser speech synthesis.
+const canSpeak=!!(window.speechSynthesis||window.SpeechSynthesisUtterance); // Browser speech is the free fallback.
+ let freeVoiceMode=false;
 let chunks=[],chunkInfo=[],ci=0,speaking=false,readerActive=false,runId=0,voices=[],narrationSource='story',narrationVoiceId='';
 const SAY='said|says|asked|asks|whispered|shouted|replied|called|yelled|laughed|sneered|purred|growled|snapped|murmured|cried|answered|added|hissed|roared|muttered|demanded|breathed|teased|grinned|smiled|sighed|told|warned|begged|admitted|announced|ordered|agreed|read|went on|continued|insisted|gasped|groaned|grumbled|chuckled|joked|explained|declared|screamed|barked|spat|scoffed|drawled|blurted';
 const NOT_NAMES=/^(The|He|She|They|It|I|We|You|His|Her|Their|And|But|Then|A|An|Someone|Everyone|Nobody|Somebody|One|This|That|There|What|When|Who|Well|Yes|No|Oh|So|If|For|At|In|On|Behind|Below|Above|Outside|Inside|Far|Even|Only|Just|Now|Still)$/;
@@ -765,8 +766,8 @@ async function speakNext(id){
  const segment=narrationSegments[narrationSegmentIndex];
  mark(segment.first);
  try{
-  if(!sb||!me)throw new Error('Log in to use your personal HeyGen narration voice.');
-  const {data,error}=await sb.functions.invoke('story-media',{body:{action:'speak',text:segment.text,voiceId:narrationVoiceId||STORYVERSE_VOICE_ID}});
+  if(freeVoiceMode||!sb||!me){freeVoiceMode=true;speakFreeFrom(segment.first,id);return}
+   const {data,error}=await sb.functions.invoke('story-media',{body:{action:'speak',text:segment.text,voiceId:narrationVoiceId||STORYVERSE_VOICE_ID}});
   if(id!==runId||!speaking)return;
   if(error){
    let message='Your voice narration could not be generated.';
@@ -788,14 +789,32 @@ async function speakNext(id){
   };
   await narrationAudio.play();
  }catch(e){
-  if(id!==runId)return;
-  speaking=false;setPlayLabel();showToast(e.message||'Your HeyGen narration could not start.');
+   if(id!==runId)return;
+   const msg=String(e?.message||'');
+   if(/credit|quota|billing|402|paid api|insufficient/i.test(msg)){
+    freeVoiceMode=true;showToast('HeyGen credits are unavailable. Switching to a free device voice.');speakFreeFrom(segment.first,id);return;
+   }
+   speaking=false;setPlayLabel();showToast(msg||'Your HeyGen narration could not start.');
+  }
  }
-}
-function startSpeaking(){
+ function speakFreeFrom(index,id){
+  if(id!==runId||!speaking)return;
+  if(index>=chunks.length){speaking=false;readerActive=false;ci=0;freeVoiceMode=false;mark(-1);setPlayLabel();return}
+  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){speaking=false;setPlayLabel();showToast('Free narration is not supported by this browser.');return}
+  ci=index;mark(index);
+  const utterance=new SpeechSynthesisUtterance(String(chunks[index]||''));
+  utterance.rate=Math.max(.5,Math.min(2,Number($('readRate')?.value||1)));
+  const available=window.speechSynthesis.getVoices();
+  const preferred=available.find(v=>/^en/i.test(v.lang)&&/natural|enhanced|online/i.test(v.name))||available.find(v=>/^en/i.test(v.lang));
+  if(preferred)utterance.voice=preferred;
+  utterance.onend=()=>{if(id!==runId||!speaking)return;ci=index+1;speakFreeFrom(ci,id)};
+  utterance.onerror=(ev)=>{if(id!==runId||ev.error==='canceled'||ev.error==='interrupted')return;speaking=false;setPlayLabel();showToast('Free device narration stopped. Tap Resume to continue.');};
+  window.speechSynthesis.speak(utterance);
+ }
+ function startSpeaking(){
  if(!chunks.length)return;
- if(!sb||!me){showToast('Log in to hear stories in your Curtis Weal voice.');return}
- if(narrationAudio&&narrationAudio.paused&&readerActive){
+  if(freeVoiceMode&&window.speechSynthesis&&readerActive){speaking=true;window.speechSynthesis.resume();setPlayLabel();return}
+  if(narrationAudio&&narrationAudio.paused&&readerActive){
   speaking=true;setPlayLabel();narrationAudio.play().catch(()=>{speaking=false;setPlayLabel();showToast('Tap Resume to restart narration.')});return;
  }
  runId++;const id=runId;
@@ -807,7 +826,7 @@ function startSpeaking(){
 function playPause(){
  if(!chunks.length){showToast('Nothing to read yet.');return}
  if(speaking){
-  speaking=false;if(narrationAudio)narrationAudio.pause();setPlayLabel();return;
+  speaking=false;if(narrationAudio)narrationAudio.pause();if(window.speechSynthesis)window.speechSynthesis.pause();setPlayLabel();return;
  }
  if(ci>=chunks.length)ci=0;
  startSpeaking();
@@ -821,7 +840,7 @@ function readFrom(i){
  setPlayLabel();toggleWriterMenu(true);speakNext(runId);
 }
 function stopReading(){
- runId++;narrationRequestId++;speaking=false;readerActive=false;ci=0;
+ runId++;narrationRequestId++;speaking=false;readerActive=false;ci=0;freeVoiceMode=false;if(window.speechSynthesis)window.speechSynthesis.cancel();
  if(narrationAudio){narrationAudio.pause();narrationAudio.src='';narrationAudio=null}
  narrationSegments=[];narrationSegmentIndex=0;mark(-1);setPlayLabel();
 }
@@ -945,7 +964,6 @@ function initAcct(){renderAcct();if(!sb){$('aiStatus').textContent="AI writing i
 function updateDraftStats(){const t=$('storyBody').value,words=t.trim()?t.trim().split(/\s+/).length:0;$('draftStats').textContent=words+' words · '+t.length+' characters';$('draftTip').textContent=words<100?'Keep drafting. A rough beginning is a real beginning.':words<500?'Good start. Add a goal, an obstacle and a change in the scene.':'You have material to shape. Try the revision lesson before polishing every sentence.'}
 function readDraftAloud(){
  if(!canSpeak){showToast('Open StoryVerse in Chrome to use read aloud.');return}
- if(!sb||!me){showToast('Log in to hear stories in your Curtis Weal voice.');return}
  const readerOpen=$('read')?.classList.contains('active');
  const t=readerOpen?String(findStory(currentId)?.[readerVersion==='original'?'originalBody':'editedBody']??findStory(currentId)?.body??'').trim():$('storyBody').value.trim();
  if(!t){showToast('Open a story or write a little first, then tap Read aloud.');return}
@@ -1135,9 +1153,9 @@ async function runBookAI(action){
   store(aiSnapshotKey(),snapshot);
   if(btn)btn.textContent=isEdit?'Editing…':'Continuing…';
   const {data,error}=await sb.functions.invoke('story-ai',{body:{
-   mode:isEdit?'assist':(body.trim()?'assist':'write'),action:isEdit?'improve':'continue',section:'Current chapter',content:body,
-   title,genre:$('storyGenre').value,description:$('storyDesc').value,
-   story:body,plan:readStoryPlan(),words:350,provider:getAIProvider()
+   mode:isEdit?'assist':(body.trim()?'assist':'write'),action:isEdit?'improve':'continue',section:'Entire manuscript',content:body,
+    title,genre:$('storyGenre').value,description:$('storyDesc').value,
+    story:body,plan:readStoryPlan(),words:isEdit?Math.min(7500,Math.max(350,Math.ceil(body.trim().split(/\\s+/).length*1.25))):350,provider:getAIProvider()
   }});
   if(error){
    let msg='',status=error.context?.status,j=null;
