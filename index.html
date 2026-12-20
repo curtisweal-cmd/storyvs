@@ -1352,7 +1352,7 @@ async function takeOver(){
 function addAiText(body,text){
  let joiner=!body.trim()?'':(/[.!?…"'”’)]\s*$/.test(body)?'\n\n':(/\s$/.test(body)?'':' '));
  const next=body+joiner+text;recordEdit('storyBody',body,next);$('storyBody').value=next;
- const ta=$('storyBody');ta.scrollTop=ta.scrollHeight;refreshHistory()
+ const ta=$('storyBody');ta.dispatchEvent(new Event('input',{bubbles:true}));ta.scrollTop=ta.scrollHeight;refreshHistory()
 }
 
 /* ---------- Community, art, profile ---------- */
@@ -1650,10 +1650,10 @@ async function autosaveWorkingText(){
 }
 function scheduleStoryAutosave(){const status=$('autosaveStatus');if(status)status.textContent='Saving…';clearTimeout(autosaveTimer);autosaveTimer=setTimeout(autosaveWorkingText,450)}
 function restoreWorkingBackup(){
- const active=load('sv_active_story',null),drafts=load('sv_story_drafts',{});
+ const active=load('sv_active_story',null),drafts=load('sv_story_drafts',{}),backup=load('sv_editor_backup',null);
  const perStory=active!==null?drafts[String(active)]:drafts.new;
- const latest=perStory&&(!load('sv_editor_backup',null)||new Date(perStory.savedAt||0)>new Date(load('sv_editor_backup',null).savedAt||0))?perStory:load('sv_editor_backup',null);
- const b=latest;
+ // Never restore another story's global backup over the currently selected story.
+ const b=perStory||(backup&&(active===null||String(backup.id)===String(active))?backup:null);
  if(!b||(!b.title&&!b.body&&!b.desc)){
   const saved=active!==null?findStory(active):null;
   if(saved&&canEdit(saved)){editingId=saved.id;$('storyTitle').value=saved.title||'';$('storyGenre').value=saved.genre||'Fantasy';$('storyDesc').value=saved.desc||'';$('storyBody').value=saved.editedBody||saved.body||'';writeStoryPlan(storyPlanFor(saved));$('editorTitle').textContent='Continue your story';setSaveLabel();updateDraftStats();return true}
