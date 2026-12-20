@@ -503,14 +503,14 @@ function storyCard(s){
  const saved=selectedLibraryIds().includes(String(s.id));
  const saveBtn=s.published?`<button class="btn secondary" onclick="event.stopPropagation();toggleLibrarySaved('${sid}')">${saved?'Remove from library':'Save to library'}</button>`:'';
  const menuBtn=canEdit(s)?`<button class="btn ghost" aria-label="Story options" onclick="event.stopPropagation();showStoryMenu('${sid}')">⋯</button>`:'';
- return `<div class="story" role="button" tabindex="0" onclick="openStory('${sid}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openStory('${sid}')}" oncontextmenu="event.preventDefault();showStoryMenu('${sid}')" onpointerdown="startStoryHold('${sid}')" onpointerup="cancelStoryHold()" onpointerleave="cancelStoryHold()" onpointercancel="cancelStoryHold()"><div class="cover">${escapeHtml(s.icon||'📖')}</div><div class="story-info"><h3>${escapeHtml(s.title)}</h3><p>${escapeHtml(s.desc||'A new story is beginning…')}</p><span class="tag">${escapeHtml(s.genre||'Other')} · ${escapeHtml(storyLabel(s))}</span><div class="toolbar" style="margin-top:8px">${saveBtn}${menuBtn}</div></div></div>`;
+ return `<div class="story" role="button" tabindex="0" onclick="openStory('${sid}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openStory('${sid}')}" oncontextmenu="event.preventDefault();showStoryMenu('${sid}')" onpointerdown="startStoryHold('${sid}',event)" onpointerup="cancelStoryHold()" onpointerleave="cancelStoryHold()" onpointercancel="cancelStoryHold()"><div class="cover">${escapeHtml(s.icon||'📖')}</div><div class="story-info"><h3>${escapeHtml(s.title)}</h3><p>${escapeHtml(s.desc||'A new story is beginning…')}</p><span class="tag">${escapeHtml(s.genre||'Other')} · ${escapeHtml(storyLabel(s))}</span><div class="toolbar" style="margin-top:8px">${saveBtn}${menuBtn}</div></div></div>`;
 }
 function toggleLibrarySaved(id){
  const key=String(id),items=selectedLibraryIds(),next=items.includes(key)?items.filter(x=>x!==key):[...items,key];
  store('sv_library_selected',next);renderStories();showToast(next.includes(key)?'Saved to your library.':'Removed from your library.');
 }
 let storyHoldTimer=null,contextStoryId=null;
-function startStoryHold(id){cancelStoryHold();storyHoldTimer=setTimeout(()=>showStoryMenu(id),600)}
+function startStoryHold(id,event){if(event?.target?.closest('button'))return;cancelStoryHold();storyHoldTimer=setTimeout(()=>showStoryMenu(id),600)}
 function cancelStoryHold(){if(storyHoldTimer){clearTimeout(storyHoldTimer);storyHoldTimer=null}}
 function showStoryMenu(id){
  cancelStoryHold();contextStoryId=String(id);
