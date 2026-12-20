@@ -9,6 +9,7 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const heygenKey = Deno.env.get("HEYGEN_API_KEY");
+const heygenTtsModel = Deno.env.get("HEYGEN_TTS_MODEL") || "heygen-voice-1-turbo-free";
 
 async function heygen(path: string, init: RequestInit = {}) {
   if (!heygenKey) throw new Error("HeyGen is not connected yet. Add HEYGEN_API_KEY to the StoryVerse Supabase Edge Function secrets.");
@@ -48,9 +49,14 @@ Deno.serve(async (req) => {
       const recording = form.get("recording");
       const name = String(form.get("name") || "My StoryVerse voice").trim().slice(0, 64);
       if (!(recording instanceof File)) return json({ error: "Choose a voice recording first." }, 400);
-      if (!["audio/mpeg", "audio/mp3", "audio/wav", "audio/x-wav"].includes(recording.type)) return json({ error: "Use an MP3 or WAV recording." }, 400);
-      if (recording.size > 50 * 1024 * 1024) return json({ error: "The recording must be under 50 MB." }, 400);
-      const upload = new FormData(); upload.append("file", recording, recording.name || "voice-recording.wav");
+      const fileName = recording.name || "voice-recording";
+      const isMp3 = /\.mp3$/i.test(fileName) || ["audio/mpeg", "audio/mp3"].includes(recording.type);
+      const isWav = /\.wav$/i.test(fileName) || ["audio/wav", "audio/x-wav", "audio/wave"].includes(recording.type);
+      if (!isMp3 && !isWav) return json({ error: "Use an MP3 or WAV recording." }, 400);
+      if (recording.size > 100 * 1024 * 1024) return json({ error: "The recording must be 100 MB or smaller." }, 400);
+      if (recording.size < 10000) return json({ error: "That recording is too small. Choose a clear voice recording about one minute long." }, 400);
+      const upload = new FormData();
+      upload.append("file", new File([recording], fileName, { type: isMp3 ? "audio/mpeg" : "audio/wav" }), fileName);
       const asset = await heygen("/v3/assets", { method: "POST", body: upload });
       const assetId = asset?.asset_id || asset?.id;
       if (!assetId) throw new Error("HeyGen accepted the recording but did not return an asset ID.");
@@ -59,7 +65,8 @@ Deno.serve(async (req) => {
         headers: { "Idempotency-Key": crypto.randomUUID() },
         body: JSON.stringify({ mode: "instant", name, language: "en", similarity: "extra_high", remove_background_noise: true, audio: [{ type: "asset_id", asset_id: assetId }] }),
       });
-      return json({ voiceId: created?.voice_id, status: created?.status || "PENDING", name: created?.name || name });
+      if (!created?.voice_id) throw new Error("HeyGen did not return a voice ID for the new clone.");
+      return json({ voiceId: created.voice_id, status: created.status || "PENDING", name: created.name || name });
     }
 
     if (action === "voice_status") {
@@ -71,17 +78,23 @@ Deno.serve(async (req) => {
     if (action === "voices") {
       const type = body.type === "private" ? "private" : "public";
       const result = await heygen(`/v3/models/audio/voices?type=${type}&limit=50${type === "public" ? "&language=en" : ""}`);
-      return json({ voices: Array.isArray(result) ? result : (result?.voices || result?.items || []) });
+      const voices = Array.isArray(result) ? result : (result?.voices || result?.items || result?.data || []);
+      return json({ voices: Array.isArray(voices) ? voices : [] });
     }
     if (action === "speak") {
       const text = String(body.text || "").trim(), voiceId = String(body.voiceId || "").trim();
       if (!text || text.length > 10000) return json({ error: "Narration must be between 1 and 10,000 characters." }, 400);
-      if (!voiceId) return json({ error: "Choose a HeyGen voice first." }, 400);
+      if (!voiceId) return json({ error: "Choose an available HeyGen voice first." }, 400);
+      const voice = await heygen("/v3/models/audio/voices/" + encodeURIComponent(voiceId));
+      if (voice?.status !== "ACTIVE") return json({ error: "That voice is not ready yet. Choose an ACTIVE voice or wait for your clone to finish." }, 409);
+      if (voice?.mode === "professional") return json({ error: "Professional voice clones are not enabled in StoryVerse's free test narration. Choose an instant voice or instant clone." }, 402);
       const result = await heygen("/v3/models/audio/tts", { method: "POST", body: JSON.stringify({
-        model: "heygen-voice-1-turbo-free", voice_id: voiceId, text, expressiveness_boost: 0.8,
+        model: heygenTtsModel, voice_id: voiceId, text, language: "en", expressiveness_boost: 0.8,
       }) });
-      return json({ audioUrl: result?.audio_url, duration: result?.duration, requestId: result?.request_id });
+      if (!result?.audio_url) throw new Error("HeyGen did not return an audio file.");
+      return json({ audioUrl: result.audio_url, duration: result.duration, requestId: result.request_id });
     }
+
     if (action === "video") {
       const prompt = String(body.prompt || "").trim();
       if (!prompt) return json({ error: "Add a story excerpt before creating an animated scene." }, 400);
@@ -106,6 +119,10 @@ Deno.serve(async (req) => {
   } catch (error) {
     const e = error as Error & { status?: number; detail?: unknown };
     console.error("story-media:", e.message);
-    return json({ error: e.message, detail: e.detail }, e.status || 500);
+    const status = e.status || 500;
+    let message = e.message || "Narration could not be generated.";
+    if (status === 402) message = "HeyGen's free narration allowance is exhausted or this voice requires paid API credits. Your Curtis Weal voice clone is still active; enable paid HeyGen Voice API usage to continue.";
+    if (status === 429) message = "HeyGen narration is at its free-tier usage or capacity limit. Try again later; if this keeps happening, paid HeyGen API usage may be required.";
+    return json({ error: message, detail: e.detail }, status);
   }
 });
