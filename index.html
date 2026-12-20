@@ -126,7 +126,15 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 .sound-dock.minimized .sound-actions{gap:4px}
 .sound-dock.minimized .sound-actions .btn{min-height:40px;padding:7px 10px!important}
 .story-setup-group>.sv-box{margin:10px 0!important}.story-setup-group>.sv-box:last-child{margin-bottom:0!important}.story-setup-group .sv-box-content{padding-top:4px}
-.forum-list{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;scroll-snap-type:x mandatory}.forum-chip{flex:0 0 min(78%,260px);text-align:left;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:12px;padding:11px;scroll-snap-align:start}.forum-chip.active{border-color:var(--purple);box-shadow:0 0 0 1px var(--purple)}.forum-chip strong,.forum-chip span{display:block}.forum-chip span{font-size:12px;color:var(--muted);margin-top:4px}.forum-heading{padding:8px 0}.forum-heading h4{margin:0}.collab-post{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:13px;margin:10px 0}.collab-post h4{margin:10px 0 6px}.collab-body{white-space:normal;overflow-wrap:anywhere}.collab-comments{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}.collab-comment{background:var(--panel2);border-radius:10px;padding:9px;margin:8px 0}.collab-comment p{margin:0 0 5px;overflow-wrap:anywhere}.collab-comments textarea{margin-top:8px}.collab-comments button{margin-top:6px}@media(max-width:420px){.forum-chip{flex-basis:84%}.collab-post{padding:10px}}</style>
+.forum-list{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;scroll-snap-type:x mandatory}.forum-chip{flex:0 0 min(78%,260px);text-align:left;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:12px;padding:11px;scroll-snap-align:start}.forum-chip.active{border-color:var(--purple);box-shadow:0 0 0 1px var(--purple)}.forum-chip strong,.forum-chip span{display:block}.forum-chip span{font-size:12px;color:var(--muted);margin-top:4px}.forum-heading{padding:8px 0}.forum-heading h4{margin:0}.collab-post{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:13px;margin:10px 0}.collab-post h4{margin:10px 0 6px}.collab-body{white-space:normal;overflow-wrap:anywhere}.collab-comments{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}.collab-comment{background:var(--panel2);border-radius:10px;padding:9px;margin:8px 0}.collab-comment p{margin:0 0 5px;overflow-wrap:anywhere}.collab-comments textarea{margin-top:8px}.collab-comments button{margin-top:6px}@media(max-width:420px){.forum-chip{flex-basis:84%}.collab-post{padding:10px}}.writer-float-menu{max-height:min(72vh,620px)!important;overflow-y:auto!important}
+.writer-float-menu #soundDock{position:static!important;left:auto!important;right:auto!important;bottom:auto!important;transform:none!important;z-index:auto!important;width:100%!important;max-width:none!important;margin:10px 0 0!important;padding:10px!important;border:1px solid var(--line)!important;border-radius:12px!important;box-shadow:none!important;backdrop-filter:none!important;background:#17151d!important}
+.writer-float-menu #soundDock:not(.on){display:none!important}
+.writer-float-menu #soundDock.on{display:block!important}
+.writer-float-menu #soundDock .sound-row{flex-wrap:wrap}
+.writer-float-menu #soundDock .sound-actions{flex-wrap:wrap}
+.writer-float-menu #soundDock .sound-actions button{min-height:42px}
+#writerFloat{left:auto!important;right:14px!important;bottom:calc(76px + env(safe-area-inset-bottom))!important}
+</style>
 <style id="storyverse-reader-float-fix">
 /* Reader controls stay in a movable-feeling floating dock instead of taking space above the page. */
 #read .player{position:fixed;top:auto;right:14px;bottom:14px;left:auto;width:min(420px,calc(100vw - 28px));max-height:42vh;overflow:auto;z-index:9999;margin:0;box-sizing:border-box;box-shadow:0 8px 28px #0009}
@@ -275,7 +283,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 <button data-page="community" onclick="go('community')"><b>🌎</b>Community</button>
 <button data-page="profile" onclick="go('profile')"><b>☻</b>Account</button>
 </nav>
-<div id="soundDock" class="sound-dock" aria-live="polite"><div class="sound-row"><span id="dockStatus">Reading aloud</span><div class="sound-actions"><button class="btn secondary" id="dockReadBtn" onclick="playPause()">⏸ Pause</button><button class="btn ghost" id="dockStopBtn" onclick="stopReading()" aria-label="Stop narration">■</button><button class="btn ghost" id="dockMinBtn" aria-label="Minimize read aloud" onclick="toggleSoundDock()">−</button></div></div></div>
+
 
 
 
@@ -287,7 +295,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
  <div class="toolbar" style="margin-top:8px"><button id="quickAiSend" class="btn" type="button" onclick="quickAskAI()">Ask AI</button><button class="btn secondary" type="button" onclick="quickAskAI(true)">Review my draft</button></div>
  <div id="quickAiAnswer" class="quick-ai-answer" aria-live="polite"></div>
 </section>
-<button id="writerFloat" class="writer-float" onclick="toggleWriterMenu()">✦ Writing tools</button><div id="writerFloatMenu" class="writer-float-menu" style="display:none"><label for="aiProviderSelect">AI model</label><select id="aiProviderSelect" class="field" onchange="saveAIProvider(this.value)"><option value="auto">Automatic (recommended)</option><option value="groq">Groq</option><option value="mistral">Mistral</option><option value="openrouter">OpenRouter</option><option value="gemini">Gemini</option></select><button onclick="runBookAI('continue')">✍ Continue writing · 1 token</button><button onclick="runBookAI('edit')">✦ Edit my work · 1 token</button><button onclick="readDraftAloud()">▶ Read aloud</button><button onclick="toggleWriterMenu(false)">Close</button></div>
+<button id="writerFloat" class="writer-float" onclick="toggleWriterMenu()">✦ Writing tools</button><div id="writerFloatMenu" class="writer-float-menu" style="display:none"><label for="aiProviderSelect">AI model</label><select id="aiProviderSelect" class="field" onchange="saveAIProvider(this.value)"><option value="auto">Automatic (recommended)</option><option value="groq">Groq</option><option value="mistral">Mistral</option><option value="openrouter">OpenRouter</option><option value="gemini">Gemini</option></select><button onclick="runBookAI('continue')">✍ Continue writing · 1 token</button><button onclick="runBookAI('edit')">✦ Edit my work · 1 token</button><button onclick="readDraftAloud()">▶ Read aloud</button><button type="button" onclick="toggleWriterMenu(false)">Minimize</button><div id="soundDock" class="sound-dock" aria-live="polite"><div class="sound-row"><span id="dockStatus">Reading aloud</span><div class="sound-actions"><button class="btn secondary" id="dockReadBtn" onclick="playPause()">⏸ Pause</button><button class="btn ghost" id="dockStopBtn" onclick="stopReading()" aria-label="Stop narration">■</button><button class="btn ghost" id="dockMinBtn" aria-label="Minimize read aloud" onclick="toggleSoundDock()">−</button></div></div></div></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2'"></script>
 <script>
@@ -828,15 +836,8 @@ function updateSoundDock(){
  $('dockStatus').textContent=(narrationSource==='draft'?'Your draft':'Your story')+(speaking?' · Curtis Weal’s voice':' · Narration paused');
  $('dockReadBtn').textContent=speaking?'⏸ Pause':(readerActive?'▶ Resume':'▶ Read aloud');
 }
-function toggleSoundDock(){
- const dock=$('soundDock');if(!dock)return;
- const small=!dock.classList.contains('minimized');
- dock.classList.toggle('minimized',small);
- try{localStorage.setItem('sv_sound_dock_minimized',small?'1':'0')}catch(e){}
- const btn=$('dockMinBtn');
- if(btn){btn.textContent=small?'＋':'−';btn.setAttribute('aria-label',small?'Expand read aloud':'Minimize read aloud');btn.setAttribute('aria-expanded',String(!small))}
-}
-function saveAIProvider(value){store('sv_ai_provider',value);showToast('AI model preference saved.')}
+function toggleSoundDock(){toggleWriterMenu(false)}
+ function saveAIProvider(value){store('sv_ai_provider',value);showToast('AI model preference saved.')}
 function getAIProvider(){return $('aiProviderSelect')?.value||load('sv_ai_provider','auto')}
 function initAIProvider(){const el=$('aiProviderSelect');if(el)el.value=load('sv_ai_provider','auto')}
 
@@ -952,7 +953,7 @@ function readDraftAloud(){
  chunks=splitSentences(t.replace(/\n+/g,' '));chunkInfo=chunks.map(()=>({role:'narrator'}));ci=0;readerActive=true;
  narrationVoiceId=$('voiceSel')?.value||STORYVERSE_VOICE_ID;
  if(!narrationVoiceId){loadVoices();narrationVoiceId=STORYVERSE_VOICE_ID}
- startSpeaking();updateSoundDock();
+ startSpeaking();updateSoundDock();toggleWriterMenu(true);
 }
 
 const editHistory={};let activeEditId='storyBody';
@@ -1022,7 +1023,7 @@ function setupWritingBoxes(){
  if(chapter&&!chapter.closest('.sv-box')){const label=Array.from(page.querySelectorAll('label')).find(x=>x.textContent.includes('Chapter 1'));if(label){const card=document.createElement('div');card.className='card';card.style.cssText='padding:14px;margin:12px 0;background:var(--panel);border:1px solid var(--line)';page.insertBefore(card,label);let node=label;while(node&&node!==progress?.parentElement){const next=node.nextSibling;if(node===progress)break;card.appendChild(node);node=next;if(node&&node.id==='publishWrap')break}makeHideableBox(card,'Chapter writing',false)}}
  // The floating chatbot replaces inline AI writing tools.
 }
-function toggleWriterMenu(show){const m=$('writerFloatMenu');if(!m)return;const opening=show===true||(show!==false&&m.style.display==='none');m.style.display=opening?'block':'none';if(opening)initAIProvider()}
+function toggleWriterMenu(show){const m=$('writerFloatMenu'),b=$('writerFloat');if(!m)return;const opening=show===true||(show!==false&&m.style.display==='none');m.style.display=opening?'block':'none';if(b)b.setAttribute('aria-expanded',String(opening));if(opening)initAIProvider()}
 function versionsKey(){return 'sv_story_versions_'+String(editingId??'new')}
 function versionStoryDbId(){
  const s=findStory(editingId);
