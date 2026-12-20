@@ -1598,9 +1598,7 @@ async function autosaveWorkingText(){
   const cloudId=existing?.cloud?existing.dbId:(/^db\\d+$/.test(String(editingId))?Number(String(editingId).slice(2)):null);
   let query=cloudId!==null
    ?sb.from('stories').update(row).eq('id',cloudId).eq('user_id',me.id).select().single()
-   :existing
-    ?sb.from('stories').update(row).eq('id',existing.id).eq('user_id',me.id).select().single()
-    :sb.from('stories').insert(row).select().single();
+   :sb.from('stories').insert(row).select().single();
   const {data,error}=await query;if(error)throw error;
   const previousId=editingId;
   editingId='db'+data.id;
