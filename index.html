@@ -58,7 +58,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 /* Focused writing experience */
 #homeStories,#homeClassics{display:none!important}
 /* Keep the AI teacher reachable from every screen without scrolling. */
-.quick-ai-launch{display:none!important}#quickAiPanel{display:none!important}
+.quick-ai-launch,#quickAiPanel{display:none!important}.writer-float{position:fixed;right:14px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:40;border:0;border-radius:28px;padding:13px 17px;background:#7654bd;color:white;font-weight:700}.writer-float-menu{position:fixed;right:12px;bottom:calc(132px + env(safe-area-inset-bottom));z-index:41;width:min(320px,calc(100vw - 24px));padding:12px;background:#211e2a;border:1px solid var(--line);border-radius:16px}.writer-float-menu button{display:block;width:100%;text-align:left;margin:6px 0;padding:12px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px}
 #write #writingSchool,#write #aiWritingCoach,#write #storyPlanBox{display:none!important}
 #write .toolbar:has(button[aria-label^="Get AI help"]){display:none!important}
 #write .sv-box{display:none!important}
@@ -202,7 +202,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 </div>
 <button class="quick-ai-launch" id="quickAiLaunch" onclick="toggleQuickAI()">✨ AI Assist</button>
 
-<div id="toast" class="toast"></div>
+<div id="toast" class="toast"></div><button id="writerFloat" class="writer-float" onclick="toggleWriterMenu()">✦ Writing tools</button><div id="writerFloatMenu" class="writer-float-menu" style="display:none"><button onclick="runBookAI('continue')">✍ Continue writing · 1 credit</button><button onclick="runBookAI('edit')">✦ Edit my work · 1 credit</button><button onclick="readDraftAloud()">▶ Read aloud</button><button onclick="toggleWriterMenu(false)">Close</button></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -792,6 +792,7 @@ function setupWritingBoxes(){
  addSectionAiTools();
 }
 
+function toggleWriterMenu(show){const m=$('writerFloatMenu');if(m)m.style.display=show===false?'none':m.style.display==='none'?'block':'none'}
 /* Book-first AI workflow: save a recoverable version before any paid AI change. */
 function aiSnapshotKey(){return 'sv_ai_snapshot_'+String(editingId??'new')}
 async function runBookAI(action){
