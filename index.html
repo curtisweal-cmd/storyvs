@@ -61,9 +61,9 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 #write #writingSchool,#write #aiWritingCoach{display:none!important}
 /* Keep the AI teacher reachable from every screen without scrolling. */
 .quick-ai-launch,#quickAiPanel{display:none!important}.writer-float{position:fixed;right:14px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:40;border:0;border-radius:28px;padding:13px 17px;background:#7654bd;color:white;font-weight:700}.writer-float-menu{position:fixed;right:12px;bottom:calc(132px + env(safe-area-inset-bottom));z-index:41;width:min(320px,calc(100vw - 24px));padding:12px;background:#211e2a;border:1px solid var(--line);border-radius:16px}.writer-float-menu button{display:block;width:100%;text-align:left;margin:6px 0;padding:12px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px}
-#write #writingSchool,#write #aiWritingCoach,#write #storyPlanBox{display:none!important}
+#write #writingSchool,#write #aiWritingCoach{display:none!important}
 #write .toolbar:has(button[aria-label^="Get AI help"]){display:none!important}
-#write .sv-box{display:none!important}
+
 #write #storyBody{min-height:58vh;font:18px/1.7 Georgia,serif;padding:16px}
 #storyList .story,#homeDrafts .story{touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .story-menu-backdrop{position:fixed;inset:0;background:#0009;z-index:80;display:flex;align-items:flex-end;justify-content:center}
@@ -95,6 +95,11 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 
 /* Keep StoryVerse focused on the manuscript: no chat assistant or writing-school screens. */
 #quickAiLaunch,#quickAiPanel,#school,.nav [data-page="school"] {display:none!important}
+
+/* Final visibility rules: keep the plot planner and manuscript tools available. */
+#write #storyPlanBox{display:block!important}
+#write .sv-box{display:block!important}
+#write .sv-box-content[hidden]{display:none!important}
 </style>
 </head>
 <body>
