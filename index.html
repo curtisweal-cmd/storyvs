@@ -1593,9 +1593,14 @@ async function autosaveWorkingText(){
  try{
   const existing=findStory(editingId);
   const row={title:title||'Untitled draft',genre:backup.genre,description:desc,body,original_body:existing?(existing.originalBody??existing.body??''):body,edited_body:body,story_plan:backup.plan,published:false,author:myName(),user_id:me.id,updated_at:new Date().toISOString()};
-  let query=existing?.cloud
-   ?sb.from('stories').update(row).eq('id',existing.dbId).eq('user_id',me.id).select().single()
-   :sb.from('stories').insert(row).select().single();
+  // A Library-selected cloud story keeps its database ID even if the cloud list
+  // has not finished loading yet. Update that row directly; never insert a duplicate.
+  const cloudId=existing?.cloud?existing.dbId:(/^db\\d+$/.test(String(editingId))?Number(String(editingId).slice(2)):null);
+  let query=cloudId!==null
+   ?sb.from('stories').update(row).eq('id',cloudId).eq('user_id',me.id).select().single()
+   :existing
+    ?sb.from('stories').update(row).eq('id',existing.id).eq('user_id',me.id).select().single()
+    :sb.from('stories').insert(row).select().single();
   const {data,error}=await query;if(error)throw error;
   const previousId=editingId;
   editingId='db'+data.id;
