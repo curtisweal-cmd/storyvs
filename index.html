@@ -1623,13 +1623,31 @@ function restoreWorkingBackup(){
  const status=$('autosaveStatus');
  if(status)status.textContent='Your last writing session has been restored';
 }
+function syncWritingContext(){
+ // One shared snapshot is the source of truth for story details, plot, format,
+ // chapter text, AI context and the active-story indicator.
+ const snapshot={id:editingId,title:$('storyTitle')?.value||'',genre:$('storyGenre')?.value||'Fantasy',
+  desc:$('storyDesc')?.value||'',body:$('storyBody')?.value||'',plan:readStoryPlan(),savedAt:new Date().toISOString()};
+ if(!snapshot.title&&!snapshot.desc&&!snapshot.body&&!Object.values(snapshot.plan).some(v=>String(v||'').trim()))return;
+ store('sv_editor_backup',snapshot);
+ if(editingId!==null&&editingId!==undefined)store('sv_active_story',editingId);
+ const active=findStory(editingId);
+ if(active&&canEdit(active)){
+  Object.assign(active,{title:snapshot.title||'Untitled draft',genre:snapshot.genre,desc:snapshot.desc,
+   body:snapshot.body,editedBody:snapshot.body,plan:snapshot.plan});
+  if(!active.cloud)store('sv_stories',stories);
+ }
+ updateActiveStoryIndicator();
+}
 function addSimpleAutosaveStatus(){
  const body=$('storyBody');if(!body)return;
  $('storyTitle').addEventListener('input',updateActiveStoryIndicator);updateActiveStoryIndicator();
  const status=document.createElement('div');status.id='autosaveStatus';status.className='save-status';status.textContent='Your writing saves automatically on this device';body.insertAdjacentElement('beforebegin',status);
- ['storyTitle','storyGenre','storyDesc','storyBody','planIdea','planHero','planConflict','planSetting','planPlot','planCast','planChapters','novelPOV','novelTense','novelAudience','novelLength','chapterTitle'].forEach(id=>{const el=$(id);if(el){el.addEventListener('input',scheduleStoryAutosave);el.addEventListener('change',scheduleStoryAutosave)}});
+ ['storyTitle','storyGenre','storyDesc','storyBody','planIdea','planHero','planConflict','planSetting','planPlot','planCast','planChapters','novelPOV','novelTense','novelAudience','novelLength','chapterTitle'].forEach(id=>{
+  const el=$(id);if(el){const sync=()=>{syncWritingContext();scheduleStoryAutosave()};el.addEventListener('input',sync);el.addEventListener('change',sync)}
+ });
  // Flush the pending debounce when the app is backgrounded or the page is closed.
- const flushPendingWriting=()=>{clearTimeout(autosaveTimer);autosaveWorkingText()};
+ const flushPendingWriting=()=>{clearTimeout(autosaveTimer);syncWritingContext();autosaveWorkingText()};
  document.addEventListener('visibilitychange',()=>{if(document.hidden)flushPendingWriting()});
  window.addEventListener('pagehide',flushPendingWriting);
 }
