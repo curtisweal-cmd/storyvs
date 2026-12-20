@@ -1,0 +1,20 @@
+{
+  "name": "StoryVerse",
+  "short_name": "StoryVerse",
+  "description": "Create, write, read and share your stories.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#111018",
+  "theme_color": "#171326",
+  "icons": [
+    {
+      "src": "./app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
