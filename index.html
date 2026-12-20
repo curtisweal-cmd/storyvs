@@ -174,14 +174,14 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 <div class="notice" id="aiStatus">Log in to use AI writing. Each write uses 1 credit.</div>
 </div>
 <div class="section" style="padding:0" id="creatorEarningsBox">
-<h2>Creator earnings</h2>
-<p class="muted">Track the creator rewards and readership connected to your published stories.</p>
+<h2>Creator rewards · beta</h2>
+<p class="muted">Track reward credits earned from your published stories and their readership.</p>
 <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
- <div class="profilebox"><div class="small">Creator reward credits</div><div class="bignum" id="creatorRewardCredits">—</div></div>
+ <div class="profilebox"><div class="small">Reward credits earned</div><div class="bignum" id="creatorRewardCredits">—</div></div>
  <div class="profilebox"><div class="small">Published story views</div><div class="bignum" id="creatorStoryViews">—</div></div>
 </div>
-<div class="profilebox" style="margin-top:10px"><div class="small">Reward activity</div><div id="creatorRewardActivity" class="small">Sign in to load your creator activity.</div></div>
-<div class="notice" style="margin-top:10px">These are StoryVerse reward credits and readership statistics, not cash. Cash payouts and reader-to-creator subscriptions are not enabled yet. StoryVerse Plus is a platform membership, not an author payout.</div>
+<div class="profilebox" style="margin-top:10px"><div class="row" style="justify-content:space-between"><div class="small">Reward activity</div><button class="btn ghost" type="button" onclick="loadCreatorEarnings()">Refresh</button></div><div id="creatorRewardActivity" class="small">Sign in to load your creator activity.</div></div>
+<div class="notice" style="margin-top:10px">Beta rewards are in-app credits only. They are not cash, cannot be withdrawn, and are not a payment owed to creators. Cash payouts and reader-to-creator subscriptions are not enabled. StoryVerse Plus is a separate platform membership.</div>
 </div></section>
 
 <section id="stories" class="page"><div class="section-head"><h2>Library</h2><button class="btn" onclick="newStory()">＋ New story</button></div><p class="small">Your work in progress and stories you choose to keep. Touch and hold a story for actions.</p><input class="field" id="storySearch" placeholder="Search titles, genres, authors or stories…" oninput="renderStories()"><div id="storyList"></div><section id="libraryVersionPanel" class="card" style="display:none;padding:14px;margin-top:14px"><div class="row" style="justify-content:space-between;align-items:center"><h3 id="libraryVersionTitle" style="margin:0">Saved versions</h3><button class="btn ghost" onclick="closeLibraryVersions()">Close</button></div><p class="small">Choose a previous saved version to restore it in the editor. Your current draft is preserved first.</p><div id="libraryVersionList" class="toolbar"></div></section></section>
@@ -1318,20 +1318,36 @@ async function loadCreatorEarnings(){
  if(!me||!sb){credits.textContent='—';views.textContent='—';activity.textContent='Sign in to load your creator activity.';return}
  credits.textContent='…';views.textContent='…';activity.textContent='Loading…';
  try{
-  const [rewards,storiesResult]=await Promise.all([
-   sb.from('creator_rewards').select('story_id,credits,created_at').eq('user_id',me.id).order('created_at',{ascending:false}).limit(100),
-   sb.from('stories').select('id,title').eq('user_id',me.id).eq('published',true).limit(200)
-  ]);
-  if(rewards.error)throw rewards.error;if(storiesResult.error)throw storiesResult.error;
-  const rewardRows=rewards.data||[],published=storiesResult.data||[];
+  // Read every reward row in bounded pages so the displayed lifetime total is not
+  // silently limited to the newest 100 records by the previous query.
+  const rewardRows=[];
+  for(let offset=0;offset<50000;offset+=1000){
+   const {data,error}=await sb.from('creator_rewards').select('story_id,credits,created_at').eq('user_id',me.id).order('created_at',{ascending:false}).range(offset,offset+999);
+   if(error)throw error;
+   const page=data||[];rewardRows.push(...page);
+   if(page.length<1000)break;
+   if(offset===49000)throw new Error('There are too many reward records to total in one refresh. Please contact support.');
+  }
+  const published=[];
+  for(let offset=0;offset<50000;offset+=1000){
+   const {data,error}=await sb.from('stories').select('id,title').eq('user_id',me.id).eq('published',true).order('id',{ascending:true}).range(offset,offset+999);
+   if(error)throw error;
+   const page=data||[];published.push(...page);
+   if(page.length<1000)break;
+   if(offset===49000)throw new Error('There are too many published stories to count in one refresh.');
+  }
   const total=rewardRows.reduce((n,x)=>n+(Number(x.credits)||0),0);
   credits.textContent=String(total);
-  if(published.length){
-   const {count,error}=await sb.from('story_views').select('id',{count:'exact',head:true}).in('story_id',published.map(x=>x.id));
-   if(error)throw error;views.textContent=String(count||0);
-  }else views.textContent='0';
-  activity.innerHTML=rewardRows.length?rewardRows.slice(0,6).map(x=>'<div style="padding:7px 0;border-bottom:1px solid var(--line)">'+escapeHtml(String(x.credits))+' reward credits · Story #'+escapeHtml(String(x.story_id))+' · '+escapeHtml(new Date(x.created_at).toLocaleDateString())+'</div>').join(''):'No creator rewards have been recorded yet.';
- }catch(e){credits.textContent='—';views.textContent='—';activity.textContent='Creator activity could not load: '+e.message}
+  let viewTotal=0;
+  for(let i=0;i<published.length;i+=100){
+   const ids=published.slice(i,i+100).map(x=>x.id);
+   const {count,error}=await sb.from('story_views').select('id',{count:'exact',head:true}).in('story_id',ids);
+   if(error)throw error;
+   viewTotal+=count||0;
+  }
+  views.textContent=String(viewTotal);
+  activity.innerHTML=rewardRows.length?rewardRows.slice(0,8).map(x=>'<div style="padding:7px 0;border-bottom:1px solid var(--line)">'+escapeHtml(String(x.credits))+' reward credits · Story #'+escapeHtml(String(x.story_id))+' · '+escapeHtml(new Date(x.created_at).toLocaleDateString())+'</div>').join(''):'No creator rewards have been recorded yet.';
+ }catch(e){credits.textContent='—';views.textContent='—';activity.textContent='Creator activity could not load: '+(e?.message||'Please try again.') }
 }
 async function saveProfile(){store('sv_name',$('displayName').value);store('sv_about',$('aboutMe').value);
  if(me&&sb){let {error}=await sb.from('profiles').upsert({id:me.id,name:$('displayName').value.trim(),about:$('aboutMe').value});if(error){showToast('Could not save: '+error.message);return}renderAcct();showToast('Profile saved to your account.');return}
