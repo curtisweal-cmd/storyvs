@@ -812,7 +812,7 @@ const STORYVERSE_VOICE_ID='22ab4053a1cc4390bb4a6987e5cdecb6';
 let narrationAudio=null,narrationSegments=[],narrationSegmentIndex=0,narrationRequestId=0;
 function loadVoices(){
  const sel=$('voiceSel');if(!sel)return;
- sel.innerHTML='<option value="'+STORYVERSE_VOICE_ID+'">Curtis Weal · HeyGen voice (free fallback if unavailable)</option>';
+ sel.innerHTML='<option value="'+STORYVERSE_VOICE_ID+'">Free device voice · No credits needed</option>';
  let saved=STORYVERSE_VOICE_ID;try{saved=localStorage.getItem('sv_voice')||STORYVERSE_VOICE_ID}catch(e){}
  sel.value=saved===STORYVERSE_VOICE_ID?saved:STORYVERSE_VOICE_ID;
  narrationVoiceId=sel.value;
