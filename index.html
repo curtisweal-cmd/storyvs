@@ -250,7 +250,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 <p class="small" id="classicNote" style="display:none">A public-domain classic, retold for StoryVerse.</p>
 </section>
 
-<section id="write" class="page"><h2 id="editorTitle">Create a story</h2><p class="muted">Start with an idea. You can edit your draft anytime on this device.</p><label>Story title</label><input class="field" id="storyTitle" placeholder="Give your story a name"><label>Genre</label><select class="field" id="storyGenre"><option>Fantasy</option><option>Romance</option><option>Mystery</option><option>Science fiction</option><option>Horror</option><option>Adventure</option><option>Other</option></select><label>Short description</label><textarea class="field" id="storyDesc" placeholder="Give the reader the one-sentence hook."></textarea>
+<section id="write" class="page"><h2 id="editorTitle">Create a story</h2><div id="activeStoryIndicator" role="status" style="display:inline-flex;align-items:center;gap:7px;margin:0 0 12px;padding:7px 11px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:13px"><span aria-hidden="true">📖</span><span id="activeStoryName">No active story selected</span></div><p class="muted">Start with an idea. You can edit your draft anytime on this device.</p><label>Story title</label><input class="field" id="storyTitle" placeholder="Give your story a name"><label>Genre</label><select class="field" id="storyGenre"><option>Fantasy</option><option>Romance</option><option>Mystery</option><option>Science fiction</option><option>Horror</option><option>Adventure</option><option>Other</option></select><label>Short description</label><textarea class="field" id="storyDesc" placeholder="Give the reader the one-sentence hook."></textarea>
 <div class="card" id="storyPlanBox" style="padding:16px;margin:16px 0;background:var(--card);border:1px solid var(--line)">
 <h3 style="margin:0 0 6px">🧭 Build your story step by step</h3><p class="small">You don't need to know everything. Answer a few prompts and StoryVerse will turn your ideas into a story plan.</p>
 <label>1. The big idea</label><textarea class="field" id="planIdea" placeholder="A young mechanic discovers the abandoned train can travel through time…"></textarea>
@@ -405,7 +405,7 @@ function restoreActiveDraft(){
  if(!source&&active!==null){const saved=findStory(active);if(saved&&canEdit(saved))source={id:saved.id,title:saved.title,genre:saved.genre,desc:saved.desc||'',body:saved.editedBody||saved.body||'',plan:storyPlanFor(saved)}}
  if(!source)return false;
  editingId=source.id??null;$('storyTitle').value=source.title||'';$('storyGenre').value=source.genre||'Fantasy';$('storyDesc').value=source.desc||'';$('storyBody').value=source.body||'';writeStoryPlan(storyPlanFor(source));
- $('editorTitle').textContent=editingId!==null?'Edit story':'Create a story';setSaveLabel();updateDraftStats();if(typeof renderStoryVersions==='function'){renderStoryVersions();loadStoryVersions()}return true;
+ $('editorTitle').textContent=editingId!==null?'Edit story':'Create a story';setSaveLabel();updateDraftStats();updateActiveStoryIndicator();if(typeof renderStoryVersions==='function'){renderStoryVersions();loadStoryVersions()}return true;
 }
 function go(page,fromBack=false){
  const aliases={home:'write',profile:'profile',account:'profile',library:'stories',drafts:'stories'};
@@ -685,9 +685,16 @@ function offerStoryTextCopy(story){
  }
 }
 function clearEditor(){Object.keys(editHistory).forEach(k=>delete editHistory[k]);activeEditId='storyBody';editingId=null;try{localStorage.removeItem('sv_editor_backup');localStorage.removeItem('sv_active_story')}catch(e){}$('storyTitle').value='';$('storyDesc').value='';$('storyBody').value='';writeStoryPlan();$('storyGenre').selectedIndex=0;$('storyPublish').checked=false;$('editorTitle').textContent='Create a story';setSaveLabel();hideUndo()}
-function setSaveLabel(){let s=editingId!==null?findStory(editingId):null;let cloudSave=me&&sb&&(!s||s.cloud);$('publishWrap').style.display=cloudSave?'flex':'none';$('saveBtn').textContent=s?'Save changes':(cloudSave?'Save story':'Save draft on this phone')}
+function updateActiveStoryIndicator(){
+ const wrap=$('activeStoryIndicator'),name=$('activeStoryName');if(!wrap||!name)return;
+ const saved=editingId!==null?findStory(editingId):null;
+ const title=$('storyTitle')?.value.trim()||saved?.title||'Untitled draft';
+ name.textContent=(editingId!==null&&editingId!=='working'?'Active story: ':'Current draft: ')+title;
+ wrap.title=editingId!==null?'This is the story selected from your Library.':'This draft has not been selected from your Library yet.';
+}
+function setSaveLabel(){let s=editingId!==null?findStory(editingId):null;let cloudSave=me&&sb&&(!s||s.cloud);$('publishWrap').style.display=cloudSave?'flex':'none';$('saveBtn').textContent=s?'Save changes':(cloudSave?'Save story':'Save draft on this phone');updateActiveStoryIndicator()}
 function canEdit(s){return s&&!s.classic&&(!s.cloud||(me&&s.user_id===me.id))}
-function editStory(id){let s=findStory(id);if(!canEdit(s))return;editingId=s.id;store('sv_active_story',s.id);$('storyTitle').value=s.title;$('storyGenre').value=s.genre;$('storyDesc').value=s.desc||'';$('storyBody').value=s.editedBody||s.body||'';writeStoryPlan(storyPlanFor(s));$('storyPublish').checked=!!s.published;$('editorTitle').textContent='Edit story';hideUndo();go('write');setSaveLabel();renderStoryVersions()}
+function editStory(id){let s=findStory(id);if(!canEdit(s))return;editingId=s.id;store('sv_active_story',s.id);$('storyTitle').value=s.title;$('storyGenre').value=s.genre;$('storyDesc').value=s.desc||'';$('storyBody').value=s.editedBody||s.body||'';writeStoryPlan(storyPlanFor(s));$('storyPublish').checked=!!s.published;$('editorTitle').textContent='Edit story';hideUndo();go('write');setSaveLabel();updateActiveStoryIndicator();renderStoryVersions()}
 function findStory(id){id=String(id);return stories.find(x=>String(x.id)===id)||cloud.find(x=>x.id===id)||CLASSICS.find(x=>x.id===id)}
 function storyLabel(s){return s.classic?'Classic':s.ai?'✦ AI-written':s.cloud?(s.published?'by '+(s.author||'a creator'):'Private'):'Draft on phone'}
 function storyCard(s){
@@ -1626,12 +1633,13 @@ function restoreWorkingBackup(){
  $('storyBody').value=b.body||'';
  writeStoryPlan(b.plan||{});
  $('editorTitle').textContent=editingId!==null&&editingId!=='working'?'Continue your story':'Create a story';
- if(typeof setSaveLabel==='function')setSaveLabel();
+ if(typeof setSaveLabel==='function')setSaveLabel();updateActiveStoryIndicator();
  const status=$('autosaveStatus');
  if(status)status.textContent='Your last writing session has been restored';
 }
 function addSimpleAutosaveStatus(){
  const body=$('storyBody');if(!body)return;
+ $('storyTitle').addEventListener('input',updateActiveStoryIndicator);updateActiveStoryIndicator();
  const status=document.createElement('div');status.id='autosaveStatus';status.className='save-status';status.textContent='Your writing saves automatically on this device';body.insertAdjacentElement('beforebegin',status);
  ['storyTitle','storyGenre','storyDesc','storyBody','planIdea','planHero','planConflict','planSetting','planPlot','planCast','planChapters','novelPOV','novelTense','novelAudience','novelLength','chapterTitle'].forEach(id=>{const el=$(id);if(el){el.addEventListener('input',scheduleStoryAutosave);el.addEventListener('change',scheduleStoryAutosave)}});
  // Flush the pending debounce when the app is backgrounded or the page is closed.
