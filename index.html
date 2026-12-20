@@ -460,7 +460,7 @@ function readStoryPlan(){return {idea:$('planIdea').value,hero:$('planHero').val
 function writeStoryPlan(p={}){const ids={idea:'planIdea',hero:'planHero',conflict:'planConflict',setting:'planSetting',plot:'planPlot',cast:'planCast',chapters:'planChapters'};for(const [k,id] of Object.entries(ids))$(id).value=p?.[k]||'';if($('novelPOV'))$('novelPOV').value=p?.pov||'Third person limited';if($('novelTense'))$('novelTense').value=p?.tense||'Past tense';if($('novelAudience'))$('novelAudience').value=p?.audience||'Adult';if($('novelLength'))$('novelLength').value=p?.length||'Full-length novel';if($('chapterTitle'))$('chapterTitle').value=p?.chapterTitle||'Chapter 1'}
 
 function newStory(){clearEditor();store('sv_active_story',null);skipActiveDraftRestore=true;go('write')}
-async async function saveStory(){let title=$('storyTitle').value.trim();if(!title){showToast('Add a title first.');return}if(editingId!==null){try{await saveStoryVersion($('storyBody').value)}catch(e){showToast('Could not save version history: '+e.message);return}}
+async function saveStory(){let title=$('storyTitle').value.trim();if(!title){showToast('Add a title first.');return}if(editingId!==null){try{await saveStoryVersion($('storyBody').value)}catch(e){showToast('Could not save version history: '+e.message);return}}
  let data={title,genre:$('storyGenre').value,desc:$('storyDesc').value,body:$('storyBody').value,plan:readStoryPlan()};
  let s=editingId!==null?findStory(editingId):null;
  if(me&&sb&&(!s||s.cloud)){
