@@ -9,7 +9,7 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const heygenKey = Deno.env.get("HEYGEN_API_KEY");
-const heygenTtsModel = Deno.env.get("HEYGEN_TTS_MODEL") || "heygen-voice-1-turbo-free";
+const heygenTtsModel = Deno.env.get("HEYGEN_TTS_MODEL") || "heygen-voice-1";
 
 async function heygen(path: string, init: RequestInit = {}) {
   if (!heygenKey) throw new Error("HeyGen is not connected yet. Add HEYGEN_API_KEY to the StoryVerse Supabase Edge Function secrets.");
