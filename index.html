@@ -460,7 +460,7 @@ function readStoryPlan(){return {idea:$('planIdea').value,hero:$('planHero').val
 function writeStoryPlan(p={}){const ids={idea:'planIdea',hero:'planHero',conflict:'planConflict',setting:'planSetting',plot:'planPlot',cast:'planCast',chapters:'planChapters'};for(const [k,id] of Object.entries(ids))$(id).value=p?.[k]||'';if($('novelPOV'))$('novelPOV').value=p?.pov||'Third person limited';if($('novelTense'))$('novelTense').value=p?.tense||'Past tense';if($('novelAudience'))$('novelAudience').value=p?.audience||'Adult';if($('novelLength'))$('novelLength').value=p?.length||'Full-length novel';if($('chapterTitle'))$('chapterTitle').value=p?.chapterTitle||'Chapter 1'}
 
 function newStory(){clearEditor();store('sv_active_story',null);skipActiveDraftRestore=true;go('write')}
-async function saveStory(){let title=$('storyTitle').value.trim();if(!title){showToast('Add a title first.');return}if(editingId!==null)await saveStoryVersion($('storyBody').value);
+async function saveStory(){let title=$('storyTitle').value.trim();if(!title){showToast('Add a title first.');return}if(editingId!==null){try{await saveStoryVersion($('storyBody').value)}catch(e){showToast('Could not save version history: '+e.message);return}}
  let data={title,genre:$('storyGenre').value,desc:$('storyDesc').value,body:$('storyBody').value,plan:readStoryPlan()};
  let s=editingId!==null?findStory(editingId):null;
  if(me&&sb&&(!s||s.cloud)){
@@ -707,7 +707,7 @@ async function loadCloud(){if(!sb)return;
  cloud=(st.data||[]).map(r=>({id:'db'+r.id,dbId:r.id,cloud:true,ai:!!r.ai_generated,user_id:r.user_id,author:r.author,title:r.title,genre:r.genre||'Other',desc:r.description||'',body:r.edited_body||r.body||'',editedBody:r.edited_body||r.body||'',originalBody:r.original_body??r.body??'',plan:r.story_plan||{},published:r.published}));
  cloudIdeas=id.data||[];cloudArts=ar.data||[];
  if(me){try{await loadProfile()}catch(e){showToast('Profile could not load: '+e.message)}}
- renderAcct();renderHome();renderStories();renderIdeas();renderArts();openDeepLink()}
+ renderAcct();renderHome();renderStories();renderIdeas();renderArts();if(editingId!==null)loadStoryVersions();openDeepLink()}
 function initAcct(){renderAcct();if(!sb){$('aiStatus').textContent="AI writing isn't available right now.";return}
  sb.auth.getSession().then(({data,error})=>{if(error)throw error;me=data?.session?.user||null;renderAcct();loadCloud()}).catch(e=>showToast('Account check failed: '+e.message));
  sb.auth.onAuthStateChange((ev,session)=>{me=session?.user||null;renderAcct();if(ev!=='TOKEN_REFRESHED'&&ev!=='USER_UPDATED')setTimeout(loadCloud,0)})}
