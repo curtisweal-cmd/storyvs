@@ -24,6 +24,8 @@ h1{font-size:19px;margin:5px 0}h2{font-size:16px;margin:0 0 8px}p{margin:5px 0;c
 .word{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px}
 @media(min-width:650px){main{padding:20px}.panel{padding:16px}#manuscript{min-height:58vh}}
 @media(max-width:390px){header{padding:8px 10px}main{padding:9px}.panel{padding:11px}#manuscript{font-size:18px;min-height:45vh}.tools{grid-template-columns:1fr 1fr}}
+#readDock{position:fixed;right:12px;bottom:12px;z-index:20;width:min(340px,calc(100vw - 24px));background:#211c29;border:1px solid #806b45;border-radius:14px;box-shadow:0 8px 34px #000b;padding:10px}
+#readDock[hidden]{display:none}#readDock.minimized{width:auto;padding:7px}#readDock .read-controls{display:flex;gap:7px;align-items:center;flex-wrap:wrap}#readDock .read-controls button{padding:8px 11px}#readStatus{font-size:12px;color:var(--muted);margin:4px 2px 8px}#readDock.minimized #readBody{display:none}
 </style>
 </head>
 <body><div class="shell">
@@ -60,12 +62,13 @@ h1{font-size:19px;margin:5px 0}h2{font-size:16px;margin:0 0 8px}p{margin:5px 0;c
   <button data-section="writing_rules" onclick="showSection('writing_rules',this)">Writing rules</button>
   <button data-section="continuity" onclick="showSection('continuity',this)">Continuity</button>
  </div>
- <div class="panel" id="manuscriptPanel"><div class="row spread"><div><h2 id="chapterHeading">Chapter 1</h2><p>Write here. Your chapter saves independently.</p></div><button onclick="saveVersion('manual')">Save version</button></div><input id="chapterTitle" class="field" aria-label="Chapter title" placeholder="Chapter title"><textarea id="manuscript" class="field" placeholder="Your story begins here…"></textarea><div class="savebar"><span class="small muted">Autosave is on</span><button onclick="restoreVersionList()">Version history</button></div><div id="versions" class="small"></div></div>
+ <div class="panel" id="manuscriptPanel"><div class="row spread"><div><h2 id="chapterHeading">Chapter 1</h2><p>Write here. Your chapter saves independently.</p></div><div class="row"><button onclick="readChapter()">▶ Read aloud</button><button onclick="saveVersion('manual')">Save version</button></div></div><input id="chapterTitle" class="field" aria-label="Chapter title" placeholder="Chapter title"><textarea id="manuscript" class="field" placeholder="Your story begins here…"></textarea><div class="savebar"><span class="small muted">Autosave is on</span><button onclick="restoreVersionList()">Version history</button></div><div id="versions" class="small"></div></div>
  <div class="panel" id="sectionPanel" style="display:none"><h2 id="sectionHeading">Story details</h2><p id="sectionHelp">Keep this information connected to your book.</p><textarea id="sectionText" class="field" style="min-height:35vh" placeholder="Add notes here…"></textarea><div class="status" id="sectionStatus"></div></div>
  <div class="panel" id="aiPanel"><div class="row spread"><div><h2>✦ Story Director</h2><p>Choose a specialist role for this task. Your original stays recoverable.</p></div><button class="quiet" onclick="toggleAI()">Hide</button></div><div id="aiBody"><select id="aiRole" class="field"><option value="author">Author AI · write scenes</option><option value="editor">Editor AI · improve prose</option><option value="plot">Plot Architect · story structure</option><option value="character">Character Specialist · people and arcs</option><option value="continuity">Continuity Inspector · consistency</option><option value="research">Researcher · facts and world</option><option value="director">Story Director · choose best approach</option></select><div class="tools"><button onclick="runAI('continue')">Continue chapter</button><button onclick="runAI('edit')">Improve current text</button><button onclick="runAI('create')">Write from plan</button><button onclick="runAI('review')">Polish this section</button></div><label>Instruction (optional)</label><textarea id="aiInstruction" class="field" placeholder="Tell the Story Director what you want changed or created…"></textarea><div class="status" id="aiStatus"></div></div></div>
  <div class="row spread"><button class="quiet" onclick="undoAI()">↶ Undo last AI change</button><button class="primary" onclick="saveEverything()">Save now</button></div>
 </section>
 </main></div>
+<div id="readDock" hidden aria-live="polite"><div class="row spread"><strong>📖 StoryVerse Reader</strong><button class="quiet" id="readMin" onclick="minimizeReader()">−</button></div><div id="readBody"><div id="readStatus">Uses your phone’s installed text-to-speech voice.</div><div class="read-controls"><button class="primary" id="readPlay" onclick="toggleReader()">▶ Play</button><button onclick="stopReader()">■ Stop</button><label style="display:flex;align-items:center;gap:6px;margin:0">Speed <select id="readSpeed" class="field" style="width:auto;margin:0;padding:6px"><option value=".9">Relaxed</option><option value="1" selected>Normal</option><option value="1.08">Quick</option></select></label></div></div></div>
 <script>
 const URL='https://zneearpfdxhtongxzynd.supabase.co';
 const KEY='sb_publishable_SBqZfYAmXg42flxYZ_yBgQ_iVNoFjow';
@@ -254,5 +257,47 @@ async function saveEverything(){if(activeSection==='manuscript')await saveChapte
 $('manuscript').addEventListener('input',scheduleSave);$('chapterTitle').addEventListener('input',scheduleSave);$('sectionText').addEventListener('input',scheduleSectionSave);
 $('aiInstruction').addEventListener('input',()=>{try{localStorage.setItem(sectionCacheKey('ai_instructions'),JSON.stringify({text:$('aiInstruction').value,at:Date.now()}))}catch(e){};clearTimeout(window.aiInstructionTimer);window.aiInstructionTimer=setTimeout(async()=>{const content={text:$('aiInstruction').value};const {data,error}=await sb.from('story_sections').upsert({story_id:book.id,section_type:'ai_instructions',section_key:'main',content,updated_at:new Date().toISOString()},{onConflict:'story_id,section_type,section_key'}).select().single();if(!error)sectionRows.ai_instructions=data},700)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveEverything()});window.addEventListener('pagehide',()=>{if(chapter){const v={title:$('chapterTitle').value,body:$('manuscript').value,at:Date.now()};try{localStorage.setItem(cacheKey(),JSON.stringify(v))}catch(e){}}});
+
+// Device-voice reader: uses the speech engine exposed by the browser/Android.
+let readerChunks=[],readerIndex=0,readerState='stopped',readerRun=0,readerVoice=null;
+function chooseDeviceVoice(){
+ if(!('speechSynthesis' in window))return null;
+ const voices=window.speechSynthesis.getVoices()||[];
+ const english=voices.filter(v=>/^en([_-]|$)/i.test(v.lang||''));
+ const score=v=>(/^en-CA/i.test(v.lang)?30:/^en-US/i.test(v.lang)?20:10)+(v.localService?4:0)+(v.default?2:0);
+ english.sort((a,b)=>score(b)-score(a));readerVoice=english[0]||null;return readerVoice;
+}
+if('speechSynthesis' in window)window.speechSynthesis.onvoiceschanged=chooseDeviceVoice;
+function splitForSpeech(text){
+ const clean=String(text||'').replace(/\r/g,'').trim();if(!clean)return [];
+ const sentences=clean.match(/[^.!?\n]+[.!?]+[”’"')\]]*|[^.!?\n]+$/g)||[clean];
+ const out=[];let part='';
+ for(const sentence of sentences){const piece=sentence.trim();if(part&&(part+' '+piece).length>1800){out.push(part);part=piece}else part+=(part?' ':'')+piece}
+ if(part)out.push(part);return out;
+}
+function readChapter(){
+ if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window)){alert('Read Aloud is not available in this browser. Open StoryVerse in Chrome on Android.');return}
+ readerChunks=splitForSpeech(($('chapterTitle').value||'')+'. '+$('manuscript').value);readerIndex=0;
+ if(!readerChunks.length){alert('There is no chapter text to read yet.');return}
+ readerRun++;window.speechSynthesis.cancel();chooseDeviceVoice();$('readDock').hidden=false;$('readDock').classList.remove('minimized');$('readMin').textContent='−';
+ readerState='playing';$('readStatus').textContent=readerVoice?'Using '+readerVoice.name+' · '+readerVoice.lang:'Using your phone default English voice';speakReaderChunk(readerRun);
+}
+function speakReaderChunk(run){
+ if(run!==readerRun||readerState!=='playing')return;
+ if(readerIndex>=readerChunks.length){readerState='stopped';$('readPlay').textContent='▶ Play';$('readStatus').textContent='Chapter finished.';return}
+ const u=new SpeechSynthesisUtterance(readerChunks[readerIndex]);if(readerVoice)u.voice=readerVoice;u.lang=readerVoice?.lang||'en-CA';u.rate=Number($('readSpeed').value||1);
+ u.onend=()=>{if(run!==readerRun||readerState!=='playing')return;readerIndex++;speakReaderChunk(run)};
+ u.onerror=e=>{if(run!==readerRun||e.error==='canceled'||e.error==='interrupted')return;readerState='paused';$('readPlay').textContent='▶ Resume';$('readStatus').textContent='Phone voice stopped. Tap Resume to continue.'};
+ $('readPlay').textContent='⏸ Pause';window.speechSynthesis.speak(u);
+}
+function toggleReader(){
+ if(!('speechSynthesis' in window))return;
+ if(readerState==='playing'){window.speechSynthesis.pause();readerState='paused';$('readPlay').textContent='▶ Resume';$('readStatus').textContent='Paused';return}
+ if(readerState==='paused'){readerState='playing';window.speechSynthesis.resume();$('readPlay').textContent='⏸ Pause';$('readStatus').textContent='Reading chapter…';return}
+ if(readerChunks.length){readerState='playing';readerRun++;speakReaderChunk(readerRun)}else readChapter();
+}
+function stopReader(){readerRun++;if('speechSynthesis' in window)window.speechSynthesis.cancel();readerState='stopped';readerChunks=[];readerIndex=0;if($('readPlay'))$('readPlay').textContent='▶ Play';if($('readStatus'))$('readStatus').textContent='Stopped'}
+function minimizeReader(){const dock=$('readDock');dock.classList.toggle('minimized');$('readMin').textContent=dock.classList.contains('minimized')?'＋':'−'}
+
 init();
 </script></body></html>
