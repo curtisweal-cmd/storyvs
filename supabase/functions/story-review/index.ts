@@ -27,6 +27,9 @@ type Kind = "plan" | "chapter" | "continuity" | "creative-director";
 // The review passes that MUST run on Gemini. If Gemini is unavailable these
 // fail loudly instead of quietly running on a free model, so the approval the
 // pipeline records is the approval it claims to be.
+//
+// A transient 503 is retried with backoff inside generate(), so this pin only
+// fails the pass when Gemini is genuinely down rather than briefly busy.
 const GEMINI_KINDS: Kind[] = ["plan", "chapter", "creative-director"];
 
 const REVIEW_SYSTEM =
@@ -58,114 +61,24 @@ function parseJson(text: string): Record<string, unknown> {
 }
 
 function planPrompt(body: Record<string, unknown>): string {
-  return `Review this novel plan before any prose is written.
-
-PLAN (JSON):
-${JSON.stringify(body.plan, null, 2)}
-
-Judge it on: whether the premise has a real dramatic question; whether the three chapters each escalate; `
+  return `Review this novel plan before any prose is written.\n\nPLAN (JSON):\n${JSON.stringify(body.plan, null, 2)}\n\nJudge it on: whether the premise has a real dramatic question; whether the three chapters each escalate; `
     + `whether the protagonist has agency and a cost; whether the cast are distinct; whether the world rules are consistent; `
-    + `and whether anything is generic filler.
-
-Return ONLY this JSON:
-{
-  "score": <integer 0-100, where 70 or above means this is strong enough to write from>,
-  "verdict": "approve" | "revise",
-  "strengths": ["<specific>", "<specific>"],
-  "problems": [{"issue": "<what is wrong>", "why": "<why it matters to the reader>", "fix": "<the change to make>"}],
-  "continuity_risks": ["<facts likely to drift across chapters>"],
-  "chapter_notes": [{"number": 1, "note": "<what this chapter must not get wrong>"}]
-}`;
+    + `and whether anything is generic filler.\n\nReturn ONLY this JSON:\n{\n  "score": <integer 0-100, where 70 or above means this is strong enough to write from>,\n  "verdict": "approve" | "revise",\n  "strengths": ["<specific>", "<specific>"],\n  "problems": [{"issue": "<what is wrong>", "why": "<why it matters to the reader>", "fix": "<the change to make>"}],\n  "continuity_risks": ["<facts likely to drift across chapters>"],\n  "chapter_notes": [{"number": 1, "note": "<what this chapter must not get wrong>"}]\n}`;
 }
 
 function chapterPrompt(body: Record<string, unknown>): string {
-  return `Review this chapter of a novel in progress.
-
-CHAPTER ${body.number} OF 3
-WHAT THE CHAPTER MUST ACHIEVE: ${body.goal}
-CONTINUITY FACTS THAT MUST HOLD: ${body.continuity}
-WORD COUNT AS SUBMITTED: ${body.word_count ?? "unknown"} (target 1500-1800 words)
-${body.prior ? "THE PREVIOUS CHAPTER TEXT (for continuity only):\n" + String(body.prior).slice(0, 6000) + "\n" : "This is the opening chapter.\n"}
-CHAPTER TEXT TO REVIEW:
-<chapter>
-${String(body.text || "").slice(0, 24000)}
-</chapter>
-
-Judge it on: prose quality and sentence variety; whether the chapter achieves its stated goal; whether dialogue carries subtext and distinct voices; `
+  return `Review this chapter of a novel in progress.\n\nCHAPTER ${body.number} OF 3\nWHAT THE CHAPTER MUST ACHIEVE: ${body.goal}\nCONTINUITY FACTS THAT MUST HOLD: ${body.continuity}\nWORD COUNT AS SUBMITTED: ${body.word_count ?? "unknown"} (target 1500-1800 words)\n${body.prior ? "THE PREVIOUS CHAPTER TEXT (for continuity only):\n" + String(body.prior).slice(0, 6000) + "\n" : "This is the opening chapter.\n"}\nCHAPTER TEXT TO REVIEW:\n<chapter>\n${String(body.text || "").slice(0, 24000)}\n</chapter>\n\nJudge it on: prose quality and sentence variety; whether the chapter achieves its stated goal; whether dialogue carries subtext and distinct voices; `
     + `pacing; whether the ending earns the next chapter; continuity of names, facts, chronology and tone against the previous chapter; `
-    + `whether the length is adequate for the material; and whether it reads as generic AI filler.
-
-If the word count is below 1500 the chapter is not ready unless the material is genuinely complete at that `
-    + `length, and you should say which. Return ONLY this JSON:
-{
-  "score": <integer 0-100, where 70 or above means this is strong enough to keep>,
-  "verdict": "approve" | "revise",
-  "strengths": ["<specific>"],
-  "problems": [{"issue": "<what is wrong>", "why": "<why it matters>", "fix": "<the change to make>"}],
-  "continuity_issues": ["<a fact that contradicts earlier material, or an empty list>"],
-  "length_adequate": true | false,
-  "outline_accuracy": "on track" | "drifting"
-}`;
+    + `whether the length is adequate for the material; and whether it reads as generic AI filler.\n\nIf the word count is below 1500 the chapter is not ready unless the material is genuinely complete at that `
+    + `length, and you should say which. Return ONLY this JSON:\n{\n  "score": <integer 0-100, where 70 or above means this is strong enough to keep>,\n  "verdict": "approve" | "revise",\n  "strengths": ["<specific>"],\n  "problems": [{"issue": "<what is wrong>", "why": "<why it matters>", "fix": "<the change to make>"}],\n  "continuity_issues": ["<a fact that contradicts earlier material, or an empty list>"],\n  "length_adequate": true | false,\n  "outline_accuracy": "on track" | "drifting"\n}`;
 }
 
 function continuityPrompt(body: Record<string, unknown>): string {
-  return `Read this batch of three chapters as a reader of ${body.genre || "this genre"}, then assess it.
-
-NOVEL: ${body.title}
-CAST: ${JSON.stringify(body.cast || [])}
-CONTINUITY FACTS THAT MUST HOLD: ${body.continuity}
-
-THE THREE CHAPTERS:
-${String(body.batch_text || "").slice(0, 60000)}
-
-Assess, specifically:
-- CONTINUITY: names, ages, places, objects, chronology, injuries, time of day, who knows what and when.
-- DIALOGUE: do the characters sound like different people? does it carry subtext or only information?
-- PACING: where does attention drop? is any scene doing work twice?
-- QUALITY: the weakest passage in the batch, quoted, and why it is weak.
-
-Return ONLY this JSON:
-{
-  "score": <integer 0-100>,
-  "verdict": "approve" | "revise",
-  "continuity_issues": [{"where": "<chapter and moment>", "problem": "<what contradicts what>", "fix": "<the smallest edit that resolves it>"}],
-  "dialogue_issues": [{"where": "<chapter and moment>", "problem": "<what is wrong>", "fix": "<the change to make>"}],
-  "pacing_issues": [{"where": "<chapter and moment>", "problem": "<what drags or rushes>", "fix": "<the change to make>"}],
-  "weakest_passage": {"chapter": <number>, "quote": "<under 40 words>", "why": "<why it is weak>"},
-  "blocking": ["<issue serious enough that the batch must not publish as-is>"]
-}`;
+  return `Read this batch of three chapters as a reader of ${body.genre || "this genre"}, then assess it.\n\nNOVEL: ${body.title}\nCAST: ${JSON.stringify(body.cast || [])}\nCONTINUITY FACTS THAT MUST HOLD: ${body.continuity}\n\nTHE THREE CHAPTERS:\n${String(body.batch_text || "").slice(0, 60000)}\n\nAssess, specifically:\n- CONTINUITY: names, ages, places, objects, chronology, injuries, time of day, who knows what and when.\n- DIALOGUE: do the characters sound like different people? does it carry subtext or only information?\n- PACING: where does attention drop? is any scene doing work twice?\n- QUALITY: the weakest passage in the batch, quoted, and why it is weak.\n\nReturn ONLY this JSON:\n{\n  "score": <integer 0-100>,\n  "verdict": "approve" | "revise",\n  "continuity_issues": [{"where": "<chapter and moment>", "problem": "<what contradicts what>", "fix": "<the smallest edit that resolves it>"}],\n  "dialogue_issues": [{"where": "<chapter and moment>", "problem": "<what is wrong>", "fix": "<the change to make>"}],\n  "pacing_issues": [{"where": "<chapter and moment>", "problem": "<what drags or rushes>", "fix": "<the change to make>"}],\n  "weakest_passage": {"chapter": <number>, "quote": "<under 40 words>", "why": "<why it is weak>"},\n  "blocking": ["<issue serious enough that the batch must not publish as-is>"]\n}`;
 }
 
 function directorPrompt(body: Record<string, unknown>): string {
-  return `Review this completed batch as creative director before it goes to readers.
-
-NOVEL: ${body.title}
-GENRE: ${body.genre}
-STATED PLAN: ${JSON.stringify(body.plan || {})}
-CAST AND THEIR ARCS: ${JSON.stringify(body.cast || [])}
-
-THE BATCH:
-${String(body.batch_text || "").slice(0, 60000)}
-
-Look for the failures that survive line editing:
-- PLOT HOLES: events that do not follow, setups with no payoff, payoffs with no setup, characters acting on knowledge they never gained.
-- REPETITION: images, sentence shapes, emotional beats, or scene structures that recur across the three chapters.
-- CHARACTER DEVELOPMENT: who changes, who does not, and whether the change is earned.
-- CONSISTENCY: fact, tone, tense, point of view, and world rules against the stated plan.
-
-Return ONLY this JSON:
-{
-  "score": <integer 0-100>,
-  "verdict": "approve" | "revise",
-  "plot_holes": [{"where": "<chapter and moment>", "problem": "<what does not hold>", "fix": "<the change to make>"}],
-  "repetition": [{"what_repeats": "<image, beat or phrasing>", "where": "<chapters>", "fix": "<the change to make>"}],
-  "character_development": [{"character": "<name>", "problem": "<what is missing or unearned>", "fix": "<the change to make>"}],
-  "consistency_issues": [{"where": "<chapter and moment>", "problem": "<what is inconsistent>", "fix": "<the change to make>"}],
-  "approved_improvements": [
-    {"chapter": <number>, "target": "<the passage or element to change>", "change": "<the specific improvement>", "priority": "high" | "medium"}
-  ],
-  "blocking": ["<issue serious enough that the batch must not publish as-is>"]
-}`;
+  return `Review this completed batch as creative director before it goes to readers.\n\nNOVEL: ${body.title}\nGENRE: ${body.genre}\nSTATED PLAN: ${JSON.stringify(body.plan || {})}\nCAST AND THEIR ARCS: ${JSON.stringify(body.cast || [])}\n\nTHE BATCH:\n${String(body.batch_text || "").slice(0, 60000)}\n\nLook for the failures that survive line editing:\n- PLOT HOLES: events that do not follow, setups with no payoff, payoffs with no setup, characters acting on knowledge they never gained.\n- REPETITION: images, sentence shapes, emotional beats, or scene structures that recur across the three chapters.\n- CHARACTER DEVELOPMENT: who changes, who does not, and whether the change is earned.\n- CONSISTENCY: fact, tone, tense, point of view, and world rules against the stated plan.\n\nReturn ONLY this JSON:\n{\n  "score": <integer 0-100>,\n  "verdict": "approve" | "revise",\n  "plot_holes": [{"where": "<chapter and moment>", "problem": "<what does not hold>", "fix": "<the change to make>"}],\n  "repetition": [{"what_repeats": "<image, beat or phrasing>", "where": "<chapters>", "fix": "<the change to make>"}],\n  "character_development": [{"character": "<name>", "problem": "<what is missing or unearned>", "fix": "<the change to make>"}],\n  "consistency_issues": [{"where": "<chapter and moment>", "problem": "<what is inconsistent>", "fix": "<the change to make>"}],\n  "approved_improvements": [\n    {"chapter": <number>, "target": "<the passage or element to change>", "change": "<the specific improvement>", "priority": "high" | "medium"}\n  ],\n  "blocking": ["<issue serious enough that the batch must not publish as-is>"]\n}`;
 }
 
 Deno.serve(async (req) => {
@@ -177,6 +90,39 @@ Deno.serve(async (req) => {
 
     let body: Record<string, unknown>;
     try { body = await req.json(); } catch { return json({ error: "Bad request." }, 400); }
+
+    // Health probe: answers whether the pinned provider is usable right now,
+    // without spending a batch to find out. Run this before a controlled test.
+    if (body.kind === "probe") {
+      try {
+        const r = await generate(
+          {
+            system: "You reply with a single word.",
+            prompt: "Reply with the word ready.",
+            maxTokens: 24,
+            temperature: 0,
+            requireProvider: "gemini",
+          },
+          "story-review:probe",
+          1,
+        );
+        return json({ probe: "ok", provider: r.provider, model: r.model, attempts: r.attempts });
+      } catch (e) {
+        const err = e as Error & { attempts?: number; lastStatus?: number | null };
+        const unavailable = err instanceof ProviderUnavailable;
+        return json(
+          {
+            probe: "failed",
+            error: err.message,
+            attempts: err.attempts ?? null,
+            status: err.lastStatus ?? null,
+            kind: unavailable ? "provider_unavailable" : "review_failed",
+            provider_unavailable: unavailable,
+          },
+          unavailable ? 503 : 500,
+        );
+      }
+    }
 
     const raw = String(body.kind || "");
     const kind: Kind =
@@ -202,7 +148,8 @@ Deno.serve(async (req) => {
         maxTokens: kind === "plan" || kind === "chapter" ? 2500 : 3500,
         temperature: 0.4,
         // Gemini passes are pinned: a review recorded as Gemini's must have run
-        // on Gemini, so these never fall back to a free provider.
+        // on Gemini, so these never fall back to a free provider. Transient
+        // failures are retried inside generate() before this gives up.
         requireProvider: isGemini ? "gemini" : undefined,
       },
       `story-review:${kind}`,
@@ -220,10 +167,11 @@ Deno.serve(async (req) => {
       blocking: Array.isArray(parsed.blocking) ? parsed.blocking : [],
       provider: result.provider,
       model: result.model,
+      attempts: result.attempts,
       required_provider: isGemini ? "gemini" : null,
     });
   } catch (e) {
-    const err = e as Error;
+    const err = e as Error & { attempts?: number; lastStatus?: number | null };
     // A pinned provider that is unavailable is reported distinctly, so the bot
     // can tell "Gemini is down" from "the reviewer produced nothing usable".
     const unavailable = err instanceof ProviderUnavailable;
@@ -233,6 +181,8 @@ Deno.serve(async (req) => {
         error: err.message,
         kind: unavailable ? "provider_unavailable" : "review_failed",
         provider_unavailable: unavailable,
+        attempts: err.attempts ?? null,
+        status: err.lastStatus ?? null,
       },
       unavailable ? 503 : 500,
     );

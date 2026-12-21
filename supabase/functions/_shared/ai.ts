@@ -7,9 +7,12 @@
 // checked BEFORE each call, so the $30 ceiling is enforced rather than reported.
 //
 // Changes in this revision:
+//   - retryWithBackoff(): a transient provider failure (429, 500, 502, 503, 504,
+//     a network fault or a timeout) is retried twice with backoff before it is
+//     treated as a real failure. A single Gemini 503 was previously fatal to a
+//     pinned review pass, which meant one busy second parked a whole batch.
 //   - reserveBudget(): an in-process reservation so a batch that makes a dozen
-//     calls in parallel cannot collectively overshoot the ceiling. assertBudget
-//     alone read the total once per call and several calls could pass together.
+//     calls in parallel cannot collectively overshoot the ceiling.
 //   - pinProvider(): review calls can require a specific provider, because the
 //     review stage must be Gemini. Falling back to a free model for review would
 //     make "Gemini approved this" untrue.
@@ -50,6 +53,60 @@ export function countWords(text: string): number {
   return trimmed.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
 }
 
+// ---------------------------------------------------------------- retries
+
+/**
+ * HTTP statuses worth trying again. 429 is a rate limit, which passes; 5xx is a
+ * provider-side fault, which usually also passes. 4xx other than 429 is a
+ * request problem and retrying it just wastes the budget.
+ */
+const RETRYABLE_STATUS = new Set([408, 409, 425, 429, 500, 502, 503, 504]);
+
+export const MAX_PROVIDER_ATTEMPTS = Number(env("AI_MAX_ATTEMPTS") || 3);
+const BASE_BACKOFF_MS = Number(env("AI_BACKOFF_MS") || 1200);
+
+/** An error carrying the HTTP status, so the retry loop can classify it. */
+export class ProviderHttpError extends Error {
+  status: number;
+  constructor(provider: string, status: number, detail: string) {
+    super(`${provider} ${status}: ${detail}`);
+    this.status = status;
+    this.name = "ProviderHttpError";
+  }
+}
+
+function isRetryable(e: unknown): boolean {
+  const err = e as Error & { status?: number };
+  if (typeof err?.status === "number") return RETRYABLE_STATUS.has(err.status);
+  // A timeout, a DNS blip or a dropped connection is worth one more try.
+  return /abort|timeout|network|fetch failed|ECONNRESET|ENOTFOUND/i.test(String(err?.message || ""));
+}
+
+/**
+ * Run an attempt, retrying transient failures with exponential backoff and
+ * jitter. Jitter matters here: two bots running on the same schedule would
+ * otherwise retry in lockstep and hit a rate limit together.
+ */
+export async function retryWithBackoff<T>(
+  label: string,
+  attempt: () => Promise<T>,
+  maxAttempts = MAX_PROVIDER_ATTEMPTS,
+): Promise<T> {
+  let lastError: unknown;
+  for (let n = 1; n <= maxAttempts; n++) {
+    try {
+      return await attempt();
+    } catch (e) {
+      lastError = e;
+      if (n === maxAttempts || !isRetryable(e)) throw e;
+      const delay = BASE_BACKOFF_MS * Math.pow(2, n - 1) + Math.floor(Math.random() * 400);
+      console.warn(`${label}: attempt ${n}/${maxAttempts} failed (${(e as Error).message}); retrying in ${delay}ms`);
+      await new Promise((r) => setTimeout(r, delay));
+    }
+  }
+  throw lastError;
+}
+
 // ---------------------------------------------------------------- pricing
 // Cents per 1M tokens. Gemini 3.8 Flash is $0.75 in / $3.75 out through
 // 31 Dec 2026, then $1.50 / $7.50. The higher band is used from 1 Jan 2027 so
@@ -74,6 +131,9 @@ export const MONTHLY_BUDGET_CENTS = Number(env("BOT_MONTHLY_BUDGET_CENTS") || 30
  * A pessimistic per-call reservation. A single chapter call at 6000 output
  * tokens on the paid provider is well under 30 cents, so 60 is a safe ceiling
  * for one call and cannot itself block a legitimate run.
+ *
+ * A retry inside one call does not take a second reservation: the reservation is
+ * per generate() call, not per HTTP attempt.
  */
 const RESERVE_CENTS_PER_CALL = Number(env("BOT_RESERVE_CENTS_PER_CALL") || 60);
 let inFlightReserveCents = 0;
@@ -139,7 +199,7 @@ const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const MISTRAL_URL = "https://api.mistral.ai/v1/chat/completions";
 
-export type AiResult = { text: string; provider: string; model: string };
+export type AiResult = { text: string; provider: string; model: string; attempts: number };
 
 type CallArgs = {
   system: string;
@@ -156,9 +216,13 @@ type CallArgs = {
 
 export class ProviderUnavailable extends Error {
   provider: string;
-  constructor(provider: string, detail: string) {
+  attempts: number;
+  lastStatus: number | null;
+  constructor(provider: string, detail: string, attempts = 1, lastStatus: number | null = null) {
     super(`Required provider "${provider}" was not available: ${detail}`);
     this.provider = provider;
+    this.attempts = attempts;
+    this.lastStatus = lastStatus;
     this.name = "ProviderUnavailable";
   }
 }
@@ -191,7 +255,9 @@ async function callOpenAiStyle(
   }
   const r = await fetchWithTimeout(url, { method: "POST", headers, body: JSON.stringify(body) });
   const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(`${id} ${r.status}: ${data?.error?.message || "error"}`);
+  if (!r.ok) {
+    throw new ProviderHttpError(id, r.status, String(data?.error?.message || "error"));
+  }
   return {
     text: String(data?.choices?.[0]?.message?.content || ""),
     usage: {
@@ -219,7 +285,9 @@ async function callGemini(
     },
   );
   const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(`gemini ${r.status}: ${data?.error?.message || "error"}`);
+  if (!r.ok) {
+    throw new ProviderHttpError("gemini", r.status, String(data?.error?.message || "error"));
+  }
   const parts = data?.candidates?.[0]?.content?.parts || [];
   return {
     text: parts.map((p: { text?: string }) => p.text || "").join(""),
@@ -236,7 +304,11 @@ function clean(t: string) {
 
 /**
  * Attempt each configured provider in order, Gemini last.
- * Every call is recorded in ai_spend, successful or not, so spend is never invisible.
+ *
+ * A transient failure of one provider is retried before moving on, so a single
+ * 503 does not cost a pinned review pass or a chapter call its whole attempt.
+ * Every call is recorded in ai_spend, successful or not, so spend is never
+ * invisible.
  */
 export async function generate(
   args: CallArgs,
@@ -277,13 +349,17 @@ export async function generate(
     // A required provider that is not configured is a hard failure, not a
     // silent downgrade. The caller decides what to do about it.
     if (args.requireProvider && attempts.length === 0) {
-      throw new ProviderUnavailable(args.requireProvider, "no API key configured");
+      throw new ProviderUnavailable(args.requireProvider, "no API key configured", 0, null);
     }
 
     const errors: string[] = [];
     for (const a of attempts) {
+      let attemptCount = 0;
       try {
-        const { text, usage } = await a.run();
+        const { text, usage } = await retryWithBackoff(a.id, async () => {
+          attemptCount++;
+          return await a.run();
+        });
         await recordSpend({
           provider: a.id,
           model: a.model,
@@ -292,9 +368,16 @@ export async function generate(
           output_tokens: usage.output,
         });
         const out = clean(text);
-        if (out.length >= minChars) return { text: out, provider: a.id, model: a.model };
+        if (out.length >= minChars) return { text: out, provider: a.id, model: a.model, attempts: attemptCount };
         errors.push(`${a.id}: reply too short (${out.length} chars)`);
       } catch (e) {
+        const status = (e as ProviderHttpError)?.status ?? null;
+        // A pinned provider that failed transiently is reported as unavailable
+        // with what actually happened, so the caller can distinguish "Gemini is
+        // busy" from "the reviewer produced nothing usable".
+        if (args.requireProvider && attempts.length === 1) {
+          throw new ProviderUnavailable(a.id, (e as Error).message, attemptCount, status);
+        }
         errors.push((e as Error).message);
       }
     }
