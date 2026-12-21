@@ -25,7 +25,7 @@ begin
     return jsonb_build_object('published', false, 'gate', gate);
   end if;
 
-  select string_agg(body, E'\\n\\n' order by chapter_number)
+  select string_agg(body, E'\n\n' order by chapter_number)
     into assembled
   from public.story_chapters
   where story_id = p_story_id;
