@@ -1643,42 +1643,62 @@ function installStoryHoldMenu(){
  document.addEventListener('click',e=>{const clicked=e.target.closest?.('.story');if(!suppressStoryClickTarget||clicked!==suppressStoryClickTarget)return;suppressStoryClickTarget=null;clearTimeout(storyMenuClickReset);e.preventDefault();e.stopImmediatePropagation()},true);
  document.addEventListener('contextmenu',e=>{const card=e.target.closest('.story');if(!card)return;e.preventDefault();const id=(card.getAttribute('onclick')||'').match(/(?:editStory|openStory)\('([^']+)'\)/)?.[1];if(id)openStoryMenu(id)});
 }
-let autosaveInFlight=false,autosavePending=false;
+let autosaveInFlight=false,autosavePending=false,autosavePromise=Promise.resolve();
+function captureWritingSnapshot(){
+ const title=$('storyTitle').value.trim(),body=$('storyBody').value,plan=readStoryPlan();
+ const desc=$('storyDesc').value.trim()?$('storyDesc').value:String(plan.idea||'').slice(0,300);
+ return {id:editingId,title,genre:$('storyGenre').value,desc,body,plan,savedAt:new Date().toISOString()};
+}
 async function autosaveWorkingText(){
- const title=$('storyTitle').value.trim(),body=$('storyBody').value,plan0=readStoryPlan(),desc=$('storyDesc').value.trim()?$('storyDesc').value:String(plan0.idea||'').slice(0,300);
- const planHasText=Object.entries(plan0).some(([k,v])=>!['pov','tense','audience','length','chapterTitle'].includes(k)&&String(v||'').trim());
- if(!title&&!body.trim()&&!desc.trim()&&!planHasText)return;
- const backup={id:editingId,title,genre:$('storyGenre').value,desc,body,plan:plan0,savedAt:new Date().toISOString()};
- persistLocalStorySnapshot(backup);if(editingId!==null)store('sv_active_story',editingId);
+ const initial=captureWritingSnapshot();
+ const hasContent=()=>initial.title||initial.body.trim()||initial.desc.trim()||Object.entries(initial.plan).some(([k,v])=>!['pov','tense','audience','length','chapterTitle'].includes(k)&&String(v||'').trim());
+ if(!hasContent())return;
+ persistLocalStorySnapshot(initial);
+ if(editingId!==null)store('sv_active_story',editingId);
  const status=$('autosaveStatus');if(status)status.textContent='Saved on this device';
  if(!me||!sb){
   let draft=editingId!==null?stories.find(x=>String(x.id)===String(editingId)):null;
   if(!draft){draft=stories.find(x=>String(x.id)==='working');if(!draft){draft={id:'working'};stories.unshift(draft)}editingId='working'}
-  Object.assign(draft,{title:title||'Untitled draft',genre:backup.genre,desc,body,editedBody:body,plan:backup.plan,updated:new Date().toLocaleDateString()});
-  store('sv_stories',stories);store('sv_active_story',editingId);store('sv_editor_backup',{...backup,id:editingId});renderHome();renderStories();return;
+  Object.assign(draft,{title:initial.title||'Untitled draft',genre:initial.genre,desc:initial.desc,body:initial.body,editedBody:initial.body,plan:initial.plan,updated:new Date().toLocaleDateString()});
+  store('sv_stories',stories);store('sv_active_story',editingId);store('sv_editor_backup',{...initial,id:editingId});renderHome();renderStories();return;
  }
- if(autosaveInFlight){autosavePending=true;return}
+ // Coalesce overlapping autosaves, but make every caller wait for the cloud write.
+ autosavePending=true;
+ if(autosaveInFlight)return autosavePromise;
  autosaveInFlight=true;
- const startedFor=editingId;
- try{
-  const existing=findStory(editingId);
-  const row={title:title||'Untitled draft',genre:backup.genre,description:desc,body,original_body:existing?(existing.originalBody??existing.body??''):body,edited_body:body,story_plan:backup.plan,published:false,author_id:myName(),user_id:me.id,updated_at:new Date().toISOString()};
-  // A Library-selected cloud story keeps its database ID even if the cloud list
-  // has not finished loading yet. Update that row directly; never insert a duplicate.
-  const cloudId=existing?.cloud?existing.dbId:(/^db\d+$/.test(String(editingId))?Number(String(editingId).slice(2)):null);
-  let query=cloudId!==null
-   ?sb.from('stories').update(row).eq('id',cloudId).eq('user_id',me.id).select().single()
-   :sb.from('stories').insert(row).select().single();
-  const {data,error}=await query;if(error)throw error;
-  const previousId=startedFor,stillHere=String(editingId)===String(startedFor);
-  if(stillHere)editingId='db'+data.id;
-  cloud=cloud.filter(x=>String(x.id)!==String(previousId));
-  const savedId='db'+data.id;
-  cloud.unshift({id:savedId,dbId:data.id,cloud:true,ai:!!data.ai_generated,user_id:data.user_id,author:data.author_id,title:data.title,genre:data.genre||'Other',desc:data.description||'',body:data.edited_body||data.body||'',editedBody:data.edited_body||data.body||'',originalBody:data.original_body??data.body??'',plan:data.story_plan||{},published:false});
-  if(stillHere){editingId=savedId;store('sv_active_story',editingId);store('sv_editor_backup',{...backup,id:editingId});const drafts=load('sv_story_drafts',{});delete drafts[String(startedFor)];delete drafts[String(savedId)];store('sv_story_drafts',drafts);if(status)status.textContent='Saved to your account'}
-  renderHome();renderStories();
- }catch(e){if(status)status.textContent='Saved on this device · sync will retry';console.warn('Story autosave:',e)}
- finally{autosaveInFlight=false;if(autosavePending){autosavePending=false;scheduleStoryAutosave()}}
+ autosavePromise=(async()=>{
+  try{
+   do{
+    autosavePending=false;
+    const snapshot=captureWritingSnapshot();
+    const meaningful=snapshot.title||snapshot.body.trim()||snapshot.desc.trim()||Object.entries(snapshot.plan).some(([k,v])=>!['pov','tense','audience','length','chapterTitle'].includes(k)&&String(v||'').trim());
+    if(!meaningful)continue;
+    persistLocalStorySnapshot(snapshot);
+    const startedFor=editingId;
+    const existing=findStory(startedFor);
+    const row={title:snapshot.title||'Untitled draft',genre:snapshot.genre,description:snapshot.desc,body:snapshot.body,original_body:existing?(existing.originalBody??existing.body??''):snapshot.body,edited_body:snapshot.body,story_plan:snapshot.plan,published:false,author_id:myName(),user_id:me.id,updated_at:new Date().toISOString()};
+    const cloudId=existing?.cloud?existing.dbId:(/^db\\d+$/.test(String(startedFor))?Number(String(startedFor).slice(2)):null);
+    const query=cloudId!==null
+      ?sb.from('stories').update(row).eq('id',cloudId).eq('user_id',me.id).select().single()
+      :sb.from('stories').insert(row).select().single();
+    const {data,error}=await query;if(error)throw error;
+    const stillHere=String(editingId)===String(startedFor);
+    const savedId='db'+data.id;
+    if(stillHere)editingId=savedId;
+    cloud=cloud.filter(x=>String(x.id)!==String(startedFor)&&String(x.id)!==savedId);
+    cloud.unshift({id:savedId,dbId:data.id,cloud:true,ai:!!data.ai_generated,user_id:data.user_id,author:data.author_id,title:data.title,genre:data.genre||'Other',desc:data.description||'',body:data.edited_body||data.body||'',editedBody:data.edited_body||data.body||'',originalBody:data.original_body??data.body??'',plan:data.story_plan||{},published:false});
+    if(stillHere){store('sv_active_story',savedId);store('sv_editor_backup',{...snapshot,id:savedId});const drafts=load('sv_story_drafts',{});delete drafts[String(startedFor)];delete drafts[String(savedId)];store('sv_story_drafts',drafts);if(status)status.textContent='Saved to your account'}
+    renderHome();renderStories();
+   }while(autosavePending);
+  }catch(e){
+   if(status)status.textContent='Saved on this device · cloud sync needs attention';
+   console.warn('Story autosave:',e);
+  }finally{
+   autosaveInFlight=false;
+   if(autosavePending)scheduleStoryAutosave();
+  }
+ })();
+ return autosavePromise;
 }
 function scheduleStoryAutosave(){const status=$('autosaveStatus');if(status)status.textContent='Saving…';clearTimeout(autosaveTimer);autosaveTimer=setTimeout(autosaveWorkingText,450)}
 function restoreWorkingBackup(){
