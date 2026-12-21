@@ -135,7 +135,18 @@ function renderStudio(){
  $('chapterSelect').innerHTML=chapters.map(c=>'<option value="'+c.id+'" '+(c.id===chapter.id?'selected':'')+'>Chapter '+c.chapter_number+(c.title?' — '+esc(c.title):'')+'</option>').join('');
  $('chapterHeading').textContent='Chapter '+chapter.chapter_number;
  $('chapterTitle').value=chapter.title||'Chapter '+chapter.chapter_number;$('manuscript').value=chapter.body||'';
- updateWords();setStatus('Saved to your account');showSection('manuscript',document.querySelector('[data-section="manuscript"]'));
+ updateWords();setStatus('Saved to your account');showSection('manuscript',document.querySelector('[data-section="manuscript"]'));restoreLocalRecovery();
+}
+function restoreLocalRecovery(){
+ try{
+  const raw=localStorage.getItem(cacheKey());if(!raw)return;
+  const local=JSON.parse(raw),localTime=Number(local.at||0),cloudTime=Date.parse(chapter.updated_at||'')||0;
+  if(localTime>cloudTime&&((local.body||'')!==(chapter.body||'')||(local.title||'')!==(chapter.title||''))){
+   if(confirm('StoryVerse found a newer unsynced writing session on this phone. Restore it? Your saved cloud chapter will remain unchanged.')){
+    $('chapterTitle').value=local.title||chapter.title;$('manuscript').value=local.body||'';scheduleSave();
+   }
+  }
+ }catch(e){console.warn('Local recovery could not be read',e)}
 }
 async function switchChapter(id){
  const c=chapters.find(x=>x.id===id);if(!c)return;
@@ -155,7 +166,11 @@ async function saveChapter(){
  const local={title,body,at:Date.now()};try{localStorage.setItem(cacheKey(),JSON.stringify(local))}catch(e){}
  const {data,error}=await sb.from('story_chapters').update({title,body}).eq('id',chapter.id).select().single();
  if(error){setStatus('Save failed · kept on this device · retry needed');return}
- chapter=data;chapters=chapters.map(c=>c.id===data.id?data:c);setStatus('Saved to your account · '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}));
+ chapter=data;chapters=chapters.map(c=>c.id===data.id?data:c);
+ const combined=chapters.map(c=>'Chapter '+c.chapter_number+' — '+(c.title||'')+'\n'+(c.id===data.id?data.body:c.body||'')).join('\n\n');
+ const {error:parentError}=await sb.from('stories').update({body:combined,edited_body:combined,updated_at:new Date().toISOString()}).eq('id',book.id).eq('user_id',user.id);
+ if(parentError){setStatus('Chapter saved · Library sync needs retry');return}
+ book.body=combined;setStatus('Saved to your account · '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}));
 }
 function scheduleSectionSave(){ $('sectionStatus').textContent='Saving…';clearTimeout(sectionTimer);sectionTimer=setTimeout(saveSection,700)}
 async function saveSection(){
@@ -214,7 +229,7 @@ async function runAI(action){
  const storyContext=Object.entries(sectionRows).map(([k,v])=>k+': '+JSON.stringify(v.content)).join('\n');
  const {data,error}=await sb.functions.invoke('story-ai',{body:{
   mode:'assist',action:op,section:target,content:(op==='continue'?content+'\n\n':content),
-  title:book.title,genre:book.genre,description:book.description||'',story:storyContext+'\n'+(book.body||''),
+  title:book.title,genre:book.genre,description:book.description||'',story:storyContext+'\n'+chapters.map(c=>'Chapter '+c.chapter_number+' — '+(c.title||'')+'\n'+(c.id===chapter.id?content:(c.body||''))).join('\n\n'),
   plan,words:350,question:instruction
  }});
  if(error||data?.error){$('aiStatus').textContent='AI could not complete this request: '+(data?.error||error?.message||'Try again.');return}
