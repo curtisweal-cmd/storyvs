@@ -339,8 +339,61 @@ let me=null,cloud=[],cloudIdeas=[],cloudArts=[];
 // AI requests are handled by the authenticated Supabase Edge Function. No provider key is stored in this page.
 
 const $=id=>document.getElementById(id);
+/* Durable browser storage: keep the existing synchronous app API, while mirroring
+   every StoryVerse key into IndexedDB. This gives drafts and settings a larger,
+   persistent store without changing the current HTML app architecture. */
+let svDurableDbPromise=null;
+function openStoryVerseDB(){
+ if(!('indexedDB' in window))return Promise.reject(new Error('IndexedDB unavailable'));
+ if(svDurableDbPromise)return svDurableDbPromise;
+ svDurableDbPromise=new Promise((resolve,reject)=>{
+  const request=indexedDB.open('storyverse-local-v1',1);
+  request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains('kv'))db.createObjectStore('kv',{keyPath:'key'})};
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error||new Error('Could not open local database'));
+  request.onblocked=()=>reject(new Error('Local database upgrade is blocked'));
+ });
+ return svDurableDbPromise;
+}
+async function durablePut(key,value,updatedAt){
+ const db=await openStoryVerseDB();
+ await new Promise((resolve,reject)=>{
+  const tx=db.transaction('kv','readwrite');
+  tx.objectStore('kv').put({key,value,updatedAt});
+  tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Local save aborted'));
+ });
+}
+async function hydrateDurableStorage(){
+ try{
+  const db=await openStoryVerseDB();
+  const records=await new Promise((resolve,reject)=>{
+   const tx=db.transaction('kv','readonly'),request=tx.objectStore('kv').getAll();
+   request.onsuccess=()=>resolve(request.result||[]);request.onerror=()=>reject(request.error);
+  });
+  const seen=new Set();
+  for(const record of records){
+   seen.add(record.key);
+   let local=null,stamp=0;
+   try{local=localStorage.getItem(record.key);stamp=Number(localStorage.getItem('__sv_stamp__'+record.key)||0)}catch(_){}
+   if(local===null||Number(record.updatedAt||0)>stamp){
+    try{localStorage.setItem(record.key,record.value);localStorage.setItem('__sv_stamp__'+record.key,String(record.updatedAt||0))}catch(_){}
+   }
+  }
+  // Migrate existing localStorage data into IndexedDB on the first run.
+  for(let i=0;i<localStorage.length;i++){
+   const key=localStorage.key(i);if(!key||key.startsWith('__sv_stamp__')||seen.has(key))continue;
+   const value=localStorage.getItem(key);if(value!==null)await durablePut(key,value,0);
+  }
+  return true;
+ }catch(error){console.warn('StoryVerse durable storage unavailable; using browser storage:',error);return false}
+}
 function load(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}
-function store(k,v){try{localStorage.setItem(k,typeof v==='string'?v:JSON.stringify(v))}catch(e){showToast('Could not save — phone storage is full or blocked.')}}
+function store(k,v){
+ const serialized=typeof v==='string'?v:JSON.stringify(v),stamp=Date.now();
+ try{localStorage.setItem(k,serialized);localStorage.setItem('__sv_stamp__'+k,String(stamp))}
+ catch(e){showToast('Browser storage is full or blocked. StoryVerse is saving a recovery copy where possible.')}
+ durablePut(k,serialized,stamp).catch(e=>console.warn('IndexedDB save failed for '+k,e));
+}
 let stories=load('sv_stories',[]);
 let ideas=load('sv_ideas',[]);
 let arts=load('sv_arts',[]);
@@ -1569,6 +1622,13 @@ if(membershipResult==='success'){showToast('Checkout returned successfully. Stri
 else if(membershipResult==='cancelled')showToast('Checkout cancelled. You are still on the free plan.');
 if(membershipResult)history.replaceState(history.state,'',location.pathname);
 window.addEventListener('unhandledrejection',e=>{console.error('StoryVerse error:',e.reason);showToast('Something went wrong. Please refresh and try again.')});
+/* Restore IndexedDB-backed drafts after the synchronous first paint. */
+hydrateDurableStorage().then(ok=>{
+ if(!ok)return;
+ stories=load('sv_stories',[]);ideas=load('sv_ideas',[]);arts=load('sv_arts',[]);
+ restoreWorkingBackup();
+ renderStories();renderIdeas();renderArts();updateDraftStats();updateActiveStoryIndicator();
+});
 
 /* Simple story-first actions and autosave */
 let storyMenuTimer=null,storyMenuId=null,suppressStoryClickTarget=null,storyMenuClickReset=null,autosaveTimer=null;
