@@ -653,9 +653,12 @@ async function saveStory(){let title=$('storyTitle').value.trim();if(!title){sho
    editingId='db'+r.id;
    let versionWarning='';
    try{await saveStoryVersion(data.body)}catch(versionError){versionWarning=versionError.message;console.warn('Initial story version could not be saved:',versionError)}
-   const savedCopy={title:data.title,body:data.body};clearEditor();
+   editingId='db'+r.id;store('sv_active_story',editingId);
+   const savedSnapshot={id:editingId,title:data.title,genre:data.genre,desc:data.desc,body:data.body,plan:data.plan,savedAt:new Date().toISOString()};
+   persistLocalStorySnapshot(savedSnapshot);setSaveLabel();updateActiveStoryIndicator();renderStoryVersions();
+   const savedCopy={title:data.title,body:data.body};
    showToast(versionWarning?'Story saved, but its first history version could not be saved.':(row.published?'Published for everyone!':'Saved to your account (private).'));
-   openStory('db'+r.id);offerStoryTextCopy(savedCopy)}
+   offerStoryTextCopy(savedCopy)}
   catch(e){showToast('Could not save: '+e.message)}finally{btn.disabled=false}
   return}
  let loc=editingId!==null&&stories.find(x=>String(x.id)===String(editingId));
@@ -664,9 +667,12 @@ async function saveStory(){let title=$('storyTitle').value.trim();if(!title){sho
  store('sv_stories',stories);
  let versionWarning='';
  if(!s){editingId=loc.id;try{await saveStoryVersion(data.body)}catch(versionError){versionWarning=versionError.message;console.warn('Initial local story version could not be saved:',versionError)}}
- const savedCopy={title:data.title,body:data.body};clearEditor();renderHome();
+ editingId=loc.id;store('sv_active_story',editingId);
+ const savedSnapshot={id:editingId,title:data.title,genre:data.genre,desc:data.desc,body:data.body,plan:data.plan,savedAt:new Date().toISOString()};
+ persistLocalStorySnapshot(savedSnapshot);setSaveLabel();updateActiveStoryIndicator();renderHome();renderStoryVersions();
+ const savedCopy={title:data.title,body:data.body};
  showToast(versionWarning?'Draft saved, but its first history version could not be saved.':'Draft saved on this phone.');
- openStory(loc.id);offerStoryTextCopy(savedCopy)}
+ offerStoryTextCopy(savedCopy)}
 /* ---------- Send a saved story by text message ---------- */
 function offerStoryTextCopy(story){
  const title=String(story?.title||'My StoryVerse story').trim();
