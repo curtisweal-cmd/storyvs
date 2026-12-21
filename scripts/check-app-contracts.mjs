@@ -9,6 +9,21 @@ const sqlFiles = [
     .map((file) => "../supabase/migrations/" + file),
 ];
 const sql = sqlFiles.map((path) => readFileSync(new URL(path, import.meta.url), "utf8")).join("\n");
+
+// Edge Function source, so RPC calls made from the server are checked too. The
+// frontend alone is not a complete picture: payments, story-ai and story-bot all
+// call database functions.
+const functionDir = new URL("../supabase/functions/", import.meta.url);
+const edgeFiles = [];
+for (const entry of readdirSync(functionDir, { withFileTypes: true })) {
+  if (!entry.isDirectory()) continue;
+  const dir = new URL(entry.name + "/", functionDir);
+  for (const file of readdirSync(dir)) {
+    if (file.endsWith(".ts") || file.endsWith(".js")) edgeFiles.push(new URL(file, dir));
+  }
+}
+const edgeSource = edgeFiles.map((url) => readFileSync(url, "utf8")).join("\n");
+
 const errors = [];
 const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map((m) => m[1]);
 const duplicateIds = [...new Set(ids)].filter((id) => ids.filter((x) => x === id).length > 1);
@@ -45,6 +60,23 @@ for (const table of appTables) {
   if (!dbTables.has(table)) errors.push("App uses a table absent from checked-in SQL: " + table);
 }
 
+// RPC drift: every .rpc("name") call, in the frontend or in an Edge Function,
+// must resolve to a function defined in a checked-in migration. Without this,
+// a renamed or uncommitted RPC fails only at runtime, on a payment or a credit
+// spend, which is the worst place to find it.
+const rpcCalls = new Set([
+  ...[...html.matchAll(/\.rpc\(\s*["']([a-zA-Z0-9_]+)["']/g)].map((m) => m[1]),
+  ...[...edgeSource.matchAll(/\.rpc\(\s*["']([a-zA-Z0-9_]+)["']/g)].map((m) => m[1]),
+]);
+const rpcCases = [];
+for (const name of rpcCalls) {
+  const re = new RegExp("create\\s+(?:or\\s+replace\\s+)?function\\s+(?:public\\.)?" + name + "\\s*\\(", "i");
+  if (!re.test(sql)) rpcCases.push(name);
+}
+for (const name of rpcCases) {
+  errors.push("RPC referenced but not defined in checked-in migrations: " + name);
+}
+
 const edgeCalls = new Set([...html.matchAll(/functions\.invoke\(["']([^"']+)["']/g)].map((m) => m[1]));
 const functionDirs = new Set(
   readdirSync(new URL("../supabase/functions/", import.meta.url), { withFileTypes: true })
@@ -68,5 +100,6 @@ console.log("StoryVerse app contract checks passed:", {
   navigationLinks: navTargets.length,
   buttonHandlers: new Set(handlerRoots).size,
   databaseTables: appTables.size,
+  rpcCalls: rpcCalls.size,
   edgeFunctions: edgeCalls.size,
 });
