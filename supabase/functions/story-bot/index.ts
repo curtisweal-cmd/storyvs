@@ -346,9 +346,17 @@ Deno.serve(async (req) => {
 
       storyId = storyRow.id;
       title = String(storyRow.title || novel.title || "Untitled");
-      plan = (storyRow.story_plan as Record<string, unknown>) || {};
+      const storedPlan = (storyRow.story_plan as Record<string, unknown>) || {};
+      const storedChapterPlan = Array.isArray(storedPlan.chapters)
+        ? storedPlan.chapters as Record<string, unknown>[] : (Array.isArray(storedPlan.chapter_plan)
+          ? storedPlan.chapter_plan as Record<string, unknown>[] : []);
+      plan = {
+        ...storedPlan,
+        ...normalizeStoryPlan(storedPlan, title),
+        chapter_plan: storedChapterPlan,
+      };
       cast = Array.isArray(plan?.characters) ? (plan.characters as unknown[]) : [];
-      continuity = String(plan?.continuity || "");
+      continuity = String(plan?.continuity || plan?.points || "");
 
       // The plan's chapter list is the spine. If the plan is short or missing,
       // the writer is given the running summary instead and continues freely.
