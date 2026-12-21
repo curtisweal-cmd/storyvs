@@ -199,7 +199,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 <select class="field" id="readRate" onchange="rateChanged()" aria-label="Reading speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
 <button class="btn ghost" id="readerMinBtn" type="button" onclick="toggleReaderPlayer()" aria-expanded="true">− Minimize</button>
 </div>
-<p class="small" style="margin-top:8px">Free phone Read Aloud is the default. Choose optional ElevenLabs narration and reading speed in Assistant → Settings.</p>
+<p class="small" style="margin-top:8px">Free phone Read Aloud is the default. Choose your narrator, speed, and pitch in Writing Tools → Settings.</p>
 <div class="small" style="margin-top:6px">Tap any sentence to start reading from there. To keep this story on your phone: open your browser menu and tap “Add to Home screen”.</div>
 </div>
 <div id="readBody" class="reader-body"></div>
@@ -318,6 +318,8 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
  <section class="assistant-page" data-assistant-page="settings" hidden aria-label="Assistant settings">
   <label for="settingsRate">Reading speed</label>
   <select id="settingsRate" class="field" onchange="saveReadRate(this.value)"><option value="0.75">0.75×</option><option value="1">1× (normal)</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+  <label for="settingsPitch">Voice pitch</label>
+  <select id="settingsPitch" class="field" onchange="saveReadPitch(this.value)"><option value="0.7">Lower</option><option value="0.85">Slightly lower</option><option value="1" selected>Normal</option><option value="1.15">Slightly higher</option><option value="1.3">Higher</option></select>
   <label for="settingsVoice">Reading voice</label>
   <select id="settingsVoice" class="field" onchange="saveVoice(this.value)"><option value="">Free phone voice · default</option></select>
   <div class="assistant-actions"><button class="btn secondary" type="button" onclick="loadElevenFavorites(true)">↻ Load my ElevenLabs favourites</button><button class="btn secondary" type="button" onclick="testVoice()">▶ Test selected voice</button></div>
@@ -847,7 +849,8 @@ function speakFreeFrom(index,id){
   if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){speaking=false;setPlayLabel();showToast('Free narration is not supported by this browser.');return}
   ci=index;mark(index);
   const utterance=new SpeechSynthesisUtterance(String(chunks[index]||''));
-  utterance.rate=Math.max(.5,Math.min(2,Number($('readRate')?.value||1)));
+  utterance.rate=Math.max(.5,Math.min(2,Number(load('sv_read_rate',$('readRate')?.value||1))));
+  utterance.pitch=Math.max(.5,Math.min(2,Number(load('sv_read_pitch','1'))));
   const available=window.speechSynthesis.getVoices();
   const savedVoice=(()=>{const v=load('sv_voice','__app__');return v==='__app__'?'':v})();const preferred=available.find(v=>savedVoice&&v.name===savedVoice)||available.find(v=>/^en/i.test(v.lang)&&/natural|enhanced|online/i.test(v.name))||available.find(v=>/^en/i.test(v.lang));
   if(preferred)utterance.voice=preferred;
@@ -911,6 +914,7 @@ function toggleSoundDock(){const dock=$('soundDock');if(!dock)return;const minim
 function getAIProvider(){return $('aiProviderSelect')?.value||load('sv_ai_provider','auto')}
 function initAIProvider(){const el=$('aiProviderSelect');if(el)el.value=load('sv_ai_provider','auto');initReadSettings()}
 function saveReadRate(v){store('sv_read_rate',v);const r=$('readRate');if(r)r.value=v;rateChanged();showToast('Reading speed saved.')}
+function saveReadPitch(v){store('sv_read_pitch',v);showToast('Voice pitch saved.');}
 function saveVoice(v){store('sv_voice',v);freeVoiceMode=false;showToast('Narrator preference saved.')}
 let narratorFavoritesLoaded=false;
 async function loadElevenFavorites(force=false){
@@ -929,8 +933,8 @@ async function loadElevenFavorites(force=false){
  }catch(e){if(status)status.textContent='Could not load favourites. Check the ElevenLabs API key in Supabase Secrets. Free phone narration still works.'}
 }
 function initReadSettings(){
- const rate=String(load('sv_read_rate','1'));const sr=$('settingsRate'),rr=$('readRate');
- if(sr)sr.value=rate;if(rr)rr.value=rate;
+ const rate=String(load('sv_read_rate','1'));const sr=$('settingsRate'),rr=$('readRate'),pitch=$('settingsPitch');
+ if(sr)sr.value=rate;if(rr)rr.value=rate;if(pitch)pitch.value=String(load('sv_read_pitch','1'));
  const sel=$('settingsVoice');if(!sel)return;
  const saved=load('sv_voice',''),voices=(window.speechSynthesis?window.speechSynthesis.getVoices():[]).filter(v=>/^en/i.test(v.lang));
  sel.innerHTML='<option value="">Free phone voice · default</option>'+voices.map(v=>'<option value="'+String(v.name).replace(/["&<>]/g,'')+'">Phone · '+v.name+' · '+v.lang+'</option>').join('');
@@ -951,7 +955,7 @@ async function testVoice(){
   return;
  }
  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){showToast('Read aloud is not supported by this browser.');return}
- window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(line);u.rate=Number($('settingsRate')?.value||1);
+ window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(line);u.rate=Number($('settingsRate')?.value||1);u.pitch=Number($('settingsPitch')?.value||1);
  const v=window.speechSynthesis.getVoices().find(x=>x.name===choice);if(v)u.voice=v;window.speechSynthesis.speak(u);
 }
 if(window.speechSynthesis)window.speechSynthesis.onvoiceschanged=()=>initReadSettings();
