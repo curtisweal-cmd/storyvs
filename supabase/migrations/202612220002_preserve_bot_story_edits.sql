@@ -111,4 +111,3 @@ begin
 end;
 $function$;
 
-revoke all on function public.sync_novel_to_stories() from public, anon, authenticated;
