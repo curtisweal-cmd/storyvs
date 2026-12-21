@@ -4,7 +4,7 @@
 
 create table if not exists public.story_chapters (
   id uuid primary key default gen_random_uuid(),
-  story_id uuid not null references public.stories(id) on delete cascade,
+  story_id bigint not null references public.stories(id) on delete cascade,
   chapter_number integer not null check (chapter_number > 0),
   title text not null default '',
   body text not null default '',
@@ -20,7 +20,7 @@ create index if not exists story_chapters_story_order_idx
 
 create table if not exists public.story_sections (
   id uuid primary key default gen_random_uuid(),
-  story_id uuid not null references public.stories(id) on delete cascade,
+  story_id bigint not null references public.stories(id) on delete cascade,
   section_type text not null check (section_type in (
     'story_details','characters','plot','planner','world_building',
     'writing_rules','continuity','ai_instructions'
