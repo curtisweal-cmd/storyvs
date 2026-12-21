@@ -435,7 +435,8 @@ function showToast(msg){let t=$('toast');t.textContent=msg;t.style.display='bloc
   event.stopPropagation();
   go(page);
  }
- bar.addEventListener('pointerup',activate,true);
+ // Native click covers Android touch, mouse and keyboard activation without
+ // firing navigation twice from pointerup + click.
  bar.addEventListener('click',activate,true);
  bar.addEventListener('keydown',function(event){
   if((event.key==='Enter'||event.key===' ')&&event.target.matches('.nav button[data-page]')){
@@ -676,8 +677,20 @@ function updateActiveStoryIndicator(){
 }
 function setSaveLabel(){let s=editingId!==null?findStory(editingId):null;let cloudSave=me&&sb&&(!s||s.cloud);$('publishWrap').style.display=cloudSave?'flex':'none';$('saveBtn').textContent=s?'Save changes':(cloudSave?'Save story':'Save draft on this phone');updateActiveStoryIndicator()}
 function canEdit(s){return s&&!s.classic&&(!s.cloud||(me&&s.user_id===me.id))}
-let lastFlushSig='';
-function flushWriting(){try{const sig=JSON.stringify([editingId,$('storyTitle').value,$('storyGenre').value,$('storyDesc').value,$('storyBody').value,readStoryPlan()]);if(sig===lastFlushSig)return;lastFlushSig=sig;syncWritingContext();clearTimeout(autosaveTimer);autosaveWorkingText()}catch(e){console.warn('flush',e)}}
+function flushWriting(){try{
+ // Always persist the current editor before leaving Write, even when the
+ // content matches a previous flush. The local snapshot is synchronous;
+ // cloud synchronization continues in the background.
+ clearTimeout(autosaveTimer);
+ syncWritingContext();
+ const snapshot={id:editingId,title:$('storyTitle').value||'',genre:$('storyGenre').value,
+  desc:$('storyDesc').value||'',body:$('storyBody').value||'',plan:readStoryPlan(),savedAt:new Date().toISOString()};
+ if(snapshot.title||snapshot.desc||snapshot.body||Object.values(snapshot.plan).some(v=>String(v||'').trim())){
+  persistLocalStorySnapshot(snapshot);
+  if(editingId!==null&&editingId!==undefined)store('sv_active_story',editingId);
+ }
+ autosaveWorkingText();
+}catch(e){console.warn('flush',e)}}
 function editStory(id,fromBack=false){let s=findStory(id);if(!canEdit(s))return;flushWriting();
 editingId=s.id;store('sv_active_story',s.id);$('storyTitle').value=s.title;$('storyGenre').value=s.genre;$('storyDesc').value=s.desc||'';$('storyBody').value=s.editedBody||s.body||'';writeStoryPlan(storyPlanFor(s));$('storyPublish').checked=!!s.published;$('editorTitle').textContent='Edit story';hideUndo();go('write',fromBack);try{history.replaceState({...history.state,storyVersePage:'write',storyId:s.id},'',location.href)}catch(e){}setSaveLabel();updateActiveStoryIndicator();renderStoryVersions()}
 function findStory(id){id=String(id);return stories.find(x=>String(x.id)===id)||cloud.find(x=>x.id===id)||CLASSICS.find(x=>x.id===id)}
