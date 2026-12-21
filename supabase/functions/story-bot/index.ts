@@ -211,7 +211,7 @@ function normalizeStoryPlan(raw: Record<string, unknown>, title: string): Record
     setting: String(raw.setting || raw.world || "A distinct setting with meaningful rules."),
     plot: String(raw.plot || raw.premise || raw.blurb || "A beginning, escalating middle, and earned resolution."),
     cast: String(raw.cast || castText || "The protagonist and supporting characters."),
-    chapters: String(raw.chapter_ideas || raw.chapters_text || chapterText || "Chapter 1 — Opening; Chapter 2 — Complications; Chapter 3 — Resolution."),
+    chapters: String(raw.chapter_ideas || raw.chapters_text || (typeof raw.chapters === "string" ? raw.chapters : "") || chapterText || "Chapter 1 — Opening; Chapter 2 — Complications; Chapter 3 — Resolution."),
     points: String(raw.points || raw.continuity || raw.plot_points || "Preserve established character, setting, and timeline continuity."),
     pov: String(raw.pov || "Third person limited"),
     tense: String(raw.tense || "Past tense"),
@@ -363,20 +363,57 @@ Deno.serve(async (req) => {
         .limit(25);
       const usedTitles = (past || []).map((r) => r.title).filter(Boolean);
 
-      const planPrompt = `Plan an original ${spec.brief}\n\nReturn ONLY this JSON shape:\n{\n  \"title\": \"<working title, under 90 characters>\",\n  \"blurb\": \"<one enticing sentence for the library listing>\",\n  \"premise\": \"<what happens, in two or three sentences>\",\n  \"setting\": \"<where and when, with one concrete detail that matters>\",\n  \"hero\": \"<who they are, what they want, what stands in the way>\",\n  \"characters\": [{\"name\": \"<full name>\", \"role\": \"<their function in the story>\", \"want\": \"<what they want>\"}],\n  \"chapters\": [\n    {\"number\": 1, \"title\": \"<chapter title>\", \"goal\": \"<what this chapter must achieve>\", \"beats\": \"<three or four beats, comma separated>\"},\n    {\"number\": 2, \"title\": \"<chapter title>\", \"goal\": \"<what this chapter must achieve>\", \"beats\": \"<three or four beats, comma separated>\"},\n    {\"number\": 3, \"title\": \"<chapter title>\", \"goal\": \"<what this chapter must achieve>\", \"beats\": \"<three or four beats, comma separated>\"}\n  ],\n  \"world\": \"<the rules of this world or the social world of the romance, in three or four sentences>\",\n  \"continuity\": \"<facts that must stay true across all chapters>\"\n}\n\nGive every character a fresh, fitting name. Avoid overused names such as Elara, Kael, Lyra, Aria, Seraphina, Elias, Finn, Luna, Zara, Mira, Jax and Sarah Chen.${usedTitles.length ? "\nDo not reuse any of these titles or their plots: " + usedTitles.join("; ") : ""}`;
+      const planPrompt = \`Plan an original \${spec.brief}.
+
+Return ONLY valid JSON matching this exact structure:
+{
+  "title": "A distinct working title under 90 characters",
+  "genre": "\${spec.genre}",
+  "description": "One enticing sentence for the library listing",
+  "story_plan": {
+    "idea": "The central story idea",
+    "hero": "The protagonist, their goal, and what they fear",
+    "conflict": "The main opposing force and stakes",
+    "setting": "Where and when the story happens",
+    "plot": "Beginning, escalating middle, and earned ending",
+    "cast": "Key characters and their roles",
+    "chapters": "A concise chapter-by-chapter outline",
+    "points": "Continuity facts and established plot points",
+    "pov": "Third person limited",
+    "tense": "Past tense",
+    "audience": "Adult",
+    "length": "Full-length novel",
+    "chapterTitle": "Chapter 1",
+    "characters": [{"name":"Full name","role":"Story role","want":"Character goal"}],
+    "continuity": "Facts that must remain true"
+  },
+  "chapters": [
+    {"number":1,"title":"Chapter title","goal":"Chapter goal","beats":"Three or four concrete beats"},
+    {"number":2,"title":"Chapter title","goal":"Chapter goal","beats":"Three or four concrete beats"},
+    {"number":3,"title":"Chapter title","goal":"Chapter goal","beats":"Three or four concrete beats"}
+  ]
+}
+
+Every string field must be meaningful and non-empty. Give every character a fresh, fitting name. Avoid overused names such as Elara, Kael, Lyra, Aria, Seraphina, Elias, Finn, Luna, Zara, Mira, Jax and Sarah Chen.\${usedTitles.length ? "\nDo not reuse any of these titles or their plots: " + usedTitles.join("; ") : ""}\`;
 
       const planResult = await generate(
         { system: PLANNER_SYSTEM, prompt: planPrompt, maxTokens: 4000, temperature: 0.95 },
         "story-bot:plan",
         400,
       );
-      plan = parseJson(planResult.text);
-
-      title = String(plan.title || "Untitled").slice(0, 190);
-      const blurb = String(plan.blurb || plan.description || plan.premise || "").slice(0, 1900);
-      const chapterPlan = Array.isArray(plan.chapters) ? (plan.chapters as Record<string, unknown>[]) : [];
-      plan = normalizeStoryPlan(plan, title);
-      plan.description = blurb;
+      const generatedPlan = parseJson(planResult.text);
+      title = String(generatedPlan.title || "Untitled").slice(0, 190);
+      const blurb = String(generatedPlan.description || generatedPlan.blurb || generatedPlan.premise || "").slice(0, 1900);
+      const chapterPlan = Array.isArray(generatedPlan.chapters) ? (generatedPlan.chapters as Record<string, unknown>[]) : [];
+      const nestedPlan = generatedPlan.story_plan && typeof generatedPlan.story_plan === "object"
+        ? generatedPlan.story_plan as Record<string, unknown> : {};
+      plan = {
+        ...generatedPlan,
+        ...normalizeStoryPlan({ ...generatedPlan, ...nestedPlan }, title),
+        chapter_plan: chapterPlan,
+        description: blurb,
+        genre: String(generatedPlan.genre || spec.genre),
+      };
       if (chapterPlan.length < CHAPTERS_PER_BATCH) {
         throw new Error(`Planner returned ${chapterPlan.length} chapters, expected ${CHAPTERS_PER_BATCH}.`);
       }
@@ -474,7 +511,7 @@ Deno.serve(async (req) => {
       0,
     ) + 1;
 
-    const planChapters = Array.isArray(plan?.chapters) ? (plan.chapters as Record<string, unknown>[]) : [];
+    const planChapters = Array.isArray(plan?.chapter_plan) ? (plan.chapter_plan as Record<string, unknown>[]) : (Array.isArray(plan?.chapters) ? (plan.chapters as Record<string, unknown>[]) : []);
 
     let priorText = (existingChapters || [])
       .slice(-2)
