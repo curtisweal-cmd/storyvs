@@ -924,7 +924,7 @@ async function loadElevenFavorites(force=false){
  try{
   const {data,error}=await sb.functions.invoke('story-narration',{body:{action:'list_favorites'}});
   if(error)throw error;if(!data?.voices)throw new Error(data?.error||'Could not load favourites.');
-  const saved=load('sv_voice',''),phone=(window.speechSynthesis?.getVoices()||[]).filter(v=>/^en/i.test(v.lang));
+  const saved=load('sv_voice',''),phone=(window.speechSynthesis?.getVoices()||[]);
   sel.innerHTML='<option value="">Free phone voice · default</option>'+phone.map(v=>'<option value="'+String(v.name).replace(/["&<>]/g,'')+'">Phone · '+v.name+' · '+v.lang+'</option>').join('')+
    data.voices.map(v=>'<option value="elevenlabs:'+v.voice_id+'">ElevenLabs ★ '+String(v.name||'Voice').replace(/[&<>"]/g,'')+'</option>').join('');
   sel.value=Array.from(sel.options).some(o=>o.value===saved)?saved:'';
@@ -936,7 +936,7 @@ function initReadSettings(){
  const rate=String(load('sv_read_rate','1'));const sr=$('settingsRate'),rr=$('readRate'),pitch=$('settingsPitch');
  if(sr)sr.value=rate;if(rr)rr.value=rate;if(pitch)pitch.value=String(load('sv_read_pitch','1'));
  const sel=$('settingsVoice');if(!sel)return;
- const saved=load('sv_voice',''),voices=(window.speechSynthesis?window.speechSynthesis.getVoices():[]).filter(v=>/^en/i.test(v.lang));
+ const saved=load('sv_voice',''),voices=(window.speechSynthesis?window.speechSynthesis.getVoices():[]);
  sel.innerHTML='<option value="">Free phone voice · default</option>'+voices.map(v=>'<option value="'+String(v.name).replace(/["&<>]/g,'')+'">Phone · '+v.name+' · '+v.lang+'</option>').join('');
  if(saved&&!saved.startsWith('elevenlabs:')&&Array.from(sel.options).some(o=>o.value===saved))sel.value=saved;
  if(me&&!narratorFavoritesLoaded)loadElevenFavorites();
