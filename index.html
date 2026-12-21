@@ -199,7 +199,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 <select class="field" id="readRate" onchange="rateChanged()" aria-label="Reading speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
 <button class="btn ghost" id="readerMinBtn" type="button" onclick="toggleReaderPlayer()" aria-expanded="true">− Minimize</button>
 </div>
-<p class="small" style="margin-top:8px">StoryVerse reads in its own app voice. Change voice and speed in Assistant → Settings.</p>
+<p class="small" style="margin-top:8px">Free phone Read Aloud is the default. Choose optional ElevenLabs narration and reading speed in Assistant → Settings.</p>
 <div class="small" style="margin-top:6px">Tap any sentence to start reading from there. To keep this story on your phone: open your browser menu and tap “Add to Home screen”.</div>
 </div>
 <div id="readBody" class="reader-body"></div>
@@ -321,7 +321,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
   <label for="settingsVoice">Reading voice</label>
   <select id="settingsVoice" class="field" onchange="saveVoice(this.value)"><option value="__app__">StoryVerse voice (in the app)</option></select>
   <div class="assistant-actions"><button class="btn secondary" type="button" onclick="testVoice()">▶ Test voice</button></div>
-  <p class="small">The StoryVerse voice plays from the app (log in to use it). If it can't play, StoryVerse falls back to a phone voice. Changes apply to the next passage read.</p>
+  <p class="small">Free phone Read Aloud works without a paid service. ElevenLabs is optional and requires server API credentials. Changes apply to the next passage read.</p>
   <label for="aiProviderSelect">AI provider</label>
   <select id="aiProviderSelect" class="field" onchange="saveAIProvider(this.value)"><option value="auto">Automatic (recommended)</option><option value="groq">Groq</option><option value="mistral">Mistral</option><option value="openrouter">OpenRouter</option><option value="gemini">Gemini</option></select>
   <p class="small">Your preference is saved on this device. Automatic is recommended.</p>
@@ -902,7 +902,7 @@ function initReadSettings(){
  if(sr)sr.value=rate;if(rr)rr.value=rate;
  const sel=$('settingsVoice');if(!sel)return;
  const voices=(window.speechSynthesis?window.speechSynthesis.getVoices():[]).filter(v=>/^en/i.test(v.lang));
- const saved=load('sv_voice','__app__');
+ const saved=load('sv_voice','');
  if(saved==='__app__'){store('sv_voice','');}
  sel.innerHTML='<option value="">Free phone voice · default</option><option value="elevenlabs">ElevenLabs · optional upgrade</option>'+voices.map(v=>'<option value="'+String(v.name).replace(/"/g,'&quot;')+'">'+v.name+' · '+v.lang+'</option>').join('');
  sel.value=saved==='__app__'?'':saved;
