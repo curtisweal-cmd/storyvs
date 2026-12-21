@@ -3,28 +3,31 @@
 -- Run this AFTER the functions are deployed and BOT_SCHEDULE_TOKEN is set as a
 -- Supabase secret, or the job will call an endpoint that cannot authenticate it.
 --
--- What changed: the previous schedule was a single six-hourly job that ALTERNATED
--- between the two bots, so each bot ran twice a day. This version runs both bots
--- independently, every three hours, each with its own job. That is eight runs per
--- bot per day instead of two, which is roughly a four-fold increase in AI spend.
--- Confirm the budget before enabling it: see the check at the bottom.
+-- READ THIS BEFORE RUNNING.
 --
--- ALSO CHANGED: the unschedule block below now names the jobs that were actually
--- found running in production. The live project had two jobs created outside this
--- file:
+-- Authentication mechanism. This project reads the schedule token from Supabase
+-- Vault, NOT from a database setting. The live configuration is:
+--
+--   Vault secret  bot_schedule_token   present
+--   app.schedule_token                 NOT configured
+--
+-- An earlier version of this file used current_setting('app.schedule_token'),
+-- which would have sent an empty bearer token and made the bot answer 401. The
+-- Vault lookup is kept below. If your project does not have the Vault secret,
+-- create it as bot_schedule_token before running this file.
+--
+-- Job names. Two jobs were running in production that this file did not know
+-- about, created outside it:
 --
 --   job 4  story-bot-dark-fantasy-every-3h   body: {"bot":"dark_fantasy"}
 --   job 5  story-bot-romance-every-3h        body: {"bot":"contemporary_romance"}
 --
 -- Neither name matched the three this file previously unscheduled, so running it
 -- would have created two new jobs and left those two running: four jobs firing,
--- two of them sending identifiers the deployed code does not recognise. The
--- fallback in story-bot is:
---
---   const bot: BotId = requested === "romance" ? "romance" : "dark-fantasy";
---
--- so "contemporary_romance" resolves to dark-fantasy, meaning the romance job was
--- writing dark fantasy. Both live names are now unscheduled below.
+-- two sending identifiers the deployed code does not recognise. The fallback in
+-- story-bot is focused on the romance id, so "contemporary_romance" resolves to
+-- dark-fantasy and the romance job was writing dark fantasy. Both live names are
+-- unscheduled below.
 --
 -- If you find any further job calling story-bot, add its name here before running
 -- this file, or it will survive the re-run. Find them with:
@@ -35,11 +38,6 @@
 
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
-
--- The schedule token is read from database settings at call time, so it is not
--- written into this file. Set it once with:
---   alter database postgres set app.schedule_token = '<your BOT_SCHEDULE_TOKEN value>';
--- then reconnect, or set it in the dashboard under Database -> Settings.
 
 -- Remove every known previous version of these jobs, so re-running this file is
 -- safe and leaves exactly two jobs behind.
@@ -71,7 +69,7 @@ select cron.schedule(
     url := 'https://zneearpfdxhtongxzynd.supabase.co/functions/v1/story-bot',
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
-      'Authorization', 'Bearer ' || coalesce(current_setting('app.schedule_token', true), '')
+      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'bot_schedule_token')
     ),
     body := jsonb_build_object('bot', 'dark-fantasy'),
     timeout_milliseconds := 300000
@@ -87,7 +85,7 @@ select cron.schedule(
     url := 'https://zneearpfdxhtongxzynd.supabase.co/functions/v1/story-bot',
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
-      'Authorization', 'Bearer ' || coalesce(current_setting('app.schedule_token', true), '')
+      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'bot_schedule_token')
     ),
     body := jsonb_build_object('bot', 'romance'),
     timeout_milliseconds := 300000
@@ -95,11 +93,11 @@ select cron.schedule(
   $$
 );
 
--- The timeout is raised to five minutes (300000 ms) because a run now makes
--- roughly a dozen provider calls: one plan or plan-read, three chapters, up to
--- six bounded rewrites, two batch reviews and any improvement passes. The old
--- 120000 ms would cut a healthy run off partway, and a cut-off run parks its
--- batch, which looks like a failure without being one.
+-- The timeout is five minutes (300000 ms) because a run makes roughly a dozen
+-- provider calls: one plan, three chapters, up to six bounded rewrites, two
+-- batch reviews and any improvement passes. A shorter timeout would cut a
+-- healthy run off partway, which parks its batch and looks like a failure
+-- without being one.
 
 -- Verify afterwards that exactly two jobs remain, with the correct payloads:
 --
