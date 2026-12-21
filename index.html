@@ -1264,6 +1264,17 @@ function captureEditSelection(){
  $('selectionEditPreview').style.display='none';
  if(!$('selectionEditInstruction').value)$('selectionEditInstruction').value='Improve grammar, spelling and clarity. Preserve my meaning, voice and story facts.';
 }
+function queueAiSafetySave(body){
+ // Preserve the exact pre-AI draft locally first. Cloud saving and version history
+ // continue in the background and must never hold the AI request hostage.
+ const snapshot=captureWritingSnapshot();
+ persistLocalStorySnapshot(snapshot);
+ if(editingId!==null&&editingId!==undefined)store('sv_active_story',editingId);
+ autosaveWorkingText().then(()=>saveStoryVersion(body)).catch(e=>{
+  console.warn('Background pre-AI save:',e);
+  const status=$('autosaveStatus');if(status)status.textContent='Draft protected on this device · cloud sync pending';
+ });
+}
 async function runSelectionEdit(){
  if(!sb){showToast('Log in to use AI writing.');return}
  const sel=pendingSelectionEdit,ta=$('storyBody');
@@ -1272,7 +1283,7 @@ async function runSelectionEdit(){
  if(!instruction){showToast('Tell the AI what you want changed.');return}
  const btn=$('selectionEditRun');btn.disabled=true;btn.textContent='Saving and editing…';
  try{
-  await autosaveWorkingText();await saveStoryVersion(sel.fullText);
+  queueAiSafetySave(sel.fullText);
   store(aiSnapshotKey(),{id:editingId,title:$('storyTitle').value||'Untitled',genre:$('storyGenre').value,desc:$('storyDesc').value,body:sel.fullText,plan:readStoryPlan(),savedAt:new Date().toISOString()});
   const context=currentStoryContext();
   const {data,error}=await sb.functions.invoke('story-ai',{body:{
@@ -1326,8 +1337,7 @@ async function runBookAI(action){
  if(!confirm((isEdit?'Edit my work':'Continue writing')+' will use 1 AI credit. Your current version will be saved first. Continue?'))return;
  const btn=$(isEdit?'editWorkBtn':'takeBtn');if(btn){btn.disabled=true;btn.textContent='Saving…'}
  try{
-  await autosaveWorkingText();
-  await saveStoryVersion(body);
+  queueAiSafetySave(body);
   const snapshot={id:editingId,title,genre:$('storyGenre').value,desc:$('storyDesc').value,body,plan:readStoryPlan(),savedAt:new Date().toISOString()};
   store(aiSnapshotKey(),snapshot);
   if(btn)btn.textContent=isEdit?'Editing…':'Continuing…';
@@ -1349,7 +1359,7 @@ async function runBookAI(action){
   else if(body.trim())addAiText(body,result);
   else {$('storyBody').value=result;recordEdit('storyBody',body,result)}
   $('storyBody').dispatchEvent(new Event('input',{bubbles:true}));
-  await autosaveWorkingText();
+  autosaveWorkingText().catch(e=>console.warn('Post-AI autosave:',e));
   showToast(isEdit?'Your edited book is saved. Use Undo to restore the previous version.':'Your next passage is saved. Use Undo to restore the previous version.');
  }catch(e){showToast(e.message||'AI writing failed. Your saved version is unchanged.')}
  finally{if(btn){btn.disabled=false;btn.textContent=isEdit?'✦ Edit my work':'✍ Continue writing'}}
@@ -1371,7 +1381,7 @@ async function takeOver(){
  const title=context.title,genre=context.genre,desc=context.description,plan=context.plan;
  let btn=$('takeBtn');btn.disabled=true;btn.textContent='✍ Writing…';
  try{
-  await autosaveWorkingText();
+  queueAiSafetySave(body);
   let {data,error}=await sb.functions.invoke('story-ai',{body:{title,genre,description:desc,story:body,plan,storyContext:context,words}});
   if(error){
    let msg='',status=error.context&&error.context.status,j=null;
