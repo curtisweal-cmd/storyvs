@@ -628,7 +628,7 @@ async function saveStory(){let title=$('storyTitle').value.trim();if(!title){sho
  let data={title,genre:$('storyGenre').value,desc:$('storyDesc').value,body:$('storyBody').value,plan:readStoryPlan()};
  let s=editingId!==null?findStory(editingId):null;
  if(me&&sb&&(!s||s.cloud)){
-  let row={title,genre:data.genre,description:data.desc,body:data.body,original_body:s?(s.originalBody??s.body??''):data.body,edited_body:data.body,story_plan:data.plan,published:$('storyPublish').checked,author:myName(),user_id:me.id,updated_at:new Date().toISOString()};
+  let row={title,genre:data.genre,description:data.desc,body:data.body,original_body:s?(s.originalBody??s.body??''):data.body,edited_body:data.body,story_plan:data.plan,published:$('storyPublish').checked,author_id:myName(),user_id:me.id,updated_at:new Date().toISOString()};
   let btn=$('saveBtn');btn.disabled=true;
   try{let q=s?sb.from('stories').update(row).eq('id',s.dbId).eq('user_id',me.id).select().single():sb.from('stories').insert(row).select().single();
    let {data:r,error}=await q;if(error)throw error;
@@ -1048,14 +1048,14 @@ async function loadCloud(){if(!sb)return;
  let err=st.error||id.error||ar.error;
  if(err){showToast(/fetch|network/i.test(err.message||'')?"Couldn't connect to StoryVerse. Check your internet and refresh.":'Could not load the community: '+err.message)}
  else $('aiStatus').textContent=me?'AI writing is ready. Each write uses 1 credit — buy more in Profile.':'Log in to use AI writing. Each write uses 1 credit.';
- cloud=(st.data||[]).map(r=>({id:'db'+r.id,dbId:r.id,cloud:true,ai:!!r.ai_generated,user_id:r.user_id,author:r.author,title:r.title,genre:r.genre||'Other',desc:r.description||'',body:r.edited_body||r.body||'',editedBody:r.edited_body||r.body||'',originalBody:r.original_body??r.body??'',plan:r.story_plan||{},published:r.published}));
+ cloud=(st.data||[]).map(r=>({id:'db'+r.id,dbId:r.id,cloud:true,ai:!!r.ai_generated,user_id:r.user_id,author:r.author_id,title:r.title,genre:r.genre||'Other',desc:r.description||'',body:r.edited_body||r.body||'',editedBody:r.edited_body||r.body||'',originalBody:r.original_body??r.body??'',plan:r.story_plan||{},published:r.published}));
  cloudIdeas=id.data||[];cloudArts=ar.data||[];
  if(me){try{await loadProfile()}catch(e){showToast('Profile could not load: '+e.message)}}
  renderAcct();renderHome();renderStories();renderIdeas();renderArts();if(editingId!==null)loadStoryVersions();
  const active=load('sv_active_story',null);
  if(editingId===null&&active!==null&&$('write')?.classList.contains('active'))restoreActiveDraft();
  openDeepLink()}
-async function refreshLibrary(){if(!sb)return;const {data,error}=await sb.from('stories').select('*').order('updated_at',{ascending:false}).limit(200);if(error){console.warn('Library refresh failed:',error.message);return}cloud=(data||[]).map(r=>({id:'db'+r.id,dbId:r.id,cloud:true,ai:!!r.ai_generated,user_id:r.user_id,author:r.author,title:r.title,genre:r.genre||'Other',desc:r.description||'',body:r.edited_body||r.body||'',editedBody:r.edited_body||r.body||'',originalBody:r.original_body??r.body??'',plan:r.story_plan||{},published:r.published}));renderStories()}
+async function refreshLibrary(){if(!sb)return;const {data,error}=await sb.from('stories').select('*').order('updated_at',{ascending:false}).limit(200);if(error){console.warn('Library refresh failed:',error.message);return}cloud=(data||[]).map(r=>({id:'db'+r.id,dbId:r.id,cloud:true,ai:!!r.ai_generated,user_id:r.user_id,author:r.author_id,title:r.title,genre:r.genre||'Other',desc:r.description||'',body:r.edited_body||r.body||'',editedBody:r.edited_body||r.body||'',originalBody:r.original_body??r.body??'',plan:r.story_plan||{},published:r.published}));renderStories()}
 function initAcct(){renderAcct();if(!sb){$('aiStatus').textContent="AI writing isn't available right now.";return}
  sb.auth.getSession().then(({data,error})=>{if(error)throw error;me=data?.session?.user||null;renderAcct();loadCloud()}).catch(e=>showToast('Account check failed: '+e.message));
  sb.auth.onAuthStateChange((ev,session)=>{me=session?.user||null;renderAcct();if(ev!=='TOKEN_REFRESHED'&&ev!=='USER_UPDATED')setTimeout(loadCloud,0)})}
@@ -1553,7 +1553,7 @@ async function adminLoad(){$('adminBody').innerHTML='<p class="small">Loading…
  const [pr,wa,st,id,ar,pu]=await Promise.all([
   sb.from('profiles').select('*').order('created_at',{ascending:false}).limit(500),
   sb.from('wallets').select('*').limit(500),
-  sb.from('stories').select('id,user_id,author,title,genre,published,updated_at,ai_generated').order('updated_at',{ascending:false}).limit(500),
+  sb.from('stories').select('id,user_id,author_id,title,genre,published,updated_at,ai_generated').order('updated_at',{ascending:false}).limit(500),
   sb.from('ideas').select('*').order('created_at',{ascending:false}).limit(300),
   sb.from('art').select('*').order('created_at',{ascending:false}).limit(300),
   sb.from('purchases').select('*').order('created_at',{ascending:false}).limit(300)]);
@@ -1662,7 +1662,7 @@ async function autosaveWorkingText(){
  const startedFor=editingId;
  try{
   const existing=findStory(editingId);
-  const row={title:title||'Untitled draft',genre:backup.genre,description:desc,body,original_body:existing?(existing.originalBody??existing.body??''):body,edited_body:body,story_plan:backup.plan,published:false,author:myName(),user_id:me.id,updated_at:new Date().toISOString()};
+  const row={title:title||'Untitled draft',genre:backup.genre,description:desc,body,original_body:existing?(existing.originalBody??existing.body??''):body,edited_body:body,story_plan:backup.plan,published:false,author_id:myName(),user_id:me.id,updated_at:new Date().toISOString()};
   // A Library-selected cloud story keeps its database ID even if the cloud list
   // has not finished loading yet. Update that row directly; never insert a duplicate.
   const cloudId=existing?.cloud?existing.dbId:(/^db\d+$/.test(String(editingId))?Number(String(editingId).slice(2)):null);
@@ -1674,7 +1674,7 @@ async function autosaveWorkingText(){
   if(stillHere)editingId='db'+data.id;
   cloud=cloud.filter(x=>String(x.id)!==String(previousId));
   const savedId='db'+data.id;
-  cloud.unshift({id:savedId,dbId:data.id,cloud:true,ai:!!data.ai_generated,user_id:data.user_id,author:data.author,title:data.title,genre:data.genre||'Other',desc:data.description||'',body:data.edited_body||data.body||'',editedBody:data.edited_body||data.body||'',originalBody:data.original_body??data.body??'',plan:data.story_plan||{},published:false});
+  cloud.unshift({id:savedId,dbId:data.id,cloud:true,ai:!!data.ai_generated,user_id:data.user_id,author:data.author_id,title:data.title,genre:data.genre||'Other',desc:data.description||'',body:data.edited_body||data.body||'',editedBody:data.edited_body||data.body||'',originalBody:data.original_body??data.body??'',plan:data.story_plan||{},published:false});
   if(stillHere){editingId=savedId;store('sv_active_story',editingId);store('sv_editor_backup',{...backup,id:editingId});const drafts=load('sv_story_drafts',{});delete drafts[String(startedFor)];delete drafts[String(savedId)];store('sv_story_drafts',drafts);if(status)status.textContent='Saved to your account'}
   renderHome();renderStories();
  }catch(e){if(status)status.textContent='Saved on this device · sync will retry';console.warn('Story autosave:',e)}
