@@ -62,7 +62,7 @@ h1{font-size:19px;margin:5px 0}h2{font-size:16px;margin:0 0 8px}p{margin:5px 0;c
  </div>
  <div class="panel" id="manuscriptPanel"><div class="row spread"><div><h2 id="chapterHeading">Chapter 1</h2><p>Write here. Your chapter saves independently.</p></div><button onclick="saveVersion('manual')">Save version</button></div><input id="chapterTitle" class="field" aria-label="Chapter title" placeholder="Chapter title"><textarea id="manuscript" class="field" placeholder="Your story begins here…"></textarea><div class="savebar"><span class="small muted">Autosave is on</span><button onclick="restoreVersionList()">Version history</button></div><div id="versions" class="small"></div></div>
  <div class="panel" id="sectionPanel" style="display:none"><h2 id="sectionHeading">Story details</h2><p id="sectionHelp">Keep this information connected to your book.</p><textarea id="sectionText" class="field" style="min-height:35vh" placeholder="Add notes here…"></textarea><div class="status" id="sectionStatus"></div></div>
- <div class="panel" id="aiPanel"><div class="row spread"><div><h2>✦ Story Director</h2><p>Choose a specialist role for this task. Your original stays recoverable.</p></div><button class="quiet" onclick="toggleAI()">Hide</button></div><div id="aiBody"><select id="aiRole" class="field"><option value="author">Author AI · write scenes</option><option value="editor">Editor AI · improve prose</option><option value="plot">Plot Architect · story structure</option><option value="character">Character Specialist · people and arcs</option><option value="continuity">Continuity Inspector · consistency</option><option value="research">Researcher · facts and world</option><option value="director">Story Director · choose best approach</option></select><div class="tools"><button onclick="runAI('continue')">Continue chapter</button><button onclick="runAI('edit')">Improve current text</button><button onclick="runAI('create')">Write from plan</button><button onclick="runAI('review')">Review this section</button></div><label>Instruction (optional)</label><textarea id="aiInstruction" class="field" placeholder="Tell the Story Director what you want changed or created…"></textarea><div class="status" id="aiStatus"></div></div></div>
+ <div class="panel" id="aiPanel"><div class="row spread"><div><h2>✦ Story Director</h2><p>Choose a specialist role for this task. Your original stays recoverable.</p></div><button class="quiet" onclick="toggleAI()">Hide</button></div><div id="aiBody"><select id="aiRole" class="field"><option value="author">Author AI · write scenes</option><option value="editor">Editor AI · improve prose</option><option value="plot">Plot Architect · story structure</option><option value="character">Character Specialist · people and arcs</option><option value="continuity">Continuity Inspector · consistency</option><option value="research">Researcher · facts and world</option><option value="director">Story Director · choose best approach</option></select><div class="tools"><button onclick="runAI('continue')">Continue chapter</button><button onclick="runAI('edit')">Improve current text</button><button onclick="runAI('create')">Write from plan</button><button onclick="runAI('review')">Polish this section</button></div><label>Instruction (optional)</label><textarea id="aiInstruction" class="field" placeholder="Tell the Story Director what you want changed or created…"></textarea><div class="status" id="aiStatus"></div></div></div>
  <div class="row spread"><button class="quiet" onclick="undoAI()">↶ Undo last AI change</button><button class="primary" onclick="saveEverything()">Save now</button></div>
 </section>
 </main></div>
@@ -80,6 +80,7 @@ function showLibrary(){show('library');loadBooks()}
 function showSetup(){show('setup')}
 function setStatus(t){$('saveStatus').textContent=t}
 function cacheKey(){return 'sv_p1_'+user.id+'_'+book.id+'_'+(chapter?.id||'none')}
+function sectionCacheKey(key){return 'sv_p1_section_'+user.id+'_'+book.id+'_'+key}
 function countWords(t){const x=t.trim();return x?x.split(/\s+/).length:0}
 async function init(){
  const {data:{session}}=await sb.auth.getSession();user=session?.user||null;
@@ -113,7 +114,7 @@ async function createBook(){
  chapter=c;await loadBookData();show('studio');renderStudio();
 }
 async function openBook(id){
- book=books.find(x=>x.id===id);if(!book)return;
+ book=books.find(x=>String(x.id)===String(id));if(!book)return;
  const {data,error}=await sb.from('story_chapters').select('*').eq('story_id',id).order('chapter_number');
  if(error){alert('Could not load chapters: '+error.message);return}
  chapters=data||[];
@@ -129,6 +130,7 @@ async function loadBookData(){
  const {data,error}=await sb.from('story_sections').select('*').eq('story_id',book.id);
  if(error){setStatus('Section load failed: '+error.message);return}
  sectionRows={};(data||[]).forEach(r=>sectionRows[r.section_type]=r);
+ $('aiInstruction').value=sectionRows.ai_instructions?.content?.text||'';
 }
 function renderStudio(){
  $('bookTitle').textContent=book.title;$('bookMeta').textContent=(book.genre||'Book')+' · Active book';
@@ -172,10 +174,11 @@ async function saveChapter(){
  if(parentError){setStatus('Chapter saved · Library sync needs retry');return}
  book.body=combined;setStatus('Saved to your account · '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}));
 }
-function scheduleSectionSave(){ $('sectionStatus').textContent='Saving…';clearTimeout(sectionTimer);sectionTimer=setTimeout(saveSection,700)}
+function scheduleSectionSave(){ $('sectionStatus').textContent='Saving…';try{localStorage.setItem(sectionCacheKey(activeSection),JSON.stringify({text:$('sectionText').value,at:Date.now()}))}catch(e){}clearTimeout(sectionTimer);sectionTimer=setTimeout(saveSection,700)}
 async function saveSection(){
  if(!book||activeSection==='manuscript')return;clearTimeout(sectionTimer);
  const content={text:$('sectionText').value};
+ try{localStorage.setItem(sectionCacheKey(activeSection),JSON.stringify({text:$('sectionText').value,at:Date.now()}))}catch(e){}
  const {data,error}=await sb.from('story_sections').upsert({story_id:book.id,section_type:activeSection,section_key:'main',content,updated_at:new Date().toISOString()},{onConflict:'story_id,section_type,section_key'}).select().single();
  if(error){$('sectionStatus').textContent='Save failed: '+error.message;return}
  sectionRows[activeSection]=data;$('sectionStatus').textContent='Saved to your account';
@@ -188,6 +191,7 @@ function showSection(key,btn){
  if(key!=='manuscript'){
   $('sectionHeading').textContent=sectionNames[key];$('sectionHelp').textContent=sectionHelp[key];
   const c=sectionRows[key]?.content||{};$('sectionText').value=typeof c.text==='string'?c.text:JSON.stringify(c,null,2);
+  try{const local=JSON.parse(localStorage.getItem(sectionCacheKey(key))||'null');if(local&&Number(local.at||0)>(Date.parse(sectionRows[key]?.updated_at||'')||0)&&local.text!==$('sectionText').value){if(confirm('Restore a newer unsynced note from this phone?'))$('sectionText').value=local.text||''}}catch(e){}
  }
 }
 async function saveVersion(reason='manual'){
@@ -248,6 +252,7 @@ async function undoAI(){
 }
 async function saveEverything(){if(activeSection==='manuscript')await saveChapter();else await saveSection();setStatus('All current changes saved.')}
 $('manuscript').addEventListener('input',scheduleSave);$('chapterTitle').addEventListener('input',scheduleSave);$('sectionText').addEventListener('input',scheduleSectionSave);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)saveEverything()});window.addEventListener('pagehide',()=>{if(chapter){const v={title:$('chapterTitle').value,body:$('manuscript').value};try{localStorage.setItem(cacheKey(),JSON.stringify(v))}catch(e){}}});
+$('aiInstruction').addEventListener('input',()=>{try{localStorage.setItem(sectionCacheKey('ai_instructions'),JSON.stringify({text:$('aiInstruction').value,at:Date.now()}))}catch(e){};clearTimeout(window.aiInstructionTimer);window.aiInstructionTimer=setTimeout(async()=>{const content={text:$('aiInstruction').value};const {data,error}=await sb.from('story_sections').upsert({story_id:book.id,section_type:'ai_instructions',section_key:'main',content,updated_at:new Date().toISOString()},{onConflict:'story_id,section_type,section_key'}).select().single();if(!error)sectionRows.ai_instructions=data},700)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveEverything()});window.addEventListener('pagehide',()=>{if(chapter){const v={title:$('chapterTitle').value,body:$('manuscript').value,at:Date.now()};try{localStorage.setItem(cacheKey(),JSON.stringify(v))}catch(e){}}});
 init();
 </script></body></html>
