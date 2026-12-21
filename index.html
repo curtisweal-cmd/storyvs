@@ -641,9 +641,18 @@ function writeStoryPlan(p={}){const ids={idea:'planIdea',hero:'planHero',conflic
 function newStory(){clearEditor();store('sv_active_story',null);skipActiveDraftRestore=true;go('write')}
 function hideUndo(){const b=document.getElementById('undo-banner')||document.querySelector('.undo-toast');if(b)b.style.display='none'}
 function safeHideUndo(){try{if(typeof window.hideUndo==='function'){window.hideUndo();return}const banner=document.getElementById('undo-banner')||document.querySelector('.undo-toast');if(banner)banner.style.display='none'}catch(e){console.warn('Undo banner cleanup skipped:',e)}}
-async function saveStory(){let title=$('storyTitle').value.trim();if(!title){showToast('Add a title first.');return}if(!confirm('Save this story to your Library?'))return;safeHideUndo();if(editingId!==null){try{await saveStoryVersion($('storyBody').value)}catch(e){showToast('Could not save version history: '+e.message);return}}
- let data={title,genre:$('storyGenre').value,desc:$('storyDesc').value,body:$('storyBody').value,plan:readStoryPlan()};
- let s=editingId!==null?findStory(editingId):null;
+async function saveStory(){
+ // Freeze the exact Writing Studio contents before any asynchronous history or cloud calls.
+ const data={title:$('storyTitle').value.trim(),genre:$('storyGenre').value,desc:$('storyDesc').value,body:$('storyBody').value,plan:readStoryPlan()};
+ let title=data.title;
+ if(!title){showToast('Add a title first.');return}
+ if(!confirm('Save this story to your Library?'))return;
+ safeHideUndo();
+ const saveId=editingId;
+ let s=saveId!==null?findStory(saveId):null;
+ const frozenSnapshot={id:saveId,title:data.title,genre:data.genre,desc:data.desc,body:data.body,plan:data.plan,savedAt:new Date().toISOString()};
+ persistLocalStorySnapshot(frozenSnapshot);
+ if(saveId!==null){try{await saveStoryVersion(data.body)}catch(e){showToast('Could not save version history: '+e.message);return}}
  if(me&&sb&&(!s||s.cloud)){
   let row={title,genre:data.genre,description:data.desc,body:data.body,original_body:s?(s.originalBody??s.body??''):data.body,edited_body:data.body,story_plan:data.plan,published:$('storyPublish').checked,author_id:myName(),user_id:me.id,updated_at:new Date().toISOString()};
   let btn=$('saveBtn');btn.disabled=true;
@@ -661,7 +670,7 @@ async function saveStory(){let title=$('storyTitle').value.trim();if(!title){sho
    offerStoryTextCopy(savedCopy)}
   catch(e){showToast('Could not save: '+e.message)}finally{btn.disabled=false}
   return}
- let loc=editingId!==null&&stories.find(x=>String(x.id)===String(editingId));
+ let loc=saveId!==null&&stories.find(x=>String(x.id)===String(saveId));
  if(loc){if(loc.originalBody===undefined)loc.originalBody=loc.body||'';loc.editedBody=data.body;Object.assign(loc,data,{updated:new Date().toLocaleDateString()})}
  else{loc={id:Date.now(),...data,originalBody:data.body,editedBody:data.body,date:new Date().toLocaleDateString()};stories.unshift(loc)}
  store('sv_stories',stories);
@@ -681,9 +690,7 @@ function offerStoryTextCopy(story){
  // Re-pin the saved manuscript locally immediately before handing control to
  // the phone's SMS app. Leaving StoryVerse must never clear the writing editor.
  const activeId=editingId;
- const recovery={id:activeId,title:$('storyTitle')?.value||title,
-  genre:$('storyGenre')?.value||'Fantasy',desc:$('storyDesc')?.value||'',
-  body:$('storyBody')?.value||body,plan:readStoryPlan(),savedAt:new Date().toISOString()};
+ const recovery={id:activeId,title,genre:'Fantasy',desc:'',body,plan:{},savedAt:new Date().toISOString()};
  persistLocalStorySnapshot(recovery);
  if(activeId!==null&&activeId!==undefined)store('sv_active_story',activeId);
  const yes=window.confirm('Your story is saved in your Library. Would you like to send a copy by text message?');
