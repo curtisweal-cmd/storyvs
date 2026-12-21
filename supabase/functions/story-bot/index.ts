@@ -193,6 +193,44 @@ async function parkBatch(batchId: string, reason: string, extra: Record<string, 
 
 // ------------------------------------------------------------------- run
 
+
+function normalizeStoryPlan(raw: Record<string, unknown>, title: string): Record<string, unknown> {
+  const chars = Array.isArray(raw.characters) ? raw.characters : [];
+  const chapterPlan = Array.isArray(raw.chapters) ? raw.chapters as Record<string, unknown>[] : [];
+  const castText = chars.map((c: any) => [c.name, c.role, c.want].filter(Boolean).join(" — ")).join("\n");
+  const chapterText = chapterPlan.map((c: any, i: number) =>
+    "Chapter " + (Number(c.number) || i + 1) + " — " + String(c.title || "Untitled") +
+    (c.goal ? "\nGoal: " + String(c.goal) : "") +
+    (c.beats ? "\nBeats: " + String(c.beats) : "")
+  ).join("\n\n");
+  return {
+    ...raw,
+    idea: String(raw.idea || raw.premise || raw.blurb || title),
+    hero: String(raw.hero || raw.protagonist || "A determined protagonist with a clear goal."),
+    conflict: String(raw.conflict || raw.hero || raw.premise || "A consequential obstacle threatens the protagonist's goal."),
+    setting: String(raw.setting || raw.world || "A distinct setting with meaningful rules."),
+    plot: String(raw.plot || raw.premise || raw.blurb || "A beginning, escalating middle, and earned resolution."),
+    cast: String(raw.cast || castText || "The protagonist and supporting characters."),
+    chapters: String(raw.chapter_ideas || raw.chapters_text || chapterText || "Chapter 1 — Opening; Chapter 2 — Complications; Chapter 3 — Resolution."),
+    points: String(raw.points || raw.continuity || raw.plot_points || "Preserve established character, setting, and timeline continuity."),
+    pov: String(raw.pov || "Third person limited"),
+    tense: String(raw.tense || "Past tense"),
+    audience: String(raw.audience || "Adult"),
+    length: String(raw.length || raw.book_length || "Full-length novel"),
+    chapterTitle: String(raw.chapterTitle || raw.chapter_heading || "Chapter 1"),
+  };
+}
+function renderChaptersToBody(chapters: Array<{ chapter_index: number; title: string | null; content: string }>): string {
+  return chapters.slice().sort((a, b) => Number(a.chapter_index) - Number(b.chapter_index))
+    .map((c) => String(c.title || ("Chapter " + c.chapter_index)) + "\n\n" + String(c.content || "").trim())
+    .filter((part) => part.trim().length > 0)
+    .join("\n\n* * *\n\n");
+}
+async function sha256(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 Deno.serve(async (req) => {
   let batchId: string | null = null;
   try {
@@ -335,8 +373,10 @@ Deno.serve(async (req) => {
       plan = parseJson(planResult.text);
 
       title = String(plan.title || "Untitled").slice(0, 190);
-      const blurb = String(plan.blurb || "").slice(0, 1900);
+      const blurb = String(plan.blurb || plan.description || plan.premise || "").slice(0, 1900);
       const chapterPlan = Array.isArray(plan.chapters) ? (plan.chapters as Record<string, unknown>[]) : [];
+      plan = normalizeStoryPlan(plan, title);
+      plan.description = blurb;
       if (chapterPlan.length < CHAPTERS_PER_BATCH) {
         throw new Error(`Planner returned ${chapterPlan.length} chapters, expected ${CHAPTERS_PER_BATCH}.`);
       }
@@ -345,7 +385,7 @@ Deno.serve(async (req) => {
         .from("stories")
         .insert({
           user_id: owner,
-          author: `${spec.label} Bot`,
+          author_id: `bot:${bot}`,
           title,
           genre: spec.genre,
           description: blurb,
@@ -378,6 +418,7 @@ Deno.serve(async (req) => {
       const { data: newNovel, error: novelErr } = await admin
         .from("novels")
         .insert({
+          bot_id: bot,
           story_id: storyId,
           user_id: owner,
           title,
@@ -389,11 +430,8 @@ Deno.serve(async (req) => {
         })
         .select("novel_id, story_id, title, planned_chapters, updated_at")
         .single();
-      if (novelErr) {
-        console.warn("novel record failed:", novelErr.message);
-      } else {
-        novel = newNovel;
-      }
+      if (novelErr) throw new Error("Could not create linked novel record: " + novelErr.message);
+      novel = newNovel;
 
       // ------------------------------------------- review the plan (gated too)
       // A plan that Gemini will not approve is not written from. The batch parks
@@ -833,6 +871,70 @@ Return the complete revised chapter with the improvements applied and everything
         .update({ status: "published", review_state: "reviewed", blocked_reason: null })
         .eq("batch_id", batch.batch_id);
     }
+
+    // --------------------------------------------------- canonical novel sync
+    if (!novel?.novel_id) throw new Error("Chapter persistence stopped: no linked novel_id exists.");
+    const { data: allLegacyChapters, error: allLegacyErr } = await admin
+      .from("story_chapters")
+      .select("chapter_number, title, body, word_count")
+      .eq("story_id", storyId)
+      .order("chapter_number", { ascending: true });
+    if (allLegacyErr) throw new Error("Could not read completed story chapters: " + allLegacyErr.message);
+    const canonicalChapters = [];
+    for (const chapter of allLegacyChapters || []) {
+      const content = String(chapter.body || "").trim();
+      if (!content) continue;
+      const chapterIndex = Number(chapter.chapter_number);
+      canonicalChapters.push({
+        novel_id: novel.novel_id,
+        chapter_index: chapterIndex,
+        title: String(chapter.title || ("Chapter " + chapterIndex)),
+        content,
+        word_count: Number(chapter.word_count) || content.split(/\s+/).filter(Boolean).length,
+        content_hash: await sha256(content),
+      });
+    }
+    if (!canonicalChapters.length) throw new Error("No non-empty chapters were available to sync.");
+    const { error: canonicalWriteErr } = await admin
+      .from("novel_chapters")
+      .upsert(canonicalChapters, { onConflict: "novel_id,chapter_index" });
+    if (canonicalWriteErr) throw new Error("Could not save canonical novel chapters: " + canonicalWriteErr.message);
+
+    const { data: savedChapters, error: savedReadErr } = await admin
+      .from("novel_chapters")
+      .select("chapter_index, title, content")
+      .eq("novel_id", novel.novel_id)
+      .order("chapter_index", { ascending: true });
+    if (savedReadErr) throw new Error("Could not verify canonical chapters: " + savedReadErr.message);
+    const renderedBody = renderChaptersToBody(savedChapters || []);
+    if (!renderedBody.trim()) throw new Error("Rendered manuscript was empty after chapter persistence.");
+
+    const { data: existingStory, error: storySyncReadErr } = await admin
+      .from("stories")
+      .select("original_body")
+      .eq("id", storyId)
+      .single();
+    if (storySyncReadErr) throw new Error("Could not read story before sync: " + storySyncReadErr.message);
+    const { error: storySyncErr } = await admin
+      .from("stories")
+      .update({
+        body: renderedBody,
+        edited_body: renderedBody,
+        original_body: String(existingStory.original_body || "").trim() ? existingStory.original_body : renderedBody,
+        story_plan: normalizeStoryPlan(plan, title),
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", storyId);
+    if (storySyncErr) throw new Error("Could not update the story manuscript: " + storySyncErr.message);
+    const { error: syncStateErr } = await admin
+      .from("novel_story_sync_state")
+      .upsert({
+        novel_id: novel.novel_id,
+        story_id: storyId,
+        last_synced_body: renderedBody,
+        synced_at: new Date().toISOString(),
+      }, { onConflict: "novel_id" });
+    if (syncStateErr) throw new Error("Could not update novel/story sync state: " + syncStateErr.message);
 
     // ------------------------------------------------- novel bookkeeping
     if (novel) {
