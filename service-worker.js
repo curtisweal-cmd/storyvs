@@ -1,5 +1,5 @@
-const CACHE_NAME = "storyverse-shell-v22";
-const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./app-icon.svg", "./favicon.svg"];
+const CACHE_NAME = "storyverse-shell-v23";
+const APP_SHELL = ["./", "./index.html", "./writing-studio.html", "./manifest.webmanifest", "./app-icon.svg", "./favicon.svg"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
@@ -15,10 +15,9 @@ self.addEventListener("fetch", event => {
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
   if (request.mode === "navigate") {
     event.respondWith(fetch(request).then(response => {
-      const copy = response.clone();
-      caches.open(CACHE_NAME).then(cache => cache.put("./index.html", copy));
+      if (response && response.ok) caches.open(CACHE_NAME).then(cache => cache.put(request, response.clone()));
       return response;
-    }).catch(() => caches.match("./index.html")));
+    }).catch(async () => (await caches.match(request)) || caches.match("./index.html")));
     return;
   }
   event.respondWith(caches.match(request).then(cached => cached || fetch(request)));
