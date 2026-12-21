@@ -32,3 +32,7 @@ $function$;
 revoke execute on function public.sv_add_purchase(
   text, uuid, text, integer, integer, text
 ) from public, anon, authenticated;
+
+ grant execute on function public.sv_add_purchase(
+  text, uuid, text, integer, integer, text
+) to service_role;
