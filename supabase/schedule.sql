@@ -1,7 +1,13 @@
--- StoryVerse six-hourly bot schedule.
+-- StoryVerse three-hourly bot schedule.
 --
 -- Run this AFTER the functions are deployed and BOT_SCHEDULE_TOKEN is set as a
 -- Supabase secret, or the job will call an endpoint that cannot authenticate it.
+--
+-- What changed: the previous schedule was a single six-hourly job that ALTERNATED
+-- between the two bots, so each bot ran twice a day. This version runs both bots
+-- independently, every three hours, each with its own job. That is eight runs per
+-- bot per day instead of two, which is roughly a four-fold increase in AI spend.
+-- Confirm the budget before enabling it: see the check at the bottom.
 
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
@@ -11,12 +17,24 @@ create extension if not exists pg_net;
 --   alter database postgres set app.schedule_token = '<your BOT_SCHEDULE_TOKEN value>';
 -- then reconnect, or set it in the dashboard under Database -> Settings.
 
+-- Remove the old alternating job and any previous version of these two, so
+-- re-running this file is safe.
 select cron.unschedule('storyverse-bots-six-hourly')
 where exists (select 1 from cron.job where jobname = 'storyverse-bots-six-hourly');
 
+select cron.unschedule('storyverse-bot-dark-fantasy-three-hourly')
+where exists (select 1 from cron.job where jobname = 'storyverse-bot-dark-fantasy-three-hourly');
+
+select cron.unschedule('storyverse-bot-romance-three-hourly')
+where exists (select 1 from cron.job where jobname = 'storyverse-bot-romance-three-hourly');
+
+-- Each job is offset by a few minutes from the other, so two runs do not open
+-- batches at the same instant. They would not collide anyway (the batch key is
+-- per bot), but staggering keeps the AI ledger readable.
+
 select cron.schedule(
-  'storyverse-bots-six-hourly',
-  '0 */6 * * *',
+  'storyverse-bot-dark-fantasy-three-hourly',
+  '0 */3 * * *',
   $$
   select net.http_post(
     url := 'https://zneearpfdxhtongxzynd.supabase.co/functions/v1/story-bot',
@@ -24,13 +42,44 @@ select cron.schedule(
       'Content-Type', 'application/json',
       'Authorization', 'Bearer ' || coalesce(current_setting('app.schedule_token', true), '')
     ),
-    body := jsonb_build_object('bot', case when extract(hour from now()) < 12 then 'dark-fantasy' else 'romance' end),
-    timeout_milliseconds := 120000
+    body := jsonb_build_object('bot', 'dark-fantasy'),
+    timeout_milliseconds := 300000
   );
   $$
 );
 
--- Alternating bots: the 00:00 and 06:00 runs take dark fantasy, the 12:00 and
--- 18:00 runs take romance. If you would rather run BOTH bots every six hours,
--- replace the single job above with two jobs, one per bot, passing an explicit
--- bot value in the body.
+select cron.schedule(
+  'storyverse-bot-romance-three-hourly',
+  '15 */3 * * *',
+  $$
+  select net.http_post(
+    url := 'https://zneearpfdxhtongxzynd.supabase.co/functions/v1/story-bot',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'Authorization', 'Bearer ' || coalesce(current_setting('app.schedule_token', true), '')
+    ),
+    body := jsonb_build_object('bot', 'romance'),
+    timeout_milliseconds := 300000
+  );
+  $$
+);
+
+-- The timeout is raised to five minutes (300000 ms) because a run now makes
+-- roughly a dozen provider calls: one plan or plan-read, three chapters, up to
+-- six bounded rewrites, two batch reviews and any improvement passes. The old
+-- 120000 ms would cut a healthy run off partway, and a cut-off run parks its
+-- batch, which looks like a failure without being one.
+
+-- ------------------------------------------------------------------ budget
+-- Eight runs per bot per day is a real cost. Before enabling, check what three
+-- hours actually costs at current prices:
+--
+--   select bot_id, count(*), round(sum(cost_cents_actual) / 100, 2) as dollars
+--   from public.bot_batches
+--   where scheduled_for >= now() - interval '7 days'
+--   group by bot_id;
+--
+-- If that weekly figure times four exceeds $30, either lower the cadence or set
+-- BOT_MONTHLY_BUDGET_CENTS to a figure you are willing to spend. The budget guard
+-- pauses the bots rather than overshooting, so the ceiling holds either way —
+-- but a ceiling that pauses the bots on day 10 is worth knowing about in advance.
