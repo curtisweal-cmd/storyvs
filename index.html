@@ -665,7 +665,7 @@ async function saveStory(){
    editingId='db'+r.id;store('sv_active_story',editingId);
    const savedSnapshot={id:editingId,title:data.title,genre:data.genre,desc:data.desc,body:data.body,plan:data.plan,savedAt:new Date().toISOString()};
    persistLocalStorySnapshot(savedSnapshot);setSaveLabel();updateActiveStoryIndicator();renderStoryVersions();
-   const savedCopy={title:data.title,body:data.body};
+   const savedCopy={title:data.title,genre:data.genre,desc:data.desc,body:data.body,plan:data.plan};
    showToast(versionWarning?'Story saved, but its first history version could not be saved.':(row.published?'Published for everyone!':'Saved to your account (private).'));
    offerStoryTextCopy(savedCopy)}
   catch(e){showToast('Could not save: '+e.message)}finally{btn.disabled=false}
@@ -690,7 +690,7 @@ function offerStoryTextCopy(story){
  // Re-pin the saved manuscript locally immediately before handing control to
  // the phone's SMS app. Leaving StoryVerse must never clear the writing editor.
  const activeId=editingId;
- const recovery={id:activeId,title,genre:'Fantasy',desc:'',body,plan:{},savedAt:new Date().toISOString()};
+ const recovery={id:activeId,title,genre:story?.genre||'Fantasy',desc:story?.desc||'',body,plan:story?.plan||{},savedAt:new Date().toISOString()};
  persistLocalStorySnapshot(recovery);
  if(activeId!==null&&activeId!==undefined)store('sv_active_story',activeId);
  const yes=window.confirm('Your story is saved in your Library. Would you like to send a copy by text message?');
