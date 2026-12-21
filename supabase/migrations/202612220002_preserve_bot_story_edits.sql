@@ -33,8 +33,8 @@ where n.deleted_at is null
   end
   and s.body is not distinct from coalesce((
     select string_agg(
-      coalesce(c.title, '') || E'\\n\\n' || c.content,
-      E'\\n\\n* * *\\n\\n' order by c.chapter_index
+      coalesce(c.title, '') || E'\n\n' || c.content,
+      E'\n\n* * *\n\n' order by c.chapter_index
     )
     from public.novel_chapters c
     where c.novel_id = n.novel_id
@@ -87,8 +87,8 @@ begin
   end if;
 
   select coalesce(string_agg(
-    coalesce(c.title, '') || E'\\n\\n' || c.content,
-    E'\\n\\n* * *\\n\\n' order by c.chapter_index
+    coalesce(c.title, '') || E'\n\n' || c.content,
+    E'\n\n* * *\n\n' order by c.chapter_index
   ), '')
   into next_body
   from public.novel_chapters c
