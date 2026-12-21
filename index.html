@@ -742,7 +742,8 @@ const canSpeak=!!(window.speechSynthesis||window.SpeechSynthesisUtterance); // B
  let freeVoiceMode=false;
 /* Free device speech is the default. ElevenLabs is an explicit optional upgrade. */
 let narrationAudio=null,narrationSegments=[],narrationSegmentIndex=0,narrationRequestId=0;
-function useAppVoice(){return !!(sb&&me)&&String(load('sv_voice','')).startsWith('elevenlabs:')}\nfunction selectedElevenVoice(){return String(load('sv_voice','')).replace(/^elevenlabs:/,'')}
+function useAppVoice(){return !!(sb&&me)&&String(load('sv_voice','')).startsWith('elevenlabs:')}
+function selectedElevenVoice(){return String(load('sv_voice','')).replace(/^elevenlabs:/,'')}
 let chunks=[],chunkInfo=[],ci=0,speaking=false,readerActive=false,runId=0,narrationSource='story';
 const SAY='said|says|asked|asks|whispered|shouted|replied|called|yelled|laughed|sneered|purred|growled|snapped|murmured|cried|answered|added|hissed|roared|muttered|demanded|breathed|teased|grinned|smiled|sighed|told|warned|begged|admitted|announced|ordered|agreed|read|went on|continued|insisted|gasped|groaned|grumbled|chuckled|joked|explained|declared|screamed|barked|spat|scoffed|drawled|blurted';
 const NOT_NAMES=/^(The|He|She|They|It|I|We|You|His|Her|Their|And|But|Then|A|An|Someone|Everyone|Nobody|Somebody|One|This|That|There|What|When|Who|Well|Yes|No|Oh|So|If|For|At|In|On|Behind|Below|Above|Outside|Inside|Far|Even|Only|Just|Now|Still)$/;
