@@ -170,7 +170,14 @@ Deno.serve(async (req) => {
         : "The author has not started yet. Write the opening of this story, about " + words + " words.") +
       "\\nWrite a complete, well-shaped scene rather than padding the word count. Give the scene a clear immediate goal, meaningful action, natural dialogue where appropriate, emotional subtext and a satisfying beat or transition. Use varied paragraph lengths and let important moments breathe. Every paragraph must move the scene forward or deepen character. Match the author's voice, tense, point of view, pacing and vocabulary. Stay close to the requested length; quality and coherence matter more than hitting an exact count. Output only the new story text — no title, headings, notes or quotation marks around it.";
   const maxTokens = teaching ? 1400 : assisting ? Math.ceil(words * 2.2) + 250 : Math.ceil(words * 2.2) + 200;
-  const systemPrompt = teaching ? TEACHER_SYSTEM : assisting ? "You are a supportive story editor. Return only the requested section text, preserving the writer intent and voice." : SYSTEM;
+  const specialistRole = String(plan.specialist_role || "Story Director").slice(0, 80);
+  const specialistInstructions = String(plan.specialist_instructions || "").slice(0, 1200);
+  const systemPrompt = teaching
+    ? TEACHER_SYSTEM
+    : assisting
+      ? "You are StoryVerse's " + specialistRole + ", working under the Story Director. " +
+        specialistInstructions + " Follow the requested task, use all supplied book context, preserve the author's intent and voice, and return only the requested replacement prose or section content without commentary."
+      : SYSTEM;
   const errors: string[] = [];
   for (const p of list) {
     try {
