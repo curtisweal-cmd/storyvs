@@ -5,6 +5,16 @@
 //
 // Budget: every call is costed and written to public.ai_spend. The month total is
 // checked BEFORE each call, so the $30 ceiling is enforced rather than reported.
+//
+// Changes in this revision:
+//   - reserveBudget(): an in-process reservation so a batch that makes a dozen
+//     calls in parallel cannot collectively overshoot the ceiling. assertBudget
+//     alone read the total once per call and several calls could pass together.
+//   - pinProvider(): review calls can require a specific provider, because the
+//     review stage must be Gemini. Falling back to a free model for review would
+//     make "Gemini approved this" untrue.
+//   - countWords(): one definition of a word, used by the pipeline and by any
+//     word-count validation, so the number recorded is the number checked.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -33,6 +43,13 @@ export async function fetchWithTimeout(url: string, init: RequestInit, ms = 9000
   }
 }
 
+/** One definition of a word, shared by the writer, the validator and the views. */
+export function countWords(text: string): number {
+  const trimmed = (text || "").trim();
+  if (!trimmed) return 0;
+  return trimmed.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+}
+
 // ---------------------------------------------------------------- pricing
 // Cents per 1M tokens. Gemini 3.8 Flash is $0.75 in / $3.75 out through
 // 31 Dec 2026, then $1.50 / $7.50. The higher band is used from 1 Jan 2027 so
@@ -53,6 +70,14 @@ function priceFor(provider: string, model: string): Price {
 
 export const MONTHLY_BUDGET_CENTS = Number(env("BOT_MONTHLY_BUDGET_CENTS") || 3000);
 
+/**
+ * A pessimistic per-call reservation. A single chapter call at 6000 output
+ * tokens on the paid provider is well under 30 cents, so 60 is a safe ceiling
+ * for one call and cannot itself block a legitimate run.
+ */
+const RESERVE_CENTS_PER_CALL = Number(env("BOT_RESERVE_CENTS_PER_CALL") || 60);
+let inFlightReserveCents = 0;
+
 export async function monthSpendCents(): Promise<number> {
   const { data, error } = await admin
     .from("ai_spend")
@@ -63,11 +88,24 @@ export async function monthSpendCents(): Promise<number> {
 }
 
 export async function assertBudget() {
+  return reserveBudget();
+}
+
+/**
+ * Check the month total plus everything currently being called, then reserve.
+ * Returns the committed spend before this call, or throws BudgetExceeded.
+ */
+export async function reserveBudget(): Promise<number> {
   const spent = await monthSpendCents();
-  if (spent >= MONTHLY_BUDGET_CENTS) {
+  if (spent + inFlightReserveCents + RESERVE_CENTS_PER_CALL > MONTHLY_BUDGET_CENTS) {
     throw new BudgetExceeded(spent);
   }
+  inFlightReserveCents += RESERVE_CENTS_PER_CALL;
   return spent;
+}
+
+export function releaseBudget() {
+  inFlightReserveCents = Math.max(0, inFlightReserveCents - RESERVE_CENTS_PER_CALL);
 }
 
 export class BudgetExceeded extends Error {
@@ -77,6 +115,7 @@ export class BudgetExceeded extends Error {
       `Monthly AI budget reached: ${(spent / 100).toFixed(2)} of $${(MONTHLY_BUDGET_CENTS / 100).toFixed(2)} used. Bots paused until next month.`,
     );
     this.spent = spent;
+    this.name = "BudgetExceeded";
   }
 }
 
@@ -107,7 +146,22 @@ type CallArgs = {
   prompt: string;
   maxTokens: number;
   temperature?: number;
+  /**
+   * Restrict this call to one provider. Used by the review stage, which must be
+   * Gemini: a review that silently ran on a free model would make the recorded
+   * "Gemini approved this" false, which defeats the point of the gate.
+   */
+  requireProvider?: string;
 };
+
+export class ProviderUnavailable extends Error {
+  provider: string;
+  constructor(provider: string, detail: string) {
+    super(`Required provider "${provider}" was not available: ${detail}`);
+    this.provider = provider;
+    this.name = "ProviderUnavailable";
+  }
+}
 
 async function callOpenAiStyle(
   id: string,
@@ -151,7 +205,7 @@ async function callGemini(
   key: string,
   { system, prompt, maxTokens, temperature = 0.9 }: CallArgs,
 ): Promise<{ text: string; usage: { input: number; output: number } }> {
-  const model = env("AI_MODEL") || "gemini-3.8-flash";
+  const model = env("GEMINI_MODEL") || env("AI_MODEL") || "gemini-3.8-flash";
   const r = await fetchWithTimeout(
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
     {
@@ -189,53 +243,63 @@ export async function generate(
   functionName: string,
   minChars = 300,
 ): Promise<AiResult> {
-  await assertBudget();
+  await reserveBudget();
+  try {
+    const groq = env("GROQ_API_KEY");
+    const or = env("OPENROUTER_API_KEY");
+    const mis = env("MISTRAL_API_KEY");
+    const gem = env("GEMINI_API_KEY");
 
-  const groq = env("GROQ_API_KEY");
-  const or = env("OPENROUTER_API_KEY");
-  const mis = env("MISTRAL_API_KEY");
-  const gem = env("GEMINI_API_KEY");
+    const models = {
+      groq: env("GROQ_MODEL") || "openai/gpt-oss-120b",
+      openrouter: env("OPENROUTER_MODEL") || "openrouter/free",
+      mistral: env("MISTRAL_MODEL") || "mistral-small-latest",
+      gemini: env("GEMINI_MODEL") || env("AI_MODEL") || "gemini-3.8-flash",
+    };
 
-  const order = (env("AI_ORDER") || "groq,openrouter,mistral,gemini")
-    .split(",")
-    .map((s) => s.trim().toLowerCase())
-    .filter((id) => id !== "gemini");
+    const wanted = args.requireProvider
+      ? [args.requireProvider.trim().toLowerCase()]
+      : (env("AI_ORDER") || "groq,openrouter,mistral,gemini")
+          .split(",")
+          .map((s) => s.trim().toLowerCase())
+          .filter((id) => id !== "gemini");
 
-  type Attempt = { id: string; model: string; run: () => Promise<{ text: string; usage: { input: number; output: number } }> };
-  const attempts: Attempt[] = [];
+    type Attempt = { id: string; model: string; run: () => Promise<{ text: string; usage: { input: number; output: number } }> };
+    const attempts: Attempt[] = [];
 
-  const models = {
-    groq: env("GROQ_MODEL") || "openai/gpt-oss-120b",
-    openrouter: env("OPENROUTER_MODEL") || "openrouter/free",
-    mistral: env("MISTRAL_MODEL") || "mistral-small-latest",
-    gemini: env("AI_MODEL") || "gemini-3.8-flash",
-  };
-
-  for (const id of order) {
-    if (id === "groq" && groq) attempts.push({ id, model: models.groq, run: () => callOpenAiStyle(id, GROQ_URL, groq, models.groq, args) });
-    if (id === "openrouter" && or) attempts.push({ id, model: models.openrouter, run: () => callOpenAiStyle(id, OPENROUTER_URL, or, models.openrouter, args) });
-    if (id === "mistral" && mis) attempts.push({ id, model: models.mistral, run: () => callOpenAiStyle(id, MISTRAL_URL, mis, models.mistral, args) });
-  }
-  // Gemini always last: it is the only billed provider.
-  if (gem) attempts.push({ id: "gemini", model: models.gemini, run: () => callGemini(gem, args) });
-
-  const errors: string[] = [];
-  for (const a of attempts) {
-    try {
-      const { text, usage } = await a.run();
-      await recordSpend({
-        provider: a.id,
-        model: a.model,
-        function_name: functionName,
-        input_tokens: usage.input,
-        output_tokens: usage.output,
-      });
-      const out = clean(text);
-      if (out.length >= minChars) return { text: out, provider: a.id, model: a.model };
-      errors.push(`${a.id}: reply too short (${out.length} chars)`);
-    } catch (e) {
-      errors.push((e as Error).message);
+    for (const id of wanted) {
+      if (id === "groq" && groq) attempts.push({ id, model: models.groq, run: () => callOpenAiStyle(id, GROQ_URL, groq, models.groq, args) });
+      if (id === "openrouter" && or) attempts.push({ id, model: models.openrouter, run: () => callOpenAiStyle(id, OPENROUTER_URL, or, models.openrouter, args) });
+      if (id === "mistral" && mis) attempts.push({ id, model: models.mistral, run: () => callOpenAiStyle(id, MISTRAL_URL, mis, models.mistral, args) });
+      if (id === "gemini" && gem) attempts.push({ id, model: models.gemini, run: () => callGemini(gem, args) });
     }
+
+    // A required provider that is not configured is a hard failure, not a
+    // silent downgrade. The caller decides what to do about it.
+    if (args.requireProvider && attempts.length === 0) {
+      throw new ProviderUnavailable(args.requireProvider, "no API key configured");
+    }
+
+    const errors: string[] = [];
+    for (const a of attempts) {
+      try {
+        const { text, usage } = await a.run();
+        await recordSpend({
+          provider: a.id,
+          model: a.model,
+          function_name: functionName,
+          input_tokens: usage.input,
+          output_tokens: usage.output,
+        });
+        const out = clean(text);
+        if (out.length >= minChars) return { text: out, provider: a.id, model: a.model };
+        errors.push(`${a.id}: reply too short (${out.length} chars)`);
+      } catch (e) {
+        errors.push((e as Error).message);
+      }
+    }
+    throw new Error("All AI providers failed: " + errors.join(" | "));
+  } finally {
+    releaseBudget();
   }
-  throw new Error("All AI providers failed: " + errors.join(" | "));
 }
