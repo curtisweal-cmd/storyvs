@@ -26,6 +26,7 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html _site/index.html
+          if [ -f writing-studio.html ]; then cp writing-studio.html _site/; fi
           if [ -d assets ]; then cp -R assets _site/assets; fi
           if [ -f manifest.webmanifest ]; then cp manifest.webmanifest _site/; fi
           if [ -f service-worker.js ]; then cp service-worker.js _site/; fi
