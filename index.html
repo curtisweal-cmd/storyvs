@@ -678,7 +678,15 @@ function offerStoryTextCopy(story){
  const title=String(story?.title||'My StoryVerse story').trim();
  const body=String(story?.body||'').trim();
  if(!body){return}
- const yes=window.confirm('Your story is saved in your library. Would you like to send a copy by text message?');
+ // Re-pin the saved manuscript locally immediately before handing control to
+ // the phone's SMS app. Leaving StoryVerse must never clear the writing editor.
+ const activeId=editingId;
+ const recovery={id:activeId,title:$('storyTitle')?.value||title,
+  genre:$('storyGenre')?.value||'Fantasy',desc:$('storyDesc')?.value||'',
+  body:$('storyBody')?.value||body,plan:readStoryPlan(),savedAt:new Date().toISOString()};
+ persistLocalStorySnapshot(recovery);
+ if(activeId!==null&&activeId!==undefined)store('sv_active_story',activeId);
+ const yes=window.confirm('Your story is saved in your Library. Would you like to send a copy by text message?');
  if(!yes)return;
  const message=title+' — StoryVerse\n\n'+body;
  const smsUrl='sms:?body='+encodeURIComponent(message);
