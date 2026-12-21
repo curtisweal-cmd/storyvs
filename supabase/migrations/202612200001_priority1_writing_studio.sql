@@ -84,7 +84,7 @@ grant select, insert, update, delete on public.story_chapter_versions to authent
 
 -- Keep word counts accurate when chapter content is written or restored.
 create or replace function public.sv_update_chapter_word_count()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql set search_path = public as $
 begin
   new.word_count := case
     when length(trim(coalesce(new.body, ''))) = 0 then 0
