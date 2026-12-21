@@ -319,9 +319,10 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
   <label for="settingsRate">Reading speed</label>
   <select id="settingsRate" class="field" onchange="saveReadRate(this.value)"><option value="0.75">0.75×</option><option value="1">1× (normal)</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
   <label for="settingsVoice">Reading voice</label>
-  <select id="settingsVoice" class="field" onchange="saveVoice(this.value)"><option value="__app__">StoryVerse voice (in the app)</option></select>
-  <div class="assistant-actions"><button class="btn secondary" type="button" onclick="testVoice()">▶ Test voice</button></div>
-  <p class="small">Free phone Read Aloud works without a paid service. ElevenLabs is optional and requires server API credentials. Changes apply to the next passage read.</p>
+  <select id="settingsVoice" class="field" onchange="saveVoice(this.value)"><option value="">Free phone voice · default</option></select>
+  <div class="assistant-actions"><button class="btn secondary" type="button" onclick="loadElevenFavorites(true)">↻ Load my ElevenLabs favourites</button><button class="btn secondary" type="button" onclick="testVoice()">▶ Test selected voice</button></div>
+  <audio id="narratorTestAudio" controls style="display:none;width:100%;margin-top:10px"></audio>
+  <p id="narratorVoiceStatus" class="small">Free phone Read Aloud is always available. ElevenLabs tests use your ElevenLabs account credits, not StoryVerse coins.</p>
   <label for="aiProviderSelect">AI provider</label>
   <select id="aiProviderSelect" class="field" onchange="saveAIProvider(this.value)"><option value="auto">Automatic (recommended)</option><option value="groq">Groq</option><option value="mistral">Mistral</option><option value="openrouter">OpenRouter</option><option value="gemini">Gemini</option></select>
   <p class="small">Your preference is saved on this device. Automatic is recommended.</p>
@@ -741,7 +742,7 @@ const canSpeak=!!(window.speechSynthesis||window.SpeechSynthesisUtterance); // B
  let freeVoiceMode=false;
 /* Free device speech is the default. ElevenLabs is an explicit optional upgrade. */
 let narrationAudio=null,narrationSegments=[],narrationSegmentIndex=0,narrationRequestId=0;
-function useAppVoice(){return !!(sb&&me)&&String(load('sv_voice',''))==='elevenlabs'}
+function useAppVoice(){return !!(sb&&me)&&String(load('sv_voice','')).startsWith('elevenlabs:')}\nfunction selectedElevenVoice(){return String(load('sv_voice','')).replace(/^elevenlabs:/,'')}
 let chunks=[],chunkInfo=[],ci=0,speaking=false,readerActive=false,runId=0,narrationSource='story';
 const SAY='said|says|asked|asks|whispered|shouted|replied|called|yelled|laughed|sneered|purred|growled|snapped|murmured|cried|answered|added|hissed|roared|muttered|demanded|breathed|teased|grinned|smiled|sighed|told|warned|begged|admitted|announced|ordered|agreed|read|went on|continued|insisted|gasped|groaned|grumbled|chuckled|joked|explained|declared|screamed|barked|spat|scoffed|drawled|blurted';
 const NOT_NAMES=/^(The|He|She|They|It|I|We|You|His|Her|Their|And|But|Then|A|An|Someone|Everyone|Nobody|Somebody|One|This|That|There|What|When|Who|Well|Yes|No|Oh|So|If|For|At|In|On|Behind|Below|Above|Outside|Inside|Far|Even|Only|Just|Now|Still)$/;
@@ -812,7 +813,7 @@ async function speakNext(id){
  if(!useAppVoice()||freeVoiceMode){freeVoiceMode=true;speakFreeFrom(segment.first,id);return}
  try{
   showToast('Preparing the StoryVerse voice…');
-  const {data,error}=await sb.functions.invoke('story-narration',{body:{text:segment.text}});
+  const {data,error}=await sb.functions.invoke('story-narration',{body:{text:segment.text,voiceId:selectedElevenVoice()}});
   if(id!==runId||!speaking)return;
   if(error){let msg='The StoryVerse voice could not be generated.';try{const d=await error.context.json();msg=d?.error||msg}catch(_){}throw new Error(msg)}
   if(!data?.audioUrl)throw new Error(data?.error||'No audio was returned.');
@@ -896,31 +897,48 @@ function toggleSoundDock(){const dock=$('soundDock');if(!dock)return;const minim
 function getAIProvider(){return $('aiProviderSelect')?.value||load('sv_ai_provider','auto')}
 function initAIProvider(){const el=$('aiProviderSelect');if(el)el.value=load('sv_ai_provider','auto');initReadSettings()}
 function saveReadRate(v){store('sv_read_rate',v);const r=$('readRate');if(r)r.value=v;rateChanged();showToast('Reading speed saved.')}
-function saveVoice(v){store('sv_voice',v);freeVoiceMode=false;showToast('Voice saved.')}
+function saveVoice(v){store('sv_voice',v);freeVoiceMode=false;showToast('Narrator preference saved.')}
+let narratorFavoritesLoaded=false;
+async function loadElevenFavorites(force=false){
+ const sel=$('settingsVoice'),status=$('narratorVoiceStatus');if(!sel)return;
+ if(!sb||!me){if(status)status.textContent='Log in to connect your ElevenLabs favourites. Free phone voice is ready.';return}
+ if(status)status.textContent='Loading your ElevenLabs favourites…';
+ try{
+  const {data,error}=await sb.functions.invoke('story-narration',{body:{action:'list_favorites'}});
+  if(error)throw error;if(!data?.voices)throw new Error(data?.error||'Could not load favourites.');
+  const saved=load('sv_voice',''),phone=(window.speechSynthesis?.getVoices()||[]).filter(v=>/^en/i.test(v.lang));
+  sel.innerHTML='<option value="">Free phone voice · default</option>'+phone.map(v=>'<option value="'+String(v.name).replace(/["&<>]/g,'')+'">Phone · '+v.name+' · '+v.lang+'</option>').join('')+
+   data.voices.map(v=>'<option value="elevenlabs:'+v.voice_id+'">ElevenLabs ★ '+String(v.name||'Voice').replace(/[&<>"]/g,'')+'</option>').join('');
+  sel.value=Array.from(sel.options).some(o=>o.value===saved)?saved:'';
+  narratorFavoritesLoaded=true;
+  if(status)status.textContent=data.voices.length?data.voices.length+' favourite ElevenLabs voice(s) loaded. Select one and tap Test selected voice.':'No favourites found. Add voices to Favourites in ElevenLabs, then reload.';
+ }catch(e){if(status)status.textContent='Could not load favourites. Check the ElevenLabs API key in Supabase Secrets. Free phone narration still works.'}
+}
 function initReadSettings(){
  const rate=String(load('sv_read_rate','1'));const sr=$('settingsRate'),rr=$('readRate');
  if(sr)sr.value=rate;if(rr)rr.value=rate;
  const sel=$('settingsVoice');if(!sel)return;
- const voices=(window.speechSynthesis?window.speechSynthesis.getVoices():[]).filter(v=>/^en/i.test(v.lang));
- const saved=load('sv_voice','');
- if(saved==='__app__'){store('sv_voice','');}
- sel.innerHTML='<option value="">Free phone voice · default</option><option value="elevenlabs">ElevenLabs · optional upgrade</option>'+voices.map(v=>'<option value="'+String(v.name).replace(/"/g,'&quot;')+'">'+v.name+' · '+v.lang+'</option>').join('');
- sel.value=saved==='__app__'?'':saved;
+ const saved=load('sv_voice',''),voices=(window.speechSynthesis?window.speechSynthesis.getVoices():[]).filter(v=>/^en/i.test(v.lang));
+ sel.innerHTML='<option value="">Free phone voice · default</option>'+voices.map(v=>'<option value="'+String(v.name).replace(/["&<>]/g,'')+'">Phone · '+v.name+' · '+v.lang+'</option>').join('');
+ if(saved&&!saved.startsWith('elevenlabs:')&&Array.from(sel.options).some(o=>o.value===saved))sel.value=saved;
+ if(me&&!narratorFavoritesLoaded)loadElevenFavorites();
 }
 async function testVoice(){
- const line='This is how StoryVerse will read your story.';
- if(useAppVoice()){
-  try{showToast('Preparing the StoryVerse voice…');
-   const {data,error}=await sb.functions.invoke('story-narration',{body:{text:line}});
-   if(error||!data?.audioUrl)throw new Error('unavailable');
-   const a=new Audio(data.audioUrl);a.playbackRate=Math.max(.75,Math.min(1.25,Number($('settingsRate')?.value||1)));await a.play();return;
-  }catch(e){showToast('The app voice is not available right now. Playing a phone voice.')}
+ const line='This is how StoryVerse will read your story.',choice=$('settingsVoice')?.value||'';
+ if(choice.startsWith('elevenlabs:')){
+  if(!sb||!me){showToast('Log in to use your ElevenLabs favourites.');return}
+  try{
+   showToast('Preparing your narrator test…');
+   const {data,error}=await sb.functions.invoke('story-narration',{body:{text:line,voiceId:choice.slice(11)}});
+   if(error)throw error;if(!data?.audioUrl)throw new Error(data?.error||'No audio was returned.');
+   const player=$('narratorTestAudio');player.src=data.audioUrl;player.style.display='block';
+   player.playbackRate=Math.max(.75,Math.min(1.25,Number($('settingsRate')?.value||1)));await player.play();
+  }catch(e){showToast('Narrator test unavailable. Check your ElevenLabs key and account credits.')}
+  return;
  }
  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){showToast('Read aloud is not supported by this browser.');return}
- window.speechSynthesis.cancel();
- const u=new SpeechSynthesisUtterance(line);u.rate=Number($('settingsRate')?.value||1);
- const name=$('settingsVoice')?.value;const v=window.speechSynthesis.getVoices().find(x=>x.name===name);if(v)u.voice=v;
- window.speechSynthesis.speak(u);
+ window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(line);u.rate=Number($('settingsRate')?.value||1);
+ const v=window.speechSynthesis.getVoices().find(x=>x.name===choice);if(v)u.voice=v;window.speechSynthesis.speak(u);
 }
 if(window.speechSynthesis)window.speechSynthesis.onvoiceschanged=()=>initReadSettings();
 
