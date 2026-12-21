@@ -7,10 +7,14 @@
 // checked BEFORE each call, so the $30 ceiling is enforced rather than reported.
 //
 // Changes in this revision:
-//   - retryWithBackoff(): a transient provider failure (429, 500, 502, 503, 504,
-//     a network fault or a timeout) is retried twice with backoff before it is
-//     treated as a real failure. A single Gemini 503 was previously fatal to a
-//     pinned review pass, which meant one busy second parked a whole batch.
+//   - Backoff retuned for RATE LIMITS rather than capacity blips. The usage
+//     dashboard showed 429 TooManyRequests dominating, not 503: a batch makes a
+//     dozen-plus Gemini calls in a couple of minutes and trips the free tier's
+//     per-minute quota. A 1.2s wait does not outlast a per-minute window, so the
+//     base is now 5s with 4 attempts - roughly 5s, 10s, 20s, which clears a
+//     minute boundary. A 429 also honours Retry-After when the provider sends it.
+//   - retryWithBackoff(): transient failures (429, 500, 502, 503, 504, a network
+//     fault or a timeout) are retried before being treated as real failures.
 //   - reserveBudget(): an in-process reservation so a batch that makes a dozen
 //     calls in parallel cannot collectively overshoot the ceiling.
 //   - pinProvider(): review calls can require a specific provider, because the
@@ -62,15 +66,25 @@ export function countWords(text: string): number {
  */
 const RETRYABLE_STATUS = new Set([408, 409, 425, 429, 500, 502, 503, 504]);
 
-export const MAX_PROVIDER_ATTEMPTS = Number(env("AI_MAX_ATTEMPTS") || 3);
-const BASE_BACKOFF_MS = Number(env("AI_BACKOFF_MS") || 1200);
+/**
+ * Four attempts, five seconds apart at the base. 429 on the free tier is a
+ * per-minute quota, so the wait has to be long enough to cross a minute
+ * boundary: about 5s, then 10s, then 20s. A shorter loop simply retries inside
+ * the same exhausted window and fails again.
+ */
+export const MAX_PROVIDER_ATTEMPTS = Number(env("AI_MAX_ATTEMPTS") || 4);
+const BASE_BACKOFF_MS = Number(env("AI_BACKOFF_MS") || 5000);
+/** Ceiling, so a large Retry-After or a long exponential tail cannot stall a run. */
+const MAX_BACKOFF_MS = Number(env("AI_MAX_BACKOFF_MS") || 30000);
 
 /** An error carrying the HTTP status, so the retry loop can classify it. */
 export class ProviderHttpError extends Error {
   status: number;
-  constructor(provider: string, status: number, detail: string) {
+  retryAfterMs: number | null;
+  constructor(provider: string, status: number, detail: string, retryAfterMs: number | null = null) {
     super(`${provider} ${status}: ${detail}`);
     this.status = status;
+    this.retryAfterMs = retryAfterMs;
     this.name = "ProviderHttpError";
   }
 }
@@ -83,9 +97,27 @@ function isRetryable(e: unknown): boolean {
 }
 
 /**
- * Run an attempt, retrying transient failures with exponential backoff and
- * jitter. Jitter matters here: two bots running on the same schedule would
- * otherwise retry in lockstep and hit a rate limit together.
+ * How long to wait before the next attempt.
+ *
+ * A provider that tells us when to come back outranks our own guess: Retry-After
+ * is the server's own answer, and ignoring it is how a client turns a soft rate
+ * limit into a hard block. Falls back to exponential backoff with jitter.
+ */
+function backoffDelayMs(e: unknown, attempt: number): number {
+  const err = e as ProviderHttpError;
+  if (typeof err?.retryAfterMs === "number" && err.retryAfterMs > 0) {
+    return Math.min(err.retryAfterMs, MAX_BACKOFF_MS);
+  }
+  const base = BASE_BACKOFF_MS * Math.pow(2, attempt - 1);
+  const jitter = Math.floor(Math.random() * 500);
+  return Math.min(base + jitter, MAX_BACKOFF_MS);
+}
+
+/**
+ * Run an attempt, retrying transient failures with backoff.
+ *
+ * Jitter matters here: two bots running on the same schedule would otherwise
+ * retry in lockstep and hit the rate limit together.
  */
 export async function retryWithBackoff<T>(
   label: string,
@@ -99,7 +131,7 @@ export async function retryWithBackoff<T>(
     } catch (e) {
       lastError = e;
       if (n === maxAttempts || !isRetryable(e)) throw e;
-      const delay = BASE_BACKOFF_MS * Math.pow(2, n - 1) + Math.floor(Math.random() * 400);
+      const delay = backoffDelayMs(e, n);
       console.warn(`${label}: attempt ${n}/${maxAttempts} failed (${(e as Error).message}); retrying in ${delay}ms`);
       await new Promise((r) => setTimeout(r, delay));
     }
@@ -227,6 +259,19 @@ export class ProviderUnavailable extends Error {
   }
 }
 
+/** Parse a Retry-After header, which may be seconds or an HTTP date. */
+function parseRetryAfter(value: string | null): number | null {
+  if (!value) return null;
+  const secs = Number(value);
+  if (Number.isFinite(secs) && secs >= 0) return secs * 1000;
+  const when = Date.parse(value);
+  if (!Number.isNaN(when)) {
+    const delta = when - Date.now();
+    return delta > 0 ? delta : 0;
+  }
+  return null;
+}
+
 async function callOpenAiStyle(
   id: string,
   url: string,
@@ -256,7 +301,12 @@ async function callOpenAiStyle(
   const r = await fetchWithTimeout(url, { method: "POST", headers, body: JSON.stringify(body) });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) {
-    throw new ProviderHttpError(id, r.status, String(data?.error?.message || "error"));
+    throw new ProviderHttpError(
+      id,
+      r.status,
+      String(data?.error?.message || "error"),
+      parseRetryAfter(r.headers.get("retry-after")),
+    );
   }
   return {
     text: String(data?.choices?.[0]?.message?.content || ""),
@@ -286,7 +336,15 @@ async function callGemini(
   );
   const data = await r.json().catch(() => ({}));
   if (!r.ok) {
-    throw new ProviderHttpError("gemini", r.status, String(data?.error?.message || "error"));
+    // Gemini reports quota problems as 429 with a RetryInfo detail. Honouring
+    // Retry-After here is what makes a rate-limited pass recover rather than
+    // retry inside the same exhausted window.
+    throw new ProviderHttpError(
+      "gemini",
+      r.status,
+      String(data?.error?.message || "error"),
+      parseRetryAfter(r.headers.get("retry-after")),
+    );
   }
   const parts = data?.candidates?.[0]?.content?.parts || [];
   return {
@@ -306,7 +364,7 @@ function clean(t: string) {
  * Attempt each configured provider in order, Gemini last.
  *
  * A transient failure of one provider is retried before moving on, so a single
- * 503 does not cost a pinned review pass or a chapter call its whole attempt.
+ * 429 does not cost a pinned review pass or a chapter call its whole attempt.
  * Every call is recorded in ai_spend, successful or not, so spend is never
  * invisible.
  */
