@@ -8,7 +8,7 @@ if (!databaseUrl) {
 }
 
 const migrationPath = new URL(
-  "../supabase/migrations/202612210002_preserve_bot_story_edits.sql",
+  "../supabase/migrations/202612220002_preserve_bot_story_edits.sql",
   import.meta.url,
 );
 const migration = readFileSync(migrationPath, "utf8");
