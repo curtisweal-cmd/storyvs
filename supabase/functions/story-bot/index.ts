@@ -363,12 +363,12 @@ Deno.serve(async (req) => {
         .limit(25);
       const usedTitles = (past || []).map((r) => r.title).filter(Boolean);
 
-      const planPrompt = \`Plan an original \${spec.brief}.
+      const planPrompt = `Plan an original ${spec.brief}.
 
 Return ONLY valid JSON matching this exact structure:
 {
   "title": "A distinct working title under 90 characters",
-  "genre": "\${spec.genre}",
+  "genre": "${spec.genre}",
   "description": "One enticing sentence for the library listing",
   "story_plan": {
     "idea": "The central story idea",
@@ -394,7 +394,7 @@ Return ONLY valid JSON matching this exact structure:
   ]
 }
 
-Every string field must be meaningful and non-empty. Give every character a fresh, fitting name. Avoid overused names such as Elara, Kael, Lyra, Aria, Seraphina, Elias, Finn, Luna, Zara, Mira, Jax and Sarah Chen.\${usedTitles.length ? "\nDo not reuse any of these titles or their plots: " + usedTitles.join("; ") : ""}\`;
+Every string field must be meaningful and non-empty. Give every character a fresh, fitting name. Avoid overused names such as Elara, Kael, Lyra, Aria, Seraphina, Elias, Finn, Luna, Zara, Mira, Jax and Sarah Chen.${usedTitles.length ? "\nDo not reuse any of these titles or their plots: " + usedTitles.join("; ") : ""}`;
 
       const planResult = await generate(
         { system: PLANNER_SYSTEM, prompt: planPrompt, maxTokens: 4000, temperature: 0.95 },
