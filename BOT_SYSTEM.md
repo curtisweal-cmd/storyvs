@@ -8,7 +8,7 @@ and tested.
 
 | Area | Source |
 |---|---|
-| Canonical StoryContext types, defaults, randomization and prompt builder | `supabase/functions/_shared/story-context.ts` |
+| Canonical StoryContext types, legacy normalization, defaults, randomization and prompt builder | `supabase/functions/_shared/story-context.ts` |
 | Public typed entry point | `lib/story-context.ts` |
 | Browser runtime companion | `lib/story-context.js` |
 | Writing form, Format controls, Library and Read Aloud | `index.html` |
