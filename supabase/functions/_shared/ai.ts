@@ -91,6 +91,11 @@ export class ProviderHttpError extends Error {
 
 function isRetryable(e: unknown): boolean {
   const err = e as Error & { status?: number };
+  // A daily quota reset hours away will not recover with a 5/10/20-second
+  // retry loop. Skip this model immediately and try the next Gemini model.
+  if (err?.status === 429 && /per day|daily.{0,20}quota|retry in \\d+h/i.test(String(err.message || ""))) {
+    return false;
+  }
   if (typeof err?.status === "number") return RETRYABLE_STATUS.has(err.status);
   // A timeout, a DNS blip or a dropped connection is worth one more try.
   return /abort|timeout|network|fetch failed|ECONNRESET|ENOTFOUND/i.test(String(err?.message || ""));
@@ -320,8 +325,8 @@ async function callOpenAiStyle(
 async function callGemini(
   key: string,
   { system, prompt, maxTokens, temperature = 0.9 }: CallArgs,
+  model: string,
 ): Promise<{ text: string; usage: { input: number; output: number } }> {
-  const model = env("GEMINI_MODEL") || env("AI_MODEL") || "gemini-3.8-flash";
   const r = await fetchWithTimeout(
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
     {
@@ -346,9 +351,16 @@ async function callGemini(
       parseRetryAfter(r.headers.get("retry-after")),
     );
   }
-  const parts = data?.candidates?.[0]?.content?.parts || [];
+  const candidate = data?.candidates?.[0];
+  const parts = candidate?.content?.parts || [];
+  const text = parts.map((p: { text?: string }) => p.text || "").join("").trim();
+  if (!text) {
+    const finishReason = candidate?.finishReason || "no_candidate";
+    const blockReason = data?.promptFeedback?.blockReason || "none";
+    throw new Error(`gemini ${model}: empty response; finishReason=${finishReason}; blockReason=${blockReason}`);
+  }
   return {
-    text: parts.map((p: { text?: string }) => p.text || "").join(""),
+    text,
     usage: {
       input: Number(data?.usageMetadata?.promptTokenCount || 0),
       output: Number(data?.usageMetadata?.candidatesTokenCount || 0),
@@ -386,13 +398,22 @@ export async function generate(
       mistral: env("MISTRAL_MODEL") || "mistral-small-latest",
       gemini: env("GEMINI_MODEL") || env("AI_MODEL") || "gemini-3.8-flash",
     };
+    // Keep the creative director pinned to Google Gemini, but use a second
+    // current Gemini model if the primary is temporarily overloaded. These
+    // calls remain Gemini reviews; this is not a downgrade to another provider.
+    const geminiModels = [...new Set([
+      models.gemini,
+      ...(env("GEMINI_FALLBACK_MODELS") || "").split(",").map((name) => name.trim()).filter(Boolean),
+      "gemini-3.8-flash",
+      "gemini-3.5-flash-lite",
+    ])];
 
     const wanted = args.requireProvider
       ? [args.requireProvider.trim().toLowerCase()]
-      : (env("AI_ORDER") || "groq,openrouter,mistral,gemini")
+      : (env("AI_ORDER") || "groq,openrouter,gemini")
           .split(",")
           .map((s) => s.trim().toLowerCase())
-          .filter((id) => id !== "gemini");
+          .filter((id) => id !== "gemini" && id !== "mistral");
 
     type Attempt = { id: string; model: string; run: () => Promise<{ text: string; usage: { input: number; output: number } }> };
     const attempts: Attempt[] = [];
@@ -401,7 +422,11 @@ export async function generate(
       if (id === "groq" && groq) attempts.push({ id, model: models.groq, run: () => callOpenAiStyle(id, GROQ_URL, groq, models.groq, args) });
       if (id === "openrouter" && or) attempts.push({ id, model: models.openrouter, run: () => callOpenAiStyle(id, OPENROUTER_URL, or, models.openrouter, args) });
       if (id === "mistral" && mis) attempts.push({ id, model: models.mistral, run: () => callOpenAiStyle(id, MISTRAL_URL, mis, models.mistral, args) });
-      if (id === "gemini" && gem) attempts.push({ id, model: models.gemini, run: () => callGemini(gem, args) });
+      if (id === "gemini" && gem) {
+        for (const model of geminiModels) {
+          attempts.push({ id, model, run: () => callGemini(gem, args, model) });
+        }
+      }
     }
 
     // A required provider that is not configured is a hard failure, not a
@@ -411,11 +436,14 @@ export async function generate(
     }
 
     const errors: string[] = [];
+    let requiredAttemptCount = 0;
+    let requiredLastStatus: number | null = null;
     for (const a of attempts) {
       let attemptCount = 0;
       try {
         const { text, usage } = await retryWithBackoff(a.id, async () => {
           attemptCount++;
+          if (args.requireProvider) requiredAttemptCount++;
           return await a.run();
         });
         await recordSpend({
@@ -430,14 +458,12 @@ export async function generate(
         errors.push(`${a.id}: reply too short (${out.length} chars)`);
       } catch (e) {
         const status = (e as ProviderHttpError)?.status ?? null;
-        // A pinned provider that failed transiently is reported as unavailable
-        // with what actually happened, so the caller can distinguish "Gemini is
-        // busy" from "the reviewer produced nothing usable".
-        if (args.requireProvider && attempts.length === 1) {
-          throw new ProviderUnavailable(a.id, (e as Error).message, attemptCount, status);
-        }
+        if (args.requireProvider && status !== null) requiredLastStatus = status;
         errors.push((e as Error).message);
       }
+    }
+    if (args.requireProvider) {
+      throw new ProviderUnavailable(args.requireProvider, errors.join(" | ") || "no usable Gemini response", requiredAttemptCount, requiredLastStatus);
     }
     throw new Error("All AI providers failed: " + errors.join(" | "));
   } finally {
