@@ -44,8 +44,12 @@ Deno.serve(async (req) => {
       return json({ error: "A manuscript snapshot is empty. Nothing was saved." }, 400);
     }
 
-    const requestedStoryId = Number(body.story_id || 0);
-    if (Number.isFinite(requestedStoryId) && requestedStoryId > 0) {
+    const hasStoryId = body.story_id !== undefined && body.story_id !== null && String(body.story_id).trim() !== "";
+    const requestedStoryId = Number(body.story_id);
+    if (hasStoryId && (!Number.isSafeInteger(requestedStoryId) || requestedStoryId <= 0)) {
+      return json({ error: "The story ID is invalid. No new story was created." }, 400);
+    }
+    if (hasStoryId) {
       const { data: last, error: readError } = await admin.from("story_versions")
         .select("title,genre,description,body,story_plan")
         .eq("story_id", requestedStoryId)
