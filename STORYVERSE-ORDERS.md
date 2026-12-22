@@ -14,13 +14,27 @@ imposed, and nothing is generated without oversight.
 
 ## 2. The two novelists
 
-| Bot | Genre |
+| Bot | Writes |
 |---|---|
-| Bot one | Dark Fantasy |
-| Bot two | Contemporary Romance |
+| Bot one | Any genre from the Writing Studio's list |
+| Bot two | Any genre from the Writing Studio's list |
 
-Each bot holds an assigned genre and does not write outside it. A bot never overwrites another
-bot's work, and never silently overwrites an existing chapter.
+Each bot chooses the genre of a novel at the start, from the twenty the Writing Studio offers:
+Fantasy, Dark fantasy, Epic fantasy, Urban fantasy, Romance, Contemporary romance, Historical
+romance, Thriller, Psychological thriller, Crime, Mystery, Cozy mystery, Horror, Gothic horror,
+Sci-fi, Space opera, Dystopian, Comedy, Drama, Western.
+
+One genre per novel. The choice is stored on the novel and does not change while the book is
+being written. It may change only at a book boundary. A series keeps its genre across books, and
+a bot continuing a story a person started keeps that story's genre.
+
+Each bot writes only into its own novels: the `bot_id` filter on the continuation query and the
+other-bot check in `append_story_bot_batch` both stay. A bot never overwrites another bot's work,
+and never silently overwrites an existing chapter.
+
+Bots write through the same functions a person's save uses — `save_story_with_versions` and
+`append_story_with_versions` — the same version snapshots, the same publish gate, the same shared
+`StoryContext`. A bot may not do anything a reader could not.
 
 Library AI budget stays separate from customer coins. At 40 books, the focus shifts from creating
 new novels to continuing existing ones.
@@ -35,7 +49,7 @@ new novels to continuing existing ones.
 
 ## 4. What the bots must always obey
 
-- Their assigned genre.
+- The genre chosen for the novel they are writing.
 - Consistent tone and pacing.
 - Character personalities and histories.
 - Established world rules.
@@ -84,7 +98,9 @@ Every three-chapter batch passes through six stages in order:
 1. Lead bot proposes the next story direction.
 2. Gemini reviews the proposal.
 3. Lead bot writes.
-4. An independent reader-style continuity review checks continuity, dialogue, pacing and quality. This is a generic reviewer pass, not a second autonomous bot.
+4. A reader-style continuity review checks continuity, dialogue, pacing and quality. This is
+   not currently a second bot: `story-review` does not use the `reviewer_bot` value it is sent,
+   and the pass runs on the free provider chain. Either the code changes or this line does.
 5. Gemini checks plot holes and repetition.
 6. Lead bot applies approved improvements.
 
@@ -93,9 +109,10 @@ No batch is applied without completing the cycle.
 ## 9. Protection of the manuscript
 
 - Bots may propose new ideas freely.
-- Bots may not overwrite an existing chapter.
+- Bots may not overwrite an existing chapter. An existing chapter number is skipped, not replaced.
 - Bots may not overwrite another bot's work.
 - Bots may not silently alter published text.
+- Publishing is refused unless every chapter is reviewed and approved.
 - No autonomous manuscript writing until deployed permissions and safeguards are verified.
 
 ## 10. Content boundaries
@@ -119,7 +136,7 @@ names exactly who has not consented. Publishing applies to the story, not to ind
 Chapters go live when marked final. Unpublishing is instant and reversible, with readers keeping
 access for 30 days. A takedown removes a story from discovery but never from the author's library.
 
-Paid stories stay disabled. If ever introduced, every contributor must agree to the revenue split
+Paid stories stay disabled. If ever introduced, every contributor must agree the revenue split
 before the first sale, and no already-published story becomes paid retroactively.
 
 ## 14. The app
