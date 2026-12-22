@@ -1,3 +1,8 @@
+<img width="720" height="1280" alt="247" src="https://github.com/user-attachments/assets/795cb9e7-3dc7-437d-87f4-ece2e0563654" />
+<img width="1080" height="2340" alt="454" src="https://github.com/user-attachments/assets/b7d3bda5-c49f-4baf-b04e-dd6bf031f2e9" />
+<img width="960" height="1025" alt="619" src="https://github.com/user-attachments/assets/4d9a1c05-1fe1-4bf0-a007-ca84d4889675" />
+<img width="960" height="1025" alt="617" src="https://github.com/user-attachments/assets/76e2f43a-f2a9-4bca-a3a6-7d99cd3bf94d" />
+<img width="1080" height="1620" alt="616" src="https://github.com/user-attachments/assets/a457397b-5e2c-4878-8f0a-faa5bd70ac8f" />
 # StoryVerse
 
 StoryVerse is a mobile-first writing and reading community. The current frontend is a single-page `index.html` backed by Supabase.
