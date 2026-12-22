@@ -163,7 +163,7 @@ header{background:rgba(7,8,18,.88)!important;border-bottom:1px solid rgba(245,19
 
 <main>
 <section id="profile" class="page"><div class="section-head"><h2>Your account</h2></div><h2>Your creator space</h2><div class="profilebox"><div class="profileicon">✦</div><label>Display name</label><input class="field" id="displayName" placeholder="Your creator name"><label>About you</label><textarea class="field" id="aboutMe" placeholder="Tell other writers what you love creating…"></textarea><button class="btn" onclick="saveProfile()">Save profile</button></div>
-<div class="toolbar" style="margin:14px 0"><button class="btn secondary" onclick="go('art')">🎨 Artist’s Corner</button><button class="btn secondary" onclick="go('community')">🌎 Collaboration Hub</button></div>
+<div class="toolbar" style="margin:14px 0"><button class="btn secondary" onclick="go('art')">🎨 Artist’s Corner</button><button class="btn secondary" onclick="go('collaboration')">✦ Collaboration Hub</button></div>
 <div class="profilebox" style="margin-top:16px" id="creditsBox">
 <h3 style="margin:0 0 4px">☻ Your account</h3>
 <p class="muted" style="margin:0">One account for publishing stories, art and ideas.</p>
@@ -1577,7 +1577,7 @@ async function refreshCommunity(){
  finally{buttons.forEach(b=>{if(b.textContent.trim()==='Refreshing…'){b.disabled=false;b.textContent='Refresh'}})}
 }
 async function shareSuggestionsBoard(){
- const u=new URL(location.href);u.searchParams.set('page','community');u.hash='suggestions';const link=u.toString();
+ const u=new URL(location.href);u.searchParams.set('page','collaboration');u.hash='suggestions';const link=u.toString();
  try{if(navigator.share)await navigator.share({title:'StoryVerse story suggestion board',url:link});else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(link);showToast('Suggestions board link copied.')}else{prompt('Copy this suggestions board link:',link)}}catch(e){if(e.name!=='AbortError')showToast('Could not share the link.')}
 }
 async function postIdea(){
