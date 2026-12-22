@@ -41,6 +41,9 @@ const REVIEW_PARTNER: Record<BotId, BotId> = {
   romance: "dark-fantasy",
 };
 
+// Hard release lock: keep autonomous manuscript writing disabled until all safeguards are proven.
+const AUTONOMOUS_WRITES_RELEASED = false;
+
 const CHAPTERS_PER_BATCH = 3;
 const MIN_WORDS = Number(env("BOT_MIN_CHAPTER_WORDS") || 1800);
 const TARGET_WORDS = Number(env("BOT_TARGET_CHAPTER_WORDS") || 2000);
@@ -240,7 +243,7 @@ Deno.serve(async (req) => {
     const expected = env("BOT_SCHEDULE_TOKEN");
     if (!expected) return json({ error: "BOT_SCHEDULE_TOKEN is not configured." }, 503);
     if (token !== expected) return json({ error: "Not authorised." }, 401);
-    if (env("BOT_AUTONOMOUS_WRITES_ENABLED") !== "true") {
+    if (!AUTONOMOUS_WRITES_RELEASED || env("BOT_AUTONOMOUS_WRITES_ENABLED") !== "true") {
       return json({ error: "Autonomous manuscript writing is disabled until StoryVerse safeguards are verified.", code: "AUTONOMOUS_WRITES_DISABLED" }, 423);
     }
 
