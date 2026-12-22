@@ -17,7 +17,7 @@ import {
   DEFAULT_FORMAT,
   randomizeMissingContext,
   type StoryContext,
-} from "../../../lib/story-context.ts";
+} from "../_shared/story-context.ts";
 
 type BotId = "dark-fantasy" | "romance";
 type ChapterOutline = { number?: number; title?: string; goal?: string; beats?: string };
