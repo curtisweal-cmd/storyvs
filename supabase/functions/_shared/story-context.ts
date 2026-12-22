@@ -186,37 +186,42 @@ export function normalizeStoryContext(
 export function randomizeMissingContext(
   partial: Partial<StoryContext> = {},
 ): StoryContext {
+  // Canonicalize free-form planner labels before filling gaps. This prevents
+  // values such as "Third-person limited following Liora" from leaking into
+  // the prompt as a non-enum POV and confusing the writer about pronouns.
+  const canonical = normalizeStoryContext(partial as Record<string, unknown>);
+  const source: Partial<StoryContext> = { ...partial, ...canonical };
   return {
-    title: isMissing(partial.title) ? choose(RANDOM_POOLS.title) : String(partial.title),
-    genre: isMissing(partial.genre) ? choose(RANDOM_POOLS.genre) : String(partial.genre),
-    description: isMissing(partial.description)
+    title: isMissing(source.title) ? choose(RANDOM_POOLS.title) : String(source.title),
+    genre: isMissing(source.genre) ? choose(RANDOM_POOLS.genre) : String(source.genre),
+    description: isMissing(source.description)
       ? choose(RANDOM_POOLS.description)
-      : String(partial.description),
-    pov: isMissing(partial.pov) ? choose(RANDOM_POOLS.pov) : partial.pov!,
-    tense: isMissing(partial.tense) ? choose(RANDOM_POOLS.tense) : partial.tense!,
-    audience: isMissing(partial.audience)
+      : String(source.description),
+    pov: isMissing(source.pov) ? choose(RANDOM_POOLS.pov) : source.pov!,
+    tense: isMissing(source.tense) ? choose(RANDOM_POOLS.tense) : source.tense!,
+    audience: isMissing(source.audience)
       ? choose(RANDOM_POOLS.audience)
-      : partial.audience!,
-    bookLength: isMissing(partial.bookLength)
+      : source.audience!,
+    bookLength: isMissing(source.bookLength)
       ? choose(RANDOM_POOLS.bookLength)
-      : partial.bookLength!,
-    chapterHeading: isMissing(partial.chapterHeading)
+      : source.bookLength!,
+    chapterHeading: isMissing(source.chapterHeading)
       ? choose(RANDOM_POOLS.chapterHeading)
-      : String(partial.chapterHeading),
-    characters: isMissing(partial.characters)
+      : String(source.chapterHeading),
+    characters: isMissing(source.characters)
       ? choose(RANDOM_POOLS.characters)
-      : String(partial.characters),
-    chapterIdeas: isMissing(partial.chapterIdeas)
+      : String(source.characters),
+    chapterIdeas: isMissing(source.chapterIdeas)
       ? choose(RANDOM_POOLS.chapterIdeas)
-      : String(partial.chapterIdeas),
-    plotPoints: isMissing(partial.plotPoints)
+      : String(source.chapterIdeas),
+    plotPoints: isMissing(source.plotPoints)
       ? choose(RANDOM_POOLS.plotPoints)
-      : String(partial.plotPoints),
-    idea: isMissing(partial.idea) ? "" : String(partial.idea),
-    mainCharacter: isMissing(partial.mainCharacter) ? "" : String(partial.mainCharacter),
-    conflict: isMissing(partial.conflict) ? "" : String(partial.conflict),
-    setting: isMissing(partial.setting) ? "" : String(partial.setting),
-    plotOutline: isMissing(partial.plotOutline) ? "" : String(partial.plotOutline),
+      : String(source.plotPoints),
+    idea: isMissing(source.idea) ? "" : String(source.idea),
+    mainCharacter: isMissing(source.mainCharacter) ? "" : String(source.mainCharacter),
+    conflict: isMissing(source.conflict) ? "" : String(source.conflict),
+    setting: isMissing(source.setting) ? "" : String(source.setting),
+    plotOutline: isMissing(source.plotOutline) ? "" : String(source.plotOutline),
   };
 }
 
