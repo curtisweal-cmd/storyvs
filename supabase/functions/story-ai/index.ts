@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { buildPromptContext, DEFAULT_FORMAT, randomizeMissingContext } from "../../../lib/story-context.ts";
+import { buildPromptContext, DEFAULT_FORMAT, randomizeMissingContext, type StoryContext } from "../../../lib/story-context.ts";
 
 // StoryVerse "Take over writing".
 // Tries free AI services in order and only falls back to Gemini (billed) last.
@@ -142,9 +142,9 @@ Deno.serve(async (req) => {
     genre: suppliedContext.genre ?? b.genre,
     description: suppliedContext.description ?? b.description,
   };
-  const context = isNewBook
-    ? randomizeMissingContext(contextInput)
-    : { ...DEFAULT_FORMAT, ...contextInput };
+  const context = (isNewBook
+    ? randomizeMissingContext(contextInput as Partial<StoryContext>)
+    : { ...DEFAULT_FORMAT, ...contextInput }) as StoryContext;
   const title = String(context.title || b.title || "Untitled").slice(0, 200);
   const genre = String(context.genre || b.genre || "Other").slice(0, 60);
   const desc = String(context.description || b.description || "").slice(0, 1500);
