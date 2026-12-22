@@ -686,24 +686,40 @@ async function saveStory(){
 function offerStoryTextCopy(story){
  const title=String(story?.title||'My StoryVerse story').trim();
  const body=String(story?.body||'').trim();
- if(!body){return}
- // Re-pin the saved manuscript locally immediately before handing control to
- // the phone's SMS app. Leaving StoryVerse must never clear the writing editor.
+ if(!body)return;
+ // Preserve the exact saved manuscript locally before opening another app.
  const activeId=editingId;
  const recovery={id:activeId,title,genre:story?.genre||'Fantasy',desc:story?.desc||'',body,plan:story?.plan||{},savedAt:new Date().toISOString()};
  persistLocalStorySnapshot(recovery);
  if(activeId!==null&&activeId!==undefined)store('sv_active_story',activeId);
- const yes=window.confirm('Your story is saved in your Library. Would you like to send a copy by text message?');
- if(!yes)return;
  const message=title+' — StoryVerse\n\n'+body;
  const smsUrl='sms:?body='+encodeURIComponent(message);
- try{
-  const link=document.createElement('a');link.href=smsUrl;link.style.display='none';document.body.appendChild(link);link.click();link.remove();
- }catch(e){
-  if(navigator.clipboard?.writeText){
-   navigator.clipboard.writeText(message).then(()=>showToast('Story copied. Paste it into your text message.'),()=>showToast('Could not open your messaging app.'));
-  }else showToast('Could not open your messaging app on this device.');
- }
+ // Use a visible, user-tappable SMS link: hidden programmatic links are
+ // unreliable on Android and can silently fail to open the messaging app.
+ const overlay=document.createElement('div');
+ overlay.setAttribute('role','dialog');
+ overlay.setAttribute('aria-modal','true');
+ overlay.setAttribute('aria-label','Text backup');
+ overlay.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:18px';
+ const panel=document.createElement('div');
+ panel.style.cssText='width:min(100%,440px);max-height:85vh;overflow:auto;background:var(--card,#fff);color:var(--text,#111);border-radius:16px;padding:20px;box-shadow:0 12px 40px rgba(0,0,0,.35)';
+ const heading=document.createElement('h2');heading.textContent='Keep a text backup';heading.style.marginTop='0';
+ const note=document.createElement('p');note.textContent='Your story is still saved in StoryVerse. Open your text messages to send yourself a copy, or copy the full story.';
+ const link=document.createElement('a');link.href=smsUrl;link.textContent='Open text messages';link.style.cssText='display:block;text-align:center;padding:13px 16px;margin:14px 0;border-radius:10px;background:var(--accent,#246b45);color:white;font-weight:700;text-decoration:none';
+ const copy=document.createElement('button');copy.type='button';copy.textContent='Copy full story';copy.style.cssText='display:block;width:100%;padding:12px;margin:8px 0;border-radius:10px;font:inherit;font-weight:700';
+ copy.addEventListener('click',async()=>{
+  try{
+   if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(message)}
+   else{const area=document.createElement('textarea');area.value=message;area.style.cssText='position:fixed;opacity:0';document.body.appendChild(area);area.select();const ok=document.execCommand('copy');area.remove();if(!ok)throw new Error('Copy unavailable')}
+   showToast('Full story copied. Paste it into a text message or save it in Notes.');
+  }catch(e){showToast('Copy was blocked. Use Open text messages or select and copy the story manually.')}
+ });
+ const close=document.createElement('button');close.type='button';close.textContent='Close';close.style.cssText='display:block;width:100%;padding:11px;margin-top:8px;border-radius:10px;font:inherit';
+ close.addEventListener('click',()=>overlay.remove());
+ panel.append(heading,note,link,copy,close);overlay.appendChild(panel);
+ overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove()});
+ document.body.appendChild(overlay);
+ close.focus();
 }
 function clearEditor(){Object.keys(editHistory).forEach(k=>delete editHistory[k]);activeEditId='storyBody';editingId=null;try{localStorage.removeItem('sv_editor_backup');localStorage.removeItem('sv_active_story')}catch(e){}$('storyTitle').value='';$('storyDesc').value='';$('storyBody').value='';writeStoryPlan();$('storyGenre').selectedIndex=0;$('storyPublish').checked=false;$('editorTitle').textContent='Create a story';setSaveLabel();updateActiveStoryIndicator();hideUndo()}
 function updateActiveStoryIndicator(){
@@ -1752,7 +1768,17 @@ async function autosaveWorkingText(){
     if(stillHere)editingId=savedId;
     cloud=cloud.filter(x=>String(x.id)!==String(startedFor)&&String(x.id)!==savedId);
     cloud.unshift({id:savedId,dbId:data.id,cloud:true,ai:!!data.ai_generated,user_id:data.user_id,author:data.author_id,title:data.title,genre:data.genre||'Other',desc:data.description||'',body:data.edited_body||data.body||'',editedBody:data.edited_body||data.body||'',originalBody:data.original_body??data.body??'',plan:data.story_plan||{},published:false});
-    if(stillHere){store('sv_active_story',savedId);store('sv_editor_backup',{...snapshot,id:savedId});const drafts=load('sv_story_drafts',{});delete drafts[String(startedFor)];delete drafts[String(savedId)];store('sv_story_drafts',drafts);if(status)status.textContent='Saved to your account'}
+    if(stillHere){
+     store('sv_active_story',savedId);
+     const drafts=load('sv_story_drafts',{});
+     // Keep the on-device recovery copy after cloud sync; migrate its key to
+     // the permanent cloud story ID instead of deleting both recovery entries.
+     drafts[String(savedId)]={...snapshot,id:savedId,savedAt:new Date().toISOString()};
+     if(String(startedFor)!==String(savedId))delete drafts[String(startedFor)];
+     store('sv_story_drafts',drafts);
+     store('sv_editor_backup',{...snapshot,id:savedId});
+     if(status)status.textContent='Saved to your account · recovery copy kept on this phone';
+    }
     renderHome();renderStories();
    }while(autosavePending);
   }catch(e){
