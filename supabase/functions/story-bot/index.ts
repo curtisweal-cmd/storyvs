@@ -732,22 +732,43 @@ Write approximately ${TARGET_WORDS} words of finished prose. At least ${MIN_WORD
       const notes = String(workingState.review_notes || "Improve the chapter while preserving the story plan and continuity.");
       const revisionPrompt = `${contextText}
 
-Revise Chapter ${number}: ${chapterTitle}.
+Rewrite Chapter ${number}: ${chapterTitle} FROM SCRATCH as a clean replacement, not a paragraph-by-paragraph patch.
 Goal: ${goal}
 Beats: ${beats}
 Story so far: ${priorText.slice(-6000)}
-CURRENT DRAFT:
+CURRENT DRAFT (reference for facts only; do not copy sentences or paragraphs):
 <chapter>
 ${draft.slice(0, 24000)}
 </chapter>
-EDITOR NOTES:
+EDITOR NOTES — address every item explicitly:
 ${notes}
-Return the complete revised chapter, at least ${MIN_WORDS} words, preserving the author's plan and continuity. Output only prose.`;
-      const revised = await generate(
-        { system: REVISION_SYSTEM, prompt: revisionPrompt, maxTokens: 4500, temperature: 0.82 },
-        `story-bot:${bot}:chapter${number}:rewrite${rewriteCount + 1}`,
-        2000,
-      );
+
+Required rewrite rules:
+- Put every event in one clear forward sequence. Each discovery, confrontation, decision and escape happens once only.
+- Remove circular action, repeated descriptions, duplicate internal monologue and recycled atmospheric phrases.
+- Keep the manuscript's physical location and object handling consistent at every point.
+- Each paragraph must add new action, information, character choice or consequence.
+- Preserve names, established facts, POV, tense and the chapter's goal.
+- Write at least ${MIN_WORDS} meaningful words without padding.
+Do not reuse any complete sentence or paragraph from the old draft. Return the complete replacement chapter as prose only.`;
+      let revised: Awaited<ReturnType<typeof generate>>;
+      try {
+        revised = await generate(
+          { system: REVISION_SYSTEM, prompt: revisionPrompt, maxTokens: 4500, temperature: 0.78, requireProvider: "openrouter" },
+          `story-bot:${bot}:chapter${number}:rewrite${rewriteCount + 1}:openrouter`,
+          2000,
+        );
+      } catch (openRouterError) {
+        try {
+          revised = await generate(
+            { system: REVISION_SYSTEM, prompt: revisionPrompt, maxTokens: 4500, temperature: 0.78, requireProvider: "mistral" },
+            `story-bot:${bot}:chapter${number}:rewrite${rewriteCount + 1}:mistral`,
+            2000,
+          );
+        } catch (mistralError) {
+          throw new Error(`Rewrite providers unavailable. OpenRouter: ${(openRouterError as Error).message}; Mistral: ${(mistralError as Error).message}`);
+        }
+      }
       if (!revised.text.trim()) throw new Error(`Editor returned an empty body for chapter ${number}.`);
       const revisedWords = countWords(revised.text);
       return await saveCheckpoint({
