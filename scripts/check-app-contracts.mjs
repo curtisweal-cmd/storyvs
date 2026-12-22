@@ -13,6 +13,7 @@ const sqlFiles = [
   "../supabase/migrations/202612200003_trigger_function_hardening.sql",
   "../supabase/migrations/202612200004_collaboration_forums.sql",
   "../supabase/migrations/202612200005_creator_story_views_policy.sql",
+  "../supabase/migrations/202612220003_atomic_story_versions.sql",
 ];
 const sql = sqlFiles.map((path) => readFileSync(new URL(path, import.meta.url), "utf8")).join("\n");
 const errors = [];
@@ -28,7 +29,7 @@ const navTargets = [...html.matchAll(/data-page=["']([^"']+)["']/g)].map((m) => 
 for (const target of navTargets) {
   if (!pageIds.has(target)) errors.push("Navigation target has no page: " + target);
 }
-const routeAliases = new Set(["home", "account", "library", "drafts", "teacher"]);
+const routeAliases = new Set(["home", "account", "library", "drafts", "teacher", "writing", "collaboration"]);
 const goTargets = [...html.matchAll(/\bgo\(\s*['"]([^'"]+)['"]/g)].map((m) => m[1]);
 for (const target of new Set(goTargets)) {
   if (!pageIds.has(target) && !routeAliases.has(target)) {
@@ -52,7 +53,7 @@ for (const table of appTables) {
 }
 
 const edgeCalls = new Set([...html.matchAll(/functions\.invoke\(["']([^"']+)["']/g)].map((m) => m[1]));
-const functionDirs = new Set(["story-ai", "story-bot", "story-media", "story-narration", "story-series", "storyverse-billing", "storyverse-billing-webhook", "payments"]);
+const functionDirs = new Set(["story-ai", "story-bot", "story-media", "story-narration", "story-series", "storyverse-billing", "storyverse-billing-webhook", "payments", "story-save"]);
 for (const name of edgeCalls) {
   if (!functionDirs.has(name)) errors.push("App invokes an undeclared Edge Function: " + name);
 }
