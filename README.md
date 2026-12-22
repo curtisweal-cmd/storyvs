@@ -44,3 +44,11 @@ GitHub Actions checks the inline JavaScript in `index.html` for syntax errors on
 ## Launch status
 
 The repository contains the app and backend setup code. A code commit does not automatically apply database migrations or deploy Edge Functions to the hosted Supabase project. Do not enable live subscriptions until test-mode checkout and webhook flows have been verified.
+
+## Backend, billing and operations references
+
+- [Supabase backend reference](SUPABASE_README.md) — live project inventory, Edge Functions, database/migration parity, Storage, security findings and safe setup.
+- [Stripe billing reference](STRIPE_README.md) — documented products/pricing, payment paths, webhook configuration, test checklist and current verification limits.
+- [Project operations and source-of-truth guide](OPERATIONS_README.md) — architecture, AI safeguards, release discipline and whole-app completion checklist.
+
+These references include an audit snapshot dated 2026-12-22. They do not certify that production is reproducible from GitHub; see the explicit migration and source-parity warnings before deploying.
