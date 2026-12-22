@@ -759,7 +759,7 @@ Return only the complete chapter prose.`;
       const rewriteProviders = [
         { provider: "mistral", maxTokens: 4500, temperature: 0.62 },
         { provider: "openrouter", maxTokens: 4500, temperature: 0.62 },
-        { provider: "groq", maxTokens: 6000, temperature: 0.58 },
+        { provider: "groq", maxTokens: 5500, temperature: 0.58 },
       ];
       for (const option of rewriteProviders) {
         try {
