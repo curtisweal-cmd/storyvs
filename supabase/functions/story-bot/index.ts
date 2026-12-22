@@ -291,8 +291,14 @@ Deno.serve(async (req) => {
       if (error) throw new Error("Could not read the novel to continue: " + error.message);
       title = String(storyRow.title || novel?.title || "Untitled");
       description = String(storyRow.description || "");
-      existingBody = String(storyRow.body || "");
-      const savedPlan = (storyRow.story_plan || {}) as Record<string, unknown>;
+      const { data: latestVersion, error: versionReadError } = await admin.from("story_versions")
+        .select("title,body,created_at,story_plan")
+        .eq("story_id", storyId).eq("user_id", owner)
+        .order("created_at", { ascending: false }).order("id", { ascending: false })
+        .limit(1).maybeSingle();
+      if (versionReadError) throw new Error("Could not read the latest manuscript snapshot: " + versionReadError.message);
+      existingBody = String(latestVersion?.body || storyRow.body || "");
+      const savedPlan = (latestVersion?.story_plan || storyRow.story_plan || {}) as Record<string, unknown>;
       context = toContext(savedPlan, title, String(storyRow.genre || spec.genre), description);
       plan = { ...savedPlan };
       planChapters = Array.isArray(savedPlan.chapterOutline)
