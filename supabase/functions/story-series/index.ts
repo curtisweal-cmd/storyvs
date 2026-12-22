@@ -100,8 +100,15 @@ async function nextChapter(s: { story_id: number; summary: string; chapters: num
     .select("id,user_id,title,genre,description,body,story_plan")
     .eq("id", s.story_id).single();
   if (error || !story) throw new Error("Story not found");
+  const { data: latestVersion, error: versionError } = await admin.from("story_versions")
+    .select("title,body,created_at,story_plan")
+    .eq("story_id", s.story_id).eq("user_id", story.user_id)
+    .order("created_at", { ascending: false }).order("id", { ascending: false })
+    .limit(1).maybeSingle();
+  if (versionError) throw new Error("Could not read the latest series snapshot: " + versionError.message);
+  const manuscript = String(latestVersion?.body || story.body || "");
   const n = s.chapters + 1;
-  const savedPlan = (story.story_plan || {}) as Record<string, unknown>;
+  const savedPlan = (latestVersion?.story_plan || story.story_plan || {}) as Record<string, unknown>;
   const characters = savedPlan.characters ?? savedPlan.characterList;
   const context = randomizeMissingContext({
     ...DEFAULT_FORMAT,
@@ -117,7 +124,7 @@ async function nextChapter(s: { story_id: number; summary: string; chapters: num
   } as Partial<StoryContext>);
   const storyContextText = buildPromptContext(context);
   const cfg = SERIES[s.story_id] || DEFAULT;
-  const lastPart = (story.body || "").slice(-6000);
+  const lastPart = manuscript.slice(-6000);
   const prompt = `${storyContextText}\n\nYou are writing Chapter ${n} of the ongoing ${String(story.genre || "fantasy").toLowerCase()} story "${story.title}".
 
 Story so far (summary of every chapter):
@@ -146,7 +153,7 @@ SUMMARY:
   if (!chapter.trim()) throw new Error("Series writer returned an empty chapter.");
   if (wordCount < 1800) throw new Error(`Series chapter too short: ${wordCount} words; minimum 1800.`);
   const heading = String(context.chapterHeading || "Chapter 1").replace(/\\d+/, String(n));
-  const body = `${(story.body || "").trimEnd()}\\n\\n${heading} — Chapter ${n}\\n\\n${chapter}`;
+  const body = `${manuscript.trimEnd()}\\n\\n${heading} — Chapter ${n}\\n\\n${chapter}`;
   const now = new Date().toISOString();
   const { error: e1 } = await admin.rpc("append_story_with_versions", {
     p_story_id: s.story_id,
