@@ -683,47 +683,56 @@ function writeStoryPlan(p={}){
 function newStory(){clearEditor();store('sv_active_story',null);skipActiveDraftRestore=true;go('write')}
 function hideUndo(){const b=document.getElementById('undo-banner')||document.querySelector('.undo-toast');if(b)b.style.display='none'}
 function safeHideUndo(){try{if(typeof window.hideUndo==='function'){window.hideUndo();return}const banner=document.getElementById('undo-banner')||document.querySelector('.undo-toast');if(banner)banner.style.display='none'}catch(e){console.warn('Undo banner cleanup skipped:',e)}}
+async function atomicStorySave(payload){
+ const {data,error}=await sb.functions.invoke('story-save',{body:payload});
+ if(error){
+  let message='';
+  try{const response=await error.context.json();message=response?.error||''}catch(_){}
+  throw new Error(message||'The secure story save could not be completed.');
+ }
+ if(!data||!Number.isFinite(Number(data.story_id))||Number(data.story_id)<=0)throw new Error('The save service did not return a valid story ID.');
+ return data;
+}
 async function saveStory(){
- // Freeze the exact Writing Studio contents before any asynchronous history or cloud calls.
  const data={title:$('storyTitle').value.trim(),genre:$('storyGenre').value,desc:$('storyDesc').value,body:$('storyBody').value,plan:readStoryPlan()};
- let title=data.title;
- if(!title){showToast('Add a title first.');return}
+ if(!data.title){showToast('Add a title first.');return}
+ if(!data.body.trim()){showToast('Write something before saving this story.');return}
  if(!confirm('Save this story to your Library?'))return;
  safeHideUndo();
- const saveId=editingId;
- let s=saveId!==null?findStory(saveId):null;
+ const saveId=editingId,s=saveId!==null?findStory(saveId):null;
  const frozenSnapshot={id:saveId,title:data.title,genre:data.genre,desc:data.desc,body:data.body,plan:data.plan,savedAt:new Date().toISOString()};
  persistLocalStorySnapshot(frozenSnapshot);
- if(saveId!==null){try{await saveStoryVersion(data.body)}catch(e){showToast('Could not save version history: '+e.message);return}}
- if(me&&sb&&(!s||s.cloud)){
-  let row={title,genre:data.genre,description:data.desc,body:data.body,original_body:s?(s.originalBody??s.body??''):data.body,edited_body:data.body,story_plan:data.plan,published:$('storyPublish').checked,author_id:myName(),user_id:me.id,updated_at:new Date().toISOString()};
-  let btn=$('saveBtn');btn.disabled=true;
-  try{let q=s?sb.from('stories').update(row).eq('id',s.dbId).eq('user_id',me.id).select().single():sb.from('stories').insert(row).select().single();
-   let {data:r,error}=await q;if(error)throw error;
+ const btn=$('saveBtn');
+ if(me&&sb){
+  btn.disabled=true;
+  try{
+   const dbId=s?.cloud?Number(s.dbId):(/^db\\d+$/.test(String(saveId))?Number(String(saveId).slice(2)):null);
+   const payload={title:data.title,genre:data.genre,description:data.desc,ai_generated:!!s?.ai,story_plan:data.plan,versions:[{title:data.title,body:data.body}]};
+   if(dbId!==null)payload.story_id=dbId;
+   const result=await atomicStorySave(payload);
    await loadCloud();
-   editingId='db'+r.id;
-   let versionWarning='';
-   try{await saveStoryVersion(data.body)}catch(versionError){versionWarning=versionError.message;console.warn('Initial story version could not be saved:',versionError)}
-   editingId='db'+r.id;store('sv_active_story',editingId);
+   editingId='db'+Number(result.story_id);store('sv_active_story',editingId);
    const savedSnapshot={id:editingId,title:data.title,genre:data.genre,desc:data.desc,body:data.body,plan:data.plan,savedAt:new Date().toISOString()};
    persistLocalStorySnapshot(savedSnapshot);setSaveLabel();updateActiveStoryIndicator();renderStoryVersions();
    const savedCopy={title:data.title,genre:data.genre,desc:data.desc,body:data.body,plan:data.plan};
-   showToast(versionWarning?'Story saved, but its first history version could not be saved.':(row.published?'Published for everyone!':'Saved to your account (private).'));
-   offerStoryTextCopy(savedCopy)}
-  catch(e){showToast('Could not save: '+e.message)}finally{btn.disabled=false}
-  return}
+   showToast('Saved to your account. Your latest version is backed up.');
+   offerStoryTextCopy(savedCopy);
+  }catch(error){showToast('Could not save: '+(error.message||'Unknown error'))}
+  finally{btn.disabled=false}
+  return;
+ }
  let loc=saveId!==null&&stories.find(x=>String(x.id)===String(saveId));
  if(loc){if(loc.originalBody===undefined)loc.originalBody=loc.body||'';loc.editedBody=data.body;Object.assign(loc,data,{updated:new Date().toLocaleDateString()})}
  else{loc={id:Date.now(),...data,originalBody:data.body,editedBody:data.body,date:new Date().toLocaleDateString()};stories.unshift(loc)}
  store('sv_stories',stories);
- let versionWarning='';
- if(!s){editingId=loc.id;try{await saveStoryVersion(data.body)}catch(versionError){versionWarning=versionError.message;console.warn('Initial local story version could not be saved:',versionError)}}
+ if(!s)editingId=loc.id;
+ try{await saveStoryVersion(data.body)}catch(error){console.warn('Local version history:',error)}
  editingId=loc.id;store('sv_active_story',editingId);
  const savedSnapshot={id:editingId,title:data.title,genre:data.genre,desc:data.desc,body:data.body,plan:data.plan,savedAt:new Date().toISOString()};
  persistLocalStorySnapshot(savedSnapshot);setSaveLabel();updateActiveStoryIndicator();renderHome();renderStoryVersions();
- const savedCopy={title:data.title,body:data.body};
- showToast(versionWarning?'Draft saved, but its first history version could not be saved.':'Draft saved on this phone.');
- offerStoryTextCopy(savedCopy)}
+ showToast('Draft saved on this phone.');
+ offerStoryTextCopy({title:data.title,body:data.body});
+}
 /* ---------- Send a saved story by text message ---------- */
 function offerStoryTextCopy(story){
  const title=String(story?.title||'My StoryVerse story').trim();
@@ -1254,18 +1263,11 @@ async function saveStoryVersion(body){
  if(!body.trim())return false;
  const list=load(versionsKey(),[]);
  const snapshot={title:$('storyTitle').value||'Untitled',genre:$('storyGenre').value,desc:$('storyDesc').value,body,plan:readStoryPlan(),savedAt:new Date().toISOString()};
- const sameLocal=(v)=>v&&v.body===snapshot.body&&v.title===snapshot.title&&v.genre===snapshot.genre&&(v.desc||'')===snapshot.desc&&JSON.stringify(v.plan||{})===JSON.stringify(snapshot.plan||{});
+ const sameLocal=v=>v&&v.body===snapshot.body&&v.title===snapshot.title&&v.genre===snapshot.genre&&(v.desc||'')===snapshot.desc&&JSON.stringify(v.plan||{})===JSON.stringify(snapshot.plan||{});
  if(!sameLocal(list[0])){list.unshift(snapshot);store(versionsKey(),list.slice(0,3))}
  const dbId=versionStoryDbId();
  if(sb&&me&&dbId){
-  const {data:last,error:readError}=await sb.from('story_versions').select('title,genre,description,body,story_plan')
-   .eq('story_id',dbId).eq('user_id',me.id).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(1).maybeSingle();
-  if(readError)throw readError;
-  const sameRemote=last&&last.body===snapshot.body&&last.title===snapshot.title&&last.genre===snapshot.genre&&(last.description||'')===snapshot.desc&&JSON.stringify(last.story_plan||{})===JSON.stringify(snapshot.plan||{});
-  if(!sameRemote){
-   const {error}=await sb.from('story_versions').insert({story_id:dbId,user_id:me.id,title:snapshot.title,genre:snapshot.genre,description:snapshot.desc,body:snapshot.body,story_plan:snapshot.plan});
-   if(error)throw error;
-  }
+  await atomicStorySave({story_id:dbId,title:snapshot.title,genre:snapshot.genre,description:snapshot.desc,story_plan:snapshot.plan,versions:[{title:snapshot.title,body:snapshot.body}]});
  }
  renderStoryVersions();
  return true;
@@ -1754,7 +1756,6 @@ async function autosaveWorkingText(){
   Object.assign(draft,{title:initial.title||'Untitled draft',genre:initial.genre,desc:initial.desc,body:initial.body,editedBody:initial.body,plan:initial.plan,updated:new Date().toLocaleDateString()});
   store('sv_stories',stories);store('sv_active_story',editingId);store('sv_editor_backup',{...initial,id:editingId});renderHome();renderStories();return;
  }
- // Coalesce overlapping autosaves, but make every caller wait for the cloud write.
  autosavePending=true;
  if(autosaveInFlight)return autosavePromise;
  autosaveInFlight=true;
@@ -1766,25 +1767,21 @@ async function autosaveWorkingText(){
     const meaningful=snapshot.title||snapshot.body.trim()||snapshot.desc.trim()||Object.entries(snapshot.plan).some(([k,v])=>!['pov','tense','audience','bookLength','chapterHeading'].includes(k)&&String(v||'').trim());
     if(!meaningful)continue;
     persistLocalStorySnapshot(snapshot);
-    const startedFor=editingId;
-    const existing=findStory(startedFor);
-    const row={title:snapshot.title||'Untitled draft',genre:snapshot.genre,description:snapshot.desc,body:snapshot.body,original_body:existing?(existing.originalBody??existing.body??''):snapshot.body,edited_body:snapshot.body,story_plan:snapshot.plan,published:false,author_id:myName(),user_id:me.id,updated_at:new Date().toISOString()};
-    const cloudId=existing?.cloud?existing.dbId:(/^db\\d+$/.test(String(startedFor))?Number(String(startedFor).slice(2)):null);
-    const query=cloudId!==null
-      ?sb.from('stories').update(row).eq('id',cloudId).eq('user_id',me.id).select().single()
-      :sb.from('stories').insert(row).select().single();
-    const {data,error}=await query;if(error)throw error;
-    const stillHere=String(editingId)===String(startedFor);
-    const savedId='db'+data.id;
+    const startedFor=editingId,existing=findStory(startedFor);
+    const cloudId=existing?.cloud?Number(existing.dbId):(/^db\\d+$/.test(String(startedFor))?Number(String(startedFor).slice(2)):null);
+    const payload={title:snapshot.title||'Untitled draft',genre:snapshot.genre,description:snapshot.desc,ai_generated:!!existing?.ai,story_plan:snapshot.plan,versions:[{title:snapshot.title||'Untitled draft',body:snapshot.body}]};
+    if(cloudId!==null)payload.story_id=cloudId;
+    const saved=await atomicStorySave(payload);
+    const stillHere=String(editingId)===String(startedFor),savedId='db'+Number(saved.story_id);
     if(stillHere)editingId=savedId;
     cloud=cloud.filter(x=>String(x.id)!==String(startedFor)&&String(x.id)!==savedId);
-    cloud.unshift({id:savedId,dbId:data.id,cloud:true,ai:!!data.ai_generated,user_id:data.user_id,author:data.author_id,title:data.title,genre:data.genre||'Other',desc:data.description||'',body:data.edited_body||data.body||'',editedBody:data.edited_body||data.body||'',originalBody:data.original_body??data.body??'',plan:data.story_plan||{},published:false});
+    cloud.unshift({id:savedId,dbId:Number(saved.story_id),cloud:true,ai:!!payload.ai_generated,user_id:me.id,author:myName(),title:payload.title,genre:payload.genre||'Other',desc:payload.description||'',body:snapshot.body,editedBody:snapshot.body,originalBody:existing?.originalBody??snapshot.body,plan:snapshot.plan,published:false});
     if(stillHere){store('sv_active_story',savedId);store('sv_editor_backup',{...snapshot,id:savedId});const drafts=load('sv_story_drafts',{});delete drafts[String(startedFor)];delete drafts[String(savedId)];store('sv_story_drafts',drafts);if(status)status.textContent='Saved to your account'}
     renderHome();renderStories();
    }while(autosavePending);
-  }catch(e){
+  }catch(error){
    if(status)status.textContent='Saved on this device · cloud sync needs attention';
-   console.warn('Story autosave:',e);
+   console.warn('Story autosave:',error);
   }finally{
    autosaveInFlight=false;
    if(autosavePending)scheduleStoryAutosave();
