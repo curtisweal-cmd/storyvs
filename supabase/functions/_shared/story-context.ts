@@ -89,7 +89,7 @@ const RANDOM_POOLS = {
     "A difficult journey tests a small group whose members each have something important to lose.",
     "An unexplained event disrupts a familiar world and reveals a much larger conflict.",
   ],
-  pov: ["First person", "Third person limited", "Third person omniscient"] as StoryPOV[],
+  pov: ["First person", "Second person", "Third person limited", "Third person omniscient"] as StoryPOV[],
   tense: ["Past", "Present"] as StoryTense[],
   audience: ["Middle Grade", "Young Adult", "Adult"] as StoryAudience[],
   bookLength: ["Short story", "Novella", "Full-length novel"] as StoryBookLength[],
@@ -148,6 +148,7 @@ export function normalizeStoryContext(
   const rawPov = text(partial.pov);
   const pov = rawPov
     ? /first/i.test(rawPov) ? "First person"
+      : /second/i.test(rawPov) ? "Second person"
       : /omni/i.test(rawPov) ? "Third person omniscient"
       : /limited/i.test(rawPov) ? "Third person limited"
       : undefined
@@ -184,7 +185,7 @@ export function normalizeStoryContext(
     printAlignment: /left/i.test(text(rawFormat.printAlignment) || "") ? "Left" : "Justified",
     screenParagraphs: /indent/i.test(text(rawFormat.screenParagraphs) || "") ? "First-line indent" : "Blank line",
     printParagraphs: /blank/i.test(text(rawFormat.printParagraphs) || "") ? "Blank line" : "First-line indent",
-    chapterHeadingStyle: text(rawFormat.chapterHeadingStyle) || "Number and title centred",
+    chapterHeadingStyle: text(rawFormat.chapterHeadingStyle) || "Number and title, centred",
   } as ManuscriptFormat : undefined;
 
   const characters = text(partial.characters ?? partial.cast);
