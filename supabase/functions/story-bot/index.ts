@@ -44,7 +44,7 @@ const REVIEW_PARTNER: Record<BotId, BotId> = {
 const CHAPTERS_PER_BATCH = 3;
 const MIN_WORDS = Number(env("BOT_MIN_CHAPTER_WORDS") || 1800);
 const TARGET_WORDS = Number(env("BOT_TARGET_CHAPTER_WORDS") || 2000);
-const MAX_REWRITES = Math.max(5, Number(env("BOT_MAX_REWRITES") || 5));
+const MAX_REWRITES = Math.max(6, Number(env("BOT_MAX_REWRITES") || 6));
 const NOVEL_LENGTH_CHAPTERS = Number(env("BOT_NOVEL_LENGTH_CHAPTERS") || 12);
 const ABANDON_AFTER_HOURS = Number(env("BOT_ABANDON_AFTER_HOURS") || 72);
 
@@ -416,6 +416,21 @@ ${usedTitles.length ? "Do not reuse these titles: " + usedTitles.join("; ") : ""
             throw new Error(`Planner returned ${rawChapters.length} chapter outlines; expected ${CHAPTERS_PER_BATCH}.`);
           }
 
+          const heroRecord = rawPlan.hero && typeof rawPlan.hero === "object"
+            ? rawPlan.hero as Record<string, unknown>
+            : null;
+          const heroName = heroRecord
+            ? String(heroRecord.name || heroRecord.character || heroRecord.title || priorContext?.mainCharacter || "")
+            : String(rawPlan.hero || priorContext?.mainCharacter || "");
+          const rawCast = Array.isArray(rawPlan.characters) ? rawPlan.characters : [];
+          const heroAlreadyListed = !!heroName && rawCast.some((person) => {
+            const item = person && typeof person === "object" ? person as Record<string, unknown> : {};
+            return String(item.name || item.character || person || "").toLowerCase() === heroName.toLowerCase();
+          });
+          const normalizedCast = heroName && !heroAlreadyListed
+            ? [{ name: heroName, role: "Protagonist", wants: String(rawPlan.conflict || "Achieve the chapter goal.") }, ...rawCast]
+            : rawCast;
+
           const normalizedPlanContext = normalizeStoryContext({
             title: String(rawPlan.title || priorContext?.title || ""),
             genre: spec.genre,
@@ -425,11 +440,11 @@ ${usedTitles.length ? "Do not reuse these titles: " + usedTitles.join("; ") : ""
             audience: rawPlan.audience || priorContext?.audience,
             bookLength: priorContext?.bookLength || "Full-length novel",
             chapterHeading: priorContext?.chapterHeading || "Chapter 1",
-            characters: rawPlan.characters || priorContext?.characters || "",
+            characters: normalizedCast.length ? normalizedCast : priorContext?.characters || "",
             chapterIdeas: rawChapters,
             plotPoints: rawPlan.continuity || rawPlan.premise || priorContext?.plotPoints || "",
             idea: rawPlan.premise || priorContext?.idea || "",
-            mainCharacter: rawPlan.hero || priorContext?.mainCharacter || "",
+            mainCharacter: heroName || priorContext?.mainCharacter || "",
             conflict: rawPlan.conflict || priorContext?.conflict || "",
             setting: rawPlan.setting || priorContext?.setting || "",
             plotOutline: rawPlan.premise || priorContext?.plotOutline || "",
@@ -446,7 +461,7 @@ ${usedTitles.length ? "Do not reuse these titles: " + usedTitles.join("; ") : ""
           title = context.title;
           description = context.description;
           planChapters = rawChapters;
-          cast = Array.isArray(rawPlan.characters) ? rawPlan.characters : [];
+          cast = normalizedCast;
           continuity = String(rawPlan.continuity || context.plotPoints || "");
           plan = {
             ...context,
