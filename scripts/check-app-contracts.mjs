@@ -15,8 +15,17 @@ const sqlFiles = [
   "../supabase/migrations/202612200004_collaboration_forums.sql",
   "../supabase/migrations/202612200005_creator_story_views_policy.sql",
   "../supabase/migrations/20261222000300_atomic_story_versions.sql",
+  "../supabase/migrations/20261222005900_bot_batch_checkpoint_state.sql",
 ];
 const sql = sqlFiles.map((path) => readFileSync(new URL(path, import.meta.url), "utf8")).join("\n");
+const pipelineFiles = [
+  "../supabase/functions/story-save/index.ts",
+  "../supabase/functions/story-ai/index.ts",
+  "../supabase/functions/story-bot/index.ts",
+  "../supabase/functions/story-series/index.ts",
+  "../supabase/functions/story-review/index.ts",
+];
+const pipeline = pipelineFiles.map((path) => readFileSync(new URL(path, import.meta.url), "utf8")).join("\n");
 const errors = [];
 const legacyContext = normalizeStoryContext({
   pov: "Third person omniscient",
@@ -46,6 +55,19 @@ if (DEFAULT_FORMAT.pov !== "Third person limited" || DEFAULT_FORMAT.tense !== "P
     || DEFAULT_FORMAT.audience !== "Adult" || DEFAULT_FORMAT.bookLength !== "Full-length novel"
     || DEFAULT_FORMAT.chapterHeading !== "Chapter 1") {
   errors.push("StoryContext default format values do not match the approved defaults.");
+}
+const forbiddenPipelineTokens = [
+  "story_" + "chapters",
+  "novel_" + "chapters",
+  "chapter_" + "index",
+  "approved_by_" + "gemini",
+];
+for (const token of forbiddenPipelineTokens) {
+  if (pipeline.includes(token)) errors.push("Active save/read pipeline contains forbidden legacy reference: " + token);
+}
+const botSource = readFileSync(new URL("../supabase/functions/story-bot/index.ts", import.meta.url), "utf8");
+if (!botSource.includes("claim_story_bot_batch") || !botSource.includes("working_state")) {
+  errors.push("Automated bot writer is missing its resumable checkpoint mechanism.");
 }
 const legacyChapterTables = ["story_" + "chapters", "novel_" + "chapters"];
 if (legacyChapterTables.some((table) => html.includes(table))) {
