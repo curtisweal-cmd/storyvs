@@ -129,7 +129,7 @@ The pre-apply Check 1 was run read-only and passed. Both RPCs exist with the exp
 
 The deployed story-bot v51 and story-review v9 shared AI module already contain retry/backoff: four attempts, a 5-second exponential base (about 5/10/20 seconds plus jitter), Retry-After support, retry classification for 429/5xx/timeouts/network faults, and a 30-second cap. The old v49 retry spec asks for three attempts; do not downgrade the live implementation by applying it blindly.
 
-The older approval-gate and retry specifications are not evidence that these changes are still missing. The owner-facing approval section and controlled end-to-end acceptance test remain outstanding.
+The older approval-gate and retry specifications are not evidence that these changes are still missing. The owner-facing approval section has now been added to index.html on this branch. Its read query requires the prepared RLS patch at `supabase/patches/bot-batches-owner-read.sql`; that patch is not applied. The controlled end-to-end acceptance test remains outstanding because there is no held batch and the autonomous-writing hard lock is false.
 
 ### AI provider model and retries
 
@@ -167,6 +167,12 @@ These branches are substantially behind current `main`:
 | [#30](https://github.com/curtisweal-cmd/storyvs/pull/30) | Library session restoration | Session restore and login cloud refresh already exist in current `main`. |
 
 Review unique changes individually; never merge a stale branch wholesale.
+
+### Owner approval UI — built on this branch, not deployed
+
+The Account page now contains an owner-only Bot approvals section. It is hidden unless the existing `is_admin()` check succeeds. It reads pending/rejected batches and renders the full chapter prose from cumulative `working_state.versions`, with Approve, Reject and Read later actions. Approve/reject calls the already deployed `story-bot-decision` function, which revalidates the signed-in owner before invoking the service-role RPC.
+
+The branch includes `supabase/patches/bot-batches-owner-read.sql`, which grants authenticated SELECT and adds an RLS policy matching `working_state.user_id` to `auth.uid()`. It grants no client write access. **The patch is prepared only, not applied.** The UI cannot load queue rows until the patch is applied after schema/migration reconciliation. The owner-facing code has not yet been phone-tested with a real held batch.
 
 ## 6. Release checklist
 
