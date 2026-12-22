@@ -679,6 +679,17 @@ function readStoryPlan(){
  };
 }
 function currentStoryContext(){const plan=readStoryPlan();return {storyId:editingId,...plan,plan,chapterHeading:plan.chapterHeading,manuscript:$('storyBody')?.value||''};}
+function applyResolvedStoryContext(resolved,prior={}){
+ if(!resolved||typeof resolved!=='object')return;
+ if($('storyTitle').value.trim()===String(prior.title||''))$('storyTitle').value=resolved.title||$('storyTitle').value;
+ if($('storyGenre').value===String(prior.genre||''))$('storyGenre').value=resolved.genre||$('storyGenre').value;
+ if($('storyDesc').value.trim()===String(prior.description||''))$('storyDesc').value=resolved.description||$('storyDesc').value;
+ const current=readStoryPlan(),merged={...resolved};
+ for(const key of Object.keys(current)){
+  if(String(current[key]??'')!==String(prior[key]??''))merged[key]=current[key];
+ }
+ writeStoryPlan(merged);
+}
 function writeStoryPlan(p={}){
  const value=(canonical,legacy,fallback='')=>p?.[canonical]??p?.[legacy]??fallback;
  const ids={idea:'planIdea',mainCharacter:'planHero',conflict:'planConflict',setting:'planSetting',plotOutline:'planPlot',characters:'planCast',chapterIdeas:'planChapters',plotPoints:'planPoints'};
@@ -1445,6 +1456,7 @@ async function runBookAI(action){
    throw new Error(msg||'The AI could not complete this change.');
   }
   const result=String(data?.text||'').trim();if(!result)throw new Error(data?.error||'The AI returned an empty result.');
+   applyResolvedStoryContext(data?.story_context,context.plan);
   setCredits(data?.credits);if(data?.plusMember)$('aiStatus').textContent='StoryVerse Plus: '+data.plusRemaining+' AI generations left this billing period.';
   if(isEdit){recordEdit('storyBody',body,result);$('storyBody').value=result}
   else if(body.trim())addAiText(body,result);
@@ -1482,6 +1494,7 @@ async function takeOver(){
    throw new Error(msg||"Couldn't reach the AI writer. Check your connection and try again.");
   }
   let text=(data?.text||'').trim();if(!text)throw new Error(data?.error||'The AI returned an empty response.');
+   applyResolvedStoryContext(data?.story_context,context.plan);
   setCredits(data?.credits);if(data?.plusMember)$('aiStatus').textContent='StoryVerse Plus: '+data.plusRemaining+' AI generations left this billing period.';addAiText(body,text);showToast('Added. Edit it however you like, or tap Undo.');
  }catch(e){showToast(e.message||'AI writing is unavailable right now. Try again soon.')}
  finally{btn.disabled=false;btn.textContent='✨ AI Assist'}
