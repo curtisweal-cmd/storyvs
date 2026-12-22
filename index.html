@@ -1172,7 +1172,7 @@ async function logout(){if(sb)await sb.auth.signOut();me=null;cloud=[];cloudIdea
 function renderAcct(){let on=!!sb;
  $('notConnected').style.display=on?'none':'block';
  $('acctOut').style.display=on&&!me?'block':'none';$('acctIn').style.display=on&&me?'block':'none';
- if(me){$('acctWho').textContent=me.email||myName();loadWallet();loadPacks();loadMembership();loadCreatorEarnings();checkAdmin()}else{loadCreatorEarnings();isAdmin=false;$('adminBtn').style.display='none'}
+ if(me){$('acctWho').textContent=me.email||myName();loadWallet();loadPacks();loadMembership();loadCreatorEarnings();checkAdmin()}else{loadCreatorEarnings();isAdmin=false;$('adminBtn').style.display='none';if($('botApprovalsBox'))$('botApprovalsBox').style.display='none';if($('botApprovalList'))$('botApprovalList').innerHTML='';if($('botApprovalCount'))$('botApprovalCount').textContent=''}
  $('coinCount').textContent=me?'… coins':'Log in';setSaveLabel()}
 // Keep StoryVerse's account UI synchronized with Supabase session changes.
 if(sb){
@@ -1605,7 +1605,7 @@ async function runBookAI(action){
   const {data,error}=await sb.functions.invoke('story-ai',{body:{
    mode:isEdit?'assist':(body.trim()?'assist':'write'),action:isEdit?'improve':'continue',section:'Entire manuscript',content:body,
     title,genre:context.genre,description:context.description,
-     story:body,plan:context.plan,storyContext:context,words:isEdit?Math.min(7500,Math.max(350,Math.ceil(body.trim().split(/\\s+/).length*1.25))):350,provider:getAIProvider()
+     story:body,plan:context.plan,storyContext:context,words:isEdit?Math.min(7500,Math.max(350,Math.ceil(body.trim().split(/\s+/).length*1.25))):350,provider:getAIProvider()
   }});
   if(error){
    let msg='',status=error.context?.status,j=null;
@@ -1826,7 +1826,7 @@ function botApprovalChapterList(batch){
  let previous=String(state.expected_body||'').trim();
  return versions.map((version,index)=>{
   const body=String(version?.body||'');
-  let chapterBody=body.startsWith(previous)?body.slice(previous.length).replace(/^\\n\\n/,''):body;
+  let chapterBody=body.startsWith(previous)?body.slice(previous.length).replace(/^\n\n/,''):body;
   previous=body;
   const fullTitle=String(version?.title||'');
   const title=fullTitle.includes(' — ')?fullTitle.split(' — ').slice(1).join(' — '):fullTitle||('Chapter '+(Number(batch.start_chapter||1)+index));
