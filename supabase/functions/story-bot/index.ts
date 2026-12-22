@@ -44,6 +44,7 @@ const REVIEW_PARTNER: Record<BotId, BotId> = {
 const CHAPTERS_PER_BATCH = 3;
 const MIN_WORDS = Number(env("BOT_MIN_CHAPTER_WORDS") || 1800);
 const TARGET_WORDS = Number(env("BOT_TARGET_CHAPTER_WORDS") || 2000);
+const MAX_WORDS = Number(env("BOT_MAX_CHAPTER_WORDS") || 2600);
 const MAX_REWRITES = Math.max(6, Number(env("BOT_MAX_REWRITES") || 6));
 const NOVEL_LENGTH_CHAPTERS = Number(env("BOT_NOVEL_LENGTH_CHAPTERS") || 12);
 const ABANDON_AFTER_HOURS = Number(env("BOT_ABANDON_AFTER_HOURS") || 72);
@@ -725,7 +726,7 @@ CHAPTER BEATS: ${beats}
 CONTINUITY FACTS: ${continuity}
 ${priorText ? "STORY SO FAR — continue from the exact ending; do not recap or repeat it:\\n" + priorText.slice(-10000) : "This is the opening chapter. Establish the protagonist, setting and central tension."}
 
-Write approximately ${TARGET_WORDS} words of finished prose. At least ${MIN_WORDS} words are required. Follow the context's point of view, tense, audience, characters and plot plan strictly. No filler, verbal padding, repetitive scenes or generic transitions. Output only the chapter prose.`;
+Write approximately ${TARGET_WORDS} words of finished prose. The acceptable range is ${MIN_WORDS}–${MAX_WORDS} words. Follow the context's point of view, tense, audience, characters and plot plan strictly. No filler, verbal padding, repetitive scenes or generic transitions. Output only the chapter prose.`;
       const result = await generate(
         { system: WRITER_SYSTEM, prompt: chapterPrompt, maxTokens: 4500, temperature: 0.9 },
         `story-bot:${bot}:chapter${number}`,
@@ -774,7 +775,7 @@ MANDATORY CONTINUITY RULES:
 - Every paragraph adds a new action, fact, decision, consequence or character revelation.
 - Preserve canonical names, character roles, point of view, tense, audience and plot facts.
 - Do not introduce characters or subplots that are not in the approved outline.
-- At least ${MIN_WORDS} meaningful words; no padding, verbal diarrhea or repeated atmospheric descriptions.
+- Between ${MIN_WORDS} and ${MAX_WORDS} meaningful words; no padding, verbal diarrhea or repeated atmospheric descriptions.
 Return only the complete chapter prose.`;
       let revised: Awaited<ReturnType<typeof generate>> | null = null;
       const providerFailures: string[] = [];
@@ -791,11 +792,11 @@ Return only the complete chapter prose.`;
             2000,
           );
           const candidateWords = countWords(candidate.text);
-          if (candidate.text.trim() && candidateWords >= MIN_WORDS) {
+          if (candidate.text.trim() && candidateWords >= MIN_WORDS && candidateWords <= MAX_WORDS) {
             revised = candidate;
             break;
           }
-          providerFailures.push(`${option.provider} returned only ${candidateWords} words; minimum is ${MIN_WORDS}.`);
+          providerFailures.push(`${option.provider} returned ${candidateWords} words; acceptable range is ${MIN_WORDS}–${MAX_WORDS}.`);
         } catch (providerError) {
           providerFailures.push(`${option.provider}: ${(providerError as Error).message}`);
         }
@@ -821,6 +822,14 @@ Return only the complete chapter prose.`;
       if (!draft.trim()) throw new Error(`Reviewer received an empty body for chapter ${number}.`);
       const words = countWords(draft);
       const rewriteCount = Number(workingState.rewrite_count || 0);
+      if (words > MAX_WORDS) {
+        if (rewriteCount >= MAX_REWRITES) {
+          throw new Error(`Chapter ${number} exceeds the maximum after ${MAX_REWRITES} rewrites (${words} words; maximum ${MAX_WORDS}).`);
+        }
+        const notes = `The chapter has ${words} words; the maximum is ${MAX_WORDS} and the target is ${TARGET_WORDS}. Cut the length by removing repeated conceptual exposition, duplicate actions and circular internal monologue. Keep only one clear forward sequence and preserve every required beat.`;
+        return await saveCheckpoint({ ...workingState, stage: "rewrite", review_notes: notes }, { stage: "rewrite", chapter: number, reason: "above_maximum", words });
+      }
+
       if (words < MIN_WORDS) {
         if (rewriteCount >= MAX_REWRITES) {
           throw new Error(`Chapter ${number} remains under the minimum after ${MAX_REWRITES} rewrites (${words} words; minimum ${MIN_WORDS}).`);
