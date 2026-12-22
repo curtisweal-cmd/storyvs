@@ -119,8 +119,9 @@ async function ownerAccount(): Promise<string> {
   return owner;
 }
 
-function idempotencyKey(bot: BotId, at = new Date()): string {
-  return `${bot}:${Math.floor(at.getTime() / (3 * 60 * 60 * 1000))}`;
+function idempotencyKey(bot: BotId, at = new Date(), suffix = ""): string {
+  const windowKey = Math.floor(at.getTime() / (3 * 60 * 60 * 1000));
+  return `${bot}:${windowKey}${suffix ? `:${suffix}` : ""}`;
 }
 
 async function parkBatch(batchId: string, reason: string) {
@@ -227,7 +228,7 @@ Deno.serve(async (req) => {
     }
 
     const owner = await ownerAccount();
-    const key = idempotencyKey(bot);
+    const key = idempotencyKey(bot, new Date(), request.test_story === true ? "acceptance-test" : "");
     let batch: { batch_id: string; status: string; chapters_written: number } | null = null;
     const { data: existingBatch, error: batchReadError } = await admin
       .from("bot_batches")
