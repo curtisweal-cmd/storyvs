@@ -130,6 +130,7 @@ async function parkBatch(batchId: string, reason: string) {
     review_state: "blocked",
     blocked_reason: reason.slice(0, 2000),
     error: reason.slice(0, 2000),
+    locked_until: null,
     finished_at: new Date().toISOString(),
   }).eq("batch_id", batchId);
 }
@@ -278,6 +279,8 @@ Deno.serve(async (req) => {
       : {};
     const hasCheckpoint = typeof savedState.stage === "string" && savedState.stage.length > 0;
     let workingState: Record<string, unknown> = hasCheckpoint ? savedState : {};
+    let continuable: Record<string, unknown> | null = null;
+    let spendBeforeForBatch = spentBefore;
 
     let novel: Record<string, unknown> | null = null;
     let storyId: number | null = null;
@@ -300,6 +303,8 @@ Deno.serve(async (req) => {
 
     if (hasCheckpoint) {
       novel = savedState.novel_id ? { novel_id: savedState.novel_id } : null;
+      continuable = novel;
+      spendBeforeForBatch = Number(savedState.spent_before ?? spentBefore);
       storyId = savedState.story_id === null || savedState.story_id === undefined
         ? null : Number(savedState.story_id);
       title = String(savedState.title || "");
@@ -317,7 +322,7 @@ Deno.serve(async (req) => {
       stage = String(savedState.stage || "write");
     } else {
       const cutoff = new Date(Date.now() - ABANDON_AFTER_HOURS * 3600 * 1000).toISOString();
-      let continuable: Record<string, unknown> | null = null;
+      continuable = null;
       if (request.force_new !== true) {
         const { data, error: novelReadError } = await admin
           .from("novels")
@@ -513,6 +518,7 @@ Do not change the established title, genre, premise, characters, point of view, 
       priorText = existingBody;
       workingState = {
         stage: "write",
+        spent_before: spentBefore,
         story_id: storyId,
         novel_id: novel?.novel_id || null,
         title,
@@ -868,7 +874,9 @@ Return the complete revised chapter. Preserve everything else and keep at least 
       status: "approved",
       review_state: "reviewed",
       provider: written[0]?.provider || null,
-      cost_cents_actual: spentAfter - spentBefore,
+      cost_cents_actual: spentAfter - spendBeforeForBatch,
+      working_state: {},
+      locked_until: null,
       finished_at: new Date().toISOString(),
       blocked_reason: null,
       error: null,
