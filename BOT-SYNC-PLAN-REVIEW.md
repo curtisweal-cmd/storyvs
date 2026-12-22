@@ -71,3 +71,15 @@ existing stories were not changed by the checks that produced this evidence.
 
 *Recorded from the live database evidence in the owner's report and `BOT-SYNC-PLAN.md` at
 `0c078743`. No test was run and no deployment was made by the assistant.*
+
+## Frontend file audit — 2026-12-22
+
+The current `main` version of `index.html` was read from GitHub after this plan was approved.
+
+- Current blob: `871a290410e528b1f65c7894eca2b0a7715c5a1c`.
+- Current file: 1,938 lines and 179,483 characters (character count, not byte count).
+- Compared with the bot-correction-era file at commit `8b73c298ab3ecbbb4fea821e707c353b9ffb7a96`, the current file has additions around session restoration, account handling, independent Library loading/refresh, cloud-story mapping, and text-backup/recovery behaviour.
+- New named functions in that comparison include `restoreStoryVerseSession()` and `mapCloudStories()`.
+- The current blob is unchanged at the later documentation commits, including `a9306612` and `7d832fbf`. Those commits record requirements and the repair plan; they do not modify `index.html`.
+
+This audit does **not** establish that the bot pipeline or manuscript database has been repaired. It does not replace a live Supabase check, a deployed-function check, or the required manual batch test. No frontend file was changed as part of this audit.
