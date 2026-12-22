@@ -30,7 +30,7 @@ begin
   if p_story_id is null or p_user_id is null then
     raise exception 'bot append: story id and user id are required';
   end if;
-  if p_bot_id not in ('dark_fantasy', 'contemporary_romance') then
+  if p_bot_id is null or p_bot_id not in ('dark_fantasy', 'contemporary_romance') then
     raise exception 'bot append: unknown bot identity';
   end if;
   if p_versions is null or jsonb_typeof(p_versions) <> 'array' then
