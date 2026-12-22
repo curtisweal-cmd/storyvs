@@ -415,7 +415,7 @@ Do not change the established title, genre, premise, characters, point of view, 
         ...context,
         chapterIdeas: nextChapters.map((chapter, index) =>
           `Chapter ${chapter.number || startNumber + index}: ${chapter.title || ""}. Goal: ${chapter.goal || ""}. Beats: ${chapter.beats || ""}`
-        ).join("\\n"),
+        ).join("\n"),
         plotPoints: continuity,
       };
       plan = { ...plan, chapterOutline: planChapters, chapters: planChapters, continuity };
