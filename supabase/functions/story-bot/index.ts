@@ -223,7 +223,7 @@ function buildVersions(
   context: StoryContext,
   chapters: WrittenChapter[],
 ): Array<{ title: string; body: string }> {
-  let cumulative = existingBody.trim();
+  let cumulative = existingBody; // Preserve the exact expected_body prefix for append_story_bot_batch.
   const versions: Array<{ title: string; body: string }> = [];
   for (const chapter of chapters) {
     const heading = `${chapterHeading(context, chapter.number)} — ${chapter.title}`;
