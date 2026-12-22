@@ -14,7 +14,7 @@ const sqlFiles = [
   "../supabase/migrations/202612200003_trigger_function_hardening.sql",
   "../supabase/migrations/202612200004_collaboration_forums.sql",
   "../supabase/migrations/202612200005_creator_story_views_policy.sql",
-  "../supabase/migrations/202612220003_atomic_story_versions.sql",
+  "../supabase/migrations/20261222000300_atomic_story_versions.sql",
 ];
 const sql = sqlFiles.map((path) => readFileSync(new URL(path, import.meta.url), "utf8")).join("\n");
 const errors = [];
