@@ -216,7 +216,8 @@ Deno.serve(async (req) => {
 
     let request: Record<string, unknown> = {};
     try { request = await req.json(); } catch { /* default bot is dark fantasy */ }
-    const bot: BotId = request.bot === "romance" ? "romance" : "dark-fantasy";
+    const botValue = String(request.bot || "").toLowerCase().replace(/_/g, "-");
+    const bot: BotId = botValue === "romance" || botValue === "contemporary-romance" ? "romance" : "dark-fantasy";
     const spec = BOTS[bot];
 
     const spentBefore = await monthSpendCents();
