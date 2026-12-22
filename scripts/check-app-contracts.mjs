@@ -79,6 +79,12 @@ const botSource = readFileSync(new URL("../supabase/functions/story-bot/index.ts
 if (!botSource.includes("claim_story_bot_batch") || !botSource.includes("working_state")) {
   errors.push("Automated bot writer is missing its resumable checkpoint mechanism.");
 }
+for (const stage of ["continuation_plan_generate", "continuation_plan_review", "continuation_plan_revision", "write", "review", "rewrite", "finalize"]) {
+  if (!botSource.includes(`"${stage}"`)) errors.push("Bot checkpoint stage is missing: " + stage);
+}
+if (!botSource.includes("normalizeStoryContext") || !botSource.includes("MAX_WORDS")) {
+  errors.push("Bot writer is missing canonical context normalization or chapter word-count limits.");
+}
 const legacyChapterTables = ["story_" + "chapters", "novel_" + "chapters"];
 if (legacyChapterTables.some((table) => html.includes(table))) {
   errors.push("The active app save/read code still references a legacy chapter table.");
