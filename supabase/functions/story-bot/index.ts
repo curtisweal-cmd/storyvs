@@ -180,8 +180,8 @@ function toContext(
 }
 
 function chapterNumberFromBody(body: string): number {
-  const matches = [...body.matchAll(/^Chapter\s+(\d+)\b/gim)];
-  return matches.reduce((highest, match) => Math.max(highest, Number(match[1]) || 0), 0);
+  const matches = [...body.matchAll(/^(?:Chapter\s+(\d+)|(\d+)\s*[—–-])/gim)];
+  return matches.reduce((highest, match) => Math.max(highest, Number(match[1] || match[2]) || 0), 0);
 }
 
 function chapterHeading(context: StoryContext, number: number): string {
