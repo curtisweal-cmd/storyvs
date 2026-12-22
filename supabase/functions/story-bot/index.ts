@@ -577,14 +577,35 @@ Do not change the established title, genre, premise, characters, point of view, 
     const contextText = buildPromptContext(context);
     const reviewErrors: string[] = [];
 
-    if (stage === "write") {
-    for (let i = written.length; i < Math.min(written.length + 1, CHAPTERS_PER_BATCH); i++) {
-      const number = startNumber + i;
-      const outline = planChapters[number - 1] || planChapters[i] || {};
-      const chapterTitle = String(outline.title || `Chapter ${number}`);
-      const goal = String(outline.goal || "Advance the central conflict and force a meaningful character choice.");
-      const beats = String(outline.beats || "");
+    const chapterIndex = written.length;
+    const number = startNumber + chapterIndex;
+    const outline = planChapters[number - 1] || planChapters[chapterIndex] || {};
+    const chapterTitle = String(outline.title || `Chapter ${number}`);
+    const goal = String(outline.goal || "Advance the central conflict and force a meaningful character choice.");
+    const beats = String(outline.beats || "");
 
+    const saveCheckpoint = async (next: Record<string, unknown>, response: Record<string, unknown>) => {
+      workingState = next;
+      const { error: checkpointError } = await admin.from("bot_batches").update({
+        working_state: workingState,
+        chapters_written: written.length,
+        chapters_approved: written.filter((item) => item.approved).length,
+        locked_until: null,
+      }).eq("batch_id", batch.batch_id);
+      if (checkpointError) throw new Error("Could not save bot checkpoint: " + checkpointError.message);
+      return json({ bot, batch_id: batch.batch_id, status: "running", chapters_written: written.length, chapters_planned: CHAPTERS_PER_BATCH, continue: true, ...response });
+    };
+
+    if (stage === "write") {
+      if (chapterIndex >= CHAPTERS_PER_BATCH) {
+        workingState = { ...workingState, stage: "finalize", written, prior_text: priorText };
+        const { error: checkpointError } = await admin.from("bot_batches").update({
+          working_state: workingState, chapters_written: written.length,
+          chapters_approved: written.filter((item) => item.approved).length, locked_until: null,
+        }).eq("batch_id", batch.batch_id);
+        if (checkpointError) throw new Error("Could not checkpoint the completed chapter batch: " + checkpointError.message);
+        return json({ bot, batch_id: batch.batch_id, status: "running", stage: "finalize", chapters_written: written.length, continue: true });
+      }
       const chapterPrompt = `${contextText}
 
 BOT SPECIALTY: ${spec.brief}
@@ -593,62 +614,36 @@ CHAPTER ${number}: ${chapterTitle}
 CHAPTER GOAL: ${goal}
 CHAPTER BEATS: ${beats}
 CONTINUITY FACTS: ${continuity}
-${priorText ? "STORY SO FAR — continue from the exact ending; do not recap or repeat it:\n" + priorText.slice(-10000) : "This is the opening chapter. Establish the protagonist, setting and central tension."}
+${priorText ? "STORY SO FAR — continue from the exact ending; do not recap or repeat it:\\n" + priorText.slice(-10000) : "This is the opening chapter. Establish the protagonist, setting and central tension."}
 
 Write approximately ${TARGET_WORDS} words of finished prose. At least ${MIN_WORDS} words are required. Follow the context's point of view, tense, audience, characters and plot plan strictly. No filler, verbal padding, repetitive scenes or generic transitions. Output only the chapter prose.`;
-
-      let result = await generate(
-        { system: WRITER_SYSTEM, prompt: chapterPrompt, maxTokens: 6000, temperature: 0.9 },
+      const result = await generate(
+        { system: WRITER_SYSTEM, prompt: chapterPrompt, maxTokens: 4500, temperature: 0.9 },
         `story-bot:${bot}:chapter${number}`,
         2000,
       );
-      let words = countWords(result.text);
-      let rewriteCount = 0;
-      let approved = false;
-      let reviewScore: number | null = null;
-      let lastNotes = "";
+      if (!result.text.trim()) throw new Error(`Writer returned an empty body for chapter ${number}.`);
+      const words = countWords(result.text);
+      return await saveCheckpoint({
+        ...workingState,
+        stage: "review",
+        draft: result.text.trim(),
+        draft_provider: result.provider,
+        draft_words: words,
+        rewrite_count: 0,
+        review_notes: "",
+      }, { stage: "review", chapter: number, draft_words: words });
+    }
 
-      for (let attempt = 0; attempt <= MAX_REWRITES; attempt++) {
-        if (!result.text.trim()) throw new Error(`Writer returned an empty body for chapter ${number}.`);
-        words = countWords(result.text);
-        let review: ReviewResult | null = null;
-        try {
-          review = await callReview({
-            kind: "chapter",
-            bot,
-            number,
-            title: chapterTitle,
-            goal,
-            continuity,
-            prior: priorText.slice(-5000),
-            text: result.text,
-            word_count: words,
-            story_context: contextText,
-          });
-          reviewScore = Number(review.score || 0);
-        } catch (error) {
-          lastNotes = "Gemini review failed: " + (error as Error).message;
-          reviewErrors.push(`chapter ${number}: ${lastNotes}`);
-        }
-
-        const verdict = String(review?.verdict || "revise");
-        const blocking = Array.isArray(review?.blocking) ? review!.blocking! : [];
-        approved = words >= MIN_WORDS && review !== null && reviewScore >= 70
-          && verdict === "approve" && blocking.length === 0;
-        if (approved) break;
-        if (attempt === MAX_REWRITES) break;
-
-        const problems = Array.isArray(review?.findings?.problems)
-          ? review!.findings!.problems as Record<string, unknown>[]
-          : [];
-        const notes = [
-          words < MIN_WORDS ? `The chapter has ${words} words; it must reach at least ${MIN_WORDS} without padding.` : "",
-          ...problems.slice(0, 8).map((problem) =>
-            `- ${String(problem.issue || "")} Fix: ${String(problem.fix || "")}`
-          ),
-          lastNotes,
-        ].filter(Boolean).join("\n");
-        const revisionPrompt = `${contextText}
+    if (stage === "rewrite") {
+      const rewriteCount = Number(workingState.rewrite_count || 0);
+      if (rewriteCount >= MAX_REWRITES) {
+        throw new Error(`Chapter ${number} failed review after ${MAX_REWRITES} rewrites.`);
+      }
+      const draft = String(workingState.draft || "");
+      if (!draft.trim()) throw new Error(`Cannot revise chapter ${number}: draft is empty.`);
+      const notes = String(workingState.review_notes || "Improve the chapter while preserving the story plan and continuity.");
+      const revisionPrompt = `${contextText}
 
 Revise Chapter ${number}: ${chapterTitle}.
 Goal: ${goal}
@@ -656,68 +651,105 @@ Beats: ${beats}
 Story so far: ${priorText.slice(-6000)}
 CURRENT DRAFT:
 <chapter>
-${result.text.slice(0, 24000)}
+${draft.slice(0, 24000)}
 </chapter>
 EDITOR NOTES:
 ${notes}
 Return the complete revised chapter, at least ${MIN_WORDS} words, preserving the author's plan and continuity. Output only prose.`;
-        result = await generate(
-          { system: REVISION_SYSTEM, prompt: revisionPrompt, maxTokens: 6000, temperature: 0.82 },
-          `story-bot:${bot}:chapter${number}:rewrite${attempt + 1}`,
-          2000,
-        );
-        if (!result.text.trim()) throw new Error(`Editor returned an empty body for chapter ${number}.`);
-        rewriteCount++;
-        lastNotes = "";
+      const revised = await generate(
+        { system: REVISION_SYSTEM, prompt: revisionPrompt, maxTokens: 4500, temperature: 0.82 },
+        `story-bot:${bot}:chapter${number}:rewrite${rewriteCount + 1}`,
+        2000,
+      );
+      if (!revised.text.trim()) throw new Error(`Editor returned an empty body for chapter ${number}.`);
+      const revisedWords = countWords(revised.text);
+      return await saveCheckpoint({
+        ...workingState,
+        stage: "review",
+        draft: revised.text.trim(),
+        draft_provider: revised.provider,
+        draft_words: revisedWords,
+        rewrite_count: rewriteCount + 1,
+        review_notes: "",
+      }, { stage: "review", chapter: number, rewrite: rewriteCount + 1, draft_words: revisedWords });
+    }
+
+    if (stage === "review") {
+      const draft = String(workingState.draft || "");
+      if (!draft.trim()) throw new Error(`Reviewer received an empty body for chapter ${number}.`);
+      const words = countWords(draft);
+      const rewriteCount = Number(workingState.rewrite_count || 0);
+      if (words < MIN_WORDS) {
+        if (rewriteCount >= MAX_REWRITES) {
+          throw new Error(`Chapter ${number} remains under the minimum after ${MAX_REWRITES} rewrites (${words} words; minimum ${MIN_WORDS}).`);
+        }
+        const notes = `The chapter has ${words} words; it must reach at least ${MIN_WORDS} words without padding. Add meaningful action, character decisions and consequences, not filler.`;
+        return await saveCheckpoint({ ...workingState, stage: "rewrite", review_notes: notes }, { stage: "rewrite", chapter: number, reason: "below_minimum", words });
       }
 
+      const review = await callReview({
+        kind: "chapter",
+        bot,
+        number,
+        title: chapterTitle,
+        goal,
+        continuity,
+        prior: priorText.slice(-5000),
+        text: draft,
+        word_count: words,
+        story_context: contextText,
+      });
+      const score = Number(review.score || 0);
+      const verdict = String(review.verdict || "revise");
+      const blocking = Array.isArray(review.blocking) ? review.blocking : [];
+      const approved = score >= 70 && verdict === "approve" && blocking.length === 0;
       if (!approved) {
-        throw new Error(`Chapter ${number} failed review or minimum length after ${MAX_REWRITES} rewrites. Final words: ${words}; score: ${reviewScore ?? "not reviewed"}.`);
+        if (rewriteCount >= MAX_REWRITES) {
+          throw new Error(`Chapter ${number} failed review after ${MAX_REWRITES} rewrites. Final words: ${words}; score: ${score}.`);
+        }
+        const problems = Array.isArray(review.findings?.problems)
+          ? review.findings!.problems as Record<string, unknown>[]
+          : [];
+        const notes = [
+          `Gemini score: ${score}; verdict: ${verdict}.`,
+          ...blocking.map((item) => String(item)),
+          ...problems.slice(0, 8).map((problem) =>
+            `- ${String(problem.issue || "")} Fix: ${String(problem.fix || "")}`
+          ),
+        ].filter(Boolean).join("\\n");
+        return await saveCheckpoint({ ...workingState, stage: "rewrite", review_notes: notes }, {
+          stage: "rewrite", chapter: number, score, verdict, blocking_count: blocking.length,
+        });
       }
 
       const chapter: WrittenChapter = {
         number,
         title: chapterTitle,
-        body: result.text.trim(),
+        body: draft.trim(),
         words,
-        provider: result.provider,
-        approved,
+        provider: String(workingState.draft_provider || "unknown"),
+        approved: true,
         rewrites: rewriteCount,
-        reviewScore,
+        reviewScore: score,
       };
       written.push(chapter);
-      priorText += `\n\n${chapterHeading(context, number)} — ${chapterTitle}\n\n${chapter.body}`;
-
-      const { error: progressError } = await admin.from("bot_batches").update({
-        chapters_written: written.length,
-        chapters_approved: written.filter((item) => item.approved).length,
-      }).eq("batch_id", batch.batch_id);
-      if (progressError) throw new Error("Could not update batch progress: " + progressError.message);
+      priorText += `\\n\\n${chapterHeading(context, number)} — ${chapterTitle}\\n\\n${chapter.body}`;
+      const nextStage = written.length >= CHAPTERS_PER_BATCH ? "finalize" : "write";
+      return await saveCheckpoint({
+        ...workingState,
+        stage: nextStage,
+        written,
+        prior_text: priorText,
+        draft: "",
+        draft_provider: "",
+        draft_words: 0,
+        rewrite_count: 0,
+        review_notes: "",
+      }, { stage: nextStage, chapter: number, chapter_approved: true, review_score: score });
     }
 
-    const nextStage = written.length >= CHAPTERS_PER_BATCH ? "finalize" : "write";
-    workingState = {
-      ...workingState,
-      stage: nextStage,
-      written,
-      prior_text: priorText,
-    };
-    const { error: checkpointError } = await admin.from("bot_batches").update({
-      working_state: workingState,
-      chapters_written: written.length,
-      chapters_approved: written.filter((item) => item.approved).length,
-      locked_until: null,
-    }).eq("batch_id", batch.batch_id);
-    if (checkpointError) throw new Error("Could not save chapter checkpoint: " + checkpointError.message);
-    return json({
-      bot,
-      batch_id: batch.batch_id,
-      status: "running",
-      stage: nextStage,
-      chapters_written: written.length,
-      chapters_planned: CHAPTERS_PER_BATCH,
-      continue: true,
-    });
+    if (stage !== "finalize") {
+      throw new Error("Unknown bot checkpoint stage: " + stage);
     }
 
     const reviewBatchText = written.map((chapter) =>
