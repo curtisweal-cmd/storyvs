@@ -84,7 +84,7 @@ Every three-chapter batch passes through six stages in order:
 1. Lead bot proposes the next story direction.
 2. Gemini reviews the proposal.
 3. Lead bot writes.
-4. Second bot checks continuity and quality.
+4. An independent reader-style continuity review checks continuity, dialogue, pacing and quality. This is a generic reviewer pass, not a second autonomous bot.
 5. Gemini checks plot holes and repetition.
 6. Lead bot applies approved improvements.
 
