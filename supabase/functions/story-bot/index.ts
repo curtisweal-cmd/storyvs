@@ -331,61 +331,90 @@ ${usedTitles.length ? "Do not reuse these titles: " + usedTitles.join("; ") : ""
         "story-bot:plan",
         400,
       );
-      const rawPlan = parseJson(planResult.text);
-      const rawChapters = Array.isArray(rawPlan.chapters) ? rawPlan.chapters as ChapterOutline[] : [];
-      if (rawChapters.length < CHAPTERS_PER_BATCH) {
-        throw new Error(`Planner returned ${rawChapters.length} chapter outlines; expected ${CHAPTERS_PER_BATCH}.`);
-      }
+      let rawPlan = parseJson(planResult.text);
+      let priorContext: StoryContext | null = null;
+      let approvedReview: ReviewResult | null = null;
+      let lastReview: ReviewResult | null = null;
 
-      context = randomizeMissingContext({
-        title: String(rawPlan.title || ""),
-        genre: spec.genre,
-        description: String(rawPlan.blurb || rawPlan.premise || ""),
-        pov: rawPlan.pov as StoryContext["pov"],
-        tense: rawPlan.tense as StoryContext["tense"],
-        audience: rawPlan.audience as StoryContext["audience"],
-        bookLength: "Full-length novel",
-        chapterHeading: "Chapter 1",
-        characters: JSON.stringify(rawPlan.characters || []),
-        chapterIdeas: rawChapters.map((chapter, index) =>
-          `Chapter ${chapter.number || index + 1}: ${chapter.title || ""}. Goal: ${chapter.goal || ""}. Beats: ${chapter.beats || ""}`
-        ).join("\n"),
-        plotPoints: String(rawPlan.continuity || rawPlan.premise || ""),
-        idea: String(rawPlan.premise || ""),
-        mainCharacter: String(rawPlan.hero || ""),
-        conflict: String(rawPlan.conflict || ""),
-        setting: String(rawPlan.setting || ""),
-        plotOutline: String(rawPlan.premise || ""),
-      });
-      title = context.title;
-      description = context.description;
-      planChapters = rawChapters;
-      cast = Array.isArray(rawPlan.characters) ? rawPlan.characters : [];
-      continuity = String(rawPlan.continuity || context.plotPoints || "");
-      plan = {
-        ...context,
-        blurb: description,
-        premise: String(rawPlan.premise || context.description),
-        world: String(rawPlan.world || ""),
-        continuity,
-        chapterOutline: rawChapters,
-        characterList: cast,
-      };
+      // A good premise is a gate, not a one-shot lottery. Give the planner two
+      // evidence-based revisions, then stop if Gemini still does not approve.
+      for (let planAttempt = 1; planAttempt <= 3; planAttempt++) {
+        const rawChapters = Array.isArray(rawPlan.chapters) ? rawPlan.chapters as ChapterOutline[] : [];
+        if (rawChapters.length < CHAPTERS_PER_BATCH) {
+          throw new Error(`Planner returned ${rawChapters.length} chapter outlines; expected ${CHAPTERS_PER_BATCH}.`);
+        }
 
-      try {
-        const review = await callReview({
+        context = randomizeMissingContext({
+          title: String(rawPlan.title || priorContext?.title || ""),
+          genre: spec.genre,
+          description: String(rawPlan.blurb || rawPlan.premise || priorContext?.description || ""),
+          pov: (rawPlan.pov || priorContext?.pov) as StoryContext["pov"],
+          tense: (rawPlan.tense || priorContext?.tense) as StoryContext["tense"],
+          audience: (rawPlan.audience || priorContext?.audience) as StoryContext["audience"],
+          bookLength: priorContext?.bookLength || "Full-length novel",
+          chapterHeading: priorContext?.chapterHeading || "Chapter 1",
+          characters: JSON.stringify(rawPlan.characters || priorContext?.characters || []),
+          chapterIdeas: rawChapters.map((chapter, index) =>
+            `Chapter ${chapter.number || index + 1}: ${chapter.title || ""}. Goal: ${chapter.goal || ""}. Beats: ${chapter.beats || ""}`
+          ).join("\n"),
+          plotPoints: String(rawPlan.continuity || rawPlan.premise || priorContext?.plotPoints || ""),
+          idea: String(rawPlan.premise || priorContext?.idea || ""),
+          mainCharacter: String(rawPlan.hero || priorContext?.mainCharacter || ""),
+          conflict: String(rawPlan.conflict || priorContext?.conflict || ""),
+          setting: String(rawPlan.setting || priorContext?.setting || ""),
+          plotOutline: String(rawPlan.premise || priorContext?.plotOutline || ""),
+        });
+        priorContext = context;
+        title = context.title;
+        description = context.description;
+        planChapters = rawChapters;
+        cast = Array.isArray(rawPlan.characters) ? rawPlan.characters : [];
+        continuity = String(rawPlan.continuity || context.plotPoints || "");
+        plan = {
+          ...context,
+          blurb: description,
+          premise: String(rawPlan.premise || context.description),
+          world: String(rawPlan.world || ""),
+          continuity,
+          chapterOutline: rawChapters,
+          characterList: cast,
+        };
+
+        lastReview = await callReview({
           kind: "plan",
           bot,
           plan,
           story_context: buildPromptContext(context),
         });
-        if (String(review.verdict || "") !== "approve" || Number(review.score || 0) < 70) {
-          throw new Error(`Plan review rejected the premise (score ${Number(review.score || 0)}).`);
+        if (String(lastReview.verdict || "") === "approve" && Number(lastReview.score || 0) >= 70) {
+          approvedReview = lastReview;
+          break;
         }
-      } catch (error) {
-        const message = (error as Error).message;
-        await parkBatch(batch.batch_id, "Plan review failed: " + message);
-        return json({ bot, batch_id: batch.batch_id, blocked: "plan-review-failed", error: message }, 503);
+        if (planAttempt === 3) break;
+
+        const revisionPrompt = `${buildPromptContext(context)}
+
+The Gemini creative director reviewed this novel plan and did not approve it yet.
+REVIEW SCORE: ${Number(lastReview.score || 0)}
+REVIEW FINDINGS:
+${JSON.stringify(lastReview.findings || lastReview.blocking || {}, null, 2)}
+
+CURRENT PLAN:
+${JSON.stringify(plan, null, 2)}
+
+Revise the plan to address the review's specific problems. Make the dramatic question sharper, give the protagonist agency and a meaningful cost, make the three chapter goals distinct and escalating, and make each character's role and want specific. Keep the same genre, POV, tense, audience, book length and chapter heading style shown in the canonical context. You may improve the title, premise, blurb, setting, cast and chapter outline, but do not contradict the canonical context.
+
+Return ONLY valid JSON with: title, blurb, premise, setting, hero, conflict, characters (array of named characters with roles and wants), chapters (three objects with number, title, goal and beats), world, continuity, pov, tense and audience.`;
+        const revised = await generate(
+          { system: PLANNER_SYSTEM, prompt: revisionPrompt, maxTokens: 4000, temperature: 0.65 },
+          "story-bot:plan-revision",
+          400,
+        );
+        rawPlan = parseJson(revised.text);
+      }
+
+      if (!approvedReview) {
+        throw new Error(`Plan review rejected the premise after 3 attempts (final score ${Number(lastReview?.score || 0)}).`);
       }
     }
 
