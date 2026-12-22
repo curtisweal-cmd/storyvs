@@ -28,7 +28,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .story:hover,.tile:hover{border-color:#74618f}
 img{max-width:100%}
 @media(min-width:700px){.app{box-shadow:0 0 50px #0008}}.ai-box p{margin:6px 0 0}
-.sound-dock{position:static;width:100%;max-width:none;transform:none;z-index:auto;margin-top:10px;padding:8px 10px;border:1px solid #514366;border-radius:12px;background:#211c31f5;box-shadow:none;backdrop-filter:none;display:none}.sound-dock.on{display:block}.sound-row{display:flex;align-items:center;justify-content:space-between;gap:10px}.sound-row+.sound-row{margin-top:6px}.sound-row label,.sound-row span{font-size:11px;color:var(--muted)}.sound-actions{display:flex;gap:6px}.sound-actions .btn{padding:7px 10px;font-size:12px}.sound-row input[type=range]{width:55%;accent-color:var(--gold)}@media(max-width:370px){.sound-actions .btn{padding:6px;font-size:11px}}.sv-box{border-radius:14px}.sv-box-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}.sv-box-title{font-size:15px;color:var(--text)}.sv-box-toggle{white-space:nowrap;padding:6px 10px;font-size:12px}.sv-box-content[hidden]{display:none!important}.sv-box-content>*:first-child{margin-top:0}.sv-box-content>*:last-child{margin-bottom:0}/* Writing lessons and creator destinations remain available in their own sections. */
+.sound-row{display:flex;align-items:center;justify-content:space-between;gap:10px}.sound-row+.sound-row{margin-top:6px}.sound-row label,.sound-row span{font-size:11px;color:var(--muted)}.sound-actions{display:flex;gap:6px}.sound-actions .btn{padding:7px 10px;font-size:12px}.sound-row input[type=range]{width:55%;accent-color:var(--gold)}@media(max-width:370px){.sound-actions .btn{padding:6px;font-size:11px}}.sv-box{border-radius:14px}.sv-box-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}.sv-box-title{font-size:15px;color:var(--text)}.sv-box-toggle{white-space:nowrap;padding:6px 10px;font-size:12px}.sv-box-content[hidden]{display:none!important}.sv-box-content>*:first-child{margin-top:0}.sv-box-content>*:last-child{margin-bottom:0}/* Writing lessons and creator destinations remain available in their own sections. */
 /* Simple, consistent mobile-first layout */
 :root{--bg:#111018;--panel:#1b1922;--panel2:#25222d;--line:#373340;--gold:#e7c77e;--purple:#a99bc8;--muted:#bdb8c7}
 body{background:var(--bg)}.app{max-width:600px;background:var(--bg);padding-bottom:82px}
@@ -43,7 +43,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 .btn{border-radius:9px;padding:10px 13px}.btn.secondary{background:#25222d}
 .nav{width:min(600px,100%);grid-template-columns:repeat(2,1fr);background:#17151df5;padding:6px 4px max(6px,env(safe-area-inset-bottom))}.nav button{font-size:11px}.nav button b{font-size:18px}
 .tabs{margin:10px 0}.notice{border-radius:9px;background:#211e28}.empty{padding:18px;border-radius:10px}
-.player{top:76px;border-radius:10px}.sound-dock{bottom:66px}
+.player{top:76px;border-radius:10px}
 .sv-box{padding:12px!important;margin:10px 0!important;border-radius:11px!important;background:var(--panel)!important}
 .sv-box-head{margin-bottom:8px}.sv-box-title{font-size:14px}.sv-box-toggle{font-size:11px;padding:5px 8px}
 @media(min-width:520px){.grid{grid-template-columns:1fr 1fr}.tile{display:block}.tile-art{width:auto;height:76px;margin:0}.tile-body{padding:10px}}
@@ -1025,7 +1025,6 @@ function updateAssistantReadControls(){
  if(toggle)toggle.textContent=speaking?'⏸ Pause':(readerActive?'▶ Resume':'▶ Read aloud');
  if(stop)stop.disabled=!readerActive;
 }
-function toggleSoundDock(){const dock=$('soundDock');if(!dock)return;const minimized=dock.classList.toggle('minimized');const btn=$('dockMinBtn');if(btn){btn.textContent=minimized?'＋':'−';btn.setAttribute('aria-label',minimized?'Expand read aloud':'Minimize read aloud')}}
  function saveAIProvider(value){store('sv_ai_provider',value);showToast('AI model preference saved.')}
 function getAIProvider(){return $('aiProviderSelect')?.value||load('sv_ai_provider','auto')}
 function initAIProvider(){const el=$('aiProviderSelect');if(el)el.value=load('sv_ai_provider','auto');initReadSettings()}
