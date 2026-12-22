@@ -1,18 +1,12 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const sqlFiles = [
   "../SUPABASE_SETUP.sql",
-  "../supabase/migrations/202612180001_storyverse_subscriptions.sql",
-  "../supabase/migrations/202612180002_storyverse_core_schema.sql",
-  "../supabase/migrations/202612190001_story_plan.sql",
-  "../supabase/migrations/202612190001_storyverse_versions.sql",
-  "../supabase/migrations/202612190001_storyverse_views_rewards_series.sql",
-  "../supabase/migrations/202612200001_story_versions_history.sql",
-  "../supabase/migrations/202612200002_purchases_schema.sql",
-  "../supabase/migrations/202612200003_trigger_function_hardening.sql",
-  "../supabase/migrations/202612200004_collaboration_forums.sql",
-  "../supabase/migrations/202612200005_creator_story_views_policy.sql",
+  ...readdirSync(new URL("../supabase/migrations/", import.meta.url))
+    .filter((file) => file.endsWith(".sql"))
+    .sort()
+    .map((file) => "../supabase/migrations/" + file),
 ];
 const sql = sqlFiles.map((path) => readFileSync(new URL(path, import.meta.url), "utf8")).join("\n");
 const errors = [];
@@ -52,7 +46,11 @@ for (const table of appTables) {
 }
 
 const edgeCalls = new Set([...html.matchAll(/functions\.invoke\(["']([^"']+)["']/g)].map((m) => m[1]));
-const functionDirs = new Set(["story-ai", "story-bot", "story-media", "story-narration", "story-series", "storyverse-billing", "storyverse-billing-webhook", "payments"]);
+const functionDirs = new Set(
+  readdirSync(new URL("../supabase/functions/", import.meta.url), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+);
 for (const name of edgeCalls) {
   if (!functionDirs.has(name)) errors.push("App invokes an undeclared Edge Function: " + name);
 }
