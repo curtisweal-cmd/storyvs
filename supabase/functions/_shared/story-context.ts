@@ -106,20 +106,24 @@ function choose<T>(values: readonly T[]): T {
  * for new/automatically generated books.
  */
 export function normalizeStoryContext(
-  partial: Partial<StoryContext> & Record<string, unknown> = {},
+  partial: Record<string, unknown> = {},
 ): Partial<StoryContext> {
   const text = (value: unknown): string | undefined => {
     if (isMissing(value)) return undefined;
     if (Array.isArray(value)) {
-      return value.map((item, index) => {
-        if (item && typeof item === "object") {
-          const row = item as Record<string, unknown>;
-          return `Chapter ${row.number || index + 1}: ${row.title || ""}. Goal: ${row.goal || ""}. Beats: ${row.beats || ""}`;
-        }
-        return String(item);
-      }).join("\n");
+      return value.map((item) => typeof item === "object" ? JSON.stringify(item) : String(item)).join("\n");
     }
     return typeof value === "object" ? JSON.stringify(value) : String(value);
+  };
+  const chapterText = (value: unknown): string | undefined => {
+    if (!Array.isArray(value)) return text(value);
+    return value.map((item, index) => {
+      if (item && typeof item === "object") {
+        const row = item as Record<string, unknown>;
+        return `Chapter ${row.number || index + 1}: ${row.title || ""}. Goal: ${row.goal || ""}. Beats: ${row.beats || ""}`;
+      }
+      return String(item);
+    }).join("\n");
   };
 
   const rawPov = text(partial.pov);
@@ -146,7 +150,7 @@ export function normalizeStoryContext(
     : undefined;
 
   const characters = text(partial.characters ?? partial.cast);
-  const chapterIdeas = text(partial.chapterIdeas ?? partial.chapterOutline ?? partial.chapters);
+  const chapterIdeas = chapterText(partial.chapterIdeas ?? partial.chapterOutline ?? partial.chapters);
   const plotPoints = text(partial.plotPoints ?? partial.points ?? partial.continuity);
 
   return {
