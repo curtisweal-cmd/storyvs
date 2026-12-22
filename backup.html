@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>StoryVerse · Manuscript Backup</title>
+<style>
+:root{color-scheme:dark;--bg:#101810;--panel:#1a261b;--line:#344a35;--text:#edf4e9;--muted:#b8c8b5;--accent:#9ed36a;--danger:#ffb0a7}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif;padding:24px 16px}
+main{max-width:760px;margin:0 auto}.brand{color:var(--accent);font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:13px}
+h1{font-size:clamp(28px,6vw,42px);line-height:1.1;margin:8px 0 12px}p{color:var(--muted)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin:18px 0}
+label{display:block;font-weight:650;margin:12px 0 6px}input{width:100%;padding:13px;border-radius:9px;border:1px solid var(--line);background:#0d150e;color:var(--text);font:inherit}
+button,.link{display:inline-block;border:0;border-radius:10px;padding:13px 17px;background:var(--accent);color:#14210f;font-weight:800;font:inherit;text-decoration:none;cursor:pointer;margin:8px 8px 0 0}
+button.secondary{background:#2b3c2d;color:var(--text);border:1px solid var(--line)}button:disabled{opacity:.5;cursor:wait}
+.status{white-space:pre-wrap;color:var(--muted);overflow-wrap:anywhere}.good{color:var(--accent)}.bad{color:var(--danger)}
+small{color:var(--muted)}[hidden]{display:none!important}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+</head>
+<body><main>
+<div class="brand">StoryVerse · Private tools</div>
+<h1>Manuscript backup</h1>
+<p>Make a copy of your complete StoryVerse manuscripts, saved versions and chapters. The export is read-only: it never edits or deletes anything in your Library.</p>
+<section class="panel" id="loginPanel">
+<h2>Sign in securely</h2>
+<p>Use the same StoryVerse account you use in the app. Your password is sent only to Supabase Auth.</p>
+<label for="email">Email</label><input id="email" type="email" autocomplete="username">
+<label for="password">Password</label><input id="password" type="password" autocomplete="current-password">
+<button id="loginBtn">Sign in</button>
+<p class="status" id="loginStatus" role="status"></p>
+</section>
+<section class="panel" id="exportPanel" hidden>
+<div id="who" class="good"></div>
+<h2>Export and verify</h2>
+<p>The export reads only rows owned by your signed-in account. It includes complete story bodies, every saved version and chapter content. Large queries are paginated.</p>
+<button id="backupBtn">Create and verify backup</button>
+<button id="logoutBtn" class="secondary">Sign out</button>
+<div id="result" class="status" role="status" aria-live="polite"></div>
+<div id="downloads" hidden>
+<button id="jsonBtn">Download full JSON</button>
+<button id="textBtn" class="secondary">Download readable TXT</button>
+<button id="zipBtn" class="secondary">Download email backup ZIP</button>
+<p><small>The ZIP contains one .eml email file per story, saved version and chapter. Open each .eml in your mail app and send it to an email account you control. Nothing is emailed automatically.</small></p>
+</div>
+</section>
+<p><a class="link" href="./">Return to StoryVerse</a></p>
+</main>
+<script>
+(() => {
+const SUPABASE_URL='https://zneearpfdxhtongxzynd.supabase.co';
+const KEY='sb_publishable_SBqZfYAmXg42flxYZ_yBgQ_iVNoFjow';
+const sb=window.supabase?.createClient(SUPABASE_URL,KEY);
+const $=id=>document.getElementById(id);
+let backup=null, zipBlob=null;
+const say=(id,msg,kind='')=>{$(id).textContent=msg;$(id).className='status '+kind};
+function showUser(user){$('loginPanel').hidden=!!user;$('exportPanel').hidden=!user;if(user)$('who').textContent='Signed in as '+(user.email||'your account');}
+async function session(){if(!sb){say('loginStatus','Supabase could not load. Refresh and try again.','bad');return}const {data,error}=await sb.auth.getUser();if(error&&error.message!=='Auth session missing')console.warn(error);showUser(data?.user||null);}
+$('loginBtn').onclick=async()=>{const btn=$('loginBtn');btn.disabled=true;say('loginStatus','Signing in…');try{const {data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;$('password').value='';showUser(data.user);say('loginStatus','')}catch(e){say('loginStatus',e.message||'Sign-in failed.','bad')}finally{btn.disabled=false}};
+$('logoutBtn').onclick=async()=>{await sb.auth.signOut();backup=null;$('downloads').hidden=true;$('result').textContent='';showUser(null)};
+function download(name,blob){const a=document.createElement('a');const u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}
+function clean(s){return String(s||'Untitled').replace(/[\\/:*?"<>|\r\n]+/g,'-').slice(0,90)||'Untitled'}
+function manuscriptText(data){
+ let out=['STORYVERSE COMPLETE MANUSCRIPT BACKUP','Exported: '+data.exported_at,'Stories: '+data.counts.stories,'Saved versions: '+data.counts.story_versions,'Chapters: '+data.counts.novel_chapters,'','='.repeat(72),''];
+ for(const s of data.stories){out.push('STORY: '+s.title,'Genre: '+(s.genre||'Unspecified'),'Story ID: '+s.id,'Updated: '+(s.updated_at||''),'','CURRENT MANUSCRIPT','',s.body||'[EMPTY BODY]','','ORIGINAL BODY','',s.original_body||'','EDITED BODY','',s.edited_body||'','STORY PLAN',JSON.stringify(s.story_plan||{},null,2),'','='.repeat(72),'')}
+ for(const v of data.story_versions){out.push('SAVED VERSION: '+v.title,'Story ID: '+v.story_id,'Version ID: '+v.id,'Saved: '+(v.created_at||''),'',v.body||'[EMPTY BODY]','','='.repeat(72),'')}
+ for(const c of data.novel_chapters){out.push('CHAPTER: '+c.title,'Novel ID: '+c.novel_id,'Chapter: '+c.chapter_index,'Chapter ID: '+c.chapter_id,'',c.content||'[EMPTY CONTENT]','','='.repeat(72),'')}
+ return out.join('\n');
+}
+async function digest(value){const bytes=new TextEncoder().encode(value);const hash=await crypto.subtle.digest('SHA-256',bytes);return [...new Uint8Array(hash)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function eml(subject,body){return 'To: \r\nSubject: '+subject.replace(/[\r\n]/g,' ')+'\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n'+body.replace(/\r?\n/g,'\r\n')}
+$('backupBtn').onclick=async()=>{
+ const btn=$('backupBtn');btn.disabled=true;$('downloads').hidden=true;backup=null;zipBlob=null;
+ say('result','Reading your private StoryVerse data…');
+ try{
+  const {data:{user},error:userError}=await sb.auth.getUser();if(userError||!user)throw new Error('Session expired. Sign in again.');
+  const {data,error}=await sb.functions.invoke('manuscript-backup',{body:{}});
+  if(error)throw error;if(!data||data.error)throw new Error(data?.error||'The backup endpoint returned no data.');
+  const counts=data.counts||{};
+  const bodyTotal=(data.body_characters||{}).total||0;
+  if(!Array.isArray(data.stories)||!Array.isArray(data.story_versions)||!Array.isArray(data.novel_chapters))throw new Error('Backup response is missing one or more required tables.');
+  if(!data.integrity?.complete)throw new Error('Integrity check failed: one or more manuscript bodies are empty. No backup has been accepted.');
+  if(counts.stories!==data.stories.length||counts.story_versions!==data.story_versions.length||counts.novel_chapters!==data.novel_chapters.length)throw new Error('Row-count verification failed.');
+  const storyBodyChars=data.stories.reduce((n,s)=>n+(s.body||'').length,0);
+  const versionBodyChars=data.story_versions.reduce((n,s)=>n+(s.body||'').length,0);
+  const chapterBodyChars=data.novel_chapters.reduce((n,c)=>n+(c.content||'').length,0);
+  if(storyBodyChars!==(data.body_characters?.stories||0)||versionBodyChars!==(data.body_characters?.story_versions||0)||chapterBodyChars!==(data.body_characters?.novel_chapters||0))throw new Error('Character-count verification failed.');
+  const txt=manuscriptText(data);const hash=await digest(JSON.stringify(data));
+  data.verification={downloaded_at:new Date().toISOString(),sha256:hash,verified_counts:{stories:data.stories.length,story_versions:data.story_versions.length,novel_chapters:data.novel_chapters.length},verified_body_characters:bodyTotal};
+  backup=data;
+  const zip=new JSZip();zip.file('storyverse-backup.json',JSON.stringify(data,null,2));zip.file('storyverse-manuscripts.txt',txt);
+  const mailFolder=zip.folder('email-backups');
+  for(const s of data.stories)mailFolder.file('story-'+s.id+'-'+clean(s.title)+'.eml',eml('StoryVerse manuscript - '+s.title,'Title: '+s.title+'\nGenre: '+(s.genre||'')+'\nUpdated: '+(s.updated_at||'')+'\n\n'+(s.body||'')));
+  for(const v of data.story_versions)mailFolder.file('version-'+v.id+'-'+clean(v.title)+'.eml',eml('StoryVerse saved version - '+v.title,'Title: '+v.title+'\nStory ID: '+v.story_id+'\nSaved: '+(v.created_at||'')+'\n\n'+(v.body||'')));
+  for(const c of data.novel_chapters)mailFolder.file('chapter-'+c.chapter_id+'-'+clean(c.title)+'.eml',eml('StoryVerse chapter - '+c.title,'Title: '+c.title+'\nChapter: '+c.chapter_index+'\nNovel ID: '+c.novel_id+'\n\n'+(c.content||'')));
+  zip.file('README.txt','Private StoryVerse backup. Keep this ZIP somewhere you control. The email-backups folder contains one .eml per manuscript, saved version and chapter. Open an .eml in your email app and send it to an address you control. No email was sent automatically. SHA-256: '+hash);
+  zipBlob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6}});
+  say('result','BACKUP VERIFIED\nStories: '+counts.stories+' ('+storyBodyChars.toLocaleString()+' body characters)\nSaved versions: '+counts.story_versions+' ('+versionBodyChars.toLocaleString()+' body characters)\nChapters: '+counts.novel_chapters+' ('+chapterBodyChars.toLocaleString()+' body characters)\nTotal manuscript characters: '+bodyTotal.toLocaleString()+'\nSHA-256: '+hash+'\n\nDownload all three files below. Keep the JSON and ZIP outside GitHub.','good');
+  $('downloads').hidden=false;
+ }catch(e){console.error(e);say('result','BACKUP NOT VERIFIED\n'+(e.message||'Unexpected error')+'\n\nDo not treat any partial export as a backup.','bad')}
+ finally{btn.disabled=false}
+};
+$('jsonBtn').onclick=()=>backup&&download('storyverse-backup.json',new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}));
+$('textBtn').onclick=()=>backup&&download('storyverse-manuscripts.txt',new Blob([manuscriptText(backup)],{type:'text/plain;charset=utf-8'}));
+$('zipBtn').onclick=()=>zipBlob&&download('storyverse-email-backups.zip',zipBlob);
+sb?.auth.onAuthStateChange((_event,session)=>showUser(session?.user||null));
+session();
+})();
+</script></body></html>
