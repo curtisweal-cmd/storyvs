@@ -149,7 +149,7 @@ SUMMARY:
 <an updated summary of the WHOLE story so far including this chapter, under 400 words, listing key characters, levels, powers and open threads>`;
 
   const { chapter, summary, provider } = await write(prompt);
-  const wordCount = chapter.trim().split(/\\s+/).filter(Boolean).length;
+  const wordCount = chapter.trim().split(/\s+/).filter(Boolean).length;
   if (!chapter.trim()) throw new Error("Series writer returned an empty chapter.");
   if (wordCount < 1800) throw new Error(`Series chapter too short: ${wordCount} words; minimum 1800.`);
   const heading = String(context.chapterHeading || "Chapter 1").replace(/\\d+/, String(n));
