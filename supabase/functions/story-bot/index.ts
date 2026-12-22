@@ -277,6 +277,7 @@ Deno.serve(async (req) => {
       ? batchStateRow.working_state as Record<string, unknown>
       : {};
     const hasCheckpoint = typeof savedState.stage === "string" && savedState.stage.length > 0;
+    let workingState: Record<string, unknown> = hasCheckpoint ? savedState : {};
 
     let novel: Record<string, unknown> | null = null;
     let storyId: number | null = null;
@@ -545,12 +546,11 @@ Do not change the established title, genre, premise, characters, point of view, 
     }).eq("batch_id", batch.batch_id);
     if (batchRangeError) throw new Error("Could not update the batch chapter range: " + batchRangeError.message);
 
-        const contextText = buildPromptContext(context);
-    const written: WrittenChapter[] = [];
+    const contextText = buildPromptContext(context);
     const reviewErrors: string[] = [];
-    let priorText = existingBody;
 
-    for (let i = 0; i < CHAPTERS_PER_BATCH; i++) {
+    if (stage === "write") {
+    for (let i = written.length; i < Math.min(written.length + 1, CHAPTERS_PER_BATCH); i++) {
       const number = startNumber + i;
       const outline = planChapters[number - 1] || planChapters[i] || {};
       const chapterTitle = String(outline.title || `Chapter ${number}`);
@@ -665,6 +665,31 @@ Return the complete revised chapter, at least ${MIN_WORDS} words, preserving the
         chapters_approved: written.filter((item) => item.approved).length,
       }).eq("batch_id", batch.batch_id);
       if (progressError) throw new Error("Could not update batch progress: " + progressError.message);
+    }
+
+    const nextStage = written.length >= CHAPTERS_PER_BATCH ? "finalize" : "write";
+    workingState = {
+      ...workingState,
+      stage: nextStage,
+      written,
+      prior_text: priorText,
+    };
+    const { error: checkpointError } = await admin.from("bot_batches").update({
+      working_state: workingState,
+      chapters_written: written.length,
+      chapters_approved: written.filter((item) => item.approved).length,
+      locked_until: null,
+    }).eq("batch_id", batch.batch_id);
+    if (checkpointError) throw new Error("Could not save chapter checkpoint: " + checkpointError.message);
+    return json({
+      bot,
+      batch_id: batch.batch_id,
+      status: "running",
+      stage: nextStage,
+      chapters_written: written.length,
+      chapters_planned: CHAPTERS_PER_BATCH,
+      continue: true,
+    });
     }
 
     const reviewBatchText = written.map((chapter) =>
