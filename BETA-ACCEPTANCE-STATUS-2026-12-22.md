@@ -54,3 +54,18 @@ A fresh read-only count on 2026-12-22 also measured 332,001 body characters in `
 5. Keep both autonomous bot locks closed until phone acceptance passes.
 6. Only after the above gates, implement the genre freedom, shared write RPC, shared manuscript-format object, and reconcile §§2, 4, and 8 of `STORYVERSE-ORDERS.md`. Preserve §§7 and 9 exactly.
 7. Do not deploy based solely on a successful commit or pull request. Verify deployed operation separately.
+
+
+---
+
+## Follow-up — writing tools recovery, owner-confirmed 2026-12-22
+
+The owner explicitly confirmed that the writing tools are now working. This supersedes the
+earlier partial text-box failure as the current owner-reported status. The repair status is
+recorded in `WRITING-TOOLS-FIX.md` (commit
+`d32bb0bf4d871aecceea3f2ab64bc3f87b3a8d86`).
+
+This does **not** independently prove repeatability or close the remaining release gates.
+The previously reported 33 backup files remain owner-reported evidence; the required complete
+owner-held export of all three live tables, with exact row-count and full-body verification,
+must not be marked complete unless that exact check has been confirmed.
