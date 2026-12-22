@@ -62,7 +62,7 @@ function parseJson(text: string): Record<string, unknown> {
 
 function contextBlock(body: Record<string, unknown>): string {
   const context = String(body.story_context || "").trim();
-  return context ? `CANONICAL STORY CONTEXT — judge all work against these requirements:\\n${context}\\n\\n` : "";
+  return context ? `CANONICAL STORY CONTEXT — judge all work against these requirements:\n${context}\n\n` : "";
 }
 
 function planPrompt(body: Record<string, unknown>): string {
