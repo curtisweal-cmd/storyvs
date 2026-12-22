@@ -1189,7 +1189,7 @@ function versionsKey(){return 'sv_story_versions_'+String(editingId??'new')}
 function versionStoryDbId(){
  const s=findStory(editingId);
  if(s?.cloud&&s.dbId!==undefined&&s.dbId!==null)return Number(s.dbId);
- const m=String(editingId??'').match(/^db(\\d+)$/);
+ const m=String(editingId??'').match(/^db(\d+)$/);
  return m?Number(m[1]):null;
 }
 async function loadStoryVersions(){
@@ -1727,7 +1727,7 @@ async function autosaveWorkingText(){
     const startedFor=editingId;
     const existing=findStory(startedFor);
     const row={title:snapshot.title||'Untitled draft',genre:snapshot.genre,description:snapshot.desc,body:snapshot.body,original_body:existing?(existing.originalBody??existing.body??''):snapshot.body,edited_body:snapshot.body,story_plan:snapshot.plan,published:false,author_id:myName(),user_id:me.id,updated_at:new Date().toISOString()};
-    const cloudId=existing?.cloud?existing.dbId:(/^db\\d+$/.test(String(startedFor))?Number(String(startedFor).slice(2)):null);
+    const cloudId=existing?.cloud?existing.dbId:(/^db\d+$/.test(String(startedFor))?Number(String(startedFor).slice(2)):null);
     const query=cloudId!==null
       ?sb.from('stories').update(row).eq('id',cloudId).eq('user_id',me.id).select().single()
       :sb.from('stories').insert(row).select().single();
