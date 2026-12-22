@@ -27,6 +27,12 @@ export interface StoryContext {
   characters: string;
   chapterIdeas?: string;
   plotPoints: string;
+  /** Existing Story Planner fields retained for backward compatibility. */
+  idea?: string;
+  mainCharacter?: string;
+  conflict?: string;
+  setting?: string;
+  plotOutline?: string;
 }
 
 export const DEFAULT_FORMAT: Pick<
@@ -127,6 +133,11 @@ export function randomizeMissingContext(
     plotPoints: isMissing(partial.plotPoints)
       ? choose(RANDOM_POOLS.plotPoints)
       : String(partial.plotPoints),
+    idea: isMissing(partial.idea) ? "" : String(partial.idea),
+    mainCharacter: isMissing(partial.mainCharacter) ? "" : String(partial.mainCharacter),
+    conflict: isMissing(partial.conflict) ? "" : String(partial.conflict),
+    setting: isMissing(partial.setting) ? "" : String(partial.setting),
+    plotOutline: isMissing(partial.plotOutline) ? "" : String(partial.plotOutline),
   };
 }
 
@@ -146,6 +157,11 @@ export function buildPromptContext(ctx: StoryContext): string {
     `IMPORTANT CHARACTERS: ${value(ctx.characters)}`,
     `CHAPTER IDEAS: ${value(ctx.chapterIdeas)}`,
     `PLOT POINTS ALREADY ESTABLISHED: ${value(ctx.plotPoints)}`,
+    `CORE IDEA: ${value(ctx.idea)}`,
+    `MAIN CHARACTER: ${value(ctx.mainCharacter)}`,
+    `CENTRAL CONFLICT: ${value(ctx.conflict)}`,
+    `SETTING: ${value(ctx.setting)}`,
+    `PLOT OUTLINE: ${value(ctx.plotOutline)}`,
     "",
     "STRICT CONTINUITY AND STYLE RULES:",
     "- Preserve the supplied characters, names, relationships, motivations and established facts.",
