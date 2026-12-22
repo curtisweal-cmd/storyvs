@@ -9,7 +9,8 @@
 export type StoryPOV =
   | "First person"
   | "Third person limited"
-  | "Third person omniscient";
+  | "Third person omniscient"
+  | "Second person";
 
 export type StoryTense = "Past" | "Present";
 export type StoryAudience = "Middle Grade" | "Young Adult" | "Adult";
@@ -39,7 +40,7 @@ export const DEFAULT_FORMAT: Pick<
   StoryContext,
   "pov" | "tense" | "audience" | "bookLength" | "chapterHeading"
 > = {
-  pov: "Third person limited",
+  pov: "Third person omniscient",
   tense: "Past",
   audience: "Adult",
   bookLength: "Full-length novel",
@@ -70,7 +71,7 @@ const RANDOM_POOLS = {
     "A difficult journey tests a small group whose members each have something important to lose.",
     "An unexplained event disrupts a familiar world and reveals a much larger conflict.",
   ],
-  pov: ["First person", "Third person limited", "Third person omniscient"] as StoryPOV[],
+  pov: ["First person", "Third person limited", "Third person omniscient", "Second person"] as StoryPOV[],
   tense: ["Past", "Present"] as StoryTense[],
   audience: ["Middle Grade", "Young Adult", "Adult"] as StoryAudience[],
   bookLength: ["Short story", "Novella", "Full-length novel"] as StoryBookLength[],
@@ -131,6 +132,7 @@ export function normalizeStoryContext(
     ? /first/i.test(rawPov) ? "First person"
       : /omni/i.test(rawPov) ? "Third person omniscient"
       : /limited/i.test(rawPov) ? "Third person limited"
+      : /second/i.test(rawPov) ? "Second person"
       : undefined
     : undefined;
   const rawTense = text(partial.tense);
@@ -185,7 +187,12 @@ export function normalizeStoryContext(
  */
 export function randomizeMissingContext(
   partial: Partial<StoryContext> = {},
+  isExistingStory = true,
 ): StoryContext {
+  // Existing manuscripts keep their saved context unchanged. Callers must
+  // supply a complete context when isExistingStory is true.
+  if (isExistingStory) return { ...partial } as StoryContext;
+
   // Canonicalize free-form planner labels before filling gaps. This prevents
   // values such as "Third-person limited following Liora" from leaking into
   // the prompt as a non-enum POV and confusing the writer about pronouns.
