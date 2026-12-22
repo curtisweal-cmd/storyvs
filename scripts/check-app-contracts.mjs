@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { DEFAULT_FORMAT, randomizeMissingContext, buildPromptContext } from "../lib/story-context.js";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const sqlFiles = [
@@ -17,6 +18,29 @@ const sqlFiles = [
 ];
 const sql = sqlFiles.map((path) => readFileSync(new URL(path, import.meta.url), "utf8")).join("\n");
 const errors = [];
+const sampleContext = randomizeMissingContext({
+  title: "Acceptance Test",
+  genre: "Fantasy",
+  description: "A test premise used to verify shared story context.",
+});
+const contextPrompt = buildPromptContext(sampleContext);
+for (const field of ["TITLE:", "GENRE:", "DESCRIPTION / PREMISE:", "POINT OF VIEW:", "TENSE:", "INTENDED AUDIENCE:", "BOOK LENGTH:", "CHAPTER HEADING STYLE:", "IMPORTANT CHARACTERS:", "CHAPTER IDEAS:", "PLOT POINTS ALREADY ESTABLISHED:"]) {
+  if (!contextPrompt.includes(field)) errors.push("StoryContext prompt is missing: " + field);
+}
+if (DEFAULT_FORMAT.pov !== "Third person limited" || DEFAULT_FORMAT.tense !== "Past"
+    || DEFAULT_FORMAT.audience !== "Adult" || DEFAULT_FORMAT.bookLength !== "Full-length novel"
+    || DEFAULT_FORMAT.chapterHeading !== "Chapter 1") {
+  errors.push("StoryContext default format values do not match the approved defaults.");
+}
+if (html.includes("story_chapters") || html.includes("novel_chapters")) {
+  errors.push("The active app save/read code still references a legacy chapter table.");
+}
+if (!html.includes("functions.invoke('story-save'")) {
+  errors.push("The app is not using the authenticated atomic story-save endpoint.");
+}
+if (!html.includes("bottom:76px") || !html.includes("id=\"soundDock\"")) {
+  errors.push("The non-blocking Read Aloud dock is missing or misplaced.");
+}
 const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map((m) => m[1]);
 const duplicateIds = [...new Set(ids)].filter((id) => ids.filter((x) => x === id).length > 1);
 if (duplicateIds.length) errors.push("Duplicate HTML IDs: " + duplicateIds.join(", "));
