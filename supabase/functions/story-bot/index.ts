@@ -228,7 +228,8 @@ Deno.serve(async (req) => {
     }
 
     const owner = await ownerAccount();
-    const key = idempotencyKey(bot, new Date(), request.test_story === true ? "acceptance-test" : "");
+    const testRunId = request.test_story === true ? String(request.test_run_id || "acceptance-test").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 40) : "";
+    const key = idempotencyKey(bot, new Date(), testRunId);
     let batch: { batch_id: string; status: string; chapters_written: number } | null = null;
     const { data: existingBatch, error: batchReadError } = await admin
       .from("bot_batches")
