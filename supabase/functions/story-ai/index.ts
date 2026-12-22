@@ -121,7 +121,7 @@ Deno.serve(async (req) => {
   let b: Record<string, unknown>;
   try { b = await req.json(); } catch { return json({ error: "Bad request." }, 400); }
   const words = [150, 350, 700].includes(Number(b.words)) ? Number(b.words) : 350;
-  const teaching = b.mode === "teach";
+  const teaching = b.mode === "teach";\n  if (teaching) return json({ error: "The writing-teacher feature has been removed." }, 410);
   const assisting = b.mode === "assist";
   const section = String(b.section || "writing section").slice(0, 80);
   const action = String(b.action || "help").slice(0, 40);
@@ -151,7 +151,7 @@ Deno.serve(async (req) => {
     if (bal === null) return json({ error: "You're out of credits. Grab a pack in Profile to keep going.", credits: 0 }, 402);
   }
 
-  const planText = Object.entries(plan).map(([k, v]) => String(k) + ": " + String(v || "").slice(0, 3000)).filter((x) => !x.endsWith(": ")).join("\n");
+  const planText = Object.entries(plan).map(([k, v]) => String(k) + ": " + (v && typeof v === "object" ? JSON.stringify(v) : String(v || "").slice(0, 3000))).filter((x) => !x.endsWith(": ")).join("\n");
   const continuing = assisting && action === "continue";
   const targetedSection = assisting && !continuing && section.toLowerCase() !== "entire manuscript";
   const prompt = targetedSection

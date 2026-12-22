@@ -233,11 +233,31 @@ h1,h2,h3,h4,.sv-box-title,.story-info h3,.pack b{font-family:var(--serif)}
   border:1px solid var(--gold);color:#f4efe2
 }
 @media(min-width:700px){.app{box-shadow:0 0 60px #0009}}
+
+/* Complete app-wide midnight-blue and antique-gold theme. */
+body,.app,.page{background-color:var(--bg)!important;color:var(--text)!important}
+header{background:#0d1428f5!important;border-bottom:1px solid var(--line-gold)!important}
+.page h2,.section h2{color:var(--gold-bright)!important}
+.card,.sv-box,.profilebox,.notice,.ai-box,.story,.tile,.pack,.player,.collab-post,.collab-comment,.forum-chip,.story-menu,.writer-float-menu{
+ background:linear-gradient(180deg,var(--panel2),var(--panel))!important;color:var(--text)!important;border:1px solid var(--line-gold)!important
+}
+.hero{background:radial-gradient(circle at 88% 12%,rgba(123,107,181,.45) 0,transparent 42%),linear-gradient(135deg,#1c2547,#0f1730 72%)!important;border:1px solid var(--line-gold)!important}
+.field,input,select,textarea{background:#0d1428!important;color:var(--text)!important;border:1px solid var(--line-gold)!important}
+.field::placeholder,textarea::placeholder{color:#817b68!important}
+.btn{background:linear-gradient(180deg,var(--gold-bright),var(--gold))!important;color:#221b06!important;border:1px solid var(--gold)!important}
+.btn.secondary,.tabbtn,.forum-chip{background:var(--panel2)!important;color:var(--text)!important;border:1px solid var(--line-gold)!important}
+.btn.ghost{background:transparent!important;color:var(--gold-bright)!important;border-color:transparent!important}
+.tabbtn.on,.forum-chip.active{background:#253153!important;color:var(--gold-bright)!important;border-color:var(--gold)!important}
+.nav{background:#0d1428f5!important;border-top:1px solid var(--line-gold)!important}
+.nav button{color:var(--muted)!important}.nav button.active{color:var(--gold-bright)!important;text-shadow:0 0 10px rgba(201,162,39,.45)}
+#write #storyBody{background:linear-gradient(160deg,#f7ecd6,#e2cda2)!important;color:#241a10!important;border:1px solid var(--gold)!important;font-family:Georgia,'Times New Roman',serif}
+.reader-body{background:transparent!important;color:#efe9d8!important}
+#suggestions{display:none!important}
 </style>
 </head>
 <body>
 <div class="app">
-<header><div class="brand"><div class="logo">Story<span>Verse</span></div><button class="coins" onclick="openCredits()">Account · <span id="coinCount">Log in</span></button></div><div class="sub">Your writing space</div></header>
+<header><div class="brand"><div class="logo">Story<span>Verse</span></div><button class="coins" onclick="openCredits()">Account · <span id="coinCount">Log in</span></button></div></header>
 
 <main>
 <section id="profile" class="page"><div class="section-head"><h2>Your account</h2></div><h2>Your creator space</h2><div class="profilebox"><div class="profileicon">✦</div><label>Display name</label><input class="field" id="displayName" placeholder="Your creator name"><label>About you</label><textarea class="field" id="aboutMe" placeholder="Tell the community what you love creating…"></textarea><button class="btn" onclick="saveProfile()">Save profile</button></div>
@@ -270,9 +290,7 @@ h1,h2,h3,h4,.sv-box-title,.story-info h3,.pack b{font-family:var(--serif)}
 <button class="btn secondary" id="adminBtn" style="width:100%;display:none;margin:12px 0 8px" onclick="openAdmin()">🛠 Admin panel</button>
 <button class="btn ghost" onclick="logout()">Log out</button>
 </div>
-<h3 style="margin:16px 0 4px">✨ AI writing studio</h3>
-<p class="small">AI writing runs through a secure Supabase Edge Function. Your AI provider key stays on the server and is never stored in this page or in your browser.</p>
-<div class="notice" id="aiStatus">Log in to use AI writing. Each write uses 1 credit.</div>
+
 </div>
 <div class="section" style="padding:0" id="creatorEarningsBox">
 <h2>Creator rewards · beta</h2>
@@ -309,7 +327,29 @@ h1,h2,h3,h4,.sv-box-title,.story-info h3,.pack b{font-family:var(--serif)}
 </section>
 
 <section id="write" class="page"><h2 id="editorTitle">Create a story</h2><div id="activeStoryIndicator" role="status" style="display:inline-flex;align-items:center;gap:7px;margin:0 0 12px;padding:7px 11px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:13px"><span aria-hidden="true">📖</span><span id="activeStoryName">No active story selected</span></div><p class="muted">Start with an idea. You can edit your draft anytime on this device.</p><label>Story title</label><input class="field" id="storyTitle" placeholder="Give your story a name"><label>Genre</label><select class="field" id="storyGenre"><option>Fantasy</option><option>Romance</option><option>Mystery</option><option>Science fiction</option><option>Horror</option><option>Adventure</option><option>Other</option></select><label>Short description</label><textarea class="field" id="storyDesc" placeholder="Give the reader the one-sentence hook."></textarea>
-<div class="card" id="storyPlanBox" style="padding:16px;margin:16px 0;background:var(--card);border:1px solid var(--line)">
+<div class="card" id="novelFormatBox" style="padding:14px;margin:14px 0;background:var(--panel);border:1px solid var(--line)">
+<h3 style="margin:0 0 6px">📚 Manuscript format &amp; story direction</h3><p class="small">These settings belong to this story. They save with your plan and guide AI writing.</p>
+<label for="novelTone">2. Tone</label><select class="field" id="novelTone"><option value="">Choose a tone</option><option>Light</option><option>Dark</option><option>Funny</option><option>Tense</option><option>Warm</option><option>Gritty</option><option>Hopeful</option><option>Eerie</option><option>Romantic</option><option>Bleak</option></select>
+<label for="novelPOV">3. Point of view</label><select class="field" id="novelPOV"><option>Third person omniscient</option><option>First person</option><option>Second person</option><option>Third person limited</option></select>
+<label for="novelTense">4. Tense</label><select class="field" id="novelTense"><option>Past tense</option><option>Present tense</option></select>
+<label for="novelContentLevel">6. Content level</label><select class="field" id="novelContentLevel"><option>Clean</option><option>Mild</option><option>Mature</option></select>
+<label for="novelPacing">7. Pacing</label><select class="field" id="novelPacing"><option value="">Choose pacing</option><option>Slow burn</option><option>Steady</option><option>Fast</option><option>Drifting</option><option>Relentless</option></select>
+<label for="novelAudience">Intended audience</label><select class="field" id="novelAudience"><option>Adult</option><option>Young adult</option><option>Middle grade</option><option>Children</option><option>All ages</option></select>
+<label for="novelLength">Book length</label><select class="field" id="novelLength"><option>Full-length novel</option><option>Novella</option><option>Short story</option><option>Series / multiple books</option></select>
+<label for="chapterTitle">Chapter title</label><input class="field" id="chapterTitle" value="Chapter 1" placeholder="Chapter 1 — The Beginning">
+<details style="margin-top:12px"><summary style="cursor:pointer;color:var(--gold);font-weight:700;padding:8px 0">Manuscript layout and typography</summary>
+<label for="formatLayout">Layout</label><select class="field" id="formatLayout"><option>Phone reading</option><option>Printed book</option></select>
+<label for="formatFont">Font</label><select class="field" id="formatFont"><option>Serif</option><option>Sans serif</option></select>
+<label for="formatScreenSize">Screen font size: <output id="formatScreenSizeValue">18 px</output></label><input class="field" id="formatScreenSize" type="range" min="14" max="22" step="1" value="18">
+<label for="formatPrintSize">Print font size: <output id="formatPrintSizeValue">11 pt</output></label><input class="field" id="formatPrintSize" type="range" min="10" max="14" step="1" value="11">
+<label for="formatPageSize">Print page size</label><select class="field" id="formatPageSize"><option>A5</option><option>A4</option><option>Letter</option><option>Digest</option><option>Mass market</option></select>
+<label for="formatMargins">Print margins: <output id="formatMarginsValue">20 mm</output></label><input class="field" id="formatMargins" type="range" min="12" max="30" step="1" value="20">
+<label for="formatScreenAlignment">Screen alignment</label><select class="field" id="formatScreenAlignment"><option>Left</option><option>Justified</option></select>
+<label for="formatPrintAlignment">Print alignment</label><select class="field" id="formatPrintAlignment"><option>Justified</option><option>Left</option></select>
+<label for="formatScreenParagraphs">Screen paragraphs</label><select class="field" id="formatScreenParagraphs"><option>Blank line</option><option>First-line indent</option></select>
+<label for="formatPrintParagraphs">Print paragraphs</label><select class="field" id="formatPrintParagraphs"><option>First-line indent</option><option>Blank line</option></select>
+<label for="formatChapterHeading">Chapter heading style</label><select class="field" id="formatChapterHeading"><option>Number and title centred</option><option>Number centred, title below</option><option>Title only centred</option><option>Number and title left aligned</option><option>Decorative chapter heading</option></select>
+</details></div> <div class="card" id="storyPlanBox" style="padding:16px;margin:16px 0;background:var(--card);border:1px solid var(--line)">
 <h3 style="margin:0 0 6px">🧭 Build your story step by step</h3><p class="small">You don't need to know everything. Answer a few prompts and StoryVerse will turn your ideas into a story plan.</p>
 <label>1. The big idea</label><textarea class="field" id="planIdea" placeholder="A young mechanic discovers the abandoned train can travel through time…"></textarea>
 <label>2. Main character</label><textarea class="field" id="planHero" placeholder="Who are they? What do they want? What are they afraid of?"></textarea>
@@ -321,14 +361,7 @@ h1,h2,h3,h4,.sv-box-title,.story-info h3,.pack b{font-family:var(--serif)}
 <label>8. Plot points so far (what has already happened)</label><textarea class="field" id="planPoints" rows="3" placeholder="• Mia finds the train&#10;• The conductor warns her not to go back&#10;Add each big event here so the AI never forgets it."></textarea>
 <div class="small">Tip: rough notes are perfect. You can leave boxes blank and let the AI help fill the gaps.</div>
 </div>
-<div class="card" id="novelFormatBox" style="padding:14px;margin:14px 0;background:var(--panel);border:1px solid var(--line)">
-<h3 style="margin:0 0 6px">📚 Novel format</h3><p class="small">Set the manuscript style once. These choices are saved with your story and guide AI writing.</p>
-<label for="novelPOV">Point of view</label><select class="field" id="novelPOV"><option>Third person limited</option><option>First person</option><option>Third person omniscient</option><option>Second person</option></select>
-<label for="novelTense">Tense</label><select class="field" id="novelTense"><option>Past tense</option><option>Present tense</option></select>
-<label for="novelAudience">Intended audience</label><select class="field" id="novelAudience"><option>Adult</option><option>Young adult</option><option>Middle grade</option><option>Children</option></select>
-<label for="novelLength">Book length</label><select class="field" id="novelLength"><option>Full-length novel</option><option>Novella</option><option>Short story</option><option>Series / multiple books</option></select>
-<label for="chapterTitle">Chapter heading</label><input class="field" id="chapterTitle" value="Chapter 1" placeholder="Chapter 1 — The Beginning">
-</div>
+
 <label id="chapterBodyLabel">Write your chapter</label><div class="toolbar" style="margin:6px 0 8px"><button class="btn secondary" id="editorUndo" onclick="undoEdit()" disabled>↶ Undo</button><button class="btn secondary" id="editorRedo" onclick="redoEdit()" disabled>↷ Redo</button></div><textarea class="field" id="storyBody" rows="12" placeholder="Start writing here, or ask StoryVerse to write the opening using your plan…"></textarea>
 <div class="card" style="padding:12px;margin:8px 0 14px"><div class="row" style="justify-content:space-between"><b>Draft progress</b><span class="small" id="draftStats">0 words · 0 characters</span></div><div class="small" id="draftTip" style="margin-top:5px">A first draft doesn't need to be perfect. Keep going.</div></div>
 <div class="card" id="storyVersions" style="padding:12px;margin:12px 0"><b>Saved versions</b> <span id="versionCount">0 / 3</span><p class="small">Your three most recent versions are kept here.</p><div id="versionList" class="toolbar"></div></div><div class="ai-box">
@@ -343,8 +376,8 @@ h1,h2,h3,h4,.sv-box-title,.story-info h3,.pack b{font-family:var(--serif)}
 
 <section id="community" class="page">
 <div class="section-head"><h2>Creator community</h2><button class="btn ghost" onclick="go('profile')">← Account</button></div>
-<p class="muted">Share suggestions, find collaborators, and build stories together.</p>
-<div class="card" id="suggestions" style="padding:15px;margin:14px 0">
+<p class="muted">Collaborate with other writers in the forums.</p>
+<div class="card" id="suggestions" hidden style="display:none!important;padding:15px;margin:14px 0">
  <div class="toolbar" style="justify-content:space-between;align-items:center;flex-wrap:wrap"><h3 style="margin:0">🌎 Story suggestion board</h3><div class="toolbar"><button class="btn secondary" type="button" onclick="refreshCommunity()">Refresh</button><button class="btn secondary" type="button" onclick="shareSuggestionsBoard()">Share board link</button></div></div>
  <p class="small">A public board for story twists, characters, creatures, settings, and ideas.</p>
  <textarea class="field" id="ideaText" placeholder="I have an idea for a story…"></textarea>
@@ -720,9 +753,9 @@ With the golden eggs and the singing harp, Jack and his mother were never poor a
 ];
 
 /* ---------- Stories ---------- */
-function readStoryPlan(){return {idea:$('planIdea').value,hero:$('planHero').value,conflict:$('planConflict').value,setting:$('planSetting').value,plot:$('planPlot').value,cast:$('planCast').value,chapters:$('planChapters').value,points:$('planPoints')?$('planPoints').value:'',pov:$('novelPOV')?.value||'Third person omniscient',tense:$('novelTense')?.value||'Past tense',audience:$('novelAudience')?.value||'Adult',length:$('novelLength')?.value||'Full-length novel',chapterTitle:$('chapterTitle')?.value||'Chapter 1'}}
+function readManuscriptFormat(){return {layout:$('formatLayout')?.value||'Phone reading',font:$('formatFont')?.value||'Serif',screenSize:Number($('formatScreenSize')?.value||18),printSize:Number($('formatPrintSize')?.value||11),pageSize:$('formatPageSize')?.value||'A5',margins:Number($('formatMargins')?.value||20),screenAlignment:$('formatScreenAlignment')?.value||'Left',printAlignment:$('formatPrintAlignment')?.value||'Justified',screenParagraphs:$('formatScreenParagraphs')?.value||'Blank line',printParagraphs:$('formatPrintParagraphs')?.value||'First-line indent',chapterHeadingStyle:$('formatChapterHeading')?.value||'Number and title centred'}} function readStoryPlan(){return {idea:$('planIdea').value,hero:$('planHero').value,conflict:$('planConflict').value,setting:$('planSetting').value,plot:$('planPlot').value,cast:$('planCast').value,chapters:$('planChapters').value,points:$('planPoints')?$('planPoints').value:'',tone:$('novelTone')?.value||'',pov:$('novelPOV')?.value||'Third person omniscient',tense:$('novelTense')?.value||'Past tense',contentLevel:$('novelContentLevel')?.value||'Clean',pacing:$('novelPacing')?.value||'',audience:$('novelAudience')?.value||'Adult',length:$('novelLength')?.value||'Full-length novel',chapterTitle:$('chapterTitle')?.value||'Chapter 1',format:readManuscriptFormat()}} function applyManuscriptFormat(){const el=$('storyBody');if(!el)return;const f=readManuscriptFormat();el.style.fontFamily=f.font==='Sans serif'?'Arial, sans-serif':"Georgia, 'Times New Roman', serif";el.style.fontSize=(f.layout==='Printed book'?f.printSize*1.333:f.screenSize)+'px';el.style.textAlign=f.layout==='Printed book'?f.printAlignment.toLowerCase():f.screenAlignment.toLowerCase();el.style.textIndent=f.layout==='Printed book'&&f.printParagraphs==='First-line indent'?'1.5em':'0';for(const [id,value] of [['formatScreenSizeValue',f.screenSize+' px'],['formatPrintSizeValue',f.printSize+' pt'],['formatMarginsValue',f.margins+' mm']]){const out=$(id);if(out)out.textContent=value}}
 function currentStoryContext(){const plan=readStoryPlan();return {storyId:editingId,title:$('storyTitle')?.value?.trim()||'Untitled',genre:$('storyGenre')?.value||'Other',description:$('storyDesc')?.value?.trim()||'',plan,chapterTitle:plan.chapterTitle,manuscript:$('storyBody')?.value||''};}
-function writeStoryPlan(p={}){const ids={idea:'planIdea',hero:'planHero',conflict:'planConflict',setting:'planSetting',plot:'planPlot',cast:'planCast',chapters:'planChapters',points:'planPoints'};for(const [k,id] of Object.entries(ids)){const el=$(id);if(el)el.value=p?.[k]||''};if($('novelPOV'))$('novelPOV').value=p?.pov||'Third person omniscient';if($('novelTense'))$('novelTense').value=p?.tense||'Past tense';if($('novelAudience'))$('novelAudience').value=p?.audience||'Adult';if($('novelLength'))$('novelLength').value=p?.length||'Full-length novel';if($('chapterTitle'))$('chapterTitle').value=p?.chapterTitle||'Chapter 1'}
+function writeStoryPlan(p={}){const ids={idea:'planIdea',hero:'planHero',conflict:'planConflict',setting:'planSetting',plot:'planPlot',cast:'planCast',chapters:'planChapters',points:'planPoints'};for(const [k,id] of Object.entries(ids)){const el=$(id);if(el)el.value=p?.[k]||''};if($('novelTone'))$('novelTone').value=p?.tone||'';if($('novelPOV'))$('novelPOV').value=p?.pov||'Third person omniscient';if($('novelTense'))$('novelTense').value=p?.tense||'Past tense';if($('novelContentLevel'))$('novelContentLevel').value=p?.contentLevel||'Clean';if($('novelPacing'))$('novelPacing').value=p?.pacing||'';if($('novelAudience'))$('novelAudience').value=p?.audience||'Adult';if($('novelLength'))$('novelLength').value=p?.length||'Full-length novel';if($('chapterTitle'))$('chapterTitle').value=p?.chapterTitle||'Chapter 1';const f=p?.format||{};for(const [key,id,def] of [['layout','formatLayout','Phone reading'],['font','formatFont','Serif'],['screenSize','formatScreenSize',18],['printSize','formatPrintSize',11],['pageSize','formatPageSize','A5'],['margins','formatMargins',20],['screenAlignment','formatScreenAlignment','Left'],['printAlignment','formatPrintAlignment','Justified'],['screenParagraphs','formatScreenParagraphs','Blank line'],['printParagraphs','formatPrintParagraphs','First-line indent'],['chapterHeadingStyle','formatChapterHeading','Number and title centred']]){const el=$(id);if(el)el.value=f[key]??def}applyManuscriptFormat()}
 
 function newStory(){clearEditor();store('sv_active_story',null);skipActiveDraftRestore=true;go('write')}
 function hideUndo(){const b=document.getElementById('undo-banner')||document.querySelector('.undo-toast');if(b)b.style.display='none'}
@@ -1303,11 +1336,11 @@ function refreshHistory(){const x=hist(activeEditId);$('editorUndo').disabled=!x
 function recordEdit(id,before,after){if(before===after)return;const x=hist(id);x.undo.push(before);if(x.undo.length>100)x.undo.shift();x.redo=[];activeEditId=id;refreshHistory()}
 function undoEdit(){const el=$(activeEditId),x=hist(activeEditId);if(!el||!x.undo.length)return;x.redo.push(el.value);el.value=x.undo.pop();el.dispatchEvent(new Event('input',{bubbles:true}));refreshHistory()}
 function redoEdit(){const el=$(activeEditId),x=hist(activeEditId);if(!el||!x.redo.length)return;x.undo.push(el.value);el.value=x.redo.pop();el.dispatchEvent(new Event('input',{bubbles:true}));refreshHistory()}
-function installEditorHistory(){document.querySelectorAll('#write textarea,#write input').forEach(el=>{if(el.dataset.historyReady)return;el.dataset.historyReady='1';const id=el.id,x=hist(id);el.addEventListener('focus',()=>{activeEditId=id;refreshHistory()});el.addEventListener('beforeinput',()=>{x.pending=el.value});el.addEventListener('input',()=>{if(x.pending!==null&&x.pending!==el.value){recordEdit(id,x.pending,el.value);x.pending=null}if(id==='storyBody')updateDraftStats()})});refreshHistory()}
+function installEditorHistory(){document.querySelectorAll('#write textarea,#write input').forEach(el=>{if(el.dataset.historyReady)return;el.dataset.historyReady='1';const id=el.id,x=hist(id);el.addEventListener('focus',()=>{activeEditId=id;refreshHistory()});el.addEventListener('beforeinput',()=>{x.pending=el.value});el.addEventListener('input',()=>{if(x.pending!==null&&x.pending!==el.value){recordEdit(id,x.pending,el.value);x.pending=null}if(id==='storyBody')updateDraftStats();if(id.startsWith('format'))applyManuscriptFormat()})});refreshHistory()}
 const SECTION_AI_ACTIONS=[['Help me write','help'],['Continue this part','continue'],['Improve my writing','improve'],['Fix spelling & grammar','grammar'],['Expand my ideas','expand'],['Make it more interesting','engaging']];
 function addSectionAiTools(){
  if(document.body.dataset.sectionAiReady)return;document.body.dataset.sectionAiReady='1';
- const fields=['storyTitle','storyGenre','storyDesc','planIdea','planHero','planConflict','planSetting','planPlot','planCast','planChapters','planPoints','novelPOV','novelTense','novelAudience','novelLength','chapterTitle','storyBody'];
+ const fields=['storyTitle','storyGenre','storyDesc','planIdea','planHero','planConflict','planSetting','planPlot','planCast','planChapters','planPoints','novelTone','novelPOV','novelTense','novelContentLevel','novelPacing','novelAudience','novelLength','chapterTitle','storyBody'];
  fields.forEach(id=>{
   const el=$(id);if(!el||el.dataset.aiHelpReady)return;el.dataset.aiHelpReady='1';
   const bar=document.createElement('div');bar.className='toolbar';bar.style.cssText='margin:-3px 0 10px;justify-content:flex-end';
@@ -1887,7 +1920,7 @@ function captureWritingSnapshot(){
 }
 async function autosaveWorkingText(){
  const initial=captureWritingSnapshot();
- const hasContent=()=>initial.title||initial.body.trim()||initial.desc.trim()||Object.entries(initial.plan).some(([k,v])=>!['pov','tense','audience','length','chapterTitle'].includes(k)&&String(v||'').trim());
+ const hasContent=()=>initial.title||initial.body.trim()||initial.desc.trim()||Object.entries(initial.plan).some(([k,v])=>!['pov','tense','audience','length','chapterTitle','tone','contentLevel','pacing','format'].includes(k)&&String(v||'').trim());
  if(!hasContent())return;
  persistLocalStorySnapshot(initial);
  if(editingId!==null)store('sv_active_story',editingId);
@@ -1907,7 +1940,7 @@ async function autosaveWorkingText(){
    do{
     autosavePending=false;
     const snapshot=captureWritingSnapshot();
-    const meaningful=snapshot.title||snapshot.body.trim()||snapshot.desc.trim()||Object.entries(snapshot.plan).some(([k,v])=>!['pov','tense','audience','length','chapterTitle'].includes(k)&&String(v||'').trim());
+    const meaningful=snapshot.title||snapshot.body.trim()||snapshot.desc.trim()||Object.entries(snapshot.plan).some(([k,v])=>!['pov','tense','audience','length','chapterTitle','tone','contentLevel','pacing','format'].includes(k)&&String(v||'').trim());
     if(!meaningful)continue;
     persistLocalStorySnapshot(snapshot);
     const startedFor=editingId;
@@ -1984,7 +2017,7 @@ function syncWritingContext(){
  // chapter text, AI context and the active-story indicator.
  const snapshot={id:editingId,title:$('storyTitle')?.value||'',genre:$('storyGenre')?.value||'Fantasy',
   desc:$('storyDesc')?.value||'',body:$('storyBody')?.value||'',plan:readStoryPlan(),savedAt:new Date().toISOString()};
- if(!snapshot.title&&!snapshot.desc&&!snapshot.body&&!Object.entries(snapshot.plan).some(([k,v])=>!['pov','tense','audience','length','chapterTitle'].includes(k)&&String(v||'').trim()))return;
+ if(!snapshot.title&&!snapshot.desc&&!snapshot.body&&!Object.entries(snapshot.plan).some(([k,v])=>!['pov','tense','audience','length','chapterTitle','tone','contentLevel','pacing','format'].includes(k)&&String(v||'').trim()))return;
  persistLocalStorySnapshot(snapshot);
  if(editingId!==null&&editingId!==undefined)store('sv_active_story',editingId);
  const active=findStory(editingId);
@@ -1999,7 +2032,7 @@ function addSimpleAutosaveStatus(){
  const body=$('storyBody');if(!body)return;
  $('storyTitle').addEventListener('input',updateActiveStoryIndicator);updateActiveStoryIndicator();
  const status=document.createElement('div');status.id='autosaveStatus';status.className='save-status';status.textContent='Your writing saves automatically on this device';body.insertAdjacentElement('beforebegin',status);
- ['storyTitle','storyGenre','storyDesc','storyBody','planIdea','planHero','planConflict','planSetting','planPlot','planCast','planChapters','planPoints','novelPOV','novelTense','novelAudience','novelLength','chapterTitle'].forEach(id=>{
+ ['storyTitle','storyGenre','storyDesc','storyBody','planIdea','planHero','planConflict','planSetting','planPlot','planCast','planChapters','planPoints','novelTone','novelPOV','novelTense','novelContentLevel','novelPacing','novelAudience','novelLength','chapterTitle','formatLayout','formatFont','formatScreenSize','formatPrintSize','formatPageSize','formatMargins','formatScreenAlignment','formatPrintAlignment','formatScreenParagraphs','formatPrintParagraphs','formatChapterHeading'].forEach(id=>{
   const el=$(id);if(el){const sync=()=>{syncWritingContext();scheduleStoryAutosave()};el.addEventListener('input',sync);el.addEventListener('change',sync)}
  });
  // Flush the pending debounce when the app is backgrounded or the page is closed.

@@ -8,12 +8,27 @@
 
 export type StoryPOV =
   | "First person"
+  | "Second person"
   | "Third person limited"
   | "Third person omniscient";
 
 export type StoryTense = "Past" | "Present";
 export type StoryAudience = "Middle Grade" | "Young Adult" | "Adult";
 export type StoryBookLength = "Short story" | "Novella" | "Full-length novel";
+export type StoryContentLevel = "Clean" | "Mild" | "Mature";
+export interface ManuscriptFormat {
+  layout: "Phone reading" | "Printed book";
+  font: "Serif" | "Sans serif";
+  screenSize: number;
+  printSize: number;
+  pageSize: "A5" | "A4" | "Letter" | "Digest" | "Mass market";
+  margins: number;
+  screenAlignment: "Left" | "Justified";
+  printAlignment: "Left" | "Justified";
+  screenParagraphs: "Blank line" | "First-line indent";
+  printParagraphs: "Blank line" | "First-line indent";
+  chapterHeadingStyle: string;
+}
 
 export interface StoryContext {
   title: string;
@@ -24,6 +39,10 @@ export interface StoryContext {
   audience: StoryAudience;
   bookLength: StoryBookLength;
   chapterHeading: string;
+  tone?: string;
+  contentLevel?: StoryContentLevel;
+  pacing?: string;
+  format?: ManuscriptFormat;
   characters: string;
   chapterIdeas?: string;
   plotPoints: string;
@@ -39,7 +58,7 @@ export const DEFAULT_FORMAT: Pick<
   StoryContext,
   "pov" | "tense" | "audience" | "bookLength" | "chapterHeading"
 > = {
-  pov: "Third person limited",
+  pov: "Third person omniscient",
   tense: "Past",
   audience: "Adult",
   bookLength: "Full-length novel",
@@ -149,6 +168,25 @@ export function normalizeStoryContext(
       : "Full-length novel"
     : undefined;
 
+  const rawContentLevel = text(partial.contentLevel);
+  const contentLevel = rawContentLevel ? (/mature/i.test(rawContentLevel) ? "Mature" : /mild/i.test(rawContentLevel) ? "Mild" : /clean/i.test(rawContentLevel) ? "Clean" : undefined) : undefined;
+  const tone = text(partial.tone);
+  const pacing = text(partial.pacing);
+  const rawFormat = partial.format && typeof partial.format === "object" ? partial.format as Record<string, unknown> : undefined;
+  const format = rawFormat ? {
+    layout: /print/i.test(text(rawFormat.layout) || "") ? "Printed book" : "Phone reading",
+    font: /sans/i.test(text(rawFormat.font) || "") ? "Sans serif" : "Serif",
+    screenSize: Math.max(14, Math.min(22, Number(rawFormat.screenSize) || 18)),
+    printSize: Math.max(10, Math.min(14, Number(rawFormat.printSize) || 11)),
+    pageSize: ["A5","A4","Letter","Digest","Mass market"].includes(String(rawFormat.pageSize)) ? String(rawFormat.pageSize) as ManuscriptFormat["pageSize"] : "A5",
+    margins: Math.max(12, Math.min(30, Number(rawFormat.margins) || 20)),
+    screenAlignment: /justified/i.test(text(rawFormat.screenAlignment) || "") ? "Justified" : "Left",
+    printAlignment: /left/i.test(text(rawFormat.printAlignment) || "") ? "Left" : "Justified",
+    screenParagraphs: /indent/i.test(text(rawFormat.screenParagraphs) || "") ? "First-line indent" : "Blank line",
+    printParagraphs: /blank/i.test(text(rawFormat.printParagraphs) || "") ? "Blank line" : "First-line indent",
+    chapterHeadingStyle: text(rawFormat.chapterHeadingStyle) || "Number and title centred",
+  } as ManuscriptFormat : undefined;
+
   const characters = text(partial.characters ?? partial.cast);
   const chapterIdeas = chapterText(partial.chapterIdeas ?? partial.chapterOutline ?? partial.chapters);
   const plotPoints = text(partial.plotPoints ?? partial.points ?? partial.continuity);
@@ -161,6 +199,10 @@ export function normalizeStoryContext(
     ...(tense ? { tense } : {}),
     ...(audience ? { audience } : {}),
     ...(bookLength ? { bookLength } : {}),
+    ...(tone ? { tone } : {}),
+    ...(contentLevel ? { contentLevel } : {}),
+    ...(pacing ? { pacing } : {}),
+    ...(format ? { format } : {}),
     ...(text(partial.chapterHeading ?? partial.chapterTitle)
       ? { chapterHeading: text(partial.chapterHeading ?? partial.chapterTitle) }
       : {}),
