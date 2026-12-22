@@ -583,6 +583,106 @@ Return ONLY valid JSON with: title, blurb, premise, setting, hero, conflict, cha
       return json({ bot, batch_id: batch.batch_id, status: "running", chapters_written: written.length, chapters_planned: CHAPTERS_PER_BATCH, continue: true, ...response });
     };
 
+    if (stage === "continuation_plan_generate") {
+      const continuationPrompt = `${buildPromptContext(context)}
+
+Read the existing manuscript and plan the NEXT three chapters only.
+The next chapter numbers are ${startNumber}, ${startNumber + 1} and ${startNumber + 2}.
+STORY SO FAR:
+<manuscript>
+${existingBody.slice(-12000)}
+</manuscript>
+Return ONLY JSON with: chapters (three objects with number, title, goal and beats), continuity (updated facts and unresolved threads).
+Each chapter must have a distinct purpose, escalate cause-and-effect and avoid repeating earlier scenes.
+Do not change the established title, genre, premise, characters, point of view, tense, audience or book length.`;
+      const generated = await generate(
+        { system: PLANNER_SYSTEM, prompt: continuationPrompt, maxTokens: 3000, temperature: 0.75 },
+        `story-bot:${bot}:continuation-plan`,
+        250,
+      );
+      const continuationPlan = await parseJsonWithRepair(generated.text, `story-bot:${bot}:continuation-plan`);
+      return await saveCheckpoint({
+        ...workingState,
+        stage: "continuation_plan_review",
+        continuation_plan: continuationPlan,
+        continuation_attempt: Number(workingState.continuation_attempt || 0),
+      }, { stage: "continuation_plan_review" });
+    }
+
+    if (stage === "continuation_plan_review") {
+      const continuationPlan = (workingState.continuation_plan || {}) as Record<string, unknown>;
+      const nextChapters = Array.isArray(continuationPlan.chapters) ? continuationPlan.chapters as ChapterOutline[] : [];
+      if (nextChapters.length !== CHAPTERS_PER_BATCH) {
+        throw new Error(`Continuation planner returned ${nextChapters.length} outlines; expected ${CHAPTERS_PER_BATCH}.`);
+      }
+      const nextContinuity = String(continuationPlan.continuity || continuity || context.plotPoints);
+      const candidateContext: StoryContext = {
+        ...context,
+        chapterIdeas: nextChapters.map((chapter, index) =>
+          `Chapter ${chapter.number || startNumber + index}: ${chapter.title || ""}. Goal: ${chapter.goal || ""}. Beats: ${chapter.beats || ""}`
+        ).join("\\n"),
+        plotPoints: nextContinuity,
+      };
+      const candidatePlan = { ...plan, chapterOutline: nextChapters, chapters: nextChapters, continuity: nextContinuity };
+      const review = await callReview({
+        kind: "plan",
+        bot,
+        plan: candidatePlan,
+        story_context: buildPromptContext(candidateContext),
+      });
+      const score = Number(review.score || 0);
+      if (String(review.verdict || "") === "approve" && score >= 70) {
+        return await saveCheckpoint({
+          ...workingState,
+          stage: "write",
+          plan: candidatePlan,
+          context: candidateContext,
+          continuity: nextContinuity,
+          plan_chapters: nextChapters,
+          continuation_review: review,
+        }, { stage: "write", continuation_plan_approved: true, score });
+      }
+      const attempts = Number(workingState.continuation_attempt || 0);
+      if (attempts >= 2) {
+        throw new Error(`Continuation plan review rejected the next batch after 3 reviews (score ${score}).`);
+      }
+      return await saveCheckpoint({
+        ...workingState,
+        stage: "continuation_plan_revision",
+        continuation_candidate_plan: candidatePlan,
+        continuation_candidate_context: candidateContext,
+        continuation_review: review,
+        continuation_attempt: attempts + 1,
+      }, { stage: "continuation_plan_revision", score });
+    }
+
+    if (stage === "continuation_plan_revision") {
+      const review = (workingState.continuation_review || {}) as ReviewResult;
+      const currentPlan = (workingState.continuation_candidate_plan || workingState.continuation_plan || {}) as Record<string, unknown>;
+      const revisionPrompt = `${buildPromptContext(context)}
+
+The Gemini creative director did not approve this continuation plan.
+REVIEW SCORE: ${Number(review.score || 0)}
+REVIEW FINDINGS:
+${JSON.stringify(review.findings || review.blocking || {}, null, 2)}
+
+CURRENT NEXT-CHAPTER PLAN:
+${JSON.stringify(currentPlan, null, 2)}
+
+Revise ONLY the next three chapter outlines and continuity. Keep the established characters, premise, genre, POV, tense, audience and book length unchanged. Address the review findings directly. Make each chapter goal distinct, causal and escalating; preserve unresolved threads and do not repeat scenes from the existing manuscript. Return ONLY JSON with chapters (three objects with number, title, goal and beats) and continuity.`;
+      const revised = await generate(
+        { system: PLANNER_SYSTEM, prompt: revisionPrompt, maxTokens: 3000, temperature: 0.6 },
+        `story-bot:${bot}:continuation-plan-revision`,
+        250,
+      );
+      const continuationPlan = await parseJsonWithRepair(revised.text, `story-bot:${bot}:continuation-plan-revision`);
+      return await saveCheckpoint({
+        ...workingState,
+        stage: "continuation_plan_review",
+        continuation_plan: continuationPlan,
+      }, { stage: "continuation_plan_review", revised: true, attempt: workingState.continuation_attempt });
+    }
+
     if (stage === "write") {
       if (chapterIndex >= CHAPTERS_PER_BATCH) {
         workingState = { ...workingState, stage: "finalize", written, prior_text: priorText };
