@@ -1,6 +1,6 @@
 // StoryVerse automated writing bots: Dark Fantasy and Romance.
 // All manuscript persistence goes through stories + story_versions.
-// This handler deliberately does not access story_chapters or novel_chapters.
+// This handler persists complete manuscript snapshots through the versioned save RPC.
 
 import {
   admin,
@@ -147,17 +147,35 @@ function toContext(
       return `Chapter ${item.number || index + 1}: ${item.title || ""}. Goal: ${item.goal || ""}. Beats: ${item.beats || ""}`;
     }).join("\n")
     : String(source.chapterIdeas || "");
+  const povValue = String(source.pov || DEFAULT_FORMAT.pov);
+  const pov: StoryContext["pov"] = povValue === "First person" || povValue === "Third person omniscient"
+    ? povValue
+    : "Third person limited";
+  const tense: StoryContext["tense"] = /present/i.test(String(source.tense || "")) ? "Present" : "Past";
+  const audienceValue = String(source.audience || "Adult").toLowerCase();
+  const audience: StoryContext["audience"] = audienceValue.includes("young")
+    ? "Young Adult"
+    : audienceValue.includes("middle") || audienceValue.includes("child")
+      ? "Middle Grade"
+      : "Adult";
+  const lengthValue = String(source.bookLength || source.length || "Full-length novel").toLowerCase();
+  const bookLength: StoryContext["bookLength"] = lengthValue.includes("short")
+    ? "Short story"
+    : lengthValue.includes("novella") ? "Novella" : "Full-length novel";
   return {
     ...DEFAULT_FORMAT,
     ...source,
     title,
     genre,
     description,
+    pov,
+    tense,
+    audience,
+    bookLength,
     characters: Array.isArray(legacyCharacters) ? JSON.stringify(legacyCharacters) : String(legacyCharacters || ""),
     chapterIdeas: chaptersText,
     plotPoints: String(source.plotPoints || source.continuity || source.premise || ""),
-    bookLength: String(source.bookLength || "Full-length novel") as StoryContext["bookLength"],
-    chapterHeading: String(source.chapterHeading || "Chapter 1"),
+    chapterHeading: String(source.chapterHeading || source.chapterTitle || "Chapter 1"),
   } as StoryContext;
 }
 
@@ -505,7 +523,7 @@ Return the complete revised chapter, at least ${MIN_WORDS} words, preserving the
       story_context: contextText,
     });
     const continuityBlocking = Array.isArray(continuityReview.blocking) ? continuityReview.blocking : [];
-    if (String(continuityReview.verdict || "") !== "approve" || continuityBlocking.length) {
+    if (String(continuityReview.verdict || "") !== "approve" || Number(continuityReview.score || 0) < 70 || continuityBlocking.length) {
       throw new Error("Continuity review blocked the batch: " + JSON.stringify(continuityBlocking));
     }
 
@@ -521,7 +539,7 @@ Return the complete revised chapter, at least ${MIN_WORDS} words, preserving the
     });
     const directorFindings = directorReview.findings || {};
     const directorBlocking = Array.isArray(directorReview.blocking) ? directorReview.blocking : [];
-    if (String(directorReview.verdict || "") !== "approve" || directorBlocking.length) {
+    if (String(directorReview.verdict || "") !== "approve" || Number(directorReview.score || 0) < 70 || directorBlocking.length) {
       throw new Error("Creative director blocked the batch: " + JSON.stringify(directorBlocking));
     }
 
