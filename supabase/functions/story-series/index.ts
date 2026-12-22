@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { buildPromptContext, DEFAULT_FORMAT, randomizeMissingContext, type StoryContext } from "../_shared/story-context.ts";
+import { buildPromptContext, normalizeStoryContext, randomizeMissingContext } from "../_shared/story-context.ts";
 
 // StoryVerse series bot: adds the next chapter to every active series in story_series,
 // appending it to the same story so readers get one continuous book.
@@ -109,19 +109,17 @@ async function nextChapter(s: { story_id: number; summary: string; chapters: num
   const manuscript = String(latestVersion?.body || story.body || "");
   const n = s.chapters + 1;
   const savedPlan = (latestVersion?.story_plan || story.story_plan || {}) as Record<string, unknown>;
-  const characters = savedPlan.characters ?? savedPlan.characterList;
-  const context = randomizeMissingContext({
-    ...DEFAULT_FORMAT,
+  const context = randomizeMissingContext(normalizeStoryContext({
     ...savedPlan,
     title: String(story.title || ""),
     genre: String(story.genre || "Fantasy"),
     description: String(story.description || savedPlan.description || ""),
-    characters: Array.isArray(characters) ? JSON.stringify(characters) : String(characters || ""),
-    chapterIdeas: String(savedPlan.chapterIdeas || ""),
-    plotPoints: String(savedPlan.plotPoints || savedPlan.continuity || ""),
-    bookLength: String(savedPlan.bookLength || "Full-length novel") as StoryContext["bookLength"],
-    chapterHeading: String(savedPlan.chapterHeading || "Chapter 1"),
-  } as Partial<StoryContext>);
+    characters: savedPlan.characterList ?? savedPlan.characters,
+    chapterIdeas: savedPlan.chapterIdeas ?? savedPlan.chapterOutline ?? savedPlan.chapters,
+    plotPoints: savedPlan.plotPoints ?? savedPlan.points ?? savedPlan.continuity,
+    bookLength: savedPlan.bookLength ?? savedPlan.length,
+    chapterHeading: savedPlan.chapterHeading ?? savedPlan.chapterTitle,
+  }));
   const storyContextText = buildPromptContext(context);
   const cfg = SERIES[s.story_id] || DEFAULT;
   const lastPart = manuscript.slice(-6000);
