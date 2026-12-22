@@ -263,136 +263,178 @@ Deno.serve(async (req) => {
     }
     batchId = batch.batch_id;
 
-    const cutoff = new Date(Date.now() - ABANDON_AFTER_HOURS * 3600 * 1000).toISOString();
-    let continuable: Record<string, unknown> | null = null;
-    if (request.force_new !== true) {
-      const { data, error: novelReadError } = await admin
-        .from("novels")
-        .select("novel_id,story_id,title,planned_chapters,updated_at")
-        .eq("user_id", owner)
-        .eq("genre", spec.genre)
-        .eq("abandoned", false)
-        .in("status", ["draft", "reviewing", "approved", "published", "active"])
-        .gte("updated_at", cutoff)
-        .order("updated_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (novelReadError) throw new Error("Could not find the active novel: " + novelReadError.message);
-      continuable = data;
-    }
+    const lock = await admin.rpc("claim_story_bot_batch", {
+      p_batch_id: batch.batch_id,
+      p_lock_seconds: 170,
+    });
+    if (lock.error) throw new Error("Could not claim the bot batch: " + lock.error.message);
+    if (lock.data !== true) return json({ bot, batch_id: batch.batch_id, skipped: "batch-locked" });
 
-    let novel = continuable;
-    let storyId: number | null = novel?.story_id ? Number(novel.story_id) : null;
+    const { data: batchStateRow, error: stateReadError } = await admin
+      .from("bot_batches").select("working_state").eq("batch_id", batch.batch_id).single();
+    if (stateReadError) throw new Error("Could not read the batch checkpoint: " + stateReadError.message);
+    const savedState = batchStateRow?.working_state && typeof batchStateRow.working_state === "object"
+      ? batchStateRow.working_state as Record<string, unknown>
+      : {};
+    const hasCheckpoint = typeof savedState.stage === "string" && savedState.stage.length > 0;
+
+    let novel: Record<string, unknown> | null = null;
+    let storyId: number | null = null;
     let title = "";
     let description = "";
     let plan: Record<string, unknown> = {};
-    let context: StoryContext;
+    let context: StoryContext = {
+      title: "", genre: spec.genre, description: "", ...DEFAULT_FORMAT,
+      characters: "", chapterIdeas: "", plotPoints: "",
+    };
     let cast: unknown[] = [];
     let continuity = "";
     let existingBody = "";
     let planChapters: ChapterOutline[] = [];
+    let written: WrittenChapter[] = [];
+    let priorText = "";
+    let startNumber = 1;
+    let endNumber = CHAPTERS_PER_BATCH;
+    let stage = "write";
 
-    if (storyId !== null) {
-      const { data: storyRow, error } = await admin.from("stories")
-        .select("id,title,genre,description,body,story_plan")
-        .eq("id", storyId).eq("user_id", owner).single();
-      if (error) throw new Error("Could not read the novel to continue: " + error.message);
-      title = String(storyRow.title || novel?.title || "Untitled");
-      description = String(storyRow.description || "");
-      const { data: latestVersion, error: versionReadError } = await admin.from("story_versions")
-        .select("title,body,created_at,story_plan")
-        .eq("story_id", storyId).eq("user_id", owner)
-        .order("created_at", { ascending: false }).order("id", { ascending: false })
-        .limit(1).maybeSingle();
-      if (versionReadError) throw new Error("Could not read the latest manuscript snapshot: " + versionReadError.message);
-      existingBody = String(latestVersion?.body || storyRow.body || "");
-      const savedPlan = (latestVersion?.story_plan || storyRow.story_plan || {}) as Record<string, unknown>;
-      context = toContext(savedPlan, title, String(storyRow.genre || spec.genre), description);
-      plan = { ...savedPlan };
-      planChapters = Array.isArray(savedPlan.chapterOutline)
-        ? savedPlan.chapterOutline as ChapterOutline[]
-        : Array.isArray(savedPlan.chapters) ? savedPlan.chapters as ChapterOutline[] : [];
-      cast = Array.isArray(savedPlan.characterList) ? savedPlan.characterList as unknown[] : [];
-      continuity = String(savedPlan.continuity || context.plotPoints || "");
+    if (hasCheckpoint) {
+      novel = savedState.novel_id ? { novel_id: savedState.novel_id } : null;
+      storyId = savedState.story_id === null || savedState.story_id === undefined
+        ? null : Number(savedState.story_id);
+      title = String(savedState.title || "");
+      description = String(savedState.description || "");
+      plan = (savedState.plan || {}) as Record<string, unknown>;
+      context = savedState.context as StoryContext;
+      cast = Array.isArray(savedState.cast) ? savedState.cast : [];
+      continuity = String(savedState.continuity || "");
+      existingBody = String(savedState.existing_body || "");
+      planChapters = Array.isArray(savedState.plan_chapters) ? savedState.plan_chapters as ChapterOutline[] : [];
+      written = Array.isArray(savedState.written) ? savedState.written as WrittenChapter[] : [];
+      priorText = String(savedState.prior_text || existingBody);
+      startNumber = Number(savedState.start_number || chapterNumberFromBody(existingBody) + 1);
+      endNumber = Number(savedState.end_number || startNumber + CHAPTERS_PER_BATCH - 1);
+      stage = String(savedState.stage || "write");
     } else {
-      const { data: past, error: pastError } = await admin.from("stories")
-        .select("title").eq("ai_generated", true).eq("genre", spec.genre)
-        .order("created_at", { ascending: false }).limit(25);
-      if (pastError) throw new Error("Could not check existing bot titles: " + pastError.message);
-      const usedTitles = (past || []).map((row) => row.title).filter(Boolean);
+      const cutoff = new Date(Date.now() - ABANDON_AFTER_HOURS * 3600 * 1000).toISOString();
+      let continuable: Record<string, unknown> | null = null;
+      if (request.force_new !== true) {
+        const { data, error: novelReadError } = await admin
+          .from("novels")
+          .select("novel_id,story_id,title,planned_chapters,updated_at")
+          .eq("user_id", owner)
+          .eq("genre", spec.genre)
+          .eq("abandoned", false)
+          .in("status", ["draft", "reviewing", "approved", "published", "active"])
+          .gte("updated_at", cutoff)
+          .order("updated_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (novelReadError) throw new Error("Could not find the active novel: " + novelReadError.message);
+        continuable = data;
+      }
 
-      const planPrompt = `${request.test_story === true ? "PRIVATE ACCEPTANCE TEST: prefix the title with [TEST]. This is a test manuscript and must remain unpublished.\\n" : ""}Plan an original ${spec.brief}
+      novel = continuable;
+      storyId = novel?.story_id ? Number(novel.story_id) : null;
+
+      if (storyId !== null) {
+        const { data: storyRow, error } = await admin.from("stories")
+          .select("id,title,genre,description,body,story_plan")
+          .eq("id", storyId).eq("user_id", owner).single();
+        if (error) throw new Error("Could not read the novel to continue: " + error.message);
+        title = String(storyRow.title || novel?.title || "Untitled");
+        description = String(storyRow.description || "");
+        const { data: latestVersion, error: versionReadError } = await admin.from("story_versions")
+          .select("title,body,created_at,story_plan")
+          .eq("story_id", storyId).eq("user_id", owner)
+          .order("created_at", { ascending: false }).order("id", { ascending: false })
+          .limit(1).maybeSingle();
+        if (versionReadError) throw new Error("Could not read the latest manuscript snapshot: " + versionReadError.message);
+        existingBody = String(latestVersion?.body || storyRow.body || "");
+        const savedPlan = (latestVersion?.story_plan || storyRow.story_plan || {}) as Record<string, unknown>;
+        context = toContext(savedPlan, title, String(storyRow.genre || spec.genre), description);
+        plan = { ...savedPlan };
+        planChapters = Array.isArray(savedPlan.chapterOutline)
+          ? savedPlan.chapterOutline as ChapterOutline[]
+          : Array.isArray(savedPlan.chapters) ? savedPlan.chapters as ChapterOutline[] : [];
+        cast = Array.isArray(savedPlan.characterList) ? savedPlan.characterList as unknown[] : [];
+        continuity = String(savedPlan.continuity || context.plotPoints || "");
+      } else {
+        const { data: past, error: pastError } = await admin.from("stories")
+          .select("title").eq("ai_generated", true).eq("genre", spec.genre)
+          .order("created_at", { ascending: false }).limit(25);
+        if (pastError) throw new Error("Could not check existing bot titles: " + pastError.message);
+        const usedTitles = (past || []).map((row) => row.title).filter(Boolean);
+
+        const planPrompt = `${request.test_story === true ? "PRIVATE ACCEPTANCE TEST: prefix the title with [TEST]. This is a test manuscript and must remain unpublished.\\n" : ""}Plan an original ${spec.brief}
 
 Return ONLY JSON with: title, blurb, premise, setting, hero, conflict, characters (array of named characters with roles and wants), chapters (three objects with number, title, goal and beats), world, continuity, pov, tense and audience.
 The three chapter plans must escalate and have distinct purposes. Avoid recycled plots and titles.
 ${usedTitles.length ? "Do not reuse these titles: " + usedTitles.join("; ") : ""}`;
-      const planResult = await generate(
-        { system: PLANNER_SYSTEM, prompt: planPrompt, maxTokens: 4000, temperature: 0.9 },
-        "story-bot:plan",
-        400,
-      );
-      let rawPlan = parseJson(planResult.text);
-      let priorContext: StoryContext | null = null;
-      let approvedReview: ReviewResult | null = null;
-      let lastReview: ReviewResult | null = null;
+        const planResult = await generate(
+          { system: PLANNER_SYSTEM, prompt: planPrompt, maxTokens: 4000, temperature: 0.9 },
+          "story-bot:plan",
+          400,
+        );
+        let rawPlan = parseJson(planResult.text);
+        let priorContext: StoryContext | null = null;
+        let approvedReview: ReviewResult | null = null;
+        let lastReview: ReviewResult | null = null;
 
-      // A good premise is a gate, not a one-shot lottery. Give the planner two
-      // evidence-based revisions, then stop if Gemini still does not approve.
-      for (let planAttempt = 1; planAttempt <= 3; planAttempt++) {
-        const rawChapters = Array.isArray(rawPlan.chapters) ? rawPlan.chapters as ChapterOutline[] : [];
-        if (rawChapters.length < CHAPTERS_PER_BATCH) {
-          throw new Error(`Planner returned ${rawChapters.length} chapter outlines; expected ${CHAPTERS_PER_BATCH}.`);
-        }
+        for (let planAttempt = 1; planAttempt <= 3; planAttempt++) {
+          const rawChapters = Array.isArray(rawPlan.chapters) ? rawPlan.chapters as ChapterOutline[] : [];
+          if (rawChapters.length < CHAPTERS_PER_BATCH) {
+            throw new Error(`Planner returned ${rawChapters.length} chapter outlines; expected ${CHAPTERS_PER_BATCH}.`);
+          }
 
-        context = randomizeMissingContext({
-          title: String(rawPlan.title || priorContext?.title || ""),
-          genre: spec.genre,
-          description: String(rawPlan.blurb || rawPlan.premise || priorContext?.description || ""),
-          pov: (rawPlan.pov || priorContext?.pov) as StoryContext["pov"],
-          tense: (rawPlan.tense || priorContext?.tense) as StoryContext["tense"],
-          audience: (rawPlan.audience || priorContext?.audience) as StoryContext["audience"],
-          bookLength: priorContext?.bookLength || "Full-length novel",
-          chapterHeading: priorContext?.chapterHeading || "Chapter 1",
-          characters: JSON.stringify(rawPlan.characters || priorContext?.characters || []),
-          chapterIdeas: rawChapters.map((chapter, index) =>
-            `Chapter ${chapter.number || index + 1}: ${chapter.title || ""}. Goal: ${chapter.goal || ""}. Beats: ${chapter.beats || ""}`
-          ).join("\n"),
-          plotPoints: String(rawPlan.continuity || rawPlan.premise || priorContext?.plotPoints || ""),
-          idea: String(rawPlan.premise || priorContext?.idea || ""),
-          mainCharacter: String(rawPlan.hero || priorContext?.mainCharacter || ""),
-          conflict: String(rawPlan.conflict || priorContext?.conflict || ""),
-          setting: String(rawPlan.setting || priorContext?.setting || ""),
-          plotOutline: String(rawPlan.premise || priorContext?.plotOutline || ""),
-        });
-        priorContext = context;
-        title = context.title;
-        description = context.description;
-        planChapters = rawChapters;
-        cast = Array.isArray(rawPlan.characters) ? rawPlan.characters : [];
-        continuity = String(rawPlan.continuity || context.plotPoints || "");
-        plan = {
-          ...context,
-          blurb: description,
-          premise: String(rawPlan.premise || context.description),
-          world: String(rawPlan.world || ""),
-          continuity,
-          chapterOutline: rawChapters,
-          characterList: cast,
-        };
+          context = randomizeMissingContext({
+            title: String(rawPlan.title || priorContext?.title || ""),
+            genre: spec.genre,
+            description: String(rawPlan.blurb || rawPlan.premise || priorContext?.description || ""),
+            pov: (rawPlan.pov || priorContext?.pov) as StoryContext["pov"],
+            tense: (rawPlan.tense || priorContext?.tense) as StoryContext["tense"],
+            audience: (rawPlan.audience || priorContext?.audience) as StoryContext["audience"],
+            bookLength: priorContext?.bookLength || "Full-length novel",
+            chapterHeading: priorContext?.chapterHeading || "Chapter 1",
+            characters: JSON.stringify(rawPlan.characters || priorContext?.characters || []),
+            chapterIdeas: rawChapters.map((chapter, index) =>
+              `Chapter ${chapter.number || index + 1}: ${chapter.title || ""}. Goal: ${chapter.goal || ""}. Beats: ${chapter.beats || ""}`
+            ).join("\\n"),
+            plotPoints: String(rawPlan.continuity || rawPlan.premise || priorContext?.plotPoints || ""),
+            idea: String(rawPlan.premise || priorContext?.idea || ""),
+            mainCharacter: String(rawPlan.hero || priorContext?.mainCharacter || ""),
+            conflict: String(rawPlan.conflict || priorContext?.conflict || ""),
+            setting: String(rawPlan.setting || priorContext?.setting || ""),
+            plotOutline: String(rawPlan.premise || priorContext?.plotOutline || ""),
+          });
+          priorContext = context;
+          title = context.title;
+          description = context.description;
+          planChapters = rawChapters;
+          cast = Array.isArray(rawPlan.characters) ? rawPlan.characters : [];
+          continuity = String(rawPlan.continuity || context.plotPoints || "");
+          plan = {
+            ...context,
+            blurb: description,
+            premise: String(rawPlan.premise || context.description),
+            world: String(rawPlan.world || ""),
+            continuity,
+            chapterOutline: rawChapters,
+            characterList: cast,
+          };
 
-        lastReview = await callReview({
-          kind: "plan",
-          bot,
-          plan,
-          story_context: buildPromptContext(context),
-        });
-        if (String(lastReview.verdict || "") === "approve" && Number(lastReview.score || 0) >= 70) {
-          approvedReview = lastReview;
-          break;
-        }
-        if (planAttempt === 3) break;
+          lastReview = await callReview({
+            kind: "plan",
+            bot,
+            plan,
+            story_context: buildPromptContext(context),
+          });
+          if (String(lastReview.verdict || "") === "approve" && Number(lastReview.score || 0) >= 70) {
+            approvedReview = lastReview;
+            break;
+          }
+          if (planAttempt === 3) break;
 
-        const revisionPrompt = `${buildPromptContext(context)}
+          const revisionPrompt = `${buildPromptContext(context)}
 
 The Gemini creative director reviewed this novel plan and did not approve it yet.
 REVIEW SCORE: ${Number(lastReview.score || 0)}
@@ -405,24 +447,24 @@ ${JSON.stringify(plan, null, 2)}
 Revise the plan to address the review's specific problems. Make the dramatic question sharper, give the protagonist agency and a meaningful cost, make the three chapter goals distinct and escalating, and make each character's role and want specific. Keep the same genre, POV, tense, audience, book length and chapter heading style shown in the canonical context. You may improve the title, premise, blurb, setting, cast and chapter outline, but do not contradict the canonical context.
 
 Return ONLY valid JSON with: title, blurb, premise, setting, hero, conflict, characters (array of named characters with roles and wants), chapters (three objects with number, title, goal and beats), world, continuity, pov, tense and audience.`;
-        const revised = await generate(
-          { system: PLANNER_SYSTEM, prompt: revisionPrompt, maxTokens: 4000, temperature: 0.65 },
-          "story-bot:plan-revision",
-          400,
-        );
-        rawPlan = parseJson(revised.text);
+          const revised = await generate(
+            { system: PLANNER_SYSTEM, prompt: revisionPrompt, maxTokens: 4000, temperature: 0.65 },
+            "story-bot:plan-revision",
+            400,
+          );
+          rawPlan = parseJson(revised.text);
+        }
+
+        if (!approvedReview) {
+          throw new Error(`Plan review rejected the premise after 3 attempts (final score ${Number(lastReview?.score || 0)}).`);
+        }
       }
 
-      if (!approvedReview) {
-        throw new Error(`Plan review rejected the premise after 3 attempts (final score ${Number(lastReview?.score || 0)}).`);
-      }
-    }
+      startNumber = chapterNumberFromBody(existingBody) + 1;
+      endNumber = startNumber + CHAPTERS_PER_BATCH - 1;
 
-    const startNumber = chapterNumberFromBody(existingBody) + 1;
-    const endNumber = startNumber + CHAPTERS_PER_BATCH - 1;
-
-    if (storyId !== null) {
-      const continuationPlanPrompt = `${buildPromptContext(context)}
+      if (storyId !== null) {
+        const continuationPlanPrompt = `${buildPromptContext(context)}
 
 Read the existing manuscript and plan the NEXT three chapters only.
 The next chapter numbers are ${startNumber}, ${startNumber + 1} and ${startNumber + 2}.
@@ -433,39 +475,69 @@ ${existingBody.slice(-12000)}
 Return ONLY JSON with: chapters (three objects with number, title, goal and beats), continuity (updated facts and unresolved threads).
 Each chapter must have a distinct purpose, escalate cause-and-effect and avoid repeating earlier scenes.
 Do not change the established title, genre, premise, characters, point of view, tense, audience or book length.`;
-      const continuationPlanResult = await generate(
-        { system: PLANNER_SYSTEM, prompt: continuationPlanPrompt, maxTokens: 3000, temperature: 0.75 },
-        `story-bot:${bot}:continuation-plan`,
-        250,
-      );
-      if (!continuationPlanResult.text.trim()) throw new Error("Continuation planner returned an empty response.");
-      const continuationPlan = parseJson(continuationPlanResult.text);
-      const nextChapters = Array.isArray(continuationPlan.chapters)
-        ? continuationPlan.chapters as ChapterOutline[]
-        : [];
-      if (nextChapters.length !== CHAPTERS_PER_BATCH) {
-        throw new Error(`Continuation planner returned ${nextChapters.length} outlines; expected ${CHAPTERS_PER_BATCH}.`);
+        const continuationPlanResult = await generate(
+          { system: PLANNER_SYSTEM, prompt: continuationPlanPrompt, maxTokens: 3000, temperature: 0.75 },
+          `story-bot:${bot}:continuation-plan`,
+          250,
+        );
+        if (!continuationPlanResult.text.trim()) throw new Error("Continuation planner returned an empty response.");
+        const continuationPlan = parseJson(continuationPlanResult.text);
+        const nextChapters = Array.isArray(continuationPlan.chapters)
+          ? continuationPlan.chapters as ChapterOutline[]
+          : [];
+        if (nextChapters.length !== CHAPTERS_PER_BATCH) {
+          throw new Error(`Continuation planner returned ${nextChapters.length} outlines; expected ${CHAPTERS_PER_BATCH}.`);
+        }
+        planChapters = nextChapters;
+        continuity = String(continuationPlan.continuity || continuity || context.plotPoints);
+        context = {
+          ...context,
+          chapterIdeas: nextChapters.map((chapter, index) =>
+            `Chapter ${chapter.number || startNumber + index}: ${chapter.title || ""}. Goal: ${chapter.goal || ""}. Beats: ${chapter.beats || ""}`
+          ).join("\\n"),
+          plotPoints: continuity,
+        };
+        plan = { ...plan, chapterOutline: planChapters, chapters: planChapters, continuity };
+        const planReview = await callReview({
+          kind: "plan",
+          bot,
+          plan,
+          story_context: buildPromptContext(context),
+        });
+        if (String(planReview.verdict || "") !== "approve" || Number(planReview.score || 0) < 70) {
+          throw new Error(`Continuation plan review rejected the next batch (score ${Number(planReview.score || 0)}).`);
+        }
       }
-      planChapters = nextChapters;
-      continuity = String(continuationPlan.continuity || continuity || context.plotPoints);
-      context = {
-        ...context,
-        chapterIdeas: nextChapters.map((chapter, index) =>
-          `Chapter ${chapter.number || startNumber + index}: ${chapter.title || ""}. Goal: ${chapter.goal || ""}. Beats: ${chapter.beats || ""}`
-        ).join("\n"),
-        plotPoints: continuity,
-      };
-      plan = { ...plan, chapterOutline: planChapters, chapters: planChapters, continuity };
-      const planReview = await callReview({
-        kind: "plan",
-        bot,
+
+      priorText = existingBody;
+      workingState = {
+        stage: "write",
+        story_id: storyId,
+        novel_id: novel?.novel_id || null,
+        title,
+        description,
         plan,
-        story_context: buildPromptContext(context),
-      });
-      if (String(planReview.verdict || "") !== "approve" || Number(planReview.score || 0) < 70) {
-        throw new Error(`Continuation plan review rejected the next batch (score ${Number(planReview.score || 0)}).`);
-      }
+        context,
+        cast,
+        continuity,
+        existing_body: existingBody,
+        plan_chapters: planChapters,
+        written: [],
+        prior_text: priorText,
+        start_number: startNumber,
+        end_number: endNumber,
+      };
+      const { error: checkpointError } = await admin.from("bot_batches").update({
+        working_state: workingState,
+        novel_id: novel?.novel_id || null,
+        start_chapter: startNumber,
+        end_chapter: endNumber,
+        locked_until: null,
+      }).eq("batch_id", batch.batch_id);
+      if (checkpointError) throw new Error("Could not save the initial bot checkpoint: " + checkpointError.message);
+      return json({ bot, batch_id: batch.batch_id, status: "running", stage: "write", chapters_written: 0, continue: true });
     }
+
     const { error: batchRangeError } = await admin.from("bot_batches").update({
       novel_id: novel?.novel_id || null,
       start_chapter: startNumber,
@@ -473,7 +545,7 @@ Do not change the established title, genre, premise, characters, point of view, 
     }).eq("batch_id", batch.batch_id);
     if (batchRangeError) throw new Error("Could not update the batch chapter range: " + batchRangeError.message);
 
-    const contextText = buildPromptContext(context);
+        const contextText = buildPromptContext(context);
     const written: WrittenChapter[] = [];
     const reviewErrors: string[] = [];
     let priorText = existingBody;
