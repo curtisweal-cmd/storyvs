@@ -41,6 +41,10 @@ const REVIEW_PARTNER: Record<BotId, BotId> = {
   romance: "dark-fantasy",
 };
 
+// Hard release lock: autonomous manuscript writes stay disabled until every
+// acceptance gate and production safeguard has been proven.
+const AUTONOMOUS_WRITES_RELEASED = false;
+
 const CHAPTERS_PER_BATCH = 3;
 const MIN_WORDS = Number(env("BOT_MIN_CHAPTER_WORDS") || 1800);
 const TARGET_WORDS = Number(env("BOT_TARGET_CHAPTER_WORDS") || 2000);
@@ -133,14 +137,15 @@ async function parseJsonWithRepair(text: string, task: string): Promise<Record<s
 }
 
 async function ownerAccount(): Promise<string> {
-  const { data, error } = await admin.from("admins").select("*").limit(1).maybeSingle();
+  const { data, error } = await admin.from("admins").select("user_id");
   if (error) throw new Error("Could not read the admins table: " + error.message);
-  if (!data) throw new Error("No admin account is configured for the writing bots.");
-  const row = data as Record<string, unknown>;
-  const owner = ["user_id", "id", "uuid", "admin_id", "account_id"]
-    .map((key) => row[key])
-    .find((value) => typeof value === "string" && /^[0-9a-f-]{36}$/i.test(value));
-  if (typeof owner !== "string") throw new Error("The admins table has no recognizable user id.");
+  if (!Array.isArray(data) || data.length !== 1) {
+    throw new Error("Writing bots require exactly one admin owner; found " + (Array.isArray(data) ? data.length : 0) + ".");
+  }
+  const owner = data[0]?.user_id;
+  if (typeof owner !== "string" || !/^[0-9a-f-]{36}$/i.test(owner)) {
+    throw new Error("The single admins row has no valid user_id.");
+  }
   return owner;
 }
 
@@ -240,10 +245,16 @@ Deno.serve(async (req) => {
     const expected = env("BOT_SCHEDULE_TOKEN");
     if (!expected) return json({ error: "BOT_SCHEDULE_TOKEN is not configured." }, 503);
     if (token !== expected) return json({ error: "Not authorised." }, 401);
+    if (!AUTONOMOUS_WRITES_RELEASED || env("BOT_AUTONOMOUS_WRITES_ENABLED") !== "true") {
+      return json({ error: "Autonomous writing is locked pending StoryVerse acceptance gates." }, 423);
+    }
 
     let request: Record<string, unknown> = {};
     try { request = await req.json(); } catch { /* default bot is dark fantasy */ }
-    const botValue = String(request.bot || "").toLowerCase().replace(/_/g, "-");
+    const botValue = String(request.bot || "").trim().toLowerCase().replace(/_/g, "-");
+    if (!["dark-fantasy", "romance", "contemporary-romance"].includes(botValue)) {
+      return json({ error: "Invalid bot identity. Accepted values: dark-fantasy, romance, contemporary-romance." }, 400);
+    }
     const bot: BotId = botValue === "romance" || botValue === "contemporary-romance" ? "romance" : "dark-fantasy";
     const spec = BOTS[bot];
     const botDbId = bot === "romance" ? "contemporary_romance" : "dark_fantasy";
@@ -480,7 +491,8 @@ ${usedTitles.length ? "Do not reuse these titles: " + usedTitles.join("; ") : ""
             plan,
             story_context: buildPromptContext(context),
           });
-          if (String(lastReview.verdict || "") === "approve" && Number(lastReview.score || 0) >= 70) {
+          const planBlocking = Array.isArray(lastReview.blocking) ? lastReview.blocking : [];
+          if (String(lastReview.verdict || "") === "approve" && Number(lastReview.score || 0) >= 70 && planBlocking.length === 0) {
             approvedReview = lastReview;
             break;
           }
