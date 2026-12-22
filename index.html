@@ -238,18 +238,19 @@ header{background:rgba(7,8,18,.88)!important;border-bottom:1px solid rgba(245,19
 <label>3. The problem / conflict</label><textarea class="field" id="planConflict" placeholder="What goes wrong? Who or what stands in their way?"></textarea>
 <label>4. The world and setting</label><textarea class="field" id="planSetting" placeholder="Where and when does it happen? What makes this place special?"></textarea>
 <label>5. The plot — beginning, middle and end</label><textarea class="field" id="planPlot" rows="4" placeholder="Beginning: How does it start?&#10;Middle: What challenges and twists happen?&#10;Ending: How might it finish?"></textarea>
-<label>6. Important characters</label><textarea class="field" id="planCast" placeholder="Friends, family, rivals, villains…"></textarea>
-<label>7. Chapter ideas (optional)</label><textarea class="field" id="planChapters" rows="3" placeholder="Chapter 1 — The discovery&#10;Chapter 2 — The first setback&#10;Chapter 3 — The secret is revealed"></textarea>
-<label>8. Plot points so far (what has already happened)</label><textarea class="field" id="planPoints" rows="3" placeholder="• Mia finds the train&#10;• The conductor warns her not to go back&#10;Add each big event here so the AI never forgets it."></textarea>
+
 <div class="small">Tip: rough notes are perfect. You can leave boxes blank and let the AI help fill the gaps.</div>
 </div>
 <div class="card" id="novelFormatBox" style="padding:14px;margin:14px 0;background:var(--panel);border:1px solid var(--line)">
-<h3 style="margin:0 0 6px">📚 Novel format</h3><p class="small">Set the manuscript style once. These choices are saved with your story and guide AI writing.</p>
+<h3 style="margin:0 0 6px">📚 Story format & continuity</h3><p class="small">These choices and story facts are shared with the Writing Studio and every AI writer.</p>
 <label for="novelPOV">Point of view</label><select class="field" id="novelPOV"><option>Third person limited</option><option>First person</option><option>Third person omniscient</option></select>
 <label for="novelTense">Tense</label><select class="field" id="novelTense"><option>Past</option><option>Present</option></select>
 <label for="novelAudience">Intended audience</label><select class="field" id="novelAudience"><option>Adult</option><option>Young Adult</option><option>Middle Grade</option></select>
 <label for="novelLength">Book length</label><select class="field" id="novelLength"><option>Full-length novel</option><option>Novella</option><option>Short story</option></select>
 <label for="chapterTitle">Chapter heading</label><input class="field" id="chapterTitle" value="Chapter 1" placeholder="Chapter 1 — The Beginning">
+<label>Important characters</label><textarea class="field" id="planCast" placeholder="Friends, family, rivals, villains…"></textarea>
+<label>Chapter ideas (optional)</label><textarea class="field" id="planChapters" rows="3" placeholder="Chapter 1 — The discovery&#10;Chapter 2 — The first setback&#10;Chapter 3 — The secret is revealed"></textarea>
+<label>Plot points so far (what has already happened)</label><textarea class="field" id="planPoints" rows="3" placeholder="• Mia finds the train&#10;• The conductor warns her not to go back&#10;Add each big event here so the AI never forgets it."></textarea>
 </div>
 <label id="chapterBodyLabel">Write your chapter</label><div class="toolbar" style="margin:6px 0 8px"><button class="btn secondary" id="editorUndo" onclick="undoEdit()" disabled>↶ Undo</button><button class="btn secondary" id="editorRedo" onclick="redoEdit()" disabled>↷ Redo</button></div><textarea class="field" id="storyBody" rows="12" placeholder="Start writing here, or ask StoryVerse to write the opening using your plan…"></textarea>
 <div class="card" style="padding:12px;margin:8px 0 14px"><div class="row" style="justify-content:space-between"><b>Draft progress</b><span class="small" id="draftStats">0 words · 0 characters</span></div><div class="small" id="draftTip" style="margin-top:5px">A first draft doesn't need to be perfect. Keep going.</div></div>
