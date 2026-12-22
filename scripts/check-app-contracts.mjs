@@ -32,7 +32,8 @@ if (DEFAULT_FORMAT.pov !== "Third person limited" || DEFAULT_FORMAT.tense !== "P
     || DEFAULT_FORMAT.chapterHeading !== "Chapter 1") {
   errors.push("StoryContext default format values do not match the approved defaults.");
 }
-if (html.includes("story_chapters") || html.includes("novel_chapters")) {
+const legacyChapterTables = ["story_" + "chapters", "novel_" + "chapters"];
+if (legacyChapterTables.some((table) => html.includes(table))) {
   errors.push("The active app save/read code still references a legacy chapter table.");
 }
 if (!html.includes("functions.invoke('story-save'")) {
