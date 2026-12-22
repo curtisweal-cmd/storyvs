@@ -118,6 +118,12 @@ A reviewed patch is now stored at `supabase/patches/genre-lock-enforcement.sql`.
 
 **Not applied to production.** First test on a disposable development database, then reconcile the migration history and obtain explicit production-schema approval.
 
+### Legacy series worker persistence
+
+The current canonical `story-series` source has been synced from the deployed v19 behavior and corrects malformed escaping in the schedule-token parsing and chapter heading/body construction. Its hard release lock remains false, the live function has no active schedule, and it must stay closed.
+
+The worker calls `append_story_with_versions`. The live RPC checks story ownership and stores versions, but it does **not** compare the expected prior manuscript body or enforce append-only prefix preservation. Do not unlock or schedule this worker until it uses a dedicated atomic append-only RPC with conflict detection and that RPC is tested in development.
+
 ### AI provider model and retries
 
 - The current repository source contains no `gemini-2.5-flash` string.
