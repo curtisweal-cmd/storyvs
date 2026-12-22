@@ -410,10 +410,10 @@ export async function generate(
 
     const wanted = args.requireProvider
       ? [args.requireProvider.trim().toLowerCase()]
-      : (env("AI_ORDER") || "groq,openrouter,mistral,gemini")
+      : (env("AI_ORDER") || "groq,openrouter,gemini")
           .split(",")
           .map((s) => s.trim().toLowerCase())
-          .filter((id) => id !== "gemini");
+          .filter((id) => id !== "gemini" && id !== "mistral");
 
     type Attempt = { id: string; model: string; run: () => Promise<{ text: string; usage: { input: number; output: number } }> };
     const attempts: Attempt[] = [];
