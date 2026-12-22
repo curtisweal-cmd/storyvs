@@ -729,44 +729,47 @@ Write approximately ${TARGET_WORDS} words of finished prose. At least ${MIN_WORD
       }
       const draft = String(workingState.draft || "");
       if (!draft.trim()) throw new Error(`Cannot revise chapter ${number}: draft is empty.`);
-      const notes = String(workingState.review_notes || "Improve the chapter while preserving the story plan and continuity.");
+      const notes = String(workingState.review_notes || "Rewrite from scratch with clear forward progression and no repetition.");
       const revisionPrompt = `${contextText}
 
-Rewrite Chapter ${number}: ${chapterTitle} FROM SCRATCH as a clean replacement, not a paragraph-by-paragraph patch.
-Goal: ${goal}
-Beats: ${beats}
-Story so far: ${priorText.slice(-6000)}
-CURRENT DRAFT (reference for facts only; do not copy sentences or paragraphs):
-<chapter>
-${draft.slice(0, 24000)}
-</chapter>
-EDITOR NOTES — address every item explicitly:
+Create a completely NEW replacement for Chapter ${number}: ${chapterTitle}. Do not patch or paraphrase the rejected draft. Treat it as rejected and do not copy any of its sentences or paragraphs.
+CHAPTER GOAL: ${goal}
+CHAPTER BEATS (follow in this exact order):
+${beats}
+ESTABLISHED CONTINUITY:
+${continuity}
+PREVIOUS MANUSCRIPT:
+${priorText.slice(-6000)}
+IMPORTANT CHARACTERS:
+${JSON.stringify(cast)}
+GEMINI REVIEW NOTES — every item must be fixed:
 ${notes}
 
-Required rewrite rules:
-- Put every event in one clear forward sequence. Each discovery, confrontation, decision and escape happens once only.
-- Remove circular action, repeated descriptions, duplicate internal monologue and recycled atmospheric phrases.
-- Keep the manuscript's physical location and object handling consistent at every point.
-- Each paragraph must add new action, information, character choice or consequence.
-- Preserve names, established facts, POV, tense and the chapter's goal.
-- Write at least ${MIN_WORDS} meaningful words without padding.
-Do not reuse any complete sentence or paragraph from the old draft. Return the complete replacement chapter as prose only.`;
+MANDATORY CONTINUITY RULES:
+- Events move forward once only: discovery, confrontation, decision, escape and descent must not be repeated or reversed.
+- An object cannot be in two places at once. Track the manuscript location every time it is handled. If the protagonist takes it, it stays with them unless a clearly described handoff occurs.
+- No repeated torch-extinguishing, door-slamming, re-opening, hiding/retrieving, or repeated descent scenes.
+- Every paragraph adds a new action, fact, decision, consequence or character revelation.
+- Preserve canonical names, character roles, point of view, tense, audience and plot facts.
+- Do not introduce characters or subplots that are not in the approved outline.
+- At least ${MIN_WORDS} meaningful words; no padding, verbal diarrhea or repeated atmospheric descriptions.
+Return only the complete chapter prose.`;
       let revised: Awaited<ReturnType<typeof generate>>;
       try {
         revised = await generate(
-          { system: REVISION_SYSTEM, prompt: revisionPrompt, maxTokens: 4500, temperature: 0.78, requireProvider: "openrouter" },
-          `story-bot:${bot}:chapter${number}:rewrite${rewriteCount + 1}:openrouter`,
+          { system: REVISION_SYSTEM, prompt: revisionPrompt, maxTokens: 4500, temperature: 0.78, requireProvider: "mistral" },
+          `story-bot:${bot}:chapter${number}:rewrite${rewriteCount + 1}:mistral`,
           2000,
         );
-      } catch (openRouterError) {
+      } catch (mistralError) {
         try {
           revised = await generate(
-            { system: REVISION_SYSTEM, prompt: revisionPrompt, maxTokens: 4500, temperature: 0.78, requireProvider: "mistral" },
-            `story-bot:${bot}:chapter${number}:rewrite${rewriteCount + 1}:mistral`,
+            { system: REVISION_SYSTEM, prompt: revisionPrompt, maxTokens: 4500, temperature: 0.62, requireProvider: "openrouter" },
+            `story-bot:${bot}:chapter${number}:rewrite${rewriteCount + 1}:openrouter`,
             2000,
           );
-        } catch (mistralError) {
-          throw new Error(`Rewrite providers unavailable. OpenRouter: ${(openRouterError as Error).message}; Mistral: ${(mistralError as Error).message}`);
+        } catch (openRouterError) {
+          throw new Error(`Rewrite providers unavailable. Mistral: ${(mistralError as Error).message}; OpenRouter: ${(openRouterError as Error).message}`);
         }
       }
       if (!revised.text.trim()) throw new Error(`Editor returned an empty body for chapter ${number}.`);
