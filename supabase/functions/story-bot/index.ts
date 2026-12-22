@@ -210,6 +210,7 @@ Deno.serve(async (req) => {
     const requested = typeof body.bot === "string" ? (body.bot as string) : "";
     const bot: BotId = requested === "romance" ? "romance" : "dark-fantasy";
     const spec = BOTS[bot];
+    const botDbId = bot === "romance" ? "contemporary_romance" : "dark_fantasy";
 
     // ---------------------------------------------------- budget guard
     const spent = await monthSpendCents();
@@ -282,9 +283,10 @@ Deno.serve(async (req) => {
       .from("novels")
       .select("novel_id, story_id, title, planned_chapters, updated_at")
       .eq("user_id", owner)
+      .eq("bot_id", botDbId)
       .eq("genre", spec.genre)
       .eq("abandoned", false)
-      .in("status", ["draft", "reviewing", "approved", "published"])
+      .in("status", ["draft", "reviewing", "approved"])
       .gte("updated_at", cutoff)
       .order("updated_at", { ascending: false })
       .limit(1)
@@ -380,6 +382,7 @@ Deno.serve(async (req) => {
         .insert({
           story_id: storyId,
           user_id: owner,
+          bot_id: botDbId,
           title,
           genre: spec.genre,
           status: "draft",

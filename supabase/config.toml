@@ -14,3 +14,8 @@ verify_jwt = false
 # Reviewer runs only from story-bot, never directly.
 [functions.story-review]
 verify_jwt = false
+
+# Series bot is closed pending verified safeguards. Both JWT and the
+# separate BOT_SCHEDULE_TOKEN header are required before it can be called.
+[functions.story-series]
+verify_jwt = true

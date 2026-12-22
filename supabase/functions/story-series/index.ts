@@ -15,6 +15,8 @@ function env(name: string) {
 }
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json" } });
 
+const AUTONOMOUS_WRITES_RELEASED = false;
+
 const SYSTEM = "You are StoryVerse's dedicated series author: a bestselling writer of fantasy level-up (LitRPG / progression fantasy) audio serials, the kind listeners binge chapter after chapter. You write gripping, emotional, funny chapters with vivid action, sharp dialogue and a cliffhanger at the end. You keep characters, names, levels, skills, powers and past events perfectly consistent.";
 
 async function fetchWithTimeout(url: string, init: RequestInit, ms = 90000) {
@@ -86,19 +88,14 @@ function parse(text: string) {
 }
 
 // Each series has its own style and core. Anything not listed uses DEFAULT.
-const LEVELUP = "Style: a fantasy level-up serial (system / progression fantasy), like the most popular binge-worthy audio fantasy serials. No dice rolls. Use game-like system messages on their own line in square brackets, for example [Level Up! Curtis has reached Level 25], [New Skill Unlocked: Lightning Rod II] or [Quest Accepted: The Drake Lair], and track levels, classes, skills, stats, quests and loot. The hero is an underdog everyone underestimates who keeps getting stronger. Mix epic fights, rivals, villains, secrets, humour and romance. Lots of spoken dialogue in double quotes. VOICE TAGS (required): every paragraph that contains dialogue must START with the speaker's short name in curly braces, like {Demi} \"Morning,\" she said. One speaker per paragraph; use {Crowd} for a crowd. Never tag narration-only paragraphs or [system] lines. Make it realistic and believable inside its world: real motives and feelings, power-ups earned through effort or cost, consistent rules, smart villains, no convenient coincidences, small grounded everyday details. End on a strong cliffhanger.";
-const DND = "Style: a D&D-style fantasy level-up serial (LitRPG / progression fantasy), like the most popular audio fantasy serials. It should feel like a great Dungeons & Dragons campaign: classes and abilities, a growing adventuring party, taverns, quests, dungeons, monsters, treasure and XP, with dramatic dice-roll moments shown like [Roll: d20 = 18 + 4 = 22, Success!]. Use game-like system messages on their own line in square brackets, for example [Level Up! Demi has reached Level 45] or [New Skill Unlocked: Elevate II], and track levels, skills, ranks, quests and loot. Mix epic fights, rival powers, villains, secrets and romance with humour. Lots of spoken dialogue in double quotes, with each speaker clearly named so the chapter can be read aloud in different voices. End on a strong cliffhanger.";
-const SERIES: Record<number, { style: string; core: string }> = {
-  5: { style: LEVELUP, core: "Curtis and Demi are always the two main characters and are deeply in love. Curtis loves Demi for who she is; his secret Elevate power can lift her level and grows stronger as their love grows; she is the only one he can fully elevate. Let them both keep levelling up over time." },
-  6: { style: LEVELUP, core: "Curtis (the Roofer class, secretly far stronger than anyone knows, with roofing-based skills and his hammer Old Faithful) and Demi (the kind, fierce, perfect baker with the hidden Hearthkeeper class) are always the two main characters and are deeply in love. Their bond makes them both stronger. Keep the roofing flavour in his skills and fights. Let them both keep levelling up over time." },
-};
+const LEVELUP = "Style: a fantasy level-up serial (system / progression fantasy), like the most popular binge-worthy audio fantasy serials. No dice rolls. Use game-like system messages on their own line in square brackets, for example [Level Up! The hero has reached a new level], [New Skill Unlocked: Lightning Rod II] or [Quest Accepted: The Drake Lair], and track levels, classes, skills, stats, quests and loot. The hero is an underdog everyone underestimates who keeps getting stronger. Mix epic fights, rivals, villains, secrets, humour and romance. Lots of spoken dialogue in double quotes. VOICE TAGS (required): every paragraph that contains dialogue must START with the speaker's short name in curly braces, like {Speaker} \"Morning,\" the speaker said. One speaker per paragraph; use {Crowd} for a crowd. Never tag narration-only paragraphs or [system] lines. Make it realistic and believable inside its world: real motives and feelings, power-ups earned through effort or cost, consistent rules, smart villains, no convenient coincidences, small grounded everyday details. End on a strong cliffhanger.";
 const DEFAULT = { style: LEVELUP, core: "Keep the main characters at the centre of the story and let them keep levelling up over time." };
 
 async function nextChapter(s: { story_id: number; summary: string; chapters: number }) {
   const { data: story, error } = await admin.from("stories").select("id,title,genre,body").eq("id", s.story_id).single();
   if (error || !story) throw new Error("Story not found");
   const n = s.chapters + 1;
-  const cfg = SERIES[s.story_id] || DEFAULT;
+  // Story-specific character and continuity lore comes from the series summary in the database.\n  const cfg = DEFAULT;
   const lastPart = (story.body || "").slice(-6000);
   const prompt = `You are writing Chapter ${n} of the ongoing ${String(story.genre || "fantasy").toLowerCase()} story "${story.title}".
 
@@ -133,8 +130,18 @@ SUMMARY:
   return { story_id: s.story_id, chapter: n, provider };
 }
 
-Deno.serve(async () => {
+Deno.serve(async (req) => {
   try {
+    // JWT verification is enabled in supabase/config.toml. The scheduler must
+    // send its valid Supabase JWT in Authorization and this shared secret
+    // separately in x-bot-schedule-token.
+    const token = req.headers.get("x-bot-schedule-token") || "";
+    const expected = env("BOT_SCHEDULE_TOKEN");
+    if (!expected) return json({ error: "BOT_SCHEDULE_TOKEN is not configured." }, 503);
+    if (token !== expected) return json({ error: "Not authorised." }, 401);
+    if (!AUTONOMOUS_WRITES_RELEASED || env("BOT_AUTONOMOUS_WRITES_ENABLED") !== "true") {
+      return json({ error: "Autonomous manuscript writing is disabled until StoryVerse safeguards are verified.", code: "AUTONOMOUS_WRITES_DISABLED" }, 423);
+    }
     const since = new Date(Date.now() - 20 * 3600 * 1000).toISOString();
     const { data: list, error } = await admin.from("story_series").select("story_id,summary,chapters,last_run").eq("active", true);
     if (error) throw error;
