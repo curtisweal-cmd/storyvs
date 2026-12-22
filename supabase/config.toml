@@ -14,3 +14,9 @@ verify_jwt = false
 # Reviewer runs only from story-bot, never directly.
 [functions.story-review]
 verify_jwt = false
+
+
+# Legacy series worker is closed unless it receives the internal schedule token
+# and BOT_AUTONOMOUS_WRITES_ENABLED=true. Its cron schedule is currently disabled.
+[functions.story-series]
+verify_jwt = false
