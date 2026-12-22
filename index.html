@@ -327,7 +327,18 @@ header{background:#0d1428f5!important;border-bottom:1px solid var(--line-gold)!i
 </section>
 
 <section id="write" class="page"><h2 id="editorTitle">Create a story</h2><div id="activeStoryIndicator" role="status" style="display:inline-flex;align-items:center;gap:7px;margin:0 0 12px;padding:7px 11px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:13px"><span aria-hidden="true">📖</span><span id="activeStoryName">No active story selected</span></div><p class="muted">Start with an idea. You can edit your draft anytime on this device.</p><label>Story title</label><input class="field" id="storyTitle" placeholder="Give your story a name"><label>Genre</label><select class="field" id="storyGenre"><option>Fantasy</option><option>Romance</option><option>Mystery</option><option>Science fiction</option><option>Horror</option><option>Adventure</option><option>Other</option></select><label>Short description</label><textarea class="field" id="storyDesc" placeholder="Give the reader the one-sentence hook."></textarea>
-<div class="card" id="novelFormatBox" style="padding:14px;margin:14px 0;background:var(--panel);border:1px solid var(--line)">
+ <div class="card" id="storyPlanBox" style="padding:16px;margin:16px 0;background:var(--card);border:1px solid var(--line)">
+<h3 style="margin:0 0 6px">🧭 Build your story step by step</h3><p class="small">You don't need to know everything. Answer a few prompts and StoryVerse will turn your ideas into a story plan.</p>
+<label>1. The big idea</label><textarea class="field" id="planIdea" placeholder="A young mechanic discovers the abandoned train can travel through time…"></textarea>
+<label>2. Main character</label><textarea class="field" id="planHero" placeholder="Who are they? What do they want? What are they afraid of?"></textarea>
+<label>3. The problem / conflict</label><textarea class="field" id="planConflict" placeholder="What goes wrong? Who or what stands in their way?"></textarea>
+<label>4. The world and setting</label><textarea class="field" id="planSetting" placeholder="Where and when does it happen? What makes this place special?"></textarea>
+<label>5. The plot — beginning, middle and end</label><textarea class="field" id="planPlot" rows="4" placeholder="Beginning: How does it start?&#10;Middle: What challenges and twists happen?&#10;Ending: How might it finish?"></textarea>
+<label>6. Important characters</label><textarea class="field" id="planCast" placeholder="Friends, family, rivals, villains…"></textarea>
+<label>7. Chapter ideas (optional)</label><textarea class="field" id="planChapters" rows="3" placeholder="Chapter 1 — The discovery&#10;Chapter 2 — The first setback&#10;Chapter 3 — The secret is revealed"></textarea>
+<label>8. Plot points so far (what has already happened)</label><textarea class="field" id="planPoints" rows="3" placeholder="• Mia finds the train&#10;• The conductor warns her not to go back&#10;Add each big event here so the AI never forgets it."></textarea>
+<div class="small">Tip: rough notes are perfect. You can leave boxes blank and let the AI help fill the gaps.</div>
+</div> <div class="card" id="novelFormatBox" style="padding:14px;margin:14px 0;background:var(--panel);border:1px solid var(--line)">
 <h3 style="margin:0 0 6px">📚 Manuscript format &amp; story direction</h3><p class="small">These settings belong to this story. They save with your plan and guide AI writing.</p>
 <label for="novelTone">2. Tone</label><select class="field" id="novelTone"><option value="">Choose a tone</option><option>Light</option><option>Dark</option><option>Funny</option><option>Tense</option><option>Warm</option><option>Gritty</option><option>Hopeful</option><option>Eerie</option><option>Romantic</option><option>Bleak</option></select>
 <label for="novelPOV">3. Point of view</label><select class="field" id="novelPOV"><option>Third person omniscient</option><option>First person</option><option>Second person</option><option>Third person limited</option></select>
@@ -349,28 +360,11 @@ header{background:#0d1428f5!important;border-bottom:1px solid var(--line-gold)!i
 <label for="formatScreenParagraphs">Screen paragraphs</label><select class="field" id="formatScreenParagraphs"><option>Blank line</option><option>First-line indent</option></select>
 <label for="formatPrintParagraphs">Print paragraphs</label><select class="field" id="formatPrintParagraphs"><option>First-line indent</option><option>Blank line</option></select>
 <label for="formatChapterHeading">Chapter heading style</label><select class="field" id="formatChapterHeading"><option>Number and title centred</option><option>Number centred, title below</option><option>Title only centred</option><option>Number and title left aligned</option><option>Decorative chapter heading</option></select>
-</details></div> <div class="card" id="storyPlanBox" style="padding:16px;margin:16px 0;background:var(--card);border:1px solid var(--line)">
-<h3 style="margin:0 0 6px">🧭 Build your story step by step</h3><p class="small">You don't need to know everything. Answer a few prompts and StoryVerse will turn your ideas into a story plan.</p>
-<label>1. The big idea</label><textarea class="field" id="planIdea" placeholder="A young mechanic discovers the abandoned train can travel through time…"></textarea>
-<label>2. Main character</label><textarea class="field" id="planHero" placeholder="Who are they? What do they want? What are they afraid of?"></textarea>
-<label>3. The problem / conflict</label><textarea class="field" id="planConflict" placeholder="What goes wrong? Who or what stands in their way?"></textarea>
-<label>4. The world and setting</label><textarea class="field" id="planSetting" placeholder="Where and when does it happen? What makes this place special?"></textarea>
-<label>5. The plot — beginning, middle and end</label><textarea class="field" id="planPlot" rows="4" placeholder="Beginning: How does it start?&#10;Middle: What challenges and twists happen?&#10;Ending: How might it finish?"></textarea>
-<label>6. Important characters</label><textarea class="field" id="planCast" placeholder="Friends, family, rivals, villains…"></textarea>
-<label>7. Chapter ideas (optional)</label><textarea class="field" id="planChapters" rows="3" placeholder="Chapter 1 — The discovery&#10;Chapter 2 — The first setback&#10;Chapter 3 — The secret is revealed"></textarea>
-<label>8. Plot points so far (what has already happened)</label><textarea class="field" id="planPoints" rows="3" placeholder="• Mia finds the train&#10;• The conductor warns her not to go back&#10;Add each big event here so the AI never forgets it."></textarea>
-<div class="small">Tip: rough notes are perfect. You can leave boxes blank and let the AI help fill the gaps.</div>
-</div>
+</details></div>
 
 <label id="chapterBodyLabel">Write your chapter</label><div class="toolbar" style="margin:6px 0 8px"><button class="btn secondary" id="editorUndo" onclick="undoEdit()" disabled>↶ Undo</button><button class="btn secondary" id="editorRedo" onclick="redoEdit()" disabled>↷ Redo</button></div><textarea class="field" id="storyBody" rows="12" placeholder="Start writing here, or ask StoryVerse to write the opening using your plan…"></textarea>
 <div class="card" style="padding:12px;margin:8px 0 14px"><div class="row" style="justify-content:space-between"><b>Draft progress</b><span class="small" id="draftStats">0 words · 0 characters</span></div><div class="small" id="draftTip" style="margin-top:5px">A first draft doesn't need to be perfect. Keep going.</div></div>
-<div class="card" id="storyVersions" style="padding:12px;margin:12px 0"><b>Saved versions</b> <span id="versionCount">0 / 3</span><p class="small">Your three most recent versions are kept here.</p><div id="versionList" class="toolbar"></div></div><div class="ai-box">
-<div class="toolbar">
-<button class="btn" id="takeBtn" onclick="runBookAI('continue')">✍ Continue writing</button><button class="btn secondary" id="editWorkBtn" onclick="runBookAI('edit')">✦ Edit my work</button>
-</div>
-<p class="small">Get thoughtful help with your story. The AI follows your plot and writing style, builds complete scenes and natural dialogue, and avoids filler. Your words stay yours.</p>
-</div>
-<div class="switch" id="publishWrap" style="display:none"><label for="storyPublish" style="color:var(--text);font-size:15px">Share with everyone</label><input type="checkbox" id="storyPublish"></div><button class="btn" id="saveBtn" onclick="saveStory()">Save draft on this phone</button><button class="btn secondary" style="margin-left:6px" onclick="clearEditor()">Clear</button><div class="notice" id="writeNote">Log in from Account at the top to sync stories across your devices and share them. Without an account, drafts stay on this phone.</div></section>
+<div class="card" id="storyVersions" style="padding:12px;margin:12px 0"><b>Saved versions</b> <span id="versionCount">0 / 3</span><p class="small">Your three most recent versions are kept here.</p><div id="versionList" class="toolbar"></div></div><div class="switch" id="publishWrap" style="display:none"><label for="storyPublish" style="color:var(--text);font-size:15px">Share with everyone</label><input type="checkbox" id="storyPublish"></div><button class="btn" id="saveBtn" onclick="saveStory()">Save draft on this phone</button><button class="btn secondary" style="margin-left:6px" onclick="clearEditor()">Clear</button><div class="notice" id="writeNote">Log in from Account at the top to sync stories across your devices and share them. Without an account, drafts stay on this phone.</div></section>
 
 <section id="art" class="page"><div class="section-head"><h2>Artist's corner</h2><button class="btn ghost" onclick="go('profile')">← Account</button></div><div class="hero" style="margin:0 0 16px"><h1>Make something wonderful.</h1><p>Digital paintings, pencil sketches, photography, comics, character designs and more.</p></div><label>Artwork title</label><input class="field" id="artTitle" placeholder="Name your artwork"><label>What kind of art?</label><select class="field" id="artType"><option>Digital art</option><option>Drawing / painting</option><option>Photography</option><option>Comic / manga</option><option>Character design</option><option>Animation</option><option>Other</option></select><label>Choose an image from your phone</label><input class="field" type="file" id="artFile" accept="image/*"><button class="btn" onclick="saveArt()">Add to my gallery</button><div id="artGallery" class="section" style="padding:0;margin-top:20px"></div><div class="notice">Logged in? Your art goes into the public gallery (pictures up to 5 MB). Not logged in? It stays on this phone only.</div></section>
 
@@ -771,16 +765,16 @@ async function saveStory(){
  let s=saveId!==null?findStory(saveId):null;
  const frozenSnapshot={id:saveId,title:data.title,genre:data.genre,desc:data.desc,body:data.body,plan:data.plan,savedAt:new Date().toISOString()};
  persistLocalStorySnapshot(frozenSnapshot);
- if(saveId!==null){try{await saveStoryVersion(data.body)}catch(e){showToast('Could not save version history: '+e.message);return}}
- if(me&&sb&&(!s||s.cloud)){
+ let versionWarning='';if(saveId!==null){try{await saveStoryVersion(data.body)}catch(e){versionWarning=e.message;console.warn('Version history save failed; continuing with story save:',e)}}
+ if(me&&sb){
   let row={title,genre:data.genre,description:data.desc,body:data.body,original_body:s?(s.originalBody??s.body??''):data.body,edited_body:data.body,story_plan:data.plan,published:$('storyPublish').checked,author_id:myName(),user_id:me.id,updated_at:new Date().toISOString()};
   let btn=$('saveBtn');btn.disabled=true;
-  try{let q=s?sb.from('stories').update(row).eq('id',s.dbId).eq('user_id',me.id).select().single():sb.from('stories').insert(row).select().single();
+  try{let q=s?.cloud?sb.from('stories').update(row).eq('id',s.dbId).eq('user_id',me.id).select().single():sb.from('stories').insert(row).select().single();
    let {data:r,error}=await q;if(error)throw error;
    await loadCloud();
+   if(s&&!s.cloud){stories=stories.filter(x=>String(x.id)!==String(s.id));store('sv_stories',stories)}
    editingId='db'+r.id;
-   let versionWarning='';
-   try{await saveStoryVersion(data.body)}catch(versionError){versionWarning=versionError.message;console.warn('Initial story version could not be saved:',versionError)}
+   try{await saveStoryVersion(data.body);versionWarning=''}catch(versionError){versionWarning=versionError.message;console.warn('Initial story version could not be saved:',versionError)}
    editingId='db'+r.id;store('sv_active_story',editingId);
    const savedSnapshot={id:editingId,title:data.title,genre:data.genre,desc:data.desc,body:data.body,plan:data.plan,savedAt:new Date().toISOString()};
    persistLocalStorySnapshot(savedSnapshot);setSaveLabel();updateActiveStoryIndicator();renderStoryVersions();
@@ -793,8 +787,8 @@ async function saveStory(){
  if(loc){if(loc.originalBody===undefined)loc.originalBody=loc.body||'';loc.editedBody=data.body;Object.assign(loc,data,{updated:new Date().toLocaleDateString()})}
  else{loc={id:Date.now(),...data,originalBody:data.body,editedBody:data.body,date:new Date().toLocaleDateString()};stories.unshift(loc)}
  store('sv_stories',stories);
- let versionWarning='';
- if(!s){editingId=loc.id;try{await saveStoryVersion(data.body)}catch(versionError){versionWarning=versionError.message;console.warn('Initial local story version could not be saved:',versionError)}}
+ let versionWarning=historyWarning;
+ if(!s){editingId=loc.id;try{await saveStoryVersion(data.body);versionWarning=''}catch(versionError){versionWarning=versionError.message;console.warn('Initial local story version could not be saved:',versionError)}}
  editingId=loc.id;store('sv_active_story',editingId);
  const savedSnapshot={id:editingId,title:data.title,genre:data.genre,desc:data.desc,body:data.body,plan:data.plan,savedAt:new Date().toISOString()};
  persistLocalStorySnapshot(savedSnapshot);setSaveLabel();updateActiveStoryIndicator();renderHome();renderStoryVersions();
@@ -848,7 +842,7 @@ function updateActiveStoryIndicator(){
  name.textContent=(editingId!==null&&editingId!=='working'?'Active story: ':'Current draft: ')+title;
  wrap.title=editingId!==null?'This is the story selected from your Library.':'This draft has not been selected from your Library yet.';
 }
-function setSaveLabel(){let s=editingId!==null?findStory(editingId):null;let cloudSave=me&&sb&&(!s||s.cloud);$('publishWrap').style.display=cloudSave?'flex':'none';$('saveBtn').textContent=s?'Save changes':(cloudSave?'Save story':'Save draft on this phone');updateActiveStoryIndicator()}
+function setSaveLabel(){let s=editingId!==null?findStory(editingId):null;let cloudSave=!!(me&&sb);$('publishWrap').style.display=cloudSave?'flex':'none';$('saveBtn').textContent=s?'Save changes':(cloudSave?'Save story':'Save draft on this phone');updateActiveStoryIndicator()}
 function canEdit(s){return s&&!s.classic&&(!s.cloud||(me&&s.user_id===me.id))}
 function flushWriting(){try{
  // Always persist the current editor before leaving Write, even when the
@@ -1950,7 +1944,7 @@ async function autosaveWorkingText(){
     persistLocalStorySnapshot(snapshot);
     const startedFor=editingId;
     const existing=findStory(startedFor);
-    const row={title:snapshot.title||'Untitled draft',genre:snapshot.genre,description:snapshot.desc,body:snapshot.body,original_body:existing?(existing.originalBody??existing.body??''):snapshot.body,edited_body:snapshot.body,story_plan:snapshot.plan,published:false,author_id:myName(),user_id:me.id,updated_at:new Date().toISOString()};
+    const row={title:snapshot.title||'Untitled draft',genre:snapshot.genre,description:snapshot.desc,body:snapshot.body,original_body:existing?(existing.originalBody??existing.body??''):snapshot.body,edited_body:snapshot.body,story_plan:snapshot.plan,published:!!existing?.published,author_id:myName(),user_id:me.id,updated_at:new Date().toISOString()};
     const cloudId=existing?.cloud?existing.dbId:(/^db\d+$/.test(String(startedFor))?Number(String(startedFor).slice(2)):null);
     const query=cloudId!==null
       ?sb.from('stories').update(row).eq('id',cloudId).eq('user_id',me.id).select().single()
@@ -1960,7 +1954,7 @@ async function autosaveWorkingText(){
     const savedId='db'+data.id;
     if(stillHere)editingId=savedId;
     cloud=cloud.filter(x=>String(x.id)!==String(startedFor)&&String(x.id)!==savedId);
-    cloud.unshift({id:savedId,dbId:data.id,cloud:true,ai:!!data.ai_generated,user_id:data.user_id,author:data.author_id,title:data.title,genre:data.genre||'Other',desc:data.description||'',body:data.edited_body||data.body||'',editedBody:data.edited_body||data.body||'',originalBody:data.original_body??data.body??'',plan:data.story_plan||{},published:false});
+    cloud.unshift({id:savedId,dbId:data.id,cloud:true,ai:!!data.ai_generated,user_id:data.user_id,author:data.author_id,title:data.title,genre:data.genre||'Other',desc:data.description||'',body:data.edited_body||data.body||'',editedBody:data.edited_body||data.body||'',originalBody:data.original_body??data.body??'',plan:data.story_plan||{},published:!!data.published});
     if(stillHere){
      store('sv_active_story',savedId);
      const drafts=load('sv_story_drafts',{});
@@ -1975,7 +1969,7 @@ async function autosaveWorkingText(){
     renderHome();renderStories();
    }while(autosavePending);
   }catch(e){
-   if(status)status.textContent='Saved on this device · cloud sync needs attention';
+   if(status)status.textContent='Saved on this device · cloud sync failed: '+String(e?.message||e).slice(0,110);
    console.warn('Story autosave:',e);
   }finally{
    autosaveInFlight=false;
