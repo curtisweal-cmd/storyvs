@@ -787,7 +787,6 @@ async function saveStory(){
  if(loc){if(loc.originalBody===undefined)loc.originalBody=loc.body||'';loc.editedBody=data.body;Object.assign(loc,data,{updated:new Date().toLocaleDateString()})}
  else{loc={id:Date.now(),...data,originalBody:data.body,editedBody:data.body,date:new Date().toLocaleDateString()};stories.unshift(loc)}
  store('sv_stories',stories);
- let versionWarning=historyWarning;
  if(!s){editingId=loc.id;try{await saveStoryVersion(data.body);versionWarning=''}catch(versionError){versionWarning=versionError.message;console.warn('Initial local story version could not be saved:',versionError)}}
  editingId=loc.id;store('sv_active_story',editingId);
  const savedSnapshot={id:editingId,title:data.title,genre:data.genre,desc:data.desc,body:data.body,plan:data.plan,savedAt:new Date().toISOString()};
