@@ -237,10 +237,10 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 </div>
 <div class="card" id="novelFormatBox" style="padding:14px;margin:14px 0;background:var(--panel);border:1px solid var(--line)">
 <h3 style="margin:0 0 6px">📚 Novel format</h3><p class="small">Set the manuscript style once. These choices are saved with your story and guide AI writing.</p>
-<label for="novelPOV">Point of view</label><select class="field" id="novelPOV"><option>Third person limited</option><option>First person</option><option>Third person omniscient</option><option>Second person</option></select>
-<label for="novelTense">Tense</label><select class="field" id="novelTense"><option>Past tense</option><option>Present tense</option></select>
-<label for="novelAudience">Intended audience</label><select class="field" id="novelAudience"><option>Adult</option><option>Young adult</option><option>Middle grade</option><option>Children</option></select>
-<label for="novelLength">Book length</label><select class="field" id="novelLength"><option>Full-length novel</option><option>Novella</option><option>Short story</option><option>Series / multiple books</option></select>
+<label for="novelPOV">Point of view</label><select class="field" id="novelPOV"><option>Third person limited</option><option>First person</option><option>Third person omniscient</option></select>
+<label for="novelTense">Tense</label><select class="field" id="novelTense"><option>Past</option><option>Present</option></select>
+<label for="novelAudience">Intended audience</label><select class="field" id="novelAudience"><option>Adult</option><option>Young Adult</option><option>Middle Grade</option></select>
+<label for="novelLength">Book length</label><select class="field" id="novelLength"><option>Full-length novel</option><option>Novella</option><option>Short story</option></select>
 <label for="chapterTitle">Chapter heading</label><input class="field" id="chapterTitle" value="Chapter 1" placeholder="Chapter 1 — The Beginning">
 </div>
 <label id="chapterBodyLabel">Write your chapter</label><div class="toolbar" style="margin:6px 0 8px"><button class="btn secondary" id="editorUndo" onclick="undoEdit()" disabled>↶ Undo</button><button class="btn secondary" id="editorRedo" onclick="redoEdit()" disabled>↷ Redo</button></div><textarea class="field" id="storyBody" rows="12" placeholder="Start writing here, or ask StoryVerse to write the opening using your plan…"></textarea>
@@ -357,6 +357,8 @@ let me=null,cloud=[],cloudIdeas=[],cloudArts=[];
 // AI requests are handled by the authenticated Supabase Edge Function. No provider key is stored in this page.
 
 const $=id=>document.getElementById(id);
+let storyContextApi=null;
+import('./lib/story-context.js').then(api=>{storyContextApi=api;window.StoryVerseStoryContext=api;}).catch(error=>console.error('StoryContext module unavailable:',error));
 function load(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}
 function store(k,v){try{localStorage.setItem(k,typeof v==='string'?v:JSON.stringify(v))}catch(e){showToast('Could not save — phone storage is full or blocked.')}}
 let stories=load('sv_stories',[]);
@@ -365,12 +367,23 @@ let arts=load('sv_arts',[]);
 let editingId=null,currentId=null,readerVersion='edited';
 
 let skipActiveDraftRestore=false;
+function normalizeTense(value){return /^present/i.test(String(value||''))?'Present':'Past'}
+function normalizeAudience(value){const v=String(value||'').toLowerCase();return v.includes('young')?'Young Adult':v.includes('middle')||v.includes('child')?'Middle Grade':'Adult'}
+function normalizeBookLength(value){const v=String(value||'').toLowerCase();return v.includes('short')?'Short story':v.includes('novella')?'Novella':'Full-length novel'}
 function storyPlanFor(s){
- const p={...(s?.plan||{})},desc=String(s?.desc||s?.description||'').trim(),body=String(s?.editedBody||s?.body||'').trim();
+ const p={...(s?.plan||s?.story_plan||{})},desc=String(s?.desc||s?.description||'').trim(),body=String(s?.editedBody||s?.body||'').trim();
  const opening=body.split('\n\n').filter(Boolean).slice(0,3).join('\n\n').slice(0,1800);
- if(!p.idea)p.idea=desc||String(s?.title||'');
- if(!p.plot)p.plot=desc||opening;
- if(!p.chapterTitle)p.chapterTitle='Chapter 1';
+ p.idea=p.idea||desc||String(s?.title||'');
+ p.mainCharacter=p.mainCharacter||p.hero||'';
+ p.plotOutline=p.plotOutline||p.plot||desc||opening;
+ p.characters=p.characters||p.cast||'';
+ p.chapterIdeas=p.chapterIdeas||p.chapters||'';
+ p.plotPoints=p.plotPoints||p.points||'';
+ p.pov=p.pov||'Third person limited';
+ p.tense=normalizeTense(p.tense);
+ p.audience=normalizeAudience(p.audience);
+ p.bookLength=p.bookLength||normalizeBookLength(p.length);
+ p.chapterHeading=p.chapterHeading||p.chapterTitle||'Chapter 1';
  return p;
 }
 function restoreActiveDraft(){
@@ -634,9 +647,38 @@ With the golden eggs and the singing harp, Jack and his mother were never poor a
 ];
 
 /* ---------- Stories ---------- */
-function readStoryPlan(){return {idea:$('planIdea').value,hero:$('planHero').value,conflict:$('planConflict').value,setting:$('planSetting').value,plot:$('planPlot').value,cast:$('planCast').value,chapters:$('planChapters').value,points:$('planPoints')?$('planPoints').value:'',pov:$('novelPOV')?.value||'Third person omniscient',tense:$('novelTense')?.value||'Past tense',audience:$('novelAudience')?.value||'Adult',length:$('novelLength')?.value||'Full-length novel',chapterTitle:$('chapterTitle')?.value||'Chapter 1'}}
-function currentStoryContext(){const plan=readStoryPlan();return {storyId:editingId,title:$('storyTitle')?.value?.trim()||'Untitled',genre:$('storyGenre')?.value||'Other',description:$('storyDesc')?.value?.trim()||'',plan,chapterTitle:plan.chapterTitle,manuscript:$('storyBody')?.value||''};}
-function writeStoryPlan(p={}){const ids={idea:'planIdea',hero:'planHero',conflict:'planConflict',setting:'planSetting',plot:'planPlot',cast:'planCast',chapters:'planChapters',points:'planPoints'};for(const [k,id] of Object.entries(ids)){const el=$(id);if(el)el.value=p?.[k]||''};if($('novelPOV'))$('novelPOV').value=p?.pov||'Third person omniscient';if($('novelTense'))$('novelTense').value=p?.tense||'Past tense';if($('novelAudience'))$('novelAudience').value=p?.audience||'Adult';if($('novelLength'))$('novelLength').value=p?.length||'Full-length novel';if($('chapterTitle'))$('chapterTitle').value=p?.chapterTitle||'Chapter 1'}
+function readStoryPlan(){
+ const fmt=storyContextApi?.DEFAULT_FORMAT||{pov:'Third person limited',tense:'Past',audience:'Adult',bookLength:'Full-length novel',chapterHeading:'Chapter 1'};
+ return {
+  title:$('storyTitle')?.value?.trim()||'Untitled',
+  genre:$('storyGenre')?.value||'Other',
+  description:$('storyDesc')?.value?.trim()||'',
+  idea:$('planIdea')?.value||'',
+  mainCharacter:$('planHero')?.value||'',
+  conflict:$('planConflict')?.value||'',
+  setting:$('planSetting')?.value||'',
+  plotOutline:$('planPlot')?.value||'',
+  characters:$('planCast')?.value||'',
+  chapterIdeas:$('planChapters')?.value||'',
+  plotPoints:$('planPoints')?.value||'',
+  pov:$('novelPOV')?.value||fmt.pov,
+  tense:normalizeTense($('novelTense')?.value||fmt.tense),
+  audience:normalizeAudience($('novelAudience')?.value||fmt.audience),
+  bookLength:normalizeBookLength($('novelLength')?.value||fmt.bookLength),
+  chapterHeading:$('chapterTitle')?.value||fmt.chapterHeading
+ };
+}
+function currentStoryContext(){const plan=readStoryPlan();return {storyId:editingId,...plan,plan,chapterHeading:plan.chapterHeading,manuscript:$('storyBody')?.value||''};}
+function writeStoryPlan(p={}){
+ const value=(canonical,legacy,fallback='')=>p?.[canonical]??p?.[legacy]??fallback;
+ const ids={idea:'planIdea',mainCharacter:'planHero',conflict:'planConflict',setting:'planSetting',plotOutline:'planPlot',characters:'planCast',chapterIdeas:'planChapters',plotPoints:'planPoints'};
+ for(const [k,id] of Object.entries(ids)){const el=$(id);if(el)el.value=value(k,({mainCharacter:'hero',plotOutline:'plot',characters:'cast',chapterIdeas:'chapters',plotPoints:'points'})[k])||''}
+ if($('novelPOV'))$('novelPOV').value=value('pov','pov','Third person limited');
+ if($('novelTense'))$('novelTense').value=normalizeTense(value('tense','tense','Past'));
+ if($('novelAudience'))$('novelAudience').value=normalizeAudience(value('audience','audience','Adult'));
+ if($('novelLength'))$('novelLength').value=normalizeBookLength(value('bookLength','length','Full-length novel'));
+ if($('chapterTitle'))$('chapterTitle').value=value('chapterHeading','chapterTitle','Chapter 1');
+}
 
 function newStory(){clearEditor();store('sv_active_story',null);skipActiveDraftRestore=true;go('write')}
 function hideUndo(){const b=document.getElementById('undo-banner')||document.querySelector('.undo-toast');if(b)b.style.display='none'}
@@ -1701,7 +1743,7 @@ function captureWritingSnapshot(){
 }
 async function autosaveWorkingText(){
  const initial=captureWritingSnapshot();
- const hasContent=()=>initial.title||initial.body.trim()||initial.desc.trim()||Object.entries(initial.plan).some(([k,v])=>!['pov','tense','audience','length','chapterTitle'].includes(k)&&String(v||'').trim());
+ const hasContent=()=>initial.title||initial.body.trim()||initial.desc.trim()||Object.entries(initial.plan).some(([k,v])=>!['pov','tense','audience','bookLength','chapterHeading'].includes(k)&&String(v||'').trim());
  if(!hasContent())return;
  persistLocalStorySnapshot(initial);
  if(editingId!==null)store('sv_active_story',editingId);
