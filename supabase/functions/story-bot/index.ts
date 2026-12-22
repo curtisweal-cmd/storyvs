@@ -509,31 +509,56 @@ Do not change the established title, genre, premise, characters, point of view, 
           250,
         );
         if (!continuationPlanResult.text.trim()) throw new Error("Continuation planner returned an empty response.");
-        const continuationPlan = await parseJsonWithRepair(continuationPlanResult.text, `story-bot:${bot}:continuation-plan`);
-        const nextChapters = Array.isArray(continuationPlan.chapters)
-          ? continuationPlan.chapters as ChapterOutline[]
-          : [];
-        if (nextChapters.length !== CHAPTERS_PER_BATCH) {
-          throw new Error(`Continuation planner returned ${nextChapters.length} outlines; expected ${CHAPTERS_PER_BATCH}.`);
+        let continuationPlan = await parseJsonWithRepair(continuationPlanResult.text, `story-bot:${bot}:continuation-plan`);
+        let approvedContinuation = false;
+        let lastContinuationReview: ReviewResult | null = null;
+        for (let attempt = 1; attempt <= 2; attempt++) {
+          const nextChapters = Array.isArray(continuationPlan.chapters)
+            ? continuationPlan.chapters as ChapterOutline[]
+            : [];
+          if (nextChapters.length !== CHAPTERS_PER_BATCH) {
+            throw new Error(`Continuation planner returned ${nextChapters.length} outlines; expected ${CHAPTERS_PER_BATCH}.`);
+          }
+          planChapters = nextChapters;
+          continuity = String(continuationPlan.continuity || continuity || context.plotPoints);
+          context = {
+            ...context,
+            chapterIdeas: nextChapters.map((chapter, index) =>
+              `Chapter ${chapter.number || startNumber + index}: ${chapter.title || ""}. Goal: ${chapter.goal || ""}. Beats: ${chapter.beats || ""}`
+            ).join("\\n"),
+            plotPoints: continuity,
+          };
+          plan = { ...plan, chapterOutline: planChapters, chapters: planChapters, continuity };
+          lastContinuationReview = await callReview({
+            kind: "plan",
+            bot,
+            plan,
+            story_context: buildPromptContext(context),
+          });
+          if (String(lastContinuationReview.verdict || "") === "approve" && Number(lastContinuationReview.score || 0) >= 70) {
+            approvedContinuation = true;
+            break;
+          }
+          if (attempt === 2) break;
+          const continuationRevisionPrompt = `${buildPromptContext(context)}
+
+The Gemini creative director scored this continuation plan ${Number(lastContinuationReview.score || 0)} and did not approve it.
+REVIEW FINDINGS:
+${JSON.stringify(lastContinuationReview.findings || lastContinuationReview.blocking || {}, null, 2)}
+
+CURRENT NEXT-CHAPTER PLAN:
+${JSON.stringify(continuationPlan, null, 2)}
+
+Revise ONLY the next three chapter outlines and continuity. Keep the established characters, premise, genre, POV, tense, audience and book length unchanged. Address the review findings directly. Make each chapter's goal distinct, causal and escalating; preserve unresolved threads and do not repeat scenes from the existing manuscript. Return ONLY JSON with chapters (three objects with number, title, goal and beats) and continuity.`;
+          const revisedContinuation = await generate(
+            { system: PLANNER_SYSTEM, prompt: continuationRevisionPrompt, maxTokens: 3000, temperature: 0.6 },
+            `story-bot:${bot}:continuation-plan-revision`,
+            250,
+          );
+          continuationPlan = await parseJsonWithRepair(revisedContinuation.text, `story-bot:${bot}:continuation-plan-revision`);
         }
-        planChapters = nextChapters;
-        continuity = String(continuationPlan.continuity || continuity || context.plotPoints);
-        context = {
-          ...context,
-          chapterIdeas: nextChapters.map((chapter, index) =>
-            `Chapter ${chapter.number || startNumber + index}: ${chapter.title || ""}. Goal: ${chapter.goal || ""}. Beats: ${chapter.beats || ""}`
-          ).join("\\n"),
-          plotPoints: continuity,
-        };
-        plan = { ...plan, chapterOutline: planChapters, chapters: planChapters, continuity };
-        const planReview = await callReview({
-          kind: "plan",
-          bot,
-          plan,
-          story_context: buildPromptContext(context),
-        });
-        if (String(planReview.verdict || "") !== "approve" || Number(planReview.score || 0) < 70) {
-          throw new Error(`Continuation plan review rejected the next batch (score ${Number(planReview.score || 0)}).`);
+        if (!approvedContinuation) {
+          throw new Error(`Continuation plan review rejected the next batch after 2 attempts (score ${Number(lastContinuationReview?.score || 0)}).`);
         }
       }
 
