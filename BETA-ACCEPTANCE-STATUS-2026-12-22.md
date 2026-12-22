@@ -2,7 +2,7 @@
 
 Updated: 2026-12-22
 
-This file records verified state only. It does not certify beta completion.
+This file records source/system checks and clearly labeled owner-reported evidence. Backup verification below reflects the owner's latest test report, not an independent inspection by the assistant.
 
 ## Source-verified
 
@@ -36,7 +36,8 @@ A fresh read-only count on 2026-12-22 also measured 332,001 body characters in `
 - Deployed Edge Function version 1 with JWT verification enabled.
 - Commit `171bde9b113e18c3201ffa17f1111bec50386cf3` passed GitHub validation (run #372) and GitHub Pages deployment (run #243).
 - The backup page is live at https://curtisweal-cmd.github.io/storyvs/backup.html.
-- **Not yet verified:** no owner has signed in to run the export, download the files, independently open them, compare the exported counts to the live baseline, or test restoration. No email was sent. Do not call the backup complete until those steps pass.
+- **Owner-reported verification — 2026-12-22 (latest):** the owner reports that the storage and text/email backup test passed and that 33 separate backup files were confirmed. This supersedes the earlier unverified status above. The assistant did not independently access the owner's downloaded files or email account; retain this as owner-confirmed test evidence.
+- The ZIP's email-compatible `.eml` files are prepared for the owner to open and send from their own mail app. The app does not send email automatically; do not claim an email was sent unless the owner separately confirms sending it.
 
 ## Phone-verified
 
