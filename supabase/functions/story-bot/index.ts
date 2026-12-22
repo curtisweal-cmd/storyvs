@@ -262,18 +262,22 @@ Deno.serve(async (req) => {
     batchId = batch.batch_id;
 
     const cutoff = new Date(Date.now() - ABANDON_AFTER_HOURS * 3600 * 1000).toISOString();
-    const { data: continuable, error: novelReadError } = await admin
-      .from("novels")
-      .select("novel_id,story_id,title,planned_chapters,updated_at")
-      .eq("user_id", owner)
-      .eq("genre", spec.genre)
-      .eq("abandoned", false)
-      .in("status", ["draft", "reviewing", "approved", "published", "active"])
-      .gte("updated_at", cutoff)
-      .order("updated_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (novelReadError) throw new Error("Could not find the active novel: " + novelReadError.message);
+    let continuable: Record<string, unknown> | null = null;
+    if (request.force_new !== true) {
+      const { data, error: novelReadError } = await admin
+        .from("novels")
+        .select("novel_id,story_id,title,planned_chapters,updated_at")
+        .eq("user_id", owner)
+        .eq("genre", spec.genre)
+        .eq("abandoned", false)
+        .in("status", ["draft", "reviewing", "approved", "published", "active"])
+        .gte("updated_at", cutoff)
+        .order("updated_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (novelReadError) throw new Error("Could not find the active novel: " + novelReadError.message);
+      continuable = data;
+    }
 
     let novel = continuable;
     let storyId: number | null = novel?.story_id ? Number(novel.story_id) : null;
@@ -315,7 +319,7 @@ Deno.serve(async (req) => {
       if (pastError) throw new Error("Could not check existing bot titles: " + pastError.message);
       const usedTitles = (past || []).map((row) => row.title).filter(Boolean);
 
-      const planPrompt = `Plan an original ${spec.brief}
+      const planPrompt = `${request.test_story === true ? "PRIVATE ACCEPTANCE TEST: prefix the title with [TEST]. This is a test manuscript and must remain unpublished.\\n" : ""}Plan an original ${spec.brief}
 
 Return ONLY JSON with: title, blurb, premise, setting, hero, conflict, characters (array of named characters with roles and wants), chapters (three objects with number, title, goal and beats), world, continuity, pov, tense and audience.
 The three chapter plans must escalate and have distinct purposes. Avoid recycled plots and titles.
