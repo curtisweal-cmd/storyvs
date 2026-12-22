@@ -22,26 +22,28 @@ Project status: **ACTIVE_HEALTHY**, PostgreSQL **17.12**.
 
 ### Deployed Edge Functions
 
-There are **12 active functions**:
+The 2026-12-22 handover and `LIVE-DATABASE-2026-12-22.md` state **13 deployed functions**, but the names printed in both lists enumerate only 12. The connected Supabase `list_edge_functions` response also returned these same 12 named functions at this check:
 
-| Function | Live version | verify_jwt | GitHub source status |
-|---|---:|---|---|
-| `manuscript-backup` | 1 | true | Exact match |
-| `payments` | 17 | false | Exact match |
-| `story-ai` | 31 | true | Exact match |
-| `story-bot` | 51 | false | Entrypoint differs; deployed context snapshot saved; shared AI module matches |
-| `story-bot-decision` | 1 | true | Was missing; deployed entrypoint added in this branch |
-| `story-media` | 14 | true | Exact match |
-| `story-narration` | 4 | true | Exact match |
-| `story-review` | 9 | false | Entrypoint and deployed shared-AI snapshot saved |
-| `story-save` | 1 | true | Was missing; deployed entrypoint added in this branch |
-| `story-series` | 19 | false | Entrypoint and deployed context snapshot saved |
-| `storyverse-billing` | 12 | true | Deployed entrypoint snapshot saved; source differs |
-| `storyverse-billing-webhook` | 9 | false | Exact match |
+| Function | Live version | verify_jwt |
+|---|---:|---|
+| `story-bot` | 51 | false |
+| `story-ai` | 31 | true |
+| `story-review` | 9 | false |
+| `story-series` | 19 | false |
+| `story-save` | 1 | true |
+| `story-narration` | 4 | true |
+| `story-media` | 14 | true |
+| `payments` | 17 | false |
+| `storyverse-billing` | 12 | true |
+| `storyverse-billing-webhook` | 9 | false |
+| `manuscript-backup` | 1 | true |
+| `story-bot-decision` | 1 | true |
+
+**Count discrepancy unresolved:** do not invent a thirteenth function or mark the inventory complete until the Supabase dashboard/API list and the handover are reconciled.
 
 The exact deployed source snapshots and parity notes are in `supabase/deployed-snapshots/2026-12-22/`. They are audit evidence, **not deployment targets**. Do not overwrite newer canonical source with an older deployed snapshot without review.
 
-The two missing active entrypoints, `story-bot-decision` and `story-save`, have been added under `supabase/functions/` from the deployed versions. Review their dependencies and CI before any deployment.
+The live `story-bot-decision` and `story-save` entrypoints were missing from the active GitHub source tree and have been added under `supabase/functions/` from the deployed versions. Review their dependencies and CI before any deployment.
 
 ### Migration history
 
@@ -106,23 +108,11 @@ The 40 live migration-history entries:
 
 ## 3. Outstanding code and schema fixes
 
-### Genre lock — prepared, not applied
+### Genre lock — canonical migration already exists
 
-The live `public.novels` table has a `genre` column but no `genre_locked_at` or `genre_locked_by` columns and no genre-lock trigger. Existing novels have chapters, so the one-genre-per-book rule is not enforced by the database yet.
+The canonical migration is already on `main` at `supabase/migrations/202612220002_genre_lock_and_batch_publish_guard.sql`. It contains a read-first Step 1, genre-lock changes, and a guard against published batches with zero chapters. **Do not create or apply a second competing genre-lock patch.** Run its Step 1 first, preserve the output, and follow its staged instructions. Step 4 is commented and must remain so until explicitly reviewed.
 
-A reviewed patch is now stored at `supabase/patches/genre-lock-enforcement.sql`. It:
-- adds lock metadata;
-- locks existing novels using the first chapter timestamp without changing any existing genre;
-- locks new novels on their first chapter insert;
-- rejects genre changes after the lock and prevents clearing the lock.
-
-**Not applied to production.** First test on a disposable development database, then reconcile the migration history and obtain explicit production-schema approval.
-
-### Legacy series worker persistence
-
-The current canonical `story-series` source has been synced from the deployed v19 behavior and corrects malformed escaping in the schedule-token parsing and chapter heading/body construction. Its hard release lock remains false, the live function has no active schedule, and it must stay closed.
-
-The worker calls `append_story_with_versions`. The live RPC checks story ownership and stores versions, but it does **not** compare the expected prior manuscript body or enforce append-only prefix preservation. Do not unlock or schedule this worker until it uses a dedicated atomic append-only RPC with conflict detection and that RPC is tested in development.
+The migration file being present on `main` does not prove it has been applied to production. The live migration history must be checked separately.
 
 ### AI provider model and retries
 
