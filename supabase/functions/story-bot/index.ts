@@ -478,7 +478,7 @@ ${usedTitles.length ? "Do not reuse these titles: " + usedTitles.join("; ") : ""
             audience: normalizedPlanContext.audience || priorContext?.audience,
             bookLength: normalizedPlanContext.bookLength || priorContext?.bookLength || "Full-length novel",
             chapterHeading: normalizedPlanContext.chapterHeading || priorContext?.chapterHeading || "Chapter 1",
-          });
+          }, false);
           priorContext = context;
           title = context.title;
           description = context.description;
