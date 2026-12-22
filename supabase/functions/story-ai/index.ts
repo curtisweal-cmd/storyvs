@@ -204,7 +204,7 @@ Deno.serve(async (req) => {
         throw new Error(`${p.id}: response too short (${outputWords} words; minimum ${minimumWords}).`);
       }
       console.log("story-ai ok via", p.id);
-      return json({ text, credits: memberUse ? null : bal, plusMember: memberUse, plusRemaining: memberUse ? bal : null, provider: p.id });
+      return json({ text, story_context: context, credits: memberUse ? null : bal, plusMember: memberUse, plusRemaining: memberUse ? bal : null, provider: p.id });
     } catch (e) {
       const msg = (e as Error).message;
       errors.push(msg);
