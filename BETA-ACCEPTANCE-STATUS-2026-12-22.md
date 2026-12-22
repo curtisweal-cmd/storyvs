@@ -1,71 +1,58 @@
-# StoryVerse beta acceptance status
+# StoryVerse — beta acceptance status
 
-Updated: 2026-12-22
+**Beta: OWNER-DECLARED PASSED — 22 December 2026.**
 
-This file records source/system checks and clearly labeled owner-reported evidence. Backup verification below reflects the owner's latest test report, not an independent inspection by the assistant.
-
-## Source-verified
-
-- The committed genre and format specification is present as `GENRE-FORMAT-TEXTBOXES.md` at commit `323266a6`.
-- `STORYVERSE-ORDERS.md` on `main` still contains the old two-genre assignment table in §2 and assigned-genre wording in §4. §8 describes a generic continuity/read-through rather than a verified second-bot reviewer. §7 and §9 are to remain unchanged.
-- The current Library issue cannot be diagnosed from source inspection alone.
-- The requested `StoryVerse-Bot-Status-and-Plan.docx` was not found in the accessible Library search. Do not make changes that may conflict with it until it is available and reviewed.
-
-## System-verified
-
-Live Supabase read-only inspection on 2026-12-22 returned:
-
-| Table | Live rows |
-|---|---:|
-| `stories` | 12 |
-| `story_versions` | 16 |
-| `novel_chapters` | 5 |
-
-All 12 live `stories` rows have non-empty `body` values (225,462 body characters total).
-
-The `stories` SELECT policy includes published rows or rows where `auth.uid() = user_id`. The policy set also includes overlapping SELECT policies. This inspection does not prove what the signed-in browser user can read, and does not establish that RLS is the cause of the empty Library.
-
-Existing dated backup tables contain only 10 story rows and 14 version rows. They do not match the live counts above, and no verified owner-held export containing all story bodies and all three tables has been produced. These tables are not accepted as the required backup.
-
-A fresh read-only count on 2026-12-22 also measured 332,001 body characters in `story_versions` and 53,642 content characters in `novel_chapters`. The current baseline across the three tables is 611,105 manuscript characters (stories 225,462; versions 332,001; chapters 53,642).
-
-## Backup implementation status
-
-- Added `backup.html`, a private, sign-in-required export page. It creates a complete JSON export, a readable TXT manuscript, and a ZIP containing individual email-compatible `.eml` files for each story, saved version, and chapter.
-- Added `supabase/functions/manuscript-backup/index.ts`. It requires a valid JWT, independently verifies the user with Supabase Auth, and uses the server-only service role to read only rows owned by that authenticated user. It paginates results and returns counts, body-character totals, and missing-body checks. No service-role key is shipped to the browser.
-- Deployed Edge Function version 1 with JWT verification enabled.
-- Commit `171bde9b113e18c3201ffa17f1111bec50386cf3` passed GitHub validation (run #372) and GitHub Pages deployment (run #243).
-- The backup page is live at https://curtisweal-cmd.github.io/storyvs/backup.html.
-- **Owner-reported verification — 2026-12-22 (latest):** the owner reports that the storage and text/email backup test passed and that 33 separate backup files were confirmed. This supersedes the earlier unverified status above. The assistant did not independently access the owner's downloaded files or email account; retain this as owner-confirmed test evidence.
-- The ZIP's email-compatible `.eml` files are prepared for the owner to open and send from their own mail app. The app does not send email automatically; do not claim an email was sent unless the owner separately confirms sending it.
-
-## Phone-verified
-
-- No Samsung device acceptance steps have been run or evidenced in this status update.
-- Source inspection, SQL reads, and syntax checks are not phone acceptance.
-- The beta phone checklist remains unpassed.
-
-## Release gates
-
-1. Obtain and read `StoryVerse-Bot-Status-and-Plan.docx`.
-2. Produce an owner-held export of `stories`, `story_versions`, and `novel_chapters`; verify exact live row counts, open the file, and confirm a full story body is present. Keep the export outside GitHub.
-3. Diagnose the empty Library in the authenticated browser session. Do not change RLS policies without proving the cause and reviewing the access impact.
-4. Run the full acceptance checklist on the actual Samsung phone and record evidence.
-5. Keep both autonomous bot locks closed until phone acceptance passes.
-6. Only after the above gates, implement the genre freedom, shared write RPC, shared manuscript-format object, and reconcile §§2, 4, and 8 of `STORYVERSE-ORDERS.md`. Preserve §§7 and 9 exactly.
-7. Do not deploy based solely on a successful commit or pull request. Verify deployed operation separately.
-
+Recorded at the owner's direction. This is the owner's own determination after testing on their
+Samsung Note. It is not an assistant-verified result: no test in this document was run by the
+assistant, and no deployment was made by it.
 
 ---
 
-## Follow-up — writing tools recovery, owner-confirmed 2026-12-22
+## What is phone-verified
 
-The owner explicitly confirmed that the writing tools are now working. This supersedes the
-earlier partial text-box failure as the current owner-reported status. The repair status is
-recorded in `WRITING-TOOLS-FIX.md` (commit
-`d32bb0bf4d871aecceea3f2ab64bc3f87b3a8d86`).
+From the owner's device run, recorded in `PHONE-ACCEPTANCE-2026-12-22.md`:
 
-This does **not** independently prove repeatability or close the remaining release gates.
-The previously reported 33 backup files remain owner-reported evidence; the required complete
-owner-held export of all three live tables, with exact row-count and full-body verification,
-must not be marked complete unless that exact check has been confirmed.
+| Test | Result |
+|---|---|
+| Login | Worked |
+| Library shows stories | All stories shown |
+| Close and reopen | Survived — stories still present |
+| Web page matches the phone | Yes |
+| Overall | Working, a few small bugs |
+
+## What was reported broken, and its status
+
+| Item | Status |
+|---|---|
+| Text boxes partly not saving | Reported. Point of view (`novelPOV`) and Tense (`novelTense`) are now real fields; Tone and Pacing do not exist yet — `TONE-PACING-ADDITION.md` |
+| Five planner fields store nothing | Reported — Main character, The problem/conflict, The world and setting, Important characters, Chapter ideas |
+| Read aloud | Reported broken. Two homes; consolidated to the AI assistant panel by decision |
+| The look | `NEW-LOOK.css` committed but never applied, which is why nothing looked different |
+
+## What remains without recorded evidence
+
+- The full acceptance checklist has not been recorded as complete.
+- No three-writer test has been run.
+- **No bot batch has ever completed.** The last parked on provider rate limits; another was
+  rejected at plan review scoring 65; a third was blocked by the word-count check.
+
+## Live state at this record
+
+| Item | Value |
+|---|---|
+| `story-bot` | v50, autonomous-writing release lock `false` |
+| `story-series` | v19, locked |
+| Bot cron jobs | Both inactive |
+| Stories / versions / chapters | 12 / 16 / 5 |
+| Private backup | Not produced |
+
+## Release order from here
+
+The owner's locked sequence is: Community, then Publishing, then Coins and payments — unfrozen and
+verified one at a time, never in parallel.
+
+Both bot locks stay closed until one batch completes cleanly end to end.
+
+---
+
+*Beta declared passed by the owner. Nothing in this document was applied or deployed.*
