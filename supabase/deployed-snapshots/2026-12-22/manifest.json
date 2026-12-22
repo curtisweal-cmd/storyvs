@@ -1,0 +1,101 @@
+{
+  "observed_at": "2026-12-22",
+  "project_ref": "zneearpfdxhtongxzynd",
+  "note": "Point-in-time read-only inventory. No secrets or user manuscript contents included.",
+  "functions": [
+    {
+      "name": "manuscript-backup",
+      "version": 1,
+      "verify_jwt": true,
+      "parity": "exact"
+    },
+    {
+      "name": "payments",
+      "version": 17,
+      "verify_jwt": false,
+      "parity": "exact"
+    },
+    {
+      "name": "story-ai",
+      "version": 31,
+      "verify_jwt": true,
+      "parity": "exact"
+    },
+    {
+      "name": "story-bot",
+      "version": 51,
+      "verify_jwt": false,
+      "parity": "entrypoint differs; deployed context snapshot stored; shared ai matches"
+    },
+    {
+      "name": "story-bot-decision",
+      "version": 1,
+      "verify_jwt": true,
+      "parity": "deployed source added under supabase/functions"
+    },
+    {
+      "name": "story-media",
+      "version": 14,
+      "verify_jwt": true,
+      "parity": "exact"
+    },
+    {
+      "name": "story-narration",
+      "version": 4,
+      "verify_jwt": true,
+      "parity": "exact"
+    },
+    {
+      "name": "story-review",
+      "version": 9,
+      "verify_jwt": false,
+      "parity": "entrypoint and shared ai snapshots stored"
+    },
+    {
+      "name": "story-save",
+      "version": 1,
+      "verify_jwt": true,
+      "parity": "deployed source added under supabase/functions"
+    },
+    {
+      "name": "story-series",
+      "version": 19,
+      "verify_jwt": false,
+      "parity": "entrypoint and deployed context snapshots stored"
+    },
+    {
+      "name": "storyverse-billing",
+      "version": 12,
+      "verify_jwt": true,
+      "parity": "entrypoint snapshot stored"
+    },
+    {
+      "name": "storyverse-billing-webhook",
+      "version": 9,
+      "verify_jwt": false,
+      "parity": "exact"
+    }
+  ],
+  "snapshots": {
+    "story-bot-v51": [
+      "index.ts",
+      "_shared/story-context.ts"
+    ],
+    "story-review-v9": [
+      "index.ts",
+      "_shared/ai.ts"
+    ],
+    "story-series-v19": [
+      "index.ts",
+      "_shared/story-context.ts"
+    ],
+    "storyverse-billing-v12": [
+      "index.ts"
+    ]
+  },
+  "active_sources_added": [
+    "supabase/functions/story-bot-decision/index.ts",
+    "supabase/functions/story-save/index.ts"
+  ],
+  "count_discrepancy": "The handover and LIVE-DATABASE-2026-12-22.md say 13 functions but list 12; Supabase list_edge_functions returned the same 12 names at the audit. Do not invent the missing function."
+}

@@ -291,6 +291,14 @@ header{background:#0d1428f5!important;border-bottom:1px solid var(--line-gold)!i
 <button class="btn secondary" id="membershipManage" style="width:100%;display:none;margin-top:8px" onclick="manageMembership()">Manage membership</button>
 <p class="small">Secure checkout and subscription controls are handled by Stripe. You can cancel through Manage membership.</p>
 </div>
+<section class="profilebox" id="botApprovalsBox" style="display:none;margin-top:14px">
+  <div class="row" style="justify-content:space-between;align-items:center;gap:10px">
+    <h3 style="margin:0">Bot approvals <span class="small" id="botApprovalCount" style="margin-left:5px"></span></h3>
+    <button class="btn secondary" type="button" id="botApprovalRefresh">Refresh</button>
+  </div>
+  <p class="small" id="botApprovalStatus" style="margin:8px 0">Loading your approval queue…</p>
+  <div id="botApprovalList"></div>
+</section>
 <button class="btn secondary" id="adminBtn" style="width:100%;display:none;margin:12px 0 8px" onclick="openAdmin()">🛠 Admin panel</button>
 <button class="btn ghost" onclick="logout()">Log out</button>
 </div>
@@ -1201,7 +1209,7 @@ async function logout(){if(sb)await sb.auth.signOut();me=null;cloud=[];cloudIdea
 function renderAcct(){let on=!!sb;
  $('notConnected').style.display=on?'none':'block';
  $('acctOut').style.display=on&&!me?'block':'none';$('acctIn').style.display=on&&me?'block':'none';
- if(me){$('acctWho').textContent=me.email||myName();loadWallet();loadPacks();loadMembership();loadCreatorEarnings();checkAdmin()}else{loadCreatorEarnings();isAdmin=false;$('adminBtn').style.display='none'}
+ if(me){$('acctWho').textContent=me.email||myName();loadWallet();loadPacks();loadMembership();loadCreatorEarnings();checkAdmin()}else{loadCreatorEarnings();isAdmin=false;$('adminBtn').style.display='none';if($('botApprovalsBox'))$('botApprovalsBox').style.display='none';if($('botApprovalList'))$('botApprovalList').innerHTML='';if($('botApprovalCount'))$('botApprovalCount').textContent=''}
  $('coinCount').textContent=me?'… coins':'Log in';setSaveLabel()}
 // Keep StoryVerse's account UI synchronized with Supabase session changes.
 if(sb){
@@ -1275,7 +1283,7 @@ function buyPack(id){if(!me){showToast('Log in first so the credits land on your
  let p=(window._packs||[]).find(x=>x.id===id);if(!p||!p.url)return;
  let u=p.url+'?client_reference_id='+encodeURIComponent(me.id)+(me.email?'&prefilled_email='+encodeURIComponent(me.email):'');
  window.open(u,'_blank','noopener');showToast('Checkout opened. Your credits show up here once it goes through.')}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me){loadWallet(true);loadMembership();if($('stories')?.classList.contains('active'))refreshLibrary()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me){loadWallet(true);loadMembership();if(isAdmin)window.loadBotApprovals?.();if($('stories')?.classList.contains('active'))refreshLibrary()}});
 setInterval(()=>{if(!document.hidden&&me&&$('stories')?.classList.contains('active'))refreshLibrary()},300000);
 function openCredits(){go('profile');setTimeout(()=>$('creditsBox').scrollIntoView({behavior:'smooth',block:'start'}),50)}
 async function loadProfile(){if(!me)return;
@@ -1849,9 +1857,10 @@ async function saveProfile(){store('sv_name',$('displayName').value);store('sv_a
  showToast('Profile saved on this phone.')}
 /* ---------- Admin panel (only works for accounts in the admins table) ---------- */
 let isAdmin=false,adminAt='overview',adminData=null;
-async function checkAdmin(){if(!sb||!me){isAdmin=false;return}
+async function checkAdmin(){if(!sb||!me){isAdmin=false;$('adminBtn').style.display='none';if($('botApprovalsBox'))$('botApprovalsBox').style.display='none';return}
  try{const {data,error}=await sb.rpc('is_admin');isAdmin=!error&&data===true}catch(e){isAdmin=false}
- $('adminBtn').style.display=isAdmin?'block':'none'}
+ $('adminBtn').style.display=isAdmin?'block':'none';
+ if($('botApprovalsBox')){$('botApprovalsBox').style.display=isAdmin?'block':'none';if(isAdmin)setTimeout(()=>window.loadBotApprovals?.(),0);else window.clearBotApprovals?.()}}
 async function openAdmin(){if(!isAdmin){showToast('Admins only.');return}go('admin');await adminLoad()}
 async function adminLoad(){$('adminBody').innerHTML='<p class="small">Loading…</p>';
  const [pr,wa,st,id,ar,pu]=await Promise.all([
@@ -2078,6 +2087,7 @@ function addSimpleAutosaveStatus(){
 
 </script>
 
+<script src="./assets/bot-approvals.js"></script>
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {

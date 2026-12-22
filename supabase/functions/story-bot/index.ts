@@ -223,7 +223,7 @@ function buildVersions(
   context: StoryContext,
   chapters: WrittenChapter[],
 ): Array<{ title: string; body: string }> {
-  let cumulative = existingBody.trim();
+  let cumulative = existingBody; // Preserve the exact expected_body prefix for append_story_bot_batch.
   const versions: Array<{ title: string; body: string }> = [];
   for (const chapter of chapters) {
     const heading = `${chapterHeading(context, chapter.number)} — ${chapter.title}`;
@@ -338,6 +338,8 @@ Deno.serve(async (req) => {
     let startNumber = 1;
     let endNumber = CHAPTERS_PER_BATCH;
     let stage = "write";
+    let planReviewSummary: Record<string, unknown> | null =
+      (savedState.plan_review_summary || savedState.continuation_review || null) as Record<string, unknown> | null;
 
     if (hasCheckpoint) {
       novel = savedState.novel_id ? { novel_id: savedState.novel_id } : null;
@@ -532,6 +534,13 @@ Return ONLY valid JSON with: title, blurb, premise, setting, hero, conflict, cha
         if (!approvedReview) {
           throw new Error(`Plan review rejected the premise after 3 attempts (final score ${Number(lastReview?.score || 0)}).`);
         }
+        planReviewSummary = {
+          score: Number(approvedReview.score || 0),
+          verdict: String(approvedReview.verdict || ""),
+          provider: String(approvedReview.provider || ""),
+          findings: approvedReview.findings || {},
+          blocking: Array.isArray(approvedReview.blocking) ? approvedReview.blocking : [],
+        };
       }
 
       startNumber = chapterNumberFromBody(existingBody) + 1;
@@ -578,6 +587,7 @@ Return ONLY valid JSON with: title, blurb, premise, setting, hero, conflict, cha
         title,
         description,
         plan,
+        plan_review_summary: planReviewSummary,
         context,
         cast,
         continuity,
@@ -1051,6 +1061,29 @@ Return the complete revised chapter. Preserve everything else and keep at least 
         story_plan: storyPlan,
         versions,
         expected_body: existingBody,
+        review_summary: {
+          plan: planReviewSummary,
+          chapters: written.map((chapter) => ({
+            number: chapter.number,
+            title: chapter.title,
+            score: chapter.reviewScore,
+            provider: chapter.provider,
+            rewrites: chapter.rewrites,
+            verdict: chapter.approved ? "approve" : "revise",
+          })),
+          continuity: {
+            score: Number(continuityReview.score || 0),
+            verdict: String(continuityReview.verdict || ""),
+            findings: continuityReview.findings || {},
+            blocking: continuityBlocking,
+          },
+          creative_director: {
+            score: Number(directorReview.score || 0),
+            verdict: String(directorReview.verdict || ""),
+            findings: directorFindings,
+            blocking: directorBlocking,
+          },
+        },
         planned_chapters: NOVEL_LENGTH_CHAPTERS,
         finished: startNumber - 1 + written.length >= NOVEL_LENGTH_CHAPTERS,
       },

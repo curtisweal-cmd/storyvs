@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { buildPromptContext, normalizeStoryContext, randomizeMissingContext } from "../_shared/story-context.ts";
 
 // StoryVerse series bot: adds the next chapter to every active series in story_series,
 // appending it to the same story so readers get one continuous book.
@@ -15,6 +16,7 @@ function env(name: string) {
 }
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json" } });
 
+// Hard release lock: keep autonomous manuscript writing disabled until all safeguards are proven.
 const AUTONOMOUS_WRITES_RELEASED = false;
 
 const SYSTEM = "You are StoryVerse's dedicated series author: a bestselling writer of fantasy level-up (LitRPG / progression fantasy) audio serials, the kind listeners binge chapter after chapter. You write gripping, emotional, funny chapters with vivid action, sharp dialogue and a cliffhanger at the end. You keep characters, names, levels, skills, powers and past events perfectly consistent.";
@@ -88,16 +90,43 @@ function parse(text: string) {
 }
 
 // Each series has its own style and core. Anything not listed uses DEFAULT.
-const LEVELUP = "Style: a fantasy level-up serial (system / progression fantasy), like the most popular binge-worthy audio fantasy serials. No dice rolls. Use game-like system messages on their own line in square brackets, for example [Level Up! The hero has reached a new level], [New Skill Unlocked: Lightning Rod II] or [Quest Accepted: The Drake Lair], and track levels, classes, skills, stats, quests and loot. The hero is an underdog everyone underestimates who keeps getting stronger. Mix epic fights, rivals, villains, secrets, humour and romance. Lots of spoken dialogue in double quotes. VOICE TAGS (required): every paragraph that contains dialogue must START with the speaker's short name in curly braces, like {Speaker} \"Morning,\" the speaker said. One speaker per paragraph; use {Crowd} for a crowd. Never tag narration-only paragraphs or [system] lines. Make it realistic and believable inside its world: real motives and feelings, power-ups earned through effort or cost, consistent rules, smart villains, no convenient coincidences, small grounded everyday details. End on a strong cliffhanger.";
+const LEVELUP = "Style: a fantasy level-up serial (system / progression fantasy), like the most popular binge-worthy audio fantasy serials. No dice rolls. Use game-like system messages on their own line in square brackets, for example [Level Up! Curtis has reached Level 25], [New Skill Unlocked: Lightning Rod II] or [Quest Accepted: The Drake Lair], and track levels, classes, skills, stats, quests and loot. The hero is an underdog everyone underestimates who keeps getting stronger. Mix epic fights, rivals, villains, secrets, humour and romance. Lots of spoken dialogue in double quotes. VOICE TAGS (required): every paragraph that contains dialogue must START with the speaker's short name in curly braces, like {Demi} \"Morning,\" she said. One speaker per paragraph; use {Crowd} for a crowd. Never tag narration-only paragraphs or [system] lines. Make it realistic and believable inside its world: real motives and feelings, power-ups earned through effort or cost, consistent rules, smart villains, no convenient coincidences, small grounded everyday details. End on a strong cliffhanger.";
+const DND = "Style: a D&D-style fantasy level-up serial (LitRPG / progression fantasy), like the most popular audio fantasy serials. It should feel like a great Dungeons & Dragons campaign: classes and abilities, a growing adventuring party, taverns, quests, dungeons, monsters, treasure and XP, with dramatic dice-roll moments shown like [Roll: d20 = 18 + 4 = 22, Success!]. Use game-like system messages on their own line in square brackets, for example [Level Up! Demi has reached Level 45] or [New Skill Unlocked: Elevate II], and track levels, skills, ranks, quests and loot. Mix epic fights, rival powers, villains, secrets and romance with humour. Lots of spoken dialogue in double quotes, with each speaker clearly named so the chapter can be read aloud in different voices. End on a strong cliffhanger.";
+const SERIES: Record<number, { style: string; core: string }> = {
+  5: { style: LEVELUP, core: "Curtis and Demi are always the two main characters and are deeply in love. Curtis loves Demi for who she is; his secret Elevate power can lift her level and grows stronger as their love grows; she is the only one he can fully elevate. Let them both keep levelling up over time." },
+  6: { style: LEVELUP, core: "Curtis (the Roofer class, secretly far stronger than anyone knows, with roofing-based skills and his hammer Old Faithful) and Demi (the kind, fierce, perfect baker with the hidden Hearthkeeper class) are always the two main characters and are deeply in love. Their bond makes them both stronger. Keep the roofing flavour in his skills and fights. Let them both keep levelling up over time." },
+};
 const DEFAULT = { style: LEVELUP, core: "Keep the main characters at the centre of the story and let them keep levelling up over time." };
 
 async function nextChapter(s: { story_id: number; summary: string; chapters: number }) {
-  const { data: story, error } = await admin.from("stories").select("id,title,genre,body").eq("id", s.story_id).single();
+  const { data: story, error } = await admin.from("stories")
+    .select("id,user_id,title,genre,description,body,story_plan")
+    .eq("id", s.story_id).single();
   if (error || !story) throw new Error("Story not found");
+  const { data: latestVersion, error: versionError } = await admin.from("story_versions")
+    .select("title,body,created_at,story_plan")
+    .eq("story_id", s.story_id).eq("user_id", story.user_id)
+    .order("created_at", { ascending: false }).order("id", { ascending: false })
+    .limit(1).maybeSingle();
+  if (versionError) throw new Error("Could not read the latest series snapshot: " + versionError.message);
+  const manuscript = String(latestVersion?.body || story.body || "");
   const n = s.chapters + 1;
-  // Story-specific character and continuity lore comes from the series summary in the database.\n  const cfg = DEFAULT;
-  const lastPart = (story.body || "").slice(-6000);
-  const prompt = `You are writing Chapter ${n} of the ongoing ${String(story.genre || "fantasy").toLowerCase()} story "${story.title}".
+  const savedPlan = (latestVersion?.story_plan || story.story_plan || {}) as Record<string, unknown>;
+  const context = randomizeMissingContext(normalizeStoryContext({
+    ...savedPlan,
+    title: String(story.title || ""),
+    genre: String(story.genre || "Fantasy"),
+    description: String(story.description || savedPlan.description || ""),
+    characters: savedPlan.characterList ?? savedPlan.characters,
+    chapterIdeas: savedPlan.chapterIdeas ?? savedPlan.chapterOutline ?? savedPlan.chapters,
+    plotPoints: savedPlan.plotPoints ?? savedPlan.points ?? savedPlan.continuity,
+    bookLength: savedPlan.bookLength ?? savedPlan.length,
+    chapterHeading: savedPlan.chapterHeading ?? savedPlan.chapterTitle,
+  }));
+  const storyContextText = buildPromptContext(context);
+  const cfg = SERIES[s.story_id] || DEFAULT;
+  const lastPart = manuscript.slice(-6000);
+  const prompt = `${storyContextText}\n\nYou are writing Chapter ${n} of the ongoing ${String(story.genre || "fantasy").toLowerCase()} story "${story.title}".
 
 Story so far (summary of every chapter):
 ${s.summary}
@@ -107,7 +136,7 @@ The end of the most recent chapter:
 ${lastPart}
 </previous>
 
-Write Chapter ${n}, about 1,800 words. Continue directly from where the story left off.
+Write Chapter ${n}, about 2,000 words. Continue directly from where the story left off.
 ${cfg.style}
 Keep every name, power, place and past event consistent. Introduce a new problem, danger or mystery, raise the stakes, and give the chapter a satisfying beat while leaving a hook for the next one.
 The core of this story: ${cfg.core}
@@ -121,10 +150,22 @@ SUMMARY:
 <an updated summary of the WHOLE story so far including this chapter, under 400 words, listing key characters, levels, powers and open threads>`;
 
   const { chapter, summary, provider } = await write(prompt);
-  const body = `${(story.body || "").trimEnd()}\n\n— Chapter ${n} —\n\n${chapter}`;
+  const wordCount = chapter.trim().split(/\s+/).filter(Boolean).length;
+  if (!chapter.trim()) throw new Error("Series writer returned an empty chapter.");
+  if (wordCount < 1800) throw new Error(`Series chapter too short: ${wordCount} words; minimum 1800.`);
+  const heading = String(context.chapterHeading || "Chapter 1").replace(/\d+/, String(n));
+  const body = `${manuscript.trimEnd()}\n\n${heading} — Chapter ${n}\n\n${chapter}`;
   const now = new Date().toISOString();
-  const { error: e1 } = await admin.from("stories").update({ body, updated_at: now }).eq("id", s.story_id);
-  if (e1) throw e1;
+  const { error: e1 } = await admin.rpc("append_story_with_versions", {
+    p_story_id: s.story_id,
+    p_title: story.title,
+    p_genre: story.genre || "Fantasy",
+    p_description: story.description || context.description,
+    p_user_id: story.user_id,
+    p_story_plan: context,
+    p_versions: [{ title: `${story.title} · ${heading}`, body }],
+  });
+  if (e1) throw new Error("Atomic series save failed: " + e1.message);
   const { error: e2 } = await admin.from("story_series").update({ summary, chapters: n, last_run: now }).eq("story_id", s.story_id);
   if (e2) throw e2;
   return { story_id: s.story_id, chapter: n, provider };
@@ -132,10 +173,7 @@ SUMMARY:
 
 Deno.serve(async (req) => {
   try {
-    // JWT verification is enabled in supabase/config.toml. The scheduler must
-    // send its valid Supabase JWT in Authorization and this shared secret
-    // separately in x-bot-schedule-token.
-    const token = req.headers.get("x-bot-schedule-token") || "";
+    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     const expected = env("BOT_SCHEDULE_TOKEN");
     if (!expected) return json({ error: "BOT_SCHEDULE_TOKEN is not configured." }, 503);
     if (token !== expected) return json({ error: "Not authorised." }, 401);
