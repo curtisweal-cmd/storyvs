@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { buildPromptContext, DEFAULT_FORMAT, randomizeMissingContext, type StoryContext } from "../../../lib/story-context.ts";
 
 // StoryVerse series bot: adds the next chapter to every active series in story_series,
 // appending it to the same story so readers get one continuous book.
@@ -95,12 +96,29 @@ const SERIES: Record<number, { style: string; core: string }> = {
 const DEFAULT = { style: LEVELUP, core: "Keep the main characters at the centre of the story and let them keep levelling up over time." };
 
 async function nextChapter(s: { story_id: number; summary: string; chapters: number }) {
-  const { data: story, error } = await admin.from("stories").select("id,title,genre,body").eq("id", s.story_id).single();
+  const { data: story, error } = await admin.from("stories")
+    .select("id,user_id,title,genre,description,body,story_plan")
+    .eq("id", s.story_id).single();
   if (error || !story) throw new Error("Story not found");
   const n = s.chapters + 1;
+  const savedPlan = (story.story_plan || {}) as Record<string, unknown>;
+  const characters = savedPlan.characters ?? savedPlan.characterList;
+  const context = randomizeMissingContext({
+    ...DEFAULT_FORMAT,
+    ...savedPlan,
+    title: String(story.title || ""),
+    genre: String(story.genre || "Fantasy"),
+    description: String(story.description || savedPlan.description || ""),
+    characters: Array.isArray(characters) ? JSON.stringify(characters) : String(characters || ""),
+    chapterIdeas: String(savedPlan.chapterIdeas || ""),
+    plotPoints: String(savedPlan.plotPoints || savedPlan.continuity || ""),
+    bookLength: String(savedPlan.bookLength || "Full-length novel") as StoryContext["bookLength"],
+    chapterHeading: String(savedPlan.chapterHeading || "Chapter 1"),
+  } as Partial<StoryContext>);
+  const storyContextText = buildPromptContext(context);
   const cfg = SERIES[s.story_id] || DEFAULT;
   const lastPart = (story.body || "").slice(-6000);
-  const prompt = `You are writing Chapter ${n} of the ongoing ${String(story.genre || "fantasy").toLowerCase()} story "${story.title}".
+  const prompt = `${storyContextText}\n\nYou are writing Chapter ${n} of the ongoing ${String(story.genre || "fantasy").toLowerCase()} story "${story.title}".
 
 Story so far (summary of every chapter):
 ${s.summary}
@@ -124,10 +142,22 @@ SUMMARY:
 <an updated summary of the WHOLE story so far including this chapter, under 400 words, listing key characters, levels, powers and open threads>`;
 
   const { chapter, summary, provider } = await write(prompt);
-  const body = `${(story.body || "").trimEnd()}\n\n— Chapter ${n} —\n\n${chapter}`;
+  const wordCount = chapter.trim().split(/\\s+/).filter(Boolean).length;
+  if (!chapter.trim()) throw new Error("Series writer returned an empty chapter.");
+  if (wordCount < 1500) throw new Error(`Series chapter too short: ${wordCount} words; minimum 1500.`);
+  const heading = String(context.chapterHeading || "Chapter 1").replace(/\\d+/, String(n));
+  const body = `${(story.body || "").trimEnd()}\\n\\n${heading} — Chapter ${n}\\n\\n${chapter}`;
   const now = new Date().toISOString();
-  const { error: e1 } = await admin.from("stories").update({ body, updated_at: now }).eq("id", s.story_id);
-  if (e1) throw e1;
+  const { error: e1 } = await admin.rpc("append_story_with_versions", {
+    p_story_id: s.story_id,
+    p_title: story.title,
+    p_genre: story.genre || "Fantasy",
+    p_description: story.description || context.description,
+    p_user_id: story.user_id,
+    p_story_plan: context,
+    p_versions: [{ title: `${story.title} · ${heading}`, body }],
+  });
+  if (e1) throw new Error("Atomic series save failed: " + e1.message);
   const { error: e2 } = await admin.from("story_series").update({ summary, chapters: n, last_run: now }).eq("story_id", s.story_id);
   if (e2) throw e2;
   return { story_id: s.story_id, chapter: n, provider };
