@@ -7,6 +7,14 @@ const cors = {
 };
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+const stableJson = (value: unknown): string => {
+  if (Array.isArray(value)) return "[" + value.map(stableJson).join(",") + "]";
+  if (value && typeof value === "object") {
+    const object = value as Record<string, unknown>;
+    return "{" + Object.keys(object).sort().map((key) => JSON.stringify(key) + ":" + stableJson(object[key])).join(",") + "}";
+  }
+  return JSON.stringify(value) ?? "null";
+};
 
 const admin = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -66,7 +74,7 @@ Deno.serve(async (req) => {
         && last.genre === genre
         && last.description === description
         && last.body === String(newest.body)
-        && JSON.stringify(last.story_plan || {}) === JSON.stringify(storyPlan);
+        && stableJson(last.story_plan || {}) === stableJson(storyPlan);
       if (same) return json({ story_id: requestedStoryId, versions_saved: 0, unchanged: true });
 
       const { data, error } = await admin.rpc("append_story_with_versions", {
