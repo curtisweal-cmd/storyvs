@@ -423,11 +423,14 @@ export async function generate(
     }
 
     const errors: string[] = [];
+    let requiredAttemptCount = 0;
+    let requiredLastStatus: number | null = null;
     for (const a of attempts) {
       let attemptCount = 0;
       try {
         const { text, usage } = await retryWithBackoff(a.id, async () => {
           attemptCount++;
+          if (args.requireProvider) requiredAttemptCount++;
           return await a.run();
         });
         await recordSpend({
@@ -442,16 +445,12 @@ export async function generate(
         errors.push(`${a.id}: reply too short (${out.length} chars)`);
       } catch (e) {
         const status = (e as ProviderHttpError)?.status ?? null;
-        // A pinned provider that failed transiently is reported as unavailable
-        // with what actually happened, so the caller can distinguish "Gemini is
-        // busy" from "the reviewer produced nothing usable".
+        if (args.requireProvider && status !== null) requiredLastStatus = status;
         errors.push((e as Error).message);
       }
     }
     if (args.requireProvider) {
-      const statusMatch = errors.join(" | ").match(/gemini (408|409|425|429|500|502|503|504):/i);
-      const lastStatus = statusMatch ? Number(statusMatch[1]) : null;
-      throw new ProviderUnavailable(args.requireProvider, errors.join(" | ") || "no usable Gemini response", 0, lastStatus);
+      throw new ProviderUnavailable(args.requireProvider, errors.join(" | ") || "no usable Gemini response", requiredAttemptCount, requiredLastStatus);
     }
     throw new Error("All AI providers failed: " + errors.join(" | "));
   } finally {
