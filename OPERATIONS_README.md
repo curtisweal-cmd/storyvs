@@ -114,12 +114,29 @@ The canonical migration is already on `main` at `supabase/migrations/20261222000
 
 The migration file being present on `main` does not prove it has been applied to production. The live migration history must be checked separately.
 
+### Owner approval gate and retry backoff — already present in live v51
+
+The live deployed story-bot v51 was read directly on 2026-12-22. It already contains the owner-hold behavior described by the older v49 branch specification:
+
+- A reviewed batch is not rerun, and a new batch is not opened while the same bot has a reviewed batch waiting.
+- After all three chapters pass internal review, the bot stores cumulative full-manuscript snapshots in working_state.versions, marks the batch reviewed / awaiting_approval, and returns published:false. It does not write those versions to the manuscript yet.
+- AUTONOMOUS_WRITES_RELEASED is hard-coded false and BOT_AUTONOMOUS_WRITES_ENABLED must also equal true. The handler remains locked.
+- approve_story_bot_batch(uuid) and reject_story_bot_batch(uuid) exist and are executable by service_role, not anon or authenticated.
+- Approval uses save_story_with_versions for a new story or append_story_bot_batch for a continuation. The latter checks owner, published state, expected prior manuscript body, and matching novel bot_id. It requires cumulative snapshots to preserve the complete prior body as a prefix.
+- Rejection changes the batch to blocked / owner_rejected, so it no longer blocks the next batch.
+
+The pre-apply Check 1 was run read-only and passed. Both RPCs exist with the expected UUID argument and service-role-only execution. There is currently no reviewed / awaiting_approval batch, so Checks 2 and 3 cannot yet be exercised against a real held batch. Do not unlock the bot merely to create one.
+
+The deployed story-bot v51 and story-review v9 shared AI module already contain retry/backoff: four attempts, a 5-second exponential base (about 5/10/20 seconds plus jitter), Retry-After support, retry classification for 429/5xx/timeouts/network faults, and a 30-second cap. The old v49 retry spec asks for three attempts; do not downgrade the live implementation by applying it blindly.
+
+The older approval-gate and retry specifications are not evidence that these changes are still missing. The owner-facing approval section and controlled end-to-end acceptance test remain outstanding.
+
 ### AI provider model and retries
 
-- The current repository source contains no `gemini-2.5-flash` string.
-- Shared bot AI source defaults to `gemini-3.8-flash` and includes `gemini-3.5-flash-lite` as a Gemini fallback.
-- Retry/backoff logic is already present in `supabase/functions/_shared/ai.ts`; the deployed `story-bot` shared AI module matches the repository copy.
-- Supabase secret values are not readable through this audit, so the configured `AI_MODEL` / `GEMINI_MODEL` values have not been independently verified. Do not change secrets blindly; verify them in the Supabase dashboard before any bot unlock.
+- The live deployed story-bot v51, story-review v9 and story-ai v31 sources were inspected: none hard-codes gemini-2.5-flash. The bot/reviewer read GEMINI_MODEL then AI_MODEL; story-ai reads AI_MODEL; story-series reads AI_MODEL.
+- The retired model error is not explained by a hard-coded model string in the inspected live source. Connected tools cannot read Supabase Edge Function secret values. The recorded 404 strongly points to a stale environment value, but confirm in Supabase Dashboard → Edge Functions → Secrets.
+- Set the requested model variables there, without putting secret values into GitHub or chat. The current source defaults to gemini-3.8-flash if no model variable is set; the Gemini fallback configuration is environment-driven and the code includes gemini-3.5-flash-lite as a fallback.
+- Retry/backoff is already present in live v51 as documented above.
 
 ### Security findings
 
