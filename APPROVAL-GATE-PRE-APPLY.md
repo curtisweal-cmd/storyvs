@@ -59,3 +59,21 @@ Do not infer this from the function definition alone; verify the persisted row a
 ## Current status
 
 Check 1 is complete. Applying the gate/backoff, implementing the guarded manual test path, producing a held batch, verifying its prose, testing rejection, and testing approval are still outstanding. No manual batch has been proven by this note.
+
+
+## Deployment update — 2026-12-22
+
+The gate source from `owner-approval-gate` commit `c971af6b` (file blob `4ca960d00c0b96abace0eda299c479f539f8f731`) was deployed to production Supabase as `story-bot` version 51.
+
+The shared AI helper already deployed in version 50 was byte-for-byte identical to the branch version and includes retry backoff with Retry-After handling, so it was retained in the version 51 deployment. The currently deployed `_shared/story-context.ts` was also retained rather than replaced with a different branch copy.
+
+Post-deploy verification:
+- Function status: ACTIVE, version 51.
+- `AUTONOMOUS_WRITES_RELEASED = false` remains present.
+- The lock check still runs before request-body parsing.
+- The waiting-batch guard for `status = 'reviewed'` is present.
+- Finalized batches are held with `status = 'reviewed'`.
+- Both cron jobs remain inactive.
+- No manual batch was invoked; no manuscript was changed.
+
+The next blocker is the deliberately authorized one-off manual invocation path. The current hard lock correctly returns 423 before parsing a request. The available Supabase connector exposes deployment and SQL tools but no direct Edge Function invocation action, so the held-batch content and rejection behaviour remain untested from this session. Do not open the autonomous release lock or reactivate cron to work around that limitation.
