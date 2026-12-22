@@ -16,6 +16,9 @@ function env(name: string) {
 }
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json" } });
 
+// Hard release lock: keep autonomous manuscript writing disabled until all safeguards are proven.
+const AUTONOMOUS_WRITES_RELEASED = false;
+
 const SYSTEM = "You are StoryVerse's dedicated series author: a bestselling writer of fantasy level-up (LitRPG / progression fantasy) audio serials, the kind listeners binge chapter after chapter. You write gripping, emotional, funny chapters with vivid action, sharp dialogue and a cliffhanger at the end. You keep characters, names, levels, skills, powers and past events perfectly consistent.";
 
 async function fetchWithTimeout(url: string, init: RequestInit, ms = 90000) {
@@ -174,7 +177,7 @@ Deno.serve(async (req) => {
     const expected = env("BOT_SCHEDULE_TOKEN");
     if (!expected) return json({ error: "BOT_SCHEDULE_TOKEN is not configured." }, 503);
     if (token !== expected) return json({ error: "Not authorised." }, 401);
-    if (env("BOT_AUTONOMOUS_WRITES_ENABLED") !== "true") {
+    if (!AUTONOMOUS_WRITES_RELEASED || env("BOT_AUTONOMOUS_WRITES_ENABLED") !== "true") {
       return json({ error: "Autonomous manuscript writing is disabled until StoryVerse safeguards are verified.", code: "AUTONOMOUS_WRITES_DISABLED" }, 423);
     }
     const since = new Date(Date.now() - 20 * 3600 * 1000).toISOString();
