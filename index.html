@@ -1114,23 +1114,59 @@ async function storiesWithNovelChapterFallback(rows){
  for(const n of novels){const body=renderChaptersToBody(byNovel.get(n.novel_id)||[]);if(body)byStory.set(String(n.story_id),body)}
  return source.map(r=>{const fallback=byStory.get(String(r.id));if(!fallback||String(r.edited_body||r.body||'').trim())return r;return {...r,body:fallback,edited_body:fallback,original_body:String(r.original_body||'').trim()?r.original_body:fallback}});
 }
-async function loadCloud(){if(!sb)return;
- let [st,id,ar]=await Promise.all([
-  sb.from('stories').select('*').order('updated_at',{ascending:false}).limit(200),
-  sb.from('ideas').select('*').order('created_at',{ascending:false}).limit(100),
-  sb.from('art').select('*').order('created_at',{ascending:false}).limit(100)]);
- let err=st.error||id.error||ar.error;
- if(err){showToast(/fetch|network/i.test(err.message||'')?"Couldn't connect to StoryVerse. Check your internet and refresh.":'Could not load the community: '+err.message)}
- else $('aiStatus').textContent=me?'AI writing is ready. Each write uses 1 credit — buy more in Profile.':'AI writing is ready. Each write uses 1 credit — buy more in Profile.';
- const hydrated=await storiesWithNovelChapterFallback(st.data||[]);
- cloud=hydrated.map(r=>({id:'db'+r.id,dbId:r.id,cloud:true,ai:!!r.ai_generated,user_id:r.user_id,author:r.author_id,title:r.title,genre:r.genre||'Other',desc:r.description||'',body:r.edited_body||r.body||'',editedBody:r.edited_body||r.body||'',originalBody:r.original_body??r.body??'',plan:r.story_plan||{},published:r.published}));
- cloudIdeas=id.data||[];cloudArts=ar.data||[];
+function mapCloudStories(rows){
+ return (rows||[]).map(r=>({id:'db'+r.id,dbId:r.id,cloud:true,ai:!!r.ai_generated,user_id:r.user_id,author:r.author_id,title:r.title,genre:r.genre||'Other',desc:r.description||'',body:r.edited_body||r.body||'',editedBody:r.edited_body||r.body||'',originalBody:r.original_body??r.body??'',plan:r.story_plan||{},published:!!r.published}));
+}
+async function refreshLibrary(){
+ if(!sb)return false;
+ try{
+  const {data,error}=await sb.from('stories').select('*').order('updated_at',{ascending:false}).limit(200);
+  if(error)throw error;
+  const hydrated=await storiesWithNovelChapterFallback(data||[]);
+  cloud=mapCloudStories(hydrated);
+  renderStories();
+  return true;
+ }catch(e){
+  console.warn('Library refresh failed:',e.message);
+  showToast('Your Library could not refresh: '+e.message);
+  renderStories();
+  return false;
+ }
+}
+async function loadCloud(){
+ if(!sb){renderStories();return}
+ // Load each area independently. A missing Community table must never prevent
+ // the Library from loading its stories.
+ const storyPromise=sb.from('stories').select('*').order('updated_at',{ascending:false}).limit(200);
+ const ideasPromise=sb.from('ideas').select('*').order('created_at',{ascending:false}).limit(100);
+ const artPromise=sb.from('art').select('*').order('created_at',{ascending:false}).limit(100);
+ const [st,id,ar]=await Promise.allSettled([storyPromise,ideasPromise,artPromise]);
+ if(st.status==='fulfilled'&&!st.value.error){
+  try{
+   const hydrated=await storiesWithNovelChapterFallback(st.value.data||[]);
+   cloud=mapCloudStories(hydrated);
+  }catch(e){
+   console.warn('Story hydration failed; showing saved story rows:',e.message);
+   cloud=mapCloudStories(st.value.data||[]);
+  }
+ }else{
+  const error=st.status==='rejected'?st.reason:st.value.error;
+  console.warn('Library stories could not load:',error?.message||error);
+  showToast('Library could not load from your account. Your on-device drafts are still available.');
+ }
+ if(id.status==='fulfilled'&&!id.value.error)cloudIdeas=id.value.data||[];
+ else console.warn('Ideas did not load independently:',id.status==='rejected'?id.reason:id.value.error?.message);
+ if(ar.status==='fulfilled'&&!ar.value.error)cloudArts=ar.value.data||[];
+ else console.warn('Art did not load independently:',ar.status==='rejected'?ar.reason:ar.value.error?.message);
+ const aiStatus=$('aiStatus');
+ if(aiStatus)aiStatus.textContent=me?'AI writing is ready. Each write uses 1 credit — buy more in Profile.':'AI writing is ready. Each write uses 1 credit — buy more in Profile.';
  if(me){try{await loadProfile()}catch(e){showToast('Profile could not load: '+e.message)}}
- renderAcct();renderHome();renderStories();renderIdeas();renderArts();if(editingId!==null)loadStoryVersions();
+ renderAcct();renderHome();renderStories();renderIdeas();renderArts();
+ if(editingId!==null)loadStoryVersions();
  const active=load('sv_active_story',null);
  if(editingId===null&&active!==null&&$('write')?.classList.contains('active'))restoreActiveDraft();
- openDeepLink()}
-async function refreshLibrary(){if(!sb)return;const {data,error}=await sb.from('stories').select('*').order('updated_at',{ascending:false}).limit(200);if(error){console.warn('Library refresh failed:',error.message);return}const hydrated=await storiesWithNovelChapterFallback(data||[]);cloud=hydrated.map(r=>({id:'db'+r.id,dbId:r.id,cloud:true,ai:!!r.ai_generated,user_id:r.user_id,author:r.author_id,title:r.title,genre:r.genre||'Other',desc:r.description||'',body:r.edited_body||r.body||'',editedBody:r.edited_body||r.body||'',originalBody:r.original_body??r.body??'',plan:r.story_plan||{},published:r.published}));renderStories()}
+ openDeepLink();
+}
 function updateDraftStats(){const t=$('storyBody').value,words=t.trim()?t.trim().split(/\s+/).length:0;$('draftStats').textContent=words+' words · '+t.length+' characters';$('draftTip').textContent=words<100?'Keep drafting. A rough beginning is a real beginning.':words<500?'Good start. Add a goal, an obstacle and a change in the scene.':'You have material to shape. Try the revision lesson before polishing every sentence.'}
 function readDraftAloud(){
  if(!canSpeak){showToast('Open StoryVerse in Chrome to use read aloud.');return}
