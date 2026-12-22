@@ -290,7 +290,7 @@ header{background:#0d1428f5!important;border-bottom:1px solid var(--line-gold)!i
 <section class="profilebox" id="botApprovalsBox" style="display:none;margin-top:14px">
   <div class="row" style="justify-content:space-between;align-items:center;gap:10px">
     <h3 style="margin:0">Bot approvals <span class="small" id="botApprovalCount" style="margin-left:5px"></span></h3>
-    <button class="btn secondary" type="button" onclick="loadBotApprovals()">Refresh</button>
+    <button class="btn secondary" type="button" id="botApprovalRefresh">Refresh</button>
   </div>
   <p class="small" id="botApprovalStatus" style="margin:8px 0">Loading your approval queue…</p>
   <div id="botApprovalList"></div>
@@ -1605,7 +1605,7 @@ async function runBookAI(action){
   const {data,error}=await sb.functions.invoke('story-ai',{body:{
    mode:isEdit?'assist':(body.trim()?'assist':'write'),action:isEdit?'improve':'continue',section:'Entire manuscript',content:body,
     title,genre:context.genre,description:context.description,
-     story:body,plan:context.plan,storyContext:context,words:isEdit?Math.min(7500,Math.max(350,Math.ceil(body.trim().split(/\s+/).length*1.25))):350,provider:getAIProvider()
+     story:body,plan:context.plan,storyContext:context,words:isEdit?Math.min(7500,Math.max(350,Math.ceil(body.trim().split(/\\s+/).length*1.25))):350,provider:getAIProvider()
   }});
   if(error){
    let msg='',status=error.context?.status,j=null;
@@ -1826,11 +1826,11 @@ function botApprovalChapterList(batch){
  let previous=String(state.expected_body||'').trim();
  return versions.map((version,index)=>{
   const body=String(version?.body||'');
-  let chapterBody=body.startsWith(previous)?body.slice(previous.length).replace(/^\n\n/,''):body;
+  const chapterBody=body.startsWith(previous)?body.slice(previous.length).replace(/^\n\n/,''):body;
   previous=body;
   const fullTitle=String(version?.title||'');
   const title=fullTitle.includes(' — ')?fullTitle.split(' — ').slice(1).join(' — '):fullTitle||('Chapter '+(Number(batch.start_chapter||1)+index));
-  const words=chapterBody.trim()?chapterBody.trim().split(/\\s+/).length:0;
+  const words=chapterBody.trim()?chapterBody.trim().split(/\s+/).length:0;
   return {number:Number(batch.start_chapter||1)+index,title,body:chapterBody.trim(),words};
  });
 }
@@ -1839,12 +1839,17 @@ function renderBotApprovalCard(batch){
  const chapters=botApprovalChapterList(batch);
  const totalWords=chapters.reduce((sum,chapter)=>sum+chapter.words,0);
  const waiting=batch.status==='reviewed'&&batch.review_state==='awaiting_approval';
- const label=waiting?'Awaiting your decision':'Rejected — text retained';
- const cost=Number(batch.cost_cents_actual||0);
- const notes=String(batch.gemini_notes||batch.final_verdict||'');
- const chapterHtml=chapters.map(chapter=>'<section style="padding:12px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between;gap:8px"><b>'+escapeHtml('Chapter '+chapter.number+' — '+chapter.title)+'</b><span class="small">'+chapter.words.toLocaleString()+' words</span></div><div style="white-space:pre-wrap;font:17px/1.75 Georgia,serif;margin-top:9px">'+escapeHtml(chapter.body)+'</div></section>').join('');
- const actions=waiting?'<div class="toolbar" style="margin-top:12px;flex-wrap:wrap"><button class="btn" type="button" onclick="decideBotBatch(\''+escapeHtml(batch.batch_id)+'\',\'approve\')">Approve</button><button class="btn secondary" type="button" onclick="decideBotBatch(\''+escapeHtml(batch.batch_id)+'\',\'reject\')">Reject</button><button class="btn ghost" type="button" onclick="botApprovalReadLater(\''+escapeHtml(batch.batch_id)+'\')">Read later</button></div>':'<p class="small" style="margin-top:10px">This batch was rejected. Its prose remains available here; no manuscript was changed.</p>';
- return '<article class="card" style="padding:13px;margin-top:10px"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px"><div style="min-width:0"><b>'+escapeHtml(String(state.title||'Untitled novel'))+'</b><div class="small">'+escapeHtml(String(state.genre||'Genre not set'))+' · '+(state.story_id?'Continuation':'New novel')+'</div><div class="small">'+escapeHtml('Chapters '+String(batch.start_chapter)+'–'+String(batch.end_chapter))+' · '+totalWords.toLocaleString()+' words · '+escapeHtml(String(batch.bot_id||''))+'</div></div><span class="badge">'+label+'</span></div><p class="small" style="margin:8px 0">Started '+escapeHtml(batch.started_at?new Date(batch.started_at).toLocaleString():'')+(cost>0?' · Recorded AI cost if(!sb||!me){isAdmin=false;return}
+ const article=document.createElement('article');article.className='card';article.style.cssText='padding:13px;margin-top:10px';
+ const top=document.createElement('div');top.className='row';top.style.cssText='justify-content:space-between;align-items:flex-start;gap:10px';
+ const info=document.createElement('div');info.style.minWidth='0';
+ const title=document.createElement('b');title.textContent=String(state.title||'Untitled novel');
+ const meta=document.createElement('div');meta.className='small';meta.textContent=String(state.genre||'Genre not set')+' · '+(state.story_id?'Continuation':'New novel');
+ const detail=document.createElement('div');detail.className='small';detail.textContent='Chapters '+String(batch.start_chapter)+'–'+String(batch.end_chapter)+' · '+totalWords.toLocaleString()+' words · '+String(batch.bot_id||'');
+ info.append(title,meta,detail);
+ const badge=document.createElement('span');badge.className='badge';badge.textContent=waiting?'Awaiting your decision':'Rejected — text retained';
+ top.append(info,badge);article.append(top);
+ const date=document.createElement('p');date.className='small';date.style.margin='8px 0';
+ date.textContent='Started '+(batch.started_at?new Date(batch.started_at).toLocaleString():'')+(Number(batch.cost_cents_actual||0)>0?' · Recorded AI cost if(!sb||!me){isAdmin=false;return}
  try{const {data,error}=await sb.rpc('is_admin');isAdmin=!error&&data===true}catch(e){isAdmin=false}
  $('adminBtn').style.display=isAdmin?'block':'none'}
 async function openAdmin(){if(!isAdmin){showToast('Admins only.');return}go('admin');await adminLoad()}
@@ -2084,7 +2089,34 @@ if ("serviceWorker" in navigator) {
 </script>
 </body>
 </html>
-+(cost/100).toFixed(2):'')+(batch.provider?' · '+escapeHtml(String(batch.provider)):'')+'</p><details id="botBatchDetails-'+escapeHtml(batch.batch_id)+'" open><summary style="cursor:pointer;font-weight:700">Read full batch</summary>'+chapterHtml+'</details>'+(notes?'<div class="notice" style="margin-top:10px"><b>Review notes</b><div class="small" style="white-space:pre-wrap;margin-top:5px">'+escapeHtml(notes)+'</div></div>':'<p class="small">The internal review passed. The final decision belongs to you.</p>')+actions+'</article>';
++(Number(batch.cost_cents_actual)/100).toFixed(2):'')+(batch.provider?' · '+String(batch.provider):'');
+ article.append(date);
+ const details=document.createElement('details');details.open=true;details.id='botBatchDetails-'+batch.batch_id;
+ const summary=document.createElement('summary');summary.textContent='Read full batch';summary.style.cssText='cursor:pointer;font-weight:700';details.append(summary);
+ chapters.forEach(chapter=>{
+  const section=document.createElement('section');section.style.cssText='padding:12px 0;border-top:1px solid var(--line)';
+  const row=document.createElement('div');row.className='row';row.style.cssText='justify-content:space-between;gap:8px';
+  const heading=document.createElement('b');heading.textContent='Chapter '+chapter.number+' — '+chapter.title;
+  const count=document.createElement('span');count.className='small';count.textContent=chapter.words.toLocaleString()+' words';
+  row.append(heading,count);
+  const prose=document.createElement('div');prose.textContent=chapter.body;prose.style.cssText='white-space:pre-wrap;font:17px/1.75 Georgia,serif;margin-top:9px';
+  section.append(row,prose);details.append(section);
+ });
+ article.append(details);
+ const notes=String(batch.gemini_notes||batch.final_verdict||'');
+ const review=document.createElement('p');review.className='small';review.style.cssText='margin-top:10px;white-space:pre-wrap';
+ review.textContent=notes?'Review notes: '+notes:'Internal review passed. The final decision belongs to you.';
+ article.append(review);
+ if(waiting){
+  const actions=document.createElement('div');actions.className='toolbar';actions.style.cssText='margin-top:12px;flex-wrap:wrap';
+  const approve=document.createElement('button');approve.className='btn';approve.type='button';approve.textContent='Approve';approve.addEventListener('click',()=>decideBotBatch(batch.batch_id,'approve'));
+  const reject=document.createElement('button');reject.className='btn secondary';reject.type='button';reject.textContent='Reject';reject.addEventListener('click',()=>decideBotBatch(batch.batch_id,'reject'));
+  const later=document.createElement('button');later.className='btn ghost';later.type='button';later.textContent='Read later';later.addEventListener('click',()=>{details.open=false;showToast('Left in your approval queue.')});
+  actions.append(approve,reject,later);article.append(actions);
+ }else{
+  const rejected=document.createElement('p');rejected.className='small';rejected.style.marginTop='10px';rejected.textContent='This batch was rejected. Its prose remains available here; no manuscript was changed.';article.append(rejected);
+ }
+ return article;
 }
 async function loadBotApprovals(){
  const box=$('botApprovalsBox'),status=$('botApprovalStatus'),list=$('botApprovalList'),count=$('botApprovalCount');
@@ -2096,11 +2128,8 @@ async function loadBotApprovals(){
  const rows=data||[],waiting=rows.filter(row=>row.status==='reviewed'&&row.review_state==='awaiting_approval').length;
  count.textContent=waiting?'('+waiting+')':'';
  status.textContent=waiting?waiting+' batch'+(waiting===1?'':'es')+' waiting for your decision.':'No batches are waiting for approval.';
- list.innerHTML=rows.length?rows.map(renderBotApprovalCard).join():'<p class="small">Your queue is clear.</p>';
-}
-function botApprovalReadLater(batchId){
- const details=$('botBatchDetails-'+batchId);if(details)details.open=false;
- showToast('Left in your approval queue.');
+ rows.forEach(row=>list.append(renderBotApprovalCard(row)));
+ if(!rows.length){const empty=document.createElement('p');empty.className='small';empty.textContent='Your queue is clear.';list.append(empty)}
 }
 const botDecisionBusy=new Set();
 async function decideBotBatch(batchId,action){
