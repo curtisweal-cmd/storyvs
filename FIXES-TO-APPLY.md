@@ -1,14 +1,16 @@
-# StoryVerse — fix status
+# StoryVerse — current fix status
 
-This file is a short pointer to the single operational record. The current status, live inventory, migration history, deployed-source parity and release checklist are maintained in [OPERATIONS_README.md](./OPERATIONS_README.md).
+This is the short pointer to the single operational record. Current live inventory, source parity, migration history, test gates and release checklist are maintained in OPERATIONS_README.md.
 
-## Findings checked 2026-12-22
+## Read-only findings checked 2026-12-22
 
-- **Gemini model:** no `gemini-2.5-flash` literal remains in the current repository source. Shared bot AI defaults to `gemini-3.8-flash` and includes `gemini-3.5-flash-lite` as a Gemini fallback. Supabase secret values were not readable in this audit; verify the configured model secrets in the dashboard before any bot unlock.
-- **Retry/backoff:** already implemented in `supabase/functions/_shared/ai.ts`; the deployed `story-bot` shared AI module matches the current repository copy.
-- **Genre lock:** not implemented in the live schema. The `novels` table lacks `genre_locked_at` / `genre_locked_by` and no genre-lock trigger exists. The reviewed SQL patch is `supabase/patches/genre-lock-enforcement.sql`. It is not applied.
-- **Backend parity:** all 12 deployed functions were inventoried. Missing `story-bot-decision` and `story-save` source files were added from deployed source; mismatched deployed versions are preserved under `supabase/deployed-snapshots/2026-12-22/`.
-- **Bot safety:** both bot release locks remain false; both bot cron schedules were observed inactive; no series schedule was observed.
-- **Production:** no database migration, live SQL change, Edge Function deployment, schedule activation or bot invocation was performed.
+- Retired Gemini model: no inspected live function hard-codes gemini-2.5-flash. story-bot v51 and story-review v9 read GEMINI_MODEL then AI_MODEL; story-ai v31 and story-series v19 read AI_MODEL. Connected tools cannot read Supabase Edge Function secret values. Check the dashboard secrets and update the stale value there; do not commit secrets.
+- Retry/backoff: already deployed in live v51/shared AI. It has four attempts with a 5/10/20-second exponential base, jitter, Retry-After handling and transient-error classification. Do not replace it with the older three-attempt v49 spec.
+- Owner approval gate: already present in live story-bot v51. Completed internal review is held as reviewed / awaiting_approval, with cumulative manuscript versions in working_state.versions. No manuscript write occurs until owner approval. The hard release lock remains false.
+- Approval RPCs: both live functions exist and are service-role-only. Check 1 passed. No held batch currently exists, so the prose-display and rejection checks still need a controlled test after the owner screen is ready.
+- Genre lock: the canonical migration is already on main at supabase/migrations/202612220002_genre_lock_and_batch_publish_guard.sql. Do not use a duplicate patch. Follow its read-first Step 1; do not apply Step 4.
+- Backend parity: the handover says 13 functions but names 12; the connected live list also returned those 12 names. Resolve the missing-name count rather than inventing it. Deployed snapshots are under supabase/deployed-snapshots/2026-12-22/.
+- Bot safety: both cron schedules are inactive; the autonomous-writing hard lock is false. No batch has completed; four records remain marked published with zero chapters. Do not enable schedules or unlock bots.
+- Manuscripts: no stories, chapters or versions were changed. Keep the forum and the bot ownership filters intact.
 
-See [OPERATIONS_README.md](./OPERATIONS_README.md) for the exact inventory, outstanding work and release gates.
+See OPERATIONS_README.md for full evidence and remaining work.
