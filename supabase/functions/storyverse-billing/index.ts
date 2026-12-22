@@ -17,14 +17,14 @@ const reply = (body: unknown, status = 200) =>
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const stripeKey = env("STRIPE_SECRET_KEY");
+const stripeKey = (env("STRIPE_SECRET_KEY") || "").replace(/[^A-Za-z0-9_]/g, "");
 const priceId = env("STORYVERSE_PLUS_PRICE_ID");
 const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
 // Where Stripe sends people back to (the full app address, including /storyvs).
 const APP_URL = (env("APP_URL") || "https://curtisweal-cmd.github.io/storyvs").replace(/\/+$/, "");
 
 async function stripe(path: string, params: URLSearchParams, idempotencyKey?: string) {
-  if (!stripeKey) throw new Error("Stripe is not configured on the server.");
+  if (!/^sk_(test|live)_[A-Za-z0-9]+$/.test(stripeKey)) throw new Error("Stripe secret key is missing or malformed. Update STRIPE_SECRET_KEY in Supabase Edge Function secrets using the full Stripe secret key (sk_test_… or sk_live_…). No payment was taken.");
   const r = await fetch("https://api.stripe.com/v1/" + path, {
     method: "POST",
     headers: { Authorization: "Bearer " + stripeKey, "Content-Type": "application/x-www-form-urlencoded", ...(idempotencyKey ? {"Idempotency-Key": idempotencyKey} : {}) },
@@ -101,7 +101,9 @@ Deno.serve(async (req) => {
 
     return reply({ error: "Unknown billing action." }, 400);
   } catch (e) {
-    console.error("storyverse-billing:", (e as Error).message);
+    const message = (e as Error).message || "Billing request failed.";
+    console.error("storyverse-billing:", message);
+    if (/Stripe secret key is missing or malformed/i.test(message)) return reply({ error: message }, 503);
     return reply({ error: "Billing request failed. No payment was confirmed." }, 500);
   }
 });
