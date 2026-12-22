@@ -91,6 +91,11 @@ export class ProviderHttpError extends Error {
 
 function isRetryable(e: unknown): boolean {
   const err = e as Error & { status?: number };
+  // A daily quota reset hours away will not recover with a 5/10/20-second
+  // retry loop. Skip this model immediately and try the next Gemini model.
+  if (err?.status === 429 && /per day|daily.{0,20}quota|retry in \\d+h/i.test(String(err.message || ""))) {
+    return false;
+  }
   if (typeof err?.status === "number") return RETRYABLE_STATUS.has(err.status);
   // A timeout, a DNS blip or a dropped connection is worth one more try.
   return /abort|timeout|network|fetch failed|ECONNRESET|ENOTFOUND/i.test(String(err?.message || ""));
