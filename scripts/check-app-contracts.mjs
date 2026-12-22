@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { DEFAULT_FORMAT, randomizeMissingContext, buildPromptContext } from "../lib/story-context.js";
+import { DEFAULT_FORMAT, normalizeStoryContext, randomizeMissingContext, buildPromptContext } from "../lib/story-context.js";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const sqlFiles = [
@@ -18,6 +18,21 @@ const sqlFiles = [
 ];
 const sql = sqlFiles.map((path) => readFileSync(new URL(path, import.meta.url), "utf8")).join("\n");
 const errors = [];
+const legacyContext = normalizeStoryContext({
+  pov: "Third person omniscient",
+  tense: "Past tense",
+  audience: "Young adult",
+  length: "Full-length novel",
+  chapterTitle: "Chapter 1",
+  cast: [{ name: "Mira", role: "Lead" }],
+  chapters: [{ number: 1, title: "Arrival", goal: "Find the map" }],
+  points: "Mira discovers the map.",
+});
+if (legacyContext.pov !== "Third person omniscient" || legacyContext.tense !== "Past"
+    || legacyContext.audience !== "Young Adult" || !legacyContext.characters?.includes("Mira")
+    || !legacyContext.chapterIdeas?.includes("Arrival") || !legacyContext.plotPoints?.includes("map")) {
+  errors.push("Legacy planner fields are not normalized into StoryContext correctly.");
+}
 const sampleContext = randomizeMissingContext({
   title: "Acceptance Test",
   genre: "Fantasy",
