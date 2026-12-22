@@ -101,6 +101,81 @@ function choose<T>(values: readonly T[]): T {
 }
 
 /**
+ * Convert older saved planner keys and display labels into the canonical shape.
+ * Missing values remain missing so randomizeMissingContext can fill them only
+ * for new/automatically generated books.
+ */
+export function normalizeStoryContext(
+  partial: Partial<StoryContext> & Record<string, unknown> = {},
+): Partial<StoryContext> {
+  const text = (value: unknown): string | undefined => {
+    if (isMissing(value)) return undefined;
+    if (Array.isArray(value)) {
+      return value.map((item, index) => {
+        if (item && typeof item === "object") {
+          const row = item as Record<string, unknown>;
+          return `Chapter ${row.number || index + 1}: ${row.title || ""}. Goal: ${row.goal || ""}. Beats: ${row.beats || ""}`;
+        }
+        return String(item);
+      }).join("\n");
+    }
+    return typeof value === "object" ? JSON.stringify(value) : String(value);
+  };
+
+  const rawPov = text(partial.pov);
+  const pov = rawPov
+    ? /first/i.test(rawPov) ? "First person"
+      : /omni/i.test(rawPov) ? "Third person omniscient"
+      : /limited/i.test(rawPov) ? "Third person limited"
+      : undefined
+    : undefined;
+  const rawTense = text(partial.tense);
+  const tense = rawTense ? (/present/i.test(rawTense) ? "Present" : /past/i.test(rawTense) ? "Past" : undefined) : undefined;
+  const rawAudience = text(partial.audience);
+  const audience = rawAudience
+    ? /young/i.test(rawAudience) ? "Young Adult"
+      : /middle|child/i.test(rawAudience) ? "Middle Grade"
+      : /adult/i.test(rawAudience) ? "Adult"
+      : undefined
+    : undefined;
+  const rawLength = text(partial.bookLength ?? partial.length);
+  const bookLength = rawLength
+    ? /short/i.test(rawLength) ? "Short story"
+      : /novella/i.test(rawLength) ? "Novella"
+      : "Full-length novel"
+    : undefined;
+
+  const characters = text(partial.characters ?? partial.cast);
+  const chapterIdeas = text(partial.chapterIdeas ?? partial.chapterOutline ?? partial.chapters);
+  const plotPoints = text(partial.plotPoints ?? partial.points ?? partial.continuity);
+
+  return {
+    ...(text(partial.title) ? { title: text(partial.title) } : {}),
+    ...(text(partial.genre) ? { genre: text(partial.genre) } : {}),
+    ...(text(partial.description) ? { description: text(partial.description) } : {}),
+    ...(pov ? { pov } : {}),
+    ...(tense ? { tense } : {}),
+    ...(audience ? { audience } : {}),
+    ...(bookLength ? { bookLength } : {}),
+    ...(text(partial.chapterHeading ?? partial.chapterTitle)
+      ? { chapterHeading: text(partial.chapterHeading ?? partial.chapterTitle) }
+      : {}),
+    ...(characters ? { characters } : {}),
+    ...(chapterIdeas ? { chapterIdeas } : {}),
+    ...(plotPoints ? { plotPoints } : {}),
+    ...(text(partial.idea) ? { idea: text(partial.idea) } : {}),
+    ...(text(partial.mainCharacter ?? partial.hero)
+      ? { mainCharacter: text(partial.mainCharacter ?? partial.hero) }
+      : {}),
+    ...(text(partial.conflict) ? { conflict: text(partial.conflict) } : {}),
+    ...(text(partial.setting) ? { setting: text(partial.setting) } : {}),
+    ...(text(partial.plotOutline ?? partial.plot)
+      ? { plotOutline: text(partial.plotOutline ?? partial.plot) }
+      : {}),
+  };
+}
+
+/**
  * Fill only missing values. Use this for newly created or automatically
  * generated books; never call it when loading an existing saved story.
  */
