@@ -73,3 +73,22 @@ Both bot locks remain closed.
 
 *Live checks performed against the connected project. Nothing was changed by them: no deploy, no
 migration, no manuscript write.*
+
+
+## Supabase deployment result — 2026-12-22
+
+The gate is now applied in production. `story-bot` is ACTIVE at version 51.
+
+Before deployment, the live v50 function files were compared with the intended `owner-approval-gate` branch:
+- `supabase/functions/story-bot/index.ts`: exact content match with branch blob `4ca960d00c0b96abace0eda299c479f539f8f731`.
+- `supabase/functions/_shared/ai.ts`: exact content match with branch blob `34c135679b100abaac91cddc3efbac11c05ae4e7`; it already contained retry backoff and Retry-After handling.
+- `supabase/functions/_shared/story-context.ts`: deployed copy differed from the branch copy. The deployed production copy was retained during deployment; it was not overwritten.
+
+Post-deployment checks on v51:
+- Autonomous release constant remains false.
+- The hard lock check remains before request-body parsing.
+- The guard that skips a bot with an existing `reviewed` batch is present.
+- Finalized output is held with `status = 'reviewed'`.
+- Both cron jobs remain inactive.
+
+No batch was invoked and no manuscript was modified. The manual acceptance test remains blocked on a narrowly authorized invocation route; do not open the autonomous lock or reactivate cron as a workaround. The `working_state.versions` prose and rejection transition still require real held-batch verification.
