@@ -87,12 +87,33 @@ function renderBotApprovalCard(batch) {
   }
   article.append(details);
 
+  const reviewSummary = state.review_summary && typeof state.review_summary === "object" ? state.review_summary : null;
+  if (reviewSummary) {
+    const reviewDetails = document.createElement("details");
+    reviewDetails.style.marginTop = "10px";
+    const reviewHeading = document.createElement("summary");
+    reviewHeading.textContent = "AI review scores and findings · advisory only";
+    reviewHeading.style.cssText = "cursor:pointer;font-weight:700";
+    const reviewText = document.createElement("pre");
+    reviewText.textContent = JSON.stringify(reviewSummary, null, 2);
+    reviewText.style.cssText = "white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 monospace;margin-top:8px";
+    reviewDetails.append(reviewHeading, reviewText);
+    article.append(reviewDetails);
+  } else {
+    const review = document.createElement("p");
+    review.className = "small";
+    review.style.cssText = "margin-top:10px;white-space:pre-wrap";
+    review.textContent = "AI review details were not saved on this older batch. The final decision belongs to you.";
+    article.append(review);
+  }
   const notes = String(batch.gemini_notes || batch.final_verdict || "");
-  const review = document.createElement("p");
-  review.className = "small";
-  review.style.cssText = "margin-top:10px;white-space:pre-wrap";
-  review.textContent = notes ? "Review notes: " + notes : "Internal review passed. The final decision belongs to you.";
-  article.append(review);
+  if (notes) {
+    const note = document.createElement("p");
+    note.className = "small";
+    note.style.cssText = "margin-top:8px;white-space:pre-wrap";
+    note.textContent = "Additional review notes: " + notes;
+    article.append(note);
+  }
 
   if (waiting) {
     const actions = document.createElement("div");
