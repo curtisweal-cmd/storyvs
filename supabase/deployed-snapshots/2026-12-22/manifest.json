@@ -96,5 +96,6 @@
   "active_sources_added": [
     "supabase/functions/story-bot-decision/index.ts",
     "supabase/functions/story-save/index.ts"
-  ]
+  ],
+  "count_discrepancy": "The handover and LIVE-DATABASE-2026-12-22.md say 13 functions but list 12; Supabase list_edge_functions returned the same 12 names at the audit. Do not invent the missing function."
 }
