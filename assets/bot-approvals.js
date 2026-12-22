@@ -1,0 +1,204 @@
+/* StoryVerse owner-only bot approval queue.
+   Loaded only by index.html on the Account page. Database RLS and the decision
+   Edge Function independently enforce ownership; this UI check is not security. */
+function botApprovalChapterList(batch) {
+  const state = batch.working_state && typeof batch.working_state === "object" ? batch.working_state : {};
+  const versions = Array.isArray(state.versions) ? state.versions : [];
+  let previous = String(state.expected_body || "").trim();
+  return versions.map((version, index) => {
+    const body = String(version?.body || "");
+    const chapterBody = body.startsWith(previous) ? body.slice(previous.length).replace(/^\n\n/, "") : body;
+    previous = body;
+    const fullTitle = String(version?.title || "");
+    const title = fullTitle.includes(" — ") ? fullTitle.split(" — ").slice(1).join(" — ") : fullTitle || ("Chapter " + (Number(batch.start_chapter || 1) + index));
+    const words = chapterBody.trim() ? chapterBody.trim().split(/\s+/).length : 0;
+    return { number: Number(batch.start_chapter || 1) + index, title, body: chapterBody.trim(), words };
+  });
+}
+
+function renderBotApprovalCard(batch) {
+  const state = batch.working_state && typeof batch.working_state === "object" ? batch.working_state : {};
+  const chapters = botApprovalChapterList(batch);
+  const totalWords = chapters.reduce((sum, chapter) => sum + chapter.words, 0);
+  const waiting = batch.status === "reviewed" && batch.review_state === "awaiting_approval";
+  const article = document.createElement("article");
+  article.className = "card";
+  article.style.cssText = "padding:13px;margin-top:10px";
+
+  const top = document.createElement("div");
+  top.className = "row";
+  top.style.cssText = "justify-content:space-between;align-items:flex-start;gap:10px";
+  const info = document.createElement("div");
+  info.style.minWidth = "0";
+  const title = document.createElement("b");
+  title.textContent = String(state.title || "Untitled novel");
+  const meta = document.createElement("div");
+  meta.className = "small";
+  meta.textContent = String(state.genre || "Genre not set") + " · " + (state.story_id ? "Continuation" : "New novel");
+  const detail = document.createElement("div");
+  detail.className = "small";
+  detail.textContent = "Chapters " + String(batch.start_chapter) + "–" + String(batch.end_chapter) + " · " + totalWords.toLocaleString() + " words · " + String(batch.bot_id || "");
+  info.append(title, meta, detail);
+  const badge = document.createElement("span");
+  badge.className = "badge";
+  badge.textContent = waiting ? "Awaiting your decision" : "Rejected — text retained";
+  top.append(info, badge);
+  article.append(top);
+
+  const date = document.createElement("p");
+  date.className = "small";
+  date.style.margin = "8px 0";
+  date.textContent = "Started " + (batch.started_at ? new Date(batch.started_at).toLocaleString() : "") +
+    (Number(batch.cost_cents_actual || 0) > 0 ? " · Recorded AI cost $" + (Number(batch.cost_cents_actual) / 100).toFixed(2) : "") +
+    (batch.provider ? " · " + String(batch.provider) : "");
+  article.append(date);
+
+  const details = document.createElement("details");
+  details.open = true;
+  details.id = "botBatchDetails-" + batch.batch_id;
+  const summary = document.createElement("summary");
+  summary.textContent = "Read full batch";
+  summary.style.cssText = "cursor:pointer;font-weight:700";
+  details.append(summary);
+
+  chapters.forEach((chapter) => {
+    const section = document.createElement("section");
+    section.style.cssText = "padding:12px 0;border-top:1px solid var(--line)";
+    const row = document.createElement("div");
+    row.className = "row";
+    row.style.cssText = "justify-content:space-between;gap:8px";
+    const heading = document.createElement("b");
+    heading.textContent = "Chapter " + chapter.number + " — " + chapter.title;
+    const count = document.createElement("span");
+    count.className = "small";
+    count.textContent = chapter.words.toLocaleString() + " words";
+    row.append(heading, count);
+    const prose = document.createElement("div");
+    prose.textContent = chapter.body;
+    prose.style.cssText = "white-space:pre-wrap;font:17px/1.75 Georgia,serif;margin-top:9px";
+    section.append(row, prose);
+    details.append(section);
+  });
+  if (!chapters.length) {
+    const missing = document.createElement("p");
+    missing.className = "small";
+    missing.textContent = "No chapter text was found in this batch record. Do not approve it.";
+    details.append(missing);
+  }
+  article.append(details);
+
+  const notes = String(batch.gemini_notes || batch.final_verdict || "");
+  const review = document.createElement("p");
+  review.className = "small";
+  review.style.cssText = "margin-top:10px;white-space:pre-wrap";
+  review.textContent = notes ? "Review notes: " + notes : "Internal review passed. The final decision belongs to you.";
+  article.append(review);
+
+  if (waiting) {
+    const actions = document.createElement("div");
+    actions.className = "toolbar";
+    actions.style.cssText = "margin-top:12px;flex-wrap:wrap";
+    const approve = document.createElement("button");
+    approve.className = "btn";
+    approve.type = "button";
+    approve.textContent = "Approve";
+    approve.addEventListener("click", () => decideBotBatch(batch.batch_id, "approve"));
+    const reject = document.createElement("button");
+    reject.className = "btn secondary";
+    reject.type = "button";
+    reject.textContent = "Reject";
+    reject.addEventListener("click", () => decideBotBatch(batch.batch_id, "reject"));
+    const later = document.createElement("button");
+    later.className = "btn ghost";
+    later.type = "button";
+    later.textContent = "Read later";
+    later.addEventListener("click", () => {
+      details.open = false;
+      showToast("Left in your approval queue.");
+    });
+    actions.append(approve, reject, later);
+    article.append(actions);
+  } else {
+    const rejected = document.createElement("p");
+    rejected.className = "small";
+    rejected.style.marginTop = "10px";
+    rejected.textContent = "This batch was rejected. Its prose remains available here; no manuscript was changed.";
+    article.append(rejected);
+  }
+  return article;
+}
+
+async function loadBotApprovals() {
+  const box = $("botApprovalsBox");
+  const status = $("botApprovalStatus");
+  const list = $("botApprovalList");
+  const count = $("botApprovalCount");
+  if (!box || !status || !list || !count) return;
+  if (!sb || !me || !isAdmin) {
+    box.style.display = "none";
+    list.replaceChildren();
+    count.textContent = "";
+    return;
+  }
+  box.style.display = "block";
+  status.textContent = "Loading your approval queue…";
+  list.replaceChildren();
+  const { data, error } = await sb.from("bot_batches")
+    .select("batch_id,bot_id,start_chapter,end_chapter,status,review_state,words_produced,cost_cents_actual,provider,started_at,working_state,gemini_notes,final_verdict")
+    .in("status", ["reviewed", "blocked"])
+    .in("review_state", ["awaiting_approval", "owner_rejected"])
+    .order("started_at", { ascending: false })
+    .limit(30);
+  if (error) {
+    status.textContent = "Your approval queue could not load. The owner-only database read policy may need to be applied.";
+    console.warn("Bot approval queue:", error.message);
+    return;
+  }
+  const rows = data || [];
+  const waiting = rows.filter((row) => row.status === "reviewed" && row.review_state === "awaiting_approval").length;
+  count.textContent = waiting ? "(" + waiting + ")" : "";
+  status.textContent = waiting ? waiting + " batch" + (waiting === 1 ? "" : "es") + " waiting for your decision." : "No batches are waiting for approval.";
+  rows.forEach((row) => list.append(renderBotApprovalCard(row)));
+  if (!rows.length) {
+    const empty = document.createElement("p");
+    empty.className = "small";
+    empty.textContent = "Your queue is clear.";
+    list.append(empty);
+  }
+}
+
+function clearBotApprovals() {
+  const box = $("botApprovalsBox");
+  if (box) box.style.display = "none";
+  if ($("botApprovalList")) $("botApprovalList").replaceChildren();
+  if ($("botApprovalCount")) $("botApprovalCount").textContent = "";
+}
+
+const botDecisionBusy = new Set();
+async function decideBotBatch(batchId, action) {
+  if (!me || !isAdmin || !sb) {
+    showToast("Only the story owner can decide these batches.");
+    return;
+  }
+  if (!["approve", "reject"].includes(action) || botDecisionBusy.has(batchId)) return;
+  if (action === "reject" && !confirm("Reject this batch? Its text will remain here, and nothing will be written to your manuscript.")) return;
+  botDecisionBusy.add(batchId);
+  try {
+    const { data, error } = await sb.functions.invoke("story-bot-decision", { body: { batch_id: batchId, action } });
+    if (error) throw error;
+    if (!data?.success) throw new Error(data?.error || "The decision was not confirmed.");
+    showToast(action === "approve" ? "Batch approved and saved to your manuscript." : "Batch rejected. Its text remains in your queue.");
+    await loadBotApprovals();
+    if (action === "approve") await refreshLibrary();
+  } catch (error) {
+    console.error("Bot batch decision:", error);
+    showToast("Could not " + action + " this batch: " + (error?.message || "Please refresh and try again."));
+  } finally {
+    botDecisionBusy.delete(batchId);
+  }
+}
+
+window.loadBotApprovals = loadBotApprovals;
+window.clearBotApprovals = clearBotApprovals;
+const botApprovalRefresh = $("botApprovalRefresh");
+if (botApprovalRefresh) botApprovalRefresh.addEventListener("click", loadBotApprovals);
