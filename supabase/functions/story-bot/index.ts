@@ -274,7 +274,7 @@ Deno.serve(async (req) => {
     if (batchReadError) throw new Error("Could not check the batch idempotency key: " + batchReadError.message);
 
     if (existingBatch) {
-      if (["approved", "published", "written"].includes(existingBatch.status)) {
+      if (["approved", "published", "written", "reviewed"].includes(existingBatch.status)) {
         return json({ bot, skipped: "already-ran", batch_id: existingBatch.batch_id, window_key: key });
       }
       batch = existingBatch;
@@ -283,6 +283,10 @@ Deno.serve(async (req) => {
       }).eq("batch_id", batch.batch_id);
       if (error) throw new Error("Could not resume the batch: " + error.message);
     } else {
+      const { data: waiting, error: waitingError } = await admin.from("bot_batches")
+        .select("batch_id").eq("bot_id", botDbId).eq("status", "reviewed").limit(1);
+      if (waitingError) throw new Error("Could not check for waiting batches: " + waitingError.message);
+      if (waiting?.length) return json({ bot, skipped: "awaiting-approval", batch_id: waiting[0].batch_id });
       const { data, error } = await admin.from("bot_batches").insert({
         bot_id: botDbId,
         status: "running",
@@ -1021,7 +1025,6 @@ Return the complete revised chapter. Preserve everything else and keep at least 
       throw new Error("The batch did not produce three complete manuscript versions.");
     }
 
-    let savedStoryId: number;
     const storyPlan = {
       ...context,
       premise: String(plan.premise || context.description),
@@ -1030,99 +1033,39 @@ Return the complete revised chapter. Preserve everything else and keep at least 
       chapterOutline: planChapters,
       characterList: cast,
     };
-    if (storyId === null) {
-      const { data, error } = await admin.rpc("save_story_with_versions", {
-        p_title: title,
-        p_genre: spec.genre,
-        p_description: description || context.description,
-        p_ai_generated: true,
-        p_user_id: owner,
-        p_story_plan: storyPlan,
-        p_versions: versions,
-      });
-      if (error) throw new Error("Atomic story save failed: " + error.message);
-      savedStoryId = Number(data);
-      if (!Number.isFinite(savedStoryId) || savedStoryId <= 0) throw new Error("Atomic story save returned an invalid story id.");
-    } else {
-      const { data, error } = await admin.rpc("append_story_bot_batch", {
-        p_story_id: storyId,
-        p_bot_id: botDbId,
-        p_expected_body: existingBody,
-        p_title: title,
-        p_genre: spec.genre,
-        p_description: description || context.description,
-        p_user_id: owner,
-        p_story_plan: storyPlan,
-        p_versions: versions,
-      });
-      if (error) throw new Error("Atomic manuscript append failed: " + error.message);
-      savedStoryId = Number(data);
-    }
-
-    if (!novel) {
-      const { data: newNovel, error: novelError } = await admin.from("novels").insert({
-        bot_id: botDbId,
-        title,
-        status: "approved",
-        story_id: savedStoryId,
-        user_id: owner,
-        genre: spec.genre,
-        planned_chapters: NOVEL_LENGTH_CHAPTERS,
-        last_batch_id: batch.batch_id,
-        last_written_at: new Date().toISOString(),
-        status_detail: "Approved manuscript saved to Library",
-      }).select("novel_id,story_id,title,planned_chapters,updated_at").single();
-      if (novelError) {
-        console.error("Story saved, but novel continuation record could not be created:", novelError.message);
-      } else {
-        novel = newNovel;
-      }
-    } else {
-      const totalChapters = startNumber - 1 + written.length;
-      const finished = totalChapters >= NOVEL_LENGTH_CHAPTERS;
-      const { error: novelUpdateError } = await admin.from("novels").update({
-        last_batch_id: batch.batch_id,
-        last_written_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-        status: "approved",
-        status_detail: "Approved manuscript saved to Library",
-        abandoned: finished,
-      }).eq("novel_id", novel.novel_id);
-      if (novelUpdateError) console.error("Manuscript saved, but novel metadata update failed:", novelUpdateError.message);
-    }
-
     const spentAfter = await monthSpendCents();
-    const { error: finishError } = await admin.from("bot_batches").update({
-      novel_id: novel?.novel_id || null,
+    const { error: holdError } = await admin.from("bot_batches").update({
+      status: "reviewed",
+      review_state: "awaiting_approval",
       chapters_written: written.length,
-      chapters_approved: approvedCount,
-      status: "approved",
-      review_state: "reviewed",
+      chapters_approved: 0,
       provider: written[0]?.provider || null,
       cost_cents_actual: spentAfter - spendBeforeForBatch,
-      working_state: {},
+      working_state: {
+        stage: "awaiting_approval",
+        story_id: storyId,
+        user_id: owner,
+        title,
+        genre: spec.genre,
+        description: description || context.description,
+        story_plan: storyPlan,
+        versions,
+        expected_body: existingBody,
+        planned_chapters: NOVEL_LENGTH_CHAPTERS,
+        finished: startNumber - 1 + written.length >= NOVEL_LENGTH_CHAPTERS,
+      },
       locked_until: null,
-      finished_at: new Date().toISOString(),
       blocked_reason: null,
       error: null,
     }).eq("batch_id", batch.batch_id);
-    if (finishError) console.error("Manuscript saved, but batch status update failed:", finishError.message);
+    if (holdError) throw new Error("Could not hold the batch for approval: " + holdError.message);
 
     return json({
       bot,
       batch_id: batch.batch_id,
-      novel_id: novel?.novel_id ?? null,
-      story_id: savedStoryId,
-      continued: Boolean(continuable),
-      chapters: written.map(({ number, title: chapterTitle, words, provider, rewrites, reviewScore }) =>
-        ({ number, title: chapterTitle, words, provider, rewrites, reviewScore })
-      ),
-      chapters_approved: approvedCount,
-      continuity_review: true,
-      creative_director: true,
+      status: "awaiting_approval",
+      chapters_written: written.length,
       published: false,
-      month_spend_cents: spentAfter,
-      month_budget_cents: MONTHLY_BUDGET_CENTS,
     });
   } catch (error) {
     const message = error instanceof BudgetExceeded
