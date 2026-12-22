@@ -228,7 +228,14 @@ export function normalizeStoryContext(
  */
 export function randomizeMissingContext(
   partial: Partial<StoryContext> = {},
+  isExistingStory = true,
 ): StoryContext {
+  // Existing manuscripts must never receive randomly generated replacement context.
+  // The story-bot new-story planning path opts in with isExistingStory=false.
+  if (isExistingStory) {
+    return { ...partial, ...normalizeStoryContext(partial as Record<string, unknown>) } as StoryContext;
+  }
+
   // Canonicalize free-form planner labels before filling gaps. This prevents
   // values such as "Third-person limited following Liora" from leaking into
   // the prompt as a non-enum POV and confusing the writer about pronouns.
