@@ -68,3 +68,17 @@ fixed.
 
 *Recorded from the owner's verbal report of their own test run. No test was executed by the
 assistant, and no database or deployment was touched.*
+
+
+---
+
+## Follow-up — writing tools recovery, owner-confirmed 2026-12-22
+
+The owner subsequently confirmed that the writing tools are now working. This supersedes the
+partial-failure report above for the writing-tools issue. The assistant recorded the confirmation
+in `WRITING-TOOLS-FIX.md` at commit
+`d32bb0bf4d871aecceea3f2ab64bc3f87b3a8d86`.
+
+Evidence category: **owner-confirmed**, based on the owner's explicit confirmation in chat.
+The assistant did not independently repeat the Samsung test. Do not treat this confirmation
+alone as proof of repeatability, account isolation, or that every story remained unchanged.
