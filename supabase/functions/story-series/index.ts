@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { buildPromptContext, DEFAULT_FORMAT, randomizeMissingContext, type StoryContext } from "../../../lib/story-context.ts";
+import { buildPromptContext, DEFAULT_FORMAT, randomizeMissingContext, type StoryContext } from "../_shared/story-context.ts";
 
 // StoryVerse series bot: adds the next chapter to every active series in story_series,
 // appending it to the same story so readers get one continuous book.
