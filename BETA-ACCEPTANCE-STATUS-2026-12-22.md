@@ -27,6 +27,17 @@ The `stories` SELECT policy includes published rows or rows where `auth.uid() = 
 
 Existing dated backup tables contain only 10 story rows and 14 version rows. They do not match the live counts above, and no verified owner-held export containing all story bodies and all three tables has been produced. These tables are not accepted as the required backup.
 
+A fresh read-only count on 2026-12-22 also measured 332,001 body characters in `story_versions` and 53,642 content characters in `novel_chapters`. The current baseline across the three tables is 611,105 manuscript characters (stories 225,462; versions 332,001; chapters 53,642).
+
+## Backup implementation status
+
+- Added `backup.html`, a private, sign-in-required export page. It creates a complete JSON export, a readable TXT manuscript, and a ZIP containing individual email-compatible `.eml` files for each story, saved version, and chapter.
+- Added `supabase/functions/manuscript-backup/index.ts`. It requires a valid JWT, independently verifies the user with Supabase Auth, and uses the server-only service role to read only rows owned by that authenticated user. It paginates results and returns counts, body-character totals, and missing-body checks. No service-role key is shipped to the browser.
+- Deployed Edge Function version 1 with JWT verification enabled.
+- Commit `171bde9b113e18c3201ffa17f1111bec50386cf3` passed GitHub validation (run #372) and GitHub Pages deployment (run #243).
+- The backup page is live at https://curtisweal-cmd.github.io/storyvs/backup.html.
+- **Not yet verified:** no owner has signed in to run the export, download the files, independently open them, compare the exported counts to the live baseline, or test restoration. No email was sent. Do not call the backup complete until those steps pass.
+
 ## Phone-verified
 
 - No Samsung device acceptance steps have been run or evidenced in this status update.
