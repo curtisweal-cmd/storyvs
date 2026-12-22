@@ -1763,7 +1763,7 @@ async function autosaveWorkingText(){
    do{
     autosavePending=false;
     const snapshot=captureWritingSnapshot();
-    const meaningful=snapshot.title||snapshot.body.trim()||snapshot.desc.trim()||Object.entries(snapshot.plan).some(([k,v])=>!['pov','tense','audience','length','chapterTitle'].includes(k)&&String(v||'').trim());
+    const meaningful=snapshot.title||snapshot.body.trim()||snapshot.desc.trim()||Object.entries(snapshot.plan).some(([k,v])=>!['pov','tense','audience','bookLength','chapterHeading'].includes(k)&&String(v||'').trim());
     if(!meaningful)continue;
     persistLocalStorySnapshot(snapshot);
     const startedFor=editingId;
@@ -1830,7 +1830,7 @@ function syncWritingContext(){
  // chapter text, AI context and the active-story indicator.
  const snapshot={id:editingId,title:$('storyTitle')?.value||'',genre:$('storyGenre')?.value||'Fantasy',
   desc:$('storyDesc')?.value||'',body:$('storyBody')?.value||'',plan:readStoryPlan(),savedAt:new Date().toISOString()};
- if(!snapshot.title&&!snapshot.desc&&!snapshot.body&&!Object.entries(snapshot.plan).some(([k,v])=>!['pov','tense','audience','length','chapterTitle'].includes(k)&&String(v||'').trim()))return;
+ if(!snapshot.title&&!snapshot.desc&&!snapshot.body&&!Object.entries(snapshot.plan).some(([k,v])=>!['pov','tense','audience','bookLength','chapterHeading'].includes(k)&&String(v||'').trim()))return;
  persistLocalStorySnapshot(snapshot);
  if(editingId!==null&&editingId!==undefined)store('sv_active_story',editingId);
  const active=findStory(editingId);
