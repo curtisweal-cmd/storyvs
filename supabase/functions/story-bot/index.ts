@@ -43,7 +43,7 @@ const REVIEW_PARTNER: Record<BotId, BotId> = {
 const CHAPTERS_PER_BATCH = 3;
 const MIN_WORDS = Number(env("BOT_MIN_CHAPTER_WORDS") || 1800);
 const TARGET_WORDS = Number(env("BOT_TARGET_CHAPTER_WORDS") || 2000);
-const MAX_REWRITES = Math.max(4, Number(env("BOT_MAX_REWRITES") || 4));
+const MAX_REWRITES = Math.max(5, Number(env("BOT_MAX_REWRITES") || 5));
 const NOVEL_LENGTH_CHAPTERS = Number(env("BOT_NOVEL_LENGTH_CHAPTERS") || 12);
 const ABANDON_AFTER_HOURS = Number(env("BOT_ABANDON_AFTER_HOURS") || 72);
 
@@ -754,23 +754,32 @@ MANDATORY CONTINUITY RULES:
 - Do not introduce characters or subplots that are not in the approved outline.
 - At least ${MIN_WORDS} meaningful words; no padding, verbal diarrhea or repeated atmospheric descriptions.
 Return only the complete chapter prose.`;
-      let revised: Awaited<ReturnType<typeof generate>>;
-      try {
-        revised = await generate(
-          { system: REVISION_SYSTEM, prompt: revisionPrompt, maxTokens: 4500, temperature: 0.78, requireProvider: "mistral" },
-          `story-bot:${bot}:chapter${number}:rewrite${rewriteCount + 1}:mistral`,
-          2000,
-        );
-      } catch (mistralError) {
+      let revised: Awaited<ReturnType<typeof generate>> | null = null;
+      const providerFailures: string[] = [];
+      const rewriteProviders = [
+        { provider: "mistral", maxTokens: 4500, temperature: 0.62 },
+        { provider: "openrouter", maxTokens: 4500, temperature: 0.62 },
+        { provider: "groq", maxTokens: 6000, temperature: 0.58 },
+      ];
+      for (const option of rewriteProviders) {
         try {
-          revised = await generate(
-            { system: REVISION_SYSTEM, prompt: revisionPrompt, maxTokens: 4500, temperature: 0.62, requireProvider: "openrouter" },
-            `story-bot:${bot}:chapter${number}:rewrite${rewriteCount + 1}:openrouter`,
+          const candidate = await generate(
+            { system: REVISION_SYSTEM, prompt: revisionPrompt, maxTokens: option.maxTokens, temperature: option.temperature, requireProvider: option.provider },
+            `story-bot:${bot}:chapter${number}:rewrite${rewriteCount + 1}:${option.provider}`,
             2000,
           );
-        } catch (openRouterError) {
-          throw new Error(`Rewrite providers unavailable. Mistral: ${(mistralError as Error).message}; OpenRouter: ${(openRouterError as Error).message}`);
+          const candidateWords = countWords(candidate.text);
+          if (candidate.text.trim() && candidateWords >= MIN_WORDS) {
+            revised = candidate;
+            break;
+          }
+          providerFailures.push(`${option.provider} returned only ${candidateWords} words; minimum is ${MIN_WORDS}.`);
+        } catch (providerError) {
+          providerFailures.push(`${option.provider}: ${(providerError as Error).message}`);
         }
+      }
+      if (!revised) {
+        throw new Error(`No rewrite provider produced a complete chapter of at least ${MIN_WORDS} words. ${providerFailures.join(" | ")}`);
       }
       if (!revised.text.trim()) throw new Error(`Editor returned an empty body for chapter ${number}.`);
       const revisedWords = countWords(revised.text);
