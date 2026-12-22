@@ -1823,7 +1823,7 @@ let isAdmin=false,adminAt='overview',adminData=null;
 async function checkAdmin(){if(!sb||!me){isAdmin=false;$('adminBtn').style.display='none';if($('botApprovalsBox'))$('botApprovalsBox').style.display='none';return}
  try{const {data,error}=await sb.rpc('is_admin');isAdmin=!error&&data===true}catch(e){isAdmin=false}
  $('adminBtn').style.display=isAdmin?'block':'none';
- if($('botApprovalsBox')){$('botApprovalsBox').style.display=isAdmin?'block':'none';if(isAdmin)setTimeout(()=>window.loadBotApprovals?.(),0)}}
+ if($('botApprovalsBox')){$('botApprovalsBox').style.display=isAdmin?'block':'none';if(isAdmin)setTimeout(()=>window.loadBotApprovals?.(),0);else window.clearBotApprovals?.()}}
 async function openAdmin(){if(!isAdmin){showToast('Admins only.');return}go('admin');await adminLoad()}
 async function adminLoad(){$('adminBody').innerHTML='<p class="small">Loading…</p>';
  const [pr,wa,st,id,ar,pu]=await Promise.all([
