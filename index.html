@@ -88,12 +88,13 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 
 .story-setup-group>.sv-box{margin:10px 0!important}.story-setup-group>.sv-box:last-child{margin-bottom:0!important}.story-setup-group .sv-box-content{padding-top:4px}
 .forum-list{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;scroll-snap-type:x mandatory}.forum-chip{flex:0 0 min(78%,260px);text-align:left;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:12px;padding:11px;scroll-snap-align:start}.forum-chip.active{border-color:var(--purple);box-shadow:0 0 0 1px var(--purple)}.forum-chip strong,.forum-chip span{display:block}.forum-chip span{font-size:12px;color:var(--muted);margin-top:4px}.forum-heading{padding:8px 0}.forum-heading h4{margin:0}.collab-post{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:13px;margin:10px 0}.collab-post h4{margin:10px 0 6px}.collab-body{white-space:normal;overflow-wrap:anywhere}.collab-comments{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}.collab-comment{background:var(--panel2);border-radius:10px;padding:9px;margin:8px 0}.collab-comment p{margin:0 0 5px;overflow-wrap:anywhere}.collab-comments textarea{margin-top:8px}.collab-comments button{margin-top:6px}@media(max-width:420px){.forum-chip{flex-basis:84%}.collab-post{padding:10px}}.writer-float-menu{max-height:min(72vh,620px)!important;overflow-y:auto!important}
-.writer-float-menu #soundDock{position:static!important;left:auto!important;right:auto!important;bottom:auto!important;transform:none!important;z-index:auto!important;width:100%!important;max-width:none!important;margin:10px 0 0!important;padding:10px!important;border:1px solid var(--line)!important;border-radius:12px!important;box-shadow:none!important;backdrop-filter:none!important;background:#17151d!important}
-.writer-float-menu #soundDock:not(.on){display:none!important}
-.writer-float-menu #soundDock.on{display:block!important}
-.writer-float-menu #soundDock .sound-row{flex-wrap:wrap}
-.writer-float-menu #soundDock .sound-actions{flex-wrap:wrap}
-.writer-float-menu #soundDock .sound-actions button{min-height:42px}
+.sound-dock{position:fixed;bottom:76px;left:12px;right:12px;z-index:30;width:min(520px,calc(100% - 24px));margin:0 auto;padding:10px 12px;border:1px solid #d7b45d;border-radius:15px;background:rgba(18,21,38,.94);color:var(--text);box-shadow:0 8px 30px #0009;backdrop-filter:blur(16px);display:none;pointer-events:auto}
+.sound-dock.on{display:block}
+.sound-dock .sound-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.sound-dock .sound-actions{display:flex;gap:8px;flex-wrap:wrap}
+.sound-dock .sound-actions button{min-height:40px}
+.sound-dock #dockReadBtn{background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff}
+.sound-dock #dockStopBtn{background:rgba(153,27,27,.25);color:#fecaca;border:1px solid rgba(248,113,113,.35)}
 
 /* Rebuilt assistant: one launcher, four focused pages, no crowded all-in-one list. */
 .writer-float{position:fixed!important;right:14px!important;left:auto!important;bottom:calc(76px + env(safe-area-inset-bottom))!important;z-index:10020!important;border:1px solid #8d78b8!important;border-radius:999px!important;padding:12px 17px!important;background:#7654bd!important;color:#fff!important;font-weight:800!important;box-shadow:0 7px 24px #0009!important}
@@ -113,11 +114,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 .assistant-action span{font-weight:750;font-size:14px}.assistant-action small{font-size:12px;color:var(--muted)}
 .selection-edit-panel{padding:12px;margin-top:12px;background:#15131c;border:1px solid var(--line);border-radius:12px}
 .assistant-read-start{width:100%;text-align:center!important;margin:4px 0 10px!important}
-.writer-float-menu .assistant-sound-dock{position:static!important;display:none!important;width:100%!important;max-width:none!important;margin:8px 0 0!important;padding:10px!important;transform:none!important;box-shadow:none!important;background:#15131c!important;border:1px solid var(--line)!important}
-.writer-float-menu .assistant-sound-dock.on{display:block!important}
-.writer-float-menu .assistant-sound-dock .sound-row{flex-wrap:wrap}
-.writer-float-menu .assistant-sound-dock .sound-actions{flex-wrap:wrap}
-.writer-float-menu .assistant-sound-dock .sound-actions button{min-height:40px}
+
 @media(min-width:600px){.writer-float-menu{left:auto!important;right:18px!important;width:min(420px,calc(100vw - 36px))!important;margin:0!important}}
 @media(max-width:380px){.assistant-tabs .assistant-tab{font-size:11px!important;padding:8px 2px!important}.writer-float-menu{right:8px!important;left:8px!important;padding:11px!important}}
 </style>
@@ -296,7 +293,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 
 
 <div id="toast" class="toast"></div><div id="storyActionMenu" style="display:none;position:fixed;left:14px;right:14px;bottom:90px;z-index:10000;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 12px 40px #0005"></div><button id="writerFloat" class="writer-float" aria-controls="writerFloatMenu" aria-expanded="false" onclick="toggleWriterMenu()">✦ Assistant</button>
-<div id="writerFloatMenu" class="writer-float-menu" style="display:none" role="dialog" aria-label="StoryVerse assistant">
+<div id="writerFloatMenu" class="writer-float-menu" style="display:none" role="region" aria-label="StoryVerse assistant">
  <div class="assistant-head"><div><strong>✦ StoryVerse Assistant</strong><div class="small">Your writing companion</div></div><button class="assistant-close" type="button" onclick="toggleWriterMenu(false)" aria-label="Minimize assistant">−</button></div>
  <nav class="assistant-tabs" aria-label="Assistant tools">
   <button type="button" class="assistant-tab active" data-assistant-tab="write" onclick="assistantTab('write')">Writing</button>
@@ -325,9 +322,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
  </section>
  <section class="assistant-page" data-assistant-page="read" hidden aria-label="Read aloud controls">
   <p class="small assistant-intro">Listen to your current draft. You can minimize this panel while audio continues.</p>
-  <button class="btn assistant-read-start" type="button" onclick="readDraftAloud()">▶ Read current draft</button>
-  <div id="soundDock" class="sound-dock assistant-sound-dock" aria-live="polite">
-   <div class="sound-row"><span id="dockStatus">Ready to read</span><div class="sound-actions"><button class="btn secondary" id="dockReadBtn" onclick="playPause()">⏸ Pause</button><button class="btn ghost" id="dockStopBtn" onclick="stopReading()" aria-label="Stop narration">■ Stop</button></div></div>
+  <button class="btn assistant-read-start" type="button" onclick="reael="Stop narration">■ Stop</button></div></div>
   </div>
  </section>
  <section class="assistant-page" data-assistant-page="settings" hidden aria-label="Assistant settings">
@@ -345,6 +340,9 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
   <p class="small">Your preference is saved on this device. Automatic is recommended.</p>
  </section>
 </div>
+</div>
+<div id="soundDock" class="sound-dock" aria-live="polite">
+ <div class="sound-row"><span id="dockStatus">Ready to read</span><div class="sound-actions"><button class="btn" id="dockReadBtn" type="button" onclick="playPause()">▶ Play</button><button class="btn" id="dockStopBtn" type="button" onclick="stopReading()" aria-label="Stop narration">■ Stop</button></div></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2'"></script>
 <script>
@@ -409,7 +407,7 @@ function go(page,fromBack=false){
   else history.pushState({storyVersePage:page},'',nextUrl);
  }
  if(document.querySelector('.page.active')?.id==='write'&&page!=='write'){flushWriting()}
- if(page!=='read'&&page!=='write')stopReading();
+ if(document.querySelector('.page.active')?.id!==page)stopReading();
  const story=page==='read'?findStory(currentId):null;
  document.title=story?.title?story.title+' · StoryVerse':'StoryVerse';
  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
@@ -976,8 +974,9 @@ function readFrom(i){
 function stopReading(){
  runId++;narrationRequestId++;speaking=false;readerActive=false;ci=0;freeVoiceMode=false;if(window.speechSynthesis)window.speechSynthesis.cancel();
  if(narrationAudio){narrationAudio.pause();narrationAudio.src='';narrationAudio=null}
- narrationSegments=[];narrationSegmentIndex=0;mark(-1);setPlayLabel();
+ narrationSegments=[];narrationSegmentIndex=0;mark(-1);setPlayLabel();updateSoundDock();
 }
+window.addEventListener('pagehide',()=>stopReading());
 function rateChanged(){
  const sr=$('settingsRate'),rr=$('readRate');if(sr&&rr){sr.value=rr.value;store('sv_read_rate',rr.value)}
  if(narrationAudio)narrationAudio.playbackRate=Math.max(.75,Math.min(1.25,Number($('readRate')?.value||1)));
