@@ -1,220 +1,260 @@
-// StoryVerse shared story context.
-//
-// One contract, used by the Writing Studio form, the Format tab, the Assistant,
-// the writing bots and the review prompts. This file was previously deployed-only;
-// it is committed here so the functions compile from a clean checkout.
-//
-// Defaults follow STORYVERSE-ORDERS.md:
-//   POV        third person omniscient
-//   Audience   adult
-//   Length     full-length novel
-//   Content    mild — no explicit content at any level
+/**
+ * Canonical writing context shared by the Writing Studio, Format controls,
+ * AI Assistant and automated StoryVerse writers.
+ *
+ * Keep this module free of browser globals so it can also be imported by
+ * Supabase Edge Functions.
+ */
 
-export type StoryContext = {
+export type StoryPOV =
+  | "First person"
+  | "Third person limited"
+  | "Third person omniscient";
+
+export type StoryTense = "Past" | "Present";
+export type StoryAudience = "Middle Grade" | "Young Adult" | "Adult";
+export type StoryBookLength = "Short story" | "Novella" | "Full-length novel";
+
+export interface StoryContext {
   title: string;
   genre: string;
   description: string;
-  pov: "First person" | "Second person" | "Third person limited" | "Third person omniscient";
-  tense: "Past" | "Present";
-  audience: "Children" | "Middle Grade" | "Young Adult" | "Adult";
-  bookLength: "Short story" | "Novella" | "Full-length novel" | "Series";
-  contentLevel: "Clean" | "Mild" | "Mature";
-  pacing: "Slow burn" | "Steady" | "Fast";
-  dialogue: "Little" | "Balanced" | "Lots";
-  tone: string;
-  ending: string;
-  characters: string;
-  setting: string;
-  chapterIdeas: string;
-  plotPoints: string;
-  worldRules: string;
-  continuity: string;
-  histories: string;
-  creativeFreedom: "Guided" | "Balanced" | "Exploratory";
+  pov: StoryPOV;
+  tense: StoryTense;
+  audience: StoryAudience;
+  bookLength: StoryBookLength;
   chapterHeading: string;
-  fontFamily: "Serif" | "Sans";
-  fontPxScreen: number;
-  fontPtPrint: number;
-  pageSize: string;
-  marginMm: number;
-  alignScreen: "Left" | "Justified";
-  alignPrint: "Left" | "Justified";
-  paraScreen: "Blank line" | "First-line indent";
-  paraPrint: "Blank line" | "First-line indent";
-};
+  characters: string;
+  chapterIdeas?: string;
+  plotPoints: string;
+  /** Existing Story Planner fields retained for backward compatibility. */
+  idea?: string;
+  mainCharacter?: string;
+  conflict?: string;
+  setting?: string;
+  plotOutline?: string;
+}
 
 export const DEFAULT_FORMAT: Pick<
   StoryContext,
-  | "pov" | "tense" | "audience" | "bookLength" | "contentLevel" | "pacing" | "dialogue"
-  | "creativeFreedom" | "chapterHeading"
-  | "fontFamily" | "fontPxScreen" | "fontPtPrint" | "pageSize" | "marginMm"
-  | "alignScreen" | "alignPrint" | "paraScreen" | "paraPrint"
+  "pov" | "tense" | "audience" | "bookLength" | "chapterHeading"
 > = {
-  pov: "Third person omniscient",
+  pov: "Third person limited",
   tense: "Past",
   audience: "Adult",
   bookLength: "Full-length novel",
-  contentLevel: "Mild",
-  pacing: "Steady",
-  dialogue: "Balanced",
-  creativeFreedom: "Balanced",
   chapterHeading: "Chapter 1",
-  fontFamily: "Serif",
-  fontPxScreen: 18,
-  fontPtPrint: 11,
-  pageSize: "A5",
-  marginMm: 20,
-  alignScreen: "Left",
-  alignPrint: "Justified",
-  paraScreen: "Blank line",
-  paraPrint: "First-line indent",
 };
 
-const POV_VALUES: StoryContext["pov"][] = [
-  "First person", "Second person", "Third person limited", "Third person omniscient",
-];
-const AUDIENCE_VALUES: StoryContext["audience"][] = [
-  "Children", "Middle Grade", "Young Adult", "Adult",
-];
-const LENGTH_VALUES: StoryContext["bookLength"][] = [
-  "Short story", "Novella", "Full-length novel", "Series",
-];
-const CONTENT_VALUES: StoryContext["contentLevel"][] = ["Clean", "Mild", "Mature"];
-const PACING_VALUES: StoryContext["pacing"][] = ["Slow burn", "Steady", "Fast"];
-const DIALOGUE_VALUES: StoryContext["dialogue"][] = ["Little", "Balanced", "Lots"];
-const FREEDOM_VALUES: StoryContext["creativeFreedom"][] = ["Guided", "Balanced", "Exploratory"];
+const RANDOM_POOLS = {
+  title: [
+    "The Map Beneath the Rain",
+    "A Quiet Kind of Thunder",
+    "The Last Lantern Keeper",
+    "Where the Roads Remember",
+    "The Shape of a Promise",
+    "Beyond the Winter Gate",
+  ],
+  genre: [
+    "Fantasy",
+    "Mystery",
+    "Romance",
+    "Science fiction",
+    "Adventure",
+    "Literary fiction",
+    "Thriller",
+  ],
+  description: [
+    "A long-hidden discovery forces an ordinary person to choose between a safe life and an uncertain truth.",
+    "Two people with opposing goals uncover a secret that changes what they believe about their home.",
+    "A difficult journey tests a small group whose members each have something important to lose.",
+    "An unexplained event disrupts a familiar world and reveals a much larger conflict.",
+  ],
+  pov: ["First person", "Third person limited", "Third person omniscient"] as StoryPOV[],
+  tense: ["Past", "Present"] as StoryTense[],
+  audience: ["Middle Grade", "Young Adult", "Adult"] as StoryAudience[],
+  bookLength: ["Short story", "Novella", "Full-length novel"] as StoryBookLength[],
+  chapterHeading: ["Chapter 1", "Chapter 1 — The Beginning", "1 — The Beginning"],
+  characters: [
+    "A determined protagonist with a personal stake; a trusted ally with a different perspective; an opposing force with understandable motives.",
+    "A cautious lead character, an unpredictable companion, and a rival whose goals complicate the journey.",
+    "A resourceful central character, someone they struggle to trust, and an antagonist whose choices have consequences.",
+  ],
+  chapterIdeas: [
+    "Opening: establish the character and disruption. Middle: deepen the conflict and force a difficult choice. Ending: reveal a consequence that changes the direction of the story.",
+    "Chapter 1: discovery and first decision. Chapter 2: setback and new information. Chapter 3: confrontation and an irreversible choice.",
+    "Begin with a meaningful problem; escalate through character-driven complications; end the chapter with a specific change or revelation.",
+  ],
+  plotPoints: [
+    "Establish the ordinary situation; introduce the inciting incident; escalate the central conflict; force a consequential choice; show the result.",
+    "A discovery changes the protagonist's goal; an early attempt fails; new evidence reframes the problem; the protagonist commits to a risk.",
+    "Introduce the central tension; reveal what is at stake; complicate the plan; make the protagonist choose; carry the consequences forward.",
+  ],
+} as const;
 
-/** Pick a permitted value, or the default. Never coerces silently to a narrower set. */
-function oneOf<T extends string>(value: unknown, allowed: T[], fallback: T): T {
-  const text = typeof value === "string" ? value.trim() : "";
-  const exact = allowed.find((option) => option.toLowerCase() === text.toLowerCase());
-  return exact ?? fallback;
+function isMissing(value: unknown): boolean {
+  return value === undefined || value === null || String(value).trim() === "";
 }
 
-function text(value: unknown, fallback = ""): string {
-  return typeof value === "string" ? value : value == null ? fallback : String(value);
-}
-
-function number(value: unknown, fallback: number): number {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : fallback;
+function choose<T>(values: readonly T[]): T {
+  return values[Math.floor(Math.random() * values.length)];
 }
 
 /**
- * Normalise a stored plan into a complete StoryContext.
- *
- * Every field the orders require is supported — including second person,
- * children as an audience, and series as a length. An unrecognised value falls
- * back to the default rather than being rewritten into a different setting.
+ * Convert older saved planner keys and display labels into the canonical shape.
+ * Missing values remain missing so randomizeMissingContext can fill them only
+ * for new/automatically generated books.
  */
 export function normalizeStoryContext(
-  raw: Record<string, unknown> | null | undefined,
-  title = "",
-  genre = "",
-  description = "",
-): StoryContext {
-  const source = (raw || {}) as Record<string, unknown>;
+  partial: Record<string, unknown> = {},
+): Partial<StoryContext> {
+  const text = (value: unknown): string | undefined => {
+    if (isMissing(value)) return undefined;
+    if (Array.isArray(value)) {
+      return value.map((item) => typeof item === "object" ? JSON.stringify(item) : String(item)).join("\n");
+    }
+    return typeof value === "object" ? JSON.stringify(value) : String(value);
+  };
+  const chapterText = (value: unknown): string | undefined => {
+    if (!Array.isArray(value)) return text(value);
+    return value.map((item, index) => {
+      if (item && typeof item === "object") {
+        const row = item as Record<string, unknown>;
+        return `Chapter ${row.number || index + 1}: ${row.title || ""}. Goal: ${row.goal || ""}. Beats: ${row.beats || ""}`;
+      }
+      return String(item);
+    }).join("\n");
+  };
+
+  const rawPov = text(partial.pov);
+  const pov = rawPov
+    ? /first/i.test(rawPov) ? "First person"
+      : /omni/i.test(rawPov) ? "Third person omniscient"
+      : /limited/i.test(rawPov) ? "Third person limited"
+      : undefined
+    : undefined;
+  const rawTense = text(partial.tense);
+  const tense = rawTense ? (/present/i.test(rawTense) ? "Present" : /past/i.test(rawTense) ? "Past" : undefined) : undefined;
+  const rawAudience = text(partial.audience);
+  const audience = rawAudience
+    ? /young/i.test(rawAudience) ? "Young Adult"
+      : /middle|child/i.test(rawAudience) ? "Middle Grade"
+      : /adult/i.test(rawAudience) ? "Adult"
+      : undefined
+    : undefined;
+  const rawLength = text(partial.bookLength ?? partial.length);
+  const bookLength = rawLength
+    ? /short/i.test(rawLength) ? "Short story"
+      : /novella/i.test(rawLength) ? "Novella"
+      : "Full-length novel"
+    : undefined;
+
+  const characters = text(partial.characters ?? partial.cast);
+  const chapterIdeas = chapterText(partial.chapterIdeas ?? partial.chapterOutline ?? partial.chapters);
+  const plotPoints = text(partial.plotPoints ?? partial.points ?? partial.continuity);
+
   return {
-    ...DEFAULT_FORMAT,
-    title: text(source.title, title),
-    genre: text(source.genre, genre),
-    description: text(source.description, description),
-    pov: oneOf(source.pov, POV_VALUES, DEFAULT_FORMAT.pov),
-    tense: oneOf(source.tense, ["Past", "Present"] as StoryContext["tense"][], DEFAULT_FORMAT.tense),
-    audience: oneOf(source.audience, AUDIENCE_VALUES, DEFAULT_FORMAT.audience),
-    bookLength: oneOf(source.bookLength ?? source.length, LENGTH_VALUES, DEFAULT_FORMAT.bookLength),
-    contentLevel: oneOf(source.contentLevel, CONTENT_VALUES, DEFAULT_FORMAT.contentLevel),
-    pacing: oneOf(source.pacing, PACING_VALUES, DEFAULT_FORMAT.pacing),
-    dialogue: oneOf(source.dialogue, DIALOGUE_VALUES, DEFAULT_FORMAT.dialogue),
-    tone: text(source.tone),
-    ending: text(source.ending),
-    characters: text(source.characters ?? source.cast),
-    setting: text(source.setting),
-    chapterIdeas: text(source.chapterIdeas ?? source.chapters),
-    plotPoints: text(source.plotPoints ?? source.plot),
-    worldRules: text(source.worldRules ?? source.world),
-    continuity: text(source.continuity ?? source.points),
-    histories: text(source.histories),
-    creativeFreedom: oneOf(source.creativeFreedom ?? source.freedom, FREEDOM_VALUES, DEFAULT_FORMAT.creativeFreedom),
-    chapterHeading: text(source.chapterHeading ?? source.chapterTitle, DEFAULT_FORMAT.chapterHeading),
-    fontFamily: oneOf(source.fontFamily, ["Serif", "Sans"] as StoryContext["fontFamily"][], DEFAULT_FORMAT.fontFamily),
-    fontPxScreen: number(source.fontPxScreen, DEFAULT_FORMAT.fontPxScreen),
-    fontPtPrint: number(source.fontPtPrint, DEFAULT_FORMAT.fontPtPrint),
-    pageSize: text(source.pageSize, DEFAULT_FORMAT.pageSize),
-    marginMm: number(source.marginMm, DEFAULT_FORMAT.marginMm),
-    alignScreen: oneOf(source.alignScreen, ["Left", "Justified"] as StoryContext["alignScreen"][], DEFAULT_FORMAT.alignScreen),
-    alignPrint: oneOf(source.alignPrint, ["Left", "Justified"] as StoryContext["alignPrint"][], DEFAULT_FORMAT.alignPrint),
-    paraScreen: oneOf(source.paraScreen, ["Blank line", "First-line indent"] as StoryContext["paraScreen"][], DEFAULT_FORMAT.paraScreen),
-    paraPrint: oneOf(source.paraPrint, ["Blank line", "First-line indent"] as StoryContext["paraPrint"][], DEFAULT_FORMAT.paraPrint),
+    ...(text(partial.title) ? { title: text(partial.title) } : {}),
+    ...(text(partial.genre) ? { genre: text(partial.genre) } : {}),
+    ...(text(partial.description) ? { description: text(partial.description) } : {}),
+    ...(pov ? { pov } : {}),
+    ...(tense ? { tense } : {}),
+    ...(audience ? { audience } : {}),
+    ...(bookLength ? { bookLength } : {}),
+    ...(text(partial.chapterHeading ?? partial.chapterTitle)
+      ? { chapterHeading: text(partial.chapterHeading ?? partial.chapterTitle) }
+      : {}),
+    ...(characters ? { characters } : {}),
+    ...(chapterIdeas ? { chapterIdeas } : {}),
+    ...(plotPoints ? { plotPoints } : {}),
+    ...(text(partial.idea) ? { idea: text(partial.idea) } : {}),
+    ...(text(partial.mainCharacter ?? partial.hero)
+      ? { mainCharacter: text(partial.mainCharacter ?? partial.hero) }
+      : {}),
+    ...(text(partial.conflict) ? { conflict: text(partial.conflict) } : {}),
+    ...(text(partial.setting) ? { setting: text(partial.setting) } : {}),
+    ...(text(partial.plotOutline ?? partial.plot)
+      ? { plotOutline: text(partial.plotOutline ?? partial.plot) }
+      : {}),
   };
 }
 
 /**
- * Render the context as the instruction block handed to a writer or reviewer.
- * Standing orders govern how the story is written; the plot anchors it.
- */
-export function buildPromptContext(context: StoryContext): string {
-  const lines = [
-    `TITLE: ${context.title || "(untitled)"}`,
-    `GENRE: ${context.genre || "(unspecified)"}`,
-    context.description ? `DESCRIPTION: ${context.description}` : "",
-    "",
-    "STANDING ORDERS — obey these in every chapter:",
-    `- Point of view: ${context.pov}`,
-    `- Tense: ${context.tense}`,
-    `- Audience: ${context.audience}`,
-    `- Content level: ${context.contentLevel} (no explicit content, at any level)`,
-    `- Tone: ${context.tone || "(follow the genre)"}`,
-    `- Pacing: ${context.pacing}`,
-    `- Dialogue: ${context.dialogue}`,
-    context.setting ? `- Setting: ${context.setting}` : "",
-    context.worldRules ? `- World rules: ${context.worldRules}` : "",
-    context.histories ? `- Character histories: ${context.histories}` : "",
-    context.continuity ? `- Continuity that must hold: ${context.continuity}` : "",
-    "",
-    "CREATIVE FREEDOM: " + context.creativeFreedom,
-    context.creativeFreedom === "Guided"
-      ? "- Stay close to the plan. Invent only what the plan leaves open."
-      : context.creativeFreedom === "Exploratory"
-        ? "- Surprise the reader. Choose freely, but keep every standing order and preserve continuity."
-        : "- Follow the standing orders, choose the path yourself.",
-    "",
-    context.characters ? `CAST:\n${context.characters}` : "",
-    context.plotPoints ? `PLOT POINTS (anchors — villains live here too):\n${context.plotPoints}` : "",
-    context.chapterIdeas ? `CHAPTER IDEAS:\n${context.chapterIdeas}` : "",
-    context.ending ? `INTENDED ENDING: ${context.ending}` : "",
-    "",
-    `FORMAT: ${context.fontFamily}, ${context.fontPxScreen}px on screen and ${context.fontPtPrint}pt in print; ` +
-      `${context.alignScreen.toLowerCase()} on screen, ${context.alignPrint.toLowerCase()} in print; ` +
-      `${context.paraScreen.toLowerCase()} on screen, ${context.paraPrint.toLowerCase()} in print.`,
-    `CHAPTER HEADINGS: ${context.chapterHeading}`,
-  ];
-  return lines.filter((line) => line !== "").join("\n");
-}
-
-/**
- * Fill a missing field with a sensible choice for the genre.
- *
- * Deliberately narrow: it only ever returns a value the orders permit, and it
- * never invents plot, characters or continuity — those come from the plan.
- *
- * Callers must pass a flag when the story already exists, so an existing
- * manuscript keeps the settings its author chose instead of taking defaults.
+ * Fill only missing values. Use this for newly created or automatically
+ * generated books; never call it when loading an existing saved story.
  */
 export function randomizeMissingContext(
-  context: StoryContext,
-  pick: <T>(options: T[]) => T,
-  isExistingStory = true,
+  partial: Partial<StoryContext> = {},
 ): StoryContext {
-  if (isExistingStory) return { ...context };
-  const next = { ...context };
-  if (!next.tone) {
-    next.tone = next.genre.toLowerCase().includes("romance")
-      ? pick(["Warm", "Tense", "Hopeful"])
-      : pick(["Dark", "Eerie", "Gritty"]);
-  }
-  if (!next.ending) {
-    next.ending = pick(["Open", "Cliffhanger", "Happy"]);
-  }
-  return next;
+  // Canonicalize free-form planner labels before filling gaps. This prevents
+  // values such as "Third-person limited following Liora" from leaking into
+  // the prompt as a non-enum POV and confusing the writer about pronouns.
+  const canonical = normalizeStoryContext(partial as Record<string, unknown>);
+  const source: Partial<StoryContext> = { ...partial, ...canonical };
+  return {
+    title: isMissing(source.title) ? choose(RANDOM_POOLS.title) : String(source.title),
+    genre: isMissing(source.genre) ? choose(RANDOM_POOLS.genre) : String(source.genre),
+    description: isMissing(source.description)
+      ? choose(RANDOM_POOLS.description)
+      : String(source.description),
+    pov: isMissing(source.pov) ? choose(RANDOM_POOLS.pov) : source.pov!,
+    tense: isMissing(source.tense) ? choose(RANDOM_POOLS.tense) : source.tense!,
+    audience: isMissing(source.audience)
+      ? choose(RANDOM_POOLS.audience)
+      : source.audience!,
+    bookLength: isMissing(source.bookLength)
+      ? choose(RANDOM_POOLS.bookLength)
+      : source.bookLength!,
+    chapterHeading: isMissing(source.chapterHeading)
+      ? choose(RANDOM_POOLS.chapterHeading)
+      : String(source.chapterHeading),
+    characters: isMissing(source.characters)
+      ? choose(RANDOM_POOLS.characters)
+      : String(source.characters),
+    chapterIdeas: isMissing(source.chapterIdeas)
+      ? choose(RANDOM_POOLS.chapterIdeas)
+      : String(source.chapterIdeas),
+    plotPoints: isMissing(source.plotPoints)
+      ? choose(RANDOM_POOLS.plotPoints)
+      : String(source.plotPoints),
+    idea: isMissing(source.idea) ? "" : String(source.idea),
+    mainCharacter: isMissing(source.mainCharacter) ? "" : String(source.mainCharacter),
+    conflict: isMissing(source.conflict) ? "" : String(source.conflict),
+    setting: isMissing(source.setting) ? "" : String(source.setting),
+    plotOutline: isMissing(source.plotOutline) ? "" : String(source.plotOutline),
+  };
+}
+
+/** Render every shared field into a consistent, explicit AI prompt section. */
+export function buildPromptContext(ctx: StoryContext): string {
+  const value = (v: unknown) => (isMissing(v) ? "Not specified" : String(v).trim());
+  return [
+    "STORYVERSE CANONICAL STORY CONTEXT — follow these choices consistently.",
+    `TITLE: ${value(ctx.title)}`,
+    `GENRE: ${value(ctx.genre)}`,
+    `DESCRIPTION / PREMISE: ${value(ctx.description)}`,
+    `POINT OF VIEW: ${value(ctx.pov)}`,
+    `TENSE: ${value(ctx.tense)}`,
+    `INTENDED AUDIENCE: ${value(ctx.audience)}`,
+    `BOOK LENGTH: ${value(ctx.bookLength)}`,
+    `CHAPTER HEADING STYLE: ${value(ctx.chapterHeading)}`,
+    `IMPORTANT CHARACTERS: ${value(ctx.characters)}`,
+    `CHAPTER IDEAS: ${value(ctx.chapterIdeas)}`,
+    `PLOT POINTS ALREADY ESTABLISHED: ${value(ctx.plotPoints)}`,
+    `CORE IDEA: ${value(ctx.idea)}`,
+    `MAIN CHARACTER: ${value(ctx.mainCharacter)}`,
+    `CENTRAL CONFLICT: ${value(ctx.conflict)}`,
+    `SETTING: ${value(ctx.setting)}`,
+    `PLOT OUTLINE: ${value(ctx.plotOutline)}`,
+    "",
+    "STRICT CONTINUITY AND STYLE RULES:",
+    "- Preserve the supplied characters, names, relationships, motivations and established facts.",
+    "- Follow the specified point of view and tense; do not drift between them.",
+    "- Write for the specified audience and keep the content appropriate for that audience.",
+    "- Respect the book-length target and the supplied chapter ideas.",
+    "- Continue from established plot points; do not repeat, contradict or silently discard them.",
+    "- Avoid filler, verbal padding, repeated explanations, recycled scenes and generic transitions.",
+    "- Every scene and paragraph must advance the plot, reveal character or deepen meaningful atmosphere.",
+    "- Do not invent major twists that conflict with the author's plan.",
+  ].join("\n");
 }
