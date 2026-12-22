@@ -346,9 +346,16 @@ async function callGemini(
       parseRetryAfter(r.headers.get("retry-after")),
     );
   }
-  const parts = data?.candidates?.[0]?.content?.parts || [];
+  const candidate = data?.candidates?.[0];
+  const parts = candidate?.content?.parts || [];
+  const text = parts.map((p: { text?: string }) => p.text || "").join("").trim();
+  if (!text) {
+    const finishReason = candidate?.finishReason || "no_candidate";
+    const blockReason = data?.promptFeedback?.blockReason || "none";
+    throw new Error(`gemini ${model}: empty response; finishReason=${finishReason}; blockReason=${blockReason}`);
+  }
   return {
-    text: parts.map((p: { text?: string }) => p.text || "").join(""),
+    text,
     usage: {
       input: Number(data?.usageMetadata?.promptTokenCount || 0),
       output: Number(data?.usageMetadata?.candidatesTokenCount || 0),
@@ -391,8 +398,9 @@ export async function generate(
     // calls remain Gemini reviews; this is not a downgrade to another provider.
     const geminiModels = [...new Set([
       models.gemini,
-      ...(env("GEMINI_FALLBACK_MODELS") || "gemini-3.5-flash-lite")
-        .split(",").map((name) => name.trim()).filter(Boolean),
+      ...(env("GEMINI_FALLBACK_MODELS") || "").split(",").map((name) => name.trim()).filter(Boolean),
+      "gemini-3.8-flash",
+      "gemini-3.5-flash-lite",
     ])];
 
     const wanted = args.requireProvider
