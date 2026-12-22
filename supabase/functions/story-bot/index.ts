@@ -15,6 +15,7 @@ import {
 import {
   buildPromptContext,
   DEFAULT_FORMAT,
+  normalizeStoryContext,
   randomizeMissingContext,
   type StoryContext,
 } from "../_shared/story-context.ts";
@@ -415,25 +416,31 @@ ${usedTitles.length ? "Do not reuse these titles: " + usedTitles.join("; ") : ""
             throw new Error(`Planner returned ${rawChapters.length} chapter outlines; expected ${CHAPTERS_PER_BATCH}.`);
           }
 
-          context = randomizeMissingContext({
+          const normalizedPlanContext = normalizeStoryContext({
             title: String(rawPlan.title || priorContext?.title || ""),
             genre: spec.genre,
             description: String(rawPlan.blurb || rawPlan.premise || priorContext?.description || ""),
-            pov: (rawPlan.pov || priorContext?.pov) as StoryContext["pov"],
-            tense: (rawPlan.tense || priorContext?.tense) as StoryContext["tense"],
-            audience: (rawPlan.audience || priorContext?.audience) as StoryContext["audience"],
+            pov: rawPlan.pov || priorContext?.pov,
+            tense: rawPlan.tense || priorContext?.tense,
+            audience: rawPlan.audience || priorContext?.audience,
             bookLength: priorContext?.bookLength || "Full-length novel",
             chapterHeading: priorContext?.chapterHeading || "Chapter 1",
-            characters: JSON.stringify(rawPlan.characters || priorContext?.characters || []),
-            chapterIdeas: rawChapters.map((chapter, index) =>
-              `Chapter ${chapter.number || index + 1}: ${chapter.title || ""}. Goal: ${chapter.goal || ""}. Beats: ${chapter.beats || ""}`
-            ).join("\\n"),
-            plotPoints: String(rawPlan.continuity || rawPlan.premise || priorContext?.plotPoints || ""),
-            idea: String(rawPlan.premise || priorContext?.idea || ""),
-            mainCharacter: String(rawPlan.hero || priorContext?.mainCharacter || ""),
-            conflict: String(rawPlan.conflict || priorContext?.conflict || ""),
-            setting: String(rawPlan.setting || priorContext?.setting || ""),
-            plotOutline: String(rawPlan.premise || priorContext?.plotOutline || ""),
+            characters: rawPlan.characters || priorContext?.characters || "",
+            chapterIdeas: rawChapters,
+            plotPoints: rawPlan.continuity || rawPlan.premise || priorContext?.plotPoints || "",
+            idea: rawPlan.premise || priorContext?.idea || "",
+            mainCharacter: rawPlan.hero || priorContext?.mainCharacter || "",
+            conflict: rawPlan.conflict || priorContext?.conflict || "",
+            setting: rawPlan.setting || priorContext?.setting || "",
+            plotOutline: rawPlan.premise || priorContext?.plotOutline || "",
+          });
+          context = randomizeMissingContext({
+            ...normalizedPlanContext,
+            pov: normalizedPlanContext.pov || priorContext?.pov,
+            tense: normalizedPlanContext.tense || priorContext?.tense,
+            audience: normalizedPlanContext.audience || priorContext?.audience,
+            bookLength: normalizedPlanContext.bookLength || priorContext?.bookLength || "Full-length novel",
+            chapterHeading: normalizedPlanContext.chapterHeading || priorContext?.chapterHeading || "Chapter 1",
           });
           priorContext = context;
           title = context.title;
