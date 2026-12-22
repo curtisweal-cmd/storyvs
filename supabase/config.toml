@@ -25,4 +25,10 @@ verify_jwt = true
 verify_jwt = true
 
 [functions.story-series]
-verify_jwt = true
+verify_jwt = false
+
+[functions.story-bot]
+verify_jwt = false
+
+[functions.story-review]
+verify_jwt = false
