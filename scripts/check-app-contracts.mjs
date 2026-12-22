@@ -56,6 +56,16 @@ if (DEFAULT_FORMAT.pov !== "Third person limited" || DEFAULT_FORMAT.tense !== "P
     || DEFAULT_FORMAT.chapterHeading !== "Chapter 1") {
   errors.push("StoryContext default format values do not match the approved defaults.");
 }
+const canonicalEnums = randomizeMissingContext({
+  pov: "Third-person limited following Liora Vex",
+  tense: "Present tense",
+  audience: "Adult readers",
+  bookLength: "Long full-length novel",
+});
+if (canonicalEnums.pov !== "Third person limited" || canonicalEnums.tense !== "Present"
+    || canonicalEnums.audience !== "Adult" || canonicalEnums.bookLength !== "Full-length novel") {
+  errors.push("Free-form planner labels are not normalized to canonical StoryContext enums.");
+}
 const forbiddenPipelineTokens = [
   "story_" + "chapters",
   "novel_" + "chapters",
