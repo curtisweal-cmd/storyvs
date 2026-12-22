@@ -3,6 +3,7 @@ export {
   DEFAULT_FORMAT,
   buildPromptContext,
   randomizeMissingContext,
+  normalizeStoryContext,
 } from "../supabase/functions/_shared/story-context.ts";
 export type {
   StoryContext,
