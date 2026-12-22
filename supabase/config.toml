@@ -14,3 +14,15 @@ verify_jwt = false
 # Reviewer runs only from story-bot, never directly.
 [functions.story-review]
 verify_jwt = false
+
+
+# User-facing save endpoint. It verifies the signed-in user and calls the
+# service-role-only atomic save RPCs on the user's behalf.
+[functions.story-save]
+verify_jwt = true
+
+[functions.story-ai]
+verify_jwt = true
+
+[functions.story-series]
+verify_jwt = true
