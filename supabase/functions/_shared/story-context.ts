@@ -74,7 +74,7 @@ const RANDOM_POOLS = {
   tense: ["Past", "Present"] as StoryTense[],
   audience: ["Middle Grade", "Young Adult", "Adult"] as StoryAudience[],
   bookLength: ["Short story", "Novella", "Full-length novel"] as StoryBookLength[],
-  chapterHeading: ["Chapter 1", "1 — The Beginning", "Chapter One"],
+  chapterHeading: ["Chapter 1", "Chapter 1 — The Beginning", "1 — The Beginning"],
   characters: [
     "A determined protagonist with a personal stake; a trusted ally with a different perspective; an opposing force with understandable motives.",
     "A cautious lead character, an unpredictable companion, and a rival whose goals complicate the journey.",
