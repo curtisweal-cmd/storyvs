@@ -41,8 +41,8 @@ const REVIEW_PARTNER: Record<BotId, BotId> = {
 };
 
 const CHAPTERS_PER_BATCH = 3;
-const MIN_WORDS = Number(env("BOT_MIN_CHAPTER_WORDS") || 1500);
-const TARGET_WORDS = Number(env("BOT_TARGET_CHAPTER_WORDS") || 1800);
+const MIN_WORDS = Number(env("BOT_MIN_CHAPTER_WORDS") || 1800);
+const TARGET_WORDS = Number(env("BOT_TARGET_CHAPTER_WORDS") || 2000);
 const MAX_REWRITES = Number(env("BOT_MAX_REWRITES") || 2);
 const NOVEL_LENGTH_CHAPTERS = Number(env("BOT_NOVEL_LENGTH_CHAPTERS") || 12);
 const ABANDON_AFTER_HOURS = Number(env("BOT_ABANDON_AFTER_HOURS") || 72);
