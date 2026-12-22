@@ -192,13 +192,13 @@ Deno.serve(async (req) => {
     try {
       const text = clean(await p.run(prompt, maxTokens, systemPrompt));
       if (!text) throw new Error(`${p.id}: empty reply`);
-      const outputWords = text.split(/\\s+/).filter(Boolean).length;
+      const outputWords = text.split(/\s+/).filter(Boolean).length;
       const minimumWords = teaching
         ? 10
         : continuing || !assisting
           ? Math.max(40, Math.floor(words * 0.5))
           : content.trim()
-            ? Math.max(1, Math.floor(content.split(/\\s+/).filter(Boolean).length * 0.5))
+            ? Math.max(1, Math.floor(content.split(/\s+/).filter(Boolean).length * 0.5))
             : 20;
       if (outputWords < minimumWords) {
         throw new Error(`${p.id}: response too short (${outputWords} words; minimum ${minimumWords}).`);
