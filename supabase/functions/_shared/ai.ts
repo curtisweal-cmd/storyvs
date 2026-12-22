@@ -320,8 +320,8 @@ async function callOpenAiStyle(
 async function callGemini(
   key: string,
   { system, prompt, maxTokens, temperature = 0.9 }: CallArgs,
+  model: string,
 ): Promise<{ text: string; usage: { input: number; output: number } }> {
-  const model = env("GEMINI_MODEL") || env("AI_MODEL") || "gemini-3.8-flash";
   const r = await fetchWithTimeout(
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
     {
@@ -386,6 +386,14 @@ export async function generate(
       mistral: env("MISTRAL_MODEL") || "mistral-small-latest",
       gemini: env("GEMINI_MODEL") || env("AI_MODEL") || "gemini-3.8-flash",
     };
+    // Keep the creative director pinned to Google Gemini, but use a second
+    // current Gemini model if the primary is temporarily overloaded. These
+    // calls remain Gemini reviews; this is not a downgrade to another provider.
+    const geminiModels = [...new Set([
+      models.gemini,
+      ...(env("GEMINI_FALLBACK_MODELS") || "gemini-3.5-flash-lite")
+        .split(",").map((name) => name.trim()).filter(Boolean),
+    ])];
 
     const wanted = args.requireProvider
       ? [args.requireProvider.trim().toLowerCase()]
@@ -401,7 +409,11 @@ export async function generate(
       if (id === "groq" && groq) attempts.push({ id, model: models.groq, run: () => callOpenAiStyle(id, GROQ_URL, groq, models.groq, args) });
       if (id === "openrouter" && or) attempts.push({ id, model: models.openrouter, run: () => callOpenAiStyle(id, OPENROUTER_URL, or, models.openrouter, args) });
       if (id === "mistral" && mis) attempts.push({ id, model: models.mistral, run: () => callOpenAiStyle(id, MISTRAL_URL, mis, models.mistral, args) });
-      if (id === "gemini" && gem) attempts.push({ id, model: models.gemini, run: () => callGemini(gem, args) });
+      if (id === "gemini" && gem) {
+        for (const model of geminiModels) {
+          attempts.push({ id, model, run: () => callGemini(gem, args, model) });
+        }
+      }
     }
 
     // A required provider that is not configured is a hard failure, not a
@@ -433,11 +445,13 @@ export async function generate(
         // A pinned provider that failed transiently is reported as unavailable
         // with what actually happened, so the caller can distinguish "Gemini is
         // busy" from "the reviewer produced nothing usable".
-        if (args.requireProvider && attempts.length === 1) {
-          throw new ProviderUnavailable(a.id, (e as Error).message, attemptCount, status);
-        }
         errors.push((e as Error).message);
       }
+    }
+    if (args.requireProvider) {
+      const statusMatch = errors.join(" | ").match(/gemini (408|409|425|429|500|502|503|504):/i);
+      const lastStatus = statusMatch ? Number(statusMatch[1]) : null;
+      throw new ProviderUnavailable(args.requireProvider, errors.join(" | ") || "no usable Gemini response", 0, lastStatus);
     }
     throw new Error("All AI providers failed: " + errors.join(" | "));
   } finally {
