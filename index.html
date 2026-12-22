@@ -121,7 +121,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 <style id="storyverse-reader-float-fix">
 /* The reader controls stay in normal document flow; the independent sound dock is fixed above navigation. */
 #read.page.active .player{position:static!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;width:100%!important;max-height:none!important;height:auto!important;overflow:visible!important;z-index:auto!important;margin:12px 0 16px!important;pointer-events:auto!important}
-#read .reader-body{padding-bottom:28px!important}
+#read .reader-body{padding-bottom:160px!important}
 #read.page.active .player.minimized{position:static!important;width:100%!important;max-width:none!important;max-height:none!important;height:auto!important;overflow:visible!important;padding:8px!important}
 #read.page.active .player.minimized .small{display:none!important}
 #read.page.active .player.minimized .toolbar{margin:0!important;display:flex!important;align-items:center!important;gap:6px!important;flex-wrap:wrap!important}
@@ -142,8 +142,8 @@ header{background:rgba(7,8,18,.88)!important;border-bottom:1px solid rgba(245,19
 .btn.secondary{background:linear-gradient(135deg,#14532d,#166534)!important;color:#eafff0!important;border:1px solid rgba(134,239,172,.25)!important;box-shadow:none}
 .btn.ghost{background:transparent!important;color:#f5c04a!important;border:1px solid rgba(245,192,74,.28)!important;box-shadow:none}
 #saveBtn,.btn.gold,.btn.cta{background:linear-gradient(135deg,#fff0ad,#f5c04a,#d99a22)!important;color:#211707!important;border:1px solid rgba(255,225,145,.55)!important;box-shadow:0 6px 20px rgba(245,192,74,.2)}
-.nav{background:linear-gradient(180deg,rgba(18,21,38,.98),rgba(7,8,18,.99))!important;border-top:1px solid rgba(245,192,74,.62)!important;backdrop-filter:blur(18px)!important;box-shadow:0 -8px 28px rgba(0,0,0,.32)}
-.nav button{color:#aaa6bd!important}
+ .nav{grid-template-columns:repeat(4,minmax(0,1fr))!important;background:linear-gradient(180deg,rgba(18,21,38,.98),rgba(7,8,18,.99))!important;border-top:1px solid rgba(245,192,74,.62)!important;backdrop-filter:blur(18px)!important;box-shadow:0 -8px 28px rgba(0,0,0,.32)}
+.nav button{color:#aaa6bd!important;font-size:9px!important;white-space:nowrap!important}
 .nav button.active{color:#ffd76a!important;text-shadow:0 0 12px rgba(245,192,74,.45)}
 .nav button.active b{filter:drop-shadow(0 0 7px rgba(245,192,74,.45))}
 .player{background:rgba(18,21,38,.86)!important;border:1px solid rgba(245,192,74,.28)!important;backdrop-filter:blur(14px)!important}
