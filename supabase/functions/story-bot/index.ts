@@ -780,7 +780,6 @@ Return only the complete chapter prose.`;
       let revised: Awaited<ReturnType<typeof generate>> | null = null;
       const providerFailures: string[] = [];
       const rewriteProviders = [
-        { provider: "mistral", maxTokens: 4500, temperature: 0.62 },
         { provider: "openrouter", maxTokens: 4500, temperature: 0.62 },
         { provider: "groq", maxTokens: 5500, temperature: 0.58 },
       ];
