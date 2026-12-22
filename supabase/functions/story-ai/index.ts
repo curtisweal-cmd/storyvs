@@ -121,7 +121,8 @@ Deno.serve(async (req) => {
   let b: Record<string, unknown>;
   try { b = await req.json(); } catch { return json({ error: "Bad request." }, 400); }
   const words = [150, 350, 700].includes(Number(b.words)) ? Number(b.words) : 350;
-  const teaching = b.mode === "teach";\n  if (teaching) return json({ error: "The writing-teacher feature has been removed." }, 410);
+  const teaching = b.mode === "teach";
+  if (teaching) return json({ error: "The writing-teacher feature has been removed." }, 410);
   const assisting = b.mode === "assist";
   const section = String(b.section || "writing section").slice(0, 80);
   const action = String(b.action || "help").slice(0, 40);

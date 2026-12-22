@@ -858,7 +858,7 @@ function flushWriting(){try{
  syncWritingContext();
  const snapshot={id:editingId,title:$('storyTitle').value||'',genre:$('storyGenre').value,
   desc:$('storyDesc').value||'',body:$('storyBody').value||'',plan:readStoryPlan(),savedAt:new Date().toISOString()};
- if(snapshot.title||snapshot.desc||snapshot.body||Object.values(snapshot.plan).some(v=>String(v||'').trim())){
+ if(snapshot.title||snapshot.desc||snapshot.body||Object.entries(snapshot.plan).some(([k,v])=>!['pov','tense','audience','length','chapterTitle','tone','contentLevel','pacing','format'].includes(k)&&String(v||'').trim())){
   persistLocalStorySnapshot(snapshot);
   if(editingId!==null&&editingId!==undefined)store('sv_active_story',editingId);
  }
@@ -2033,7 +2033,7 @@ function addSimpleAutosaveStatus(){
  $('storyTitle').addEventListener('input',updateActiveStoryIndicator);updateActiveStoryIndicator();
  const status=document.createElement('div');status.id='autosaveStatus';status.className='save-status';status.textContent='Your writing saves automatically on this device';body.insertAdjacentElement('beforebegin',status);
  ['storyTitle','storyGenre','storyDesc','storyBody','planIdea','planHero','planConflict','planSetting','planPlot','planCast','planChapters','planPoints','novelTone','novelPOV','novelTense','novelContentLevel','novelPacing','novelAudience','novelLength','chapterTitle','formatLayout','formatFont','formatScreenSize','formatPrintSize','formatPageSize','formatMargins','formatScreenAlignment','formatPrintAlignment','formatScreenParagraphs','formatPrintParagraphs','formatChapterHeading'].forEach(id=>{
-  const el=$(id);if(el){const sync=()=>{syncWritingContext();scheduleStoryAutosave()};el.addEventListener('input',sync);el.addEventListener('change',sync)}
+  const el=$(id);if(el){const sync=()=>{syncWritingContext();if(id.startsWith("format"))applyManuscriptFormat();scheduleStoryAutosave()};el.addEventListener('input',sync);el.addEventListener('change',sync)}
  });
  // Flush the pending debounce when the app is backgrounded or the page is closed.
  const flushPendingWriting=()=>{clearTimeout(autosaveTimer);syncWritingContext();autosaveWorkingText()};
