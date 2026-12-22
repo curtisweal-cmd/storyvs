@@ -1,3 +1,15 @@
+# StoryVerse — writing tools status
+
+<badge>Owner-confirmed working</badge>
+
+**Status confirmed 22 December 2026:** The owner explicitly confirmed that the writing tools are now working and approved recording that status on `main`.
+
+This supersedes the earlier failure-state description in the implementation notes below. The earlier diagnosis remains as historical context for the repair.
+
+**Evidence boundary:** This is the owner's confirmation. It is not a claim that the assistant independently reran the phone tests, inspected a deployment, or verified every field's database persistence. Do not reopen the bot locks on the strength of this status entry.
+
+---
+
 # StoryVerse — writing tools fix specification
 
 What to build so the writing tools work, and why they currently do not.
