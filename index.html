@@ -1473,7 +1473,7 @@ async function takeOver(){
  let btn=$('takeBtn');btn.disabled=true;btn.textContent='✍ Writing…';
  try{
   queueAiSafetySave(body);
-  let {data,error}=await sb.functions.invoke('story-ai',{body:{title,genre,description:desc,story:body,plan,storyContext:context,words}});
+  let {data,error}=await sb.functions.invoke('story-ai',{body:{mode:'write',action:'continue',title,genre,description:desc,story:body,plan,storyContext:context,words}});
   if(error){
    let msg='',status=error.context&&error.context.status,j=null;
    try{j=await error.context.json();msg=j&&j.error;if(Number.isInteger(j?.credits))setCredits(j.credits);if(j?.plusMember&&Number.isInteger(j?.plusRemaining))$('aiStatus').textContent='StoryVerse Plus: '+j.plusRemaining+' AI generations left this billing period.'}catch(_){}
