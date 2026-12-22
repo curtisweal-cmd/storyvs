@@ -1,0 +1,249 @@
+<!doctype html>
+<!-- StoryVerse — writing screen strips.
+     Paste this block into the Write tab, above the manuscript page.
+     Requires NEW-LOOK.css appended to the end of index.html's <style> block. -->
+
+<!-- ============ 1. STORY STRIP ============ -->
+<div class="sv-strip sv-story-strip">
+  <div class="sv-cover" id="svCover">🏰</div>
+  <div class="sv-story-meta">
+    <span class="sv-eyebrow">Active story</span>
+    <strong class="sv-strip-title" id="svStoryTitle">The Last Kingdom</strong>
+    <span class="sv-strip-sub" id="svStorySub">Fantasy · Book One</span>
+  </div>
+  <div class="sv-rule"></div>
+  <div class="sv-chapter">
+    <strong id="svChapterNum">Chapter 4</strong>
+    <em id="svChapterTitle">The Road Through Ashes</em>
+  </div>
+  <div class="sv-words"><span id="svWordCount">1,248</span><small>words</small></div>
+</div>
+
+<!-- ============ 2. WRITING RULES ============ -->
+<section class="sv-box" id="writingRulesBox">
+  <header class="sv-box-head">
+    <h3 class="sv-box-title">Writing Rules</h3>
+    <button type="button" class="btn ghost sv-box-toggle" data-toggle="writingRulesBox">Hide</button>
+  </header>
+  <div class="sv-box-content">
+    <div class="sv-grid">
+
+      <label class="sv-field" for="novelTone"><span>Tone</span>
+        <select id="novelTone" class="field">
+          <option>Light</option><option selected>Dark</option><option>Funny</option>
+          <option>Tense</option><option>Warm</option><option>Gritty</option>
+          <option>Hopeful</option><option>Eerie</option><option>Romantic</option><option>Bleak</option>
+        </select>
+      </label>
+
+      <label class="sv-field" for="novelPOV"><span>Point of view</span>
+        <select id="novelPOV" class="field">
+          <option selected>Third omniscient</option><option>Third limited</option>
+          <option>First person</option><option>Second person</option>
+        </select>
+      </label>
+
+      <label class="sv-field" for="novelTense"><span>Tense</span>
+        <select id="novelTense" class="field">
+          <option selected>Past</option><option>Present</option>
+        </select>
+      </label>
+
+      <label class="sv-field" for="novelPacing"><span>Pacing</span>
+        <select id="novelPacing" class="field">
+          <option>Slow burn</option><option selected>Steady</option><option>Fast</option>
+          <option>Drifting</option><option>Relentless</option>
+        </select>
+      </label>
+
+      <label class="sv-field" for="novelAudience"><span>Audience</span>
+        <select id="novelAudience" class="field">
+          <option>Children</option><option>Middle grade</option><option>Young adult</option>
+          <option selected>Adult</option><option>General</option>
+        </select>
+      </label>
+
+      <label class="sv-field" for="novelContent"><span>Content</span>
+        <select id="novelContent" class="field">
+          <option>Clean</option><option selected>Mild</option><option>Mature</option>
+        </select>
+      </label>
+
+      <label class="sv-field" for="novelDialogue"><span>Dialogue</span>
+        <select id="novelDialogue" class="field">
+          <option>None</option><option>Little</option><option selected>Balanced</option>
+          <option>Lots</option><option>All</option>
+        </select>
+      </label>
+
+      <label class="sv-field" for="novelEnding"><span>Ending</span>
+        <select id="novelEnding" class="field">
+          <option>Cliffhanger</option><option>Happy</option><option>Sad</option>
+          <option selected>Open</option>
+        </select>
+      </label>
+
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3. FORMAT ============ -->
+<section class="sv-box" id="novelFormatBox">
+  <header class="sv-box-head">
+    <h3 class="sv-box-title">Format</h3>
+    <button type="button" class="btn ghost sv-box-toggle" data-toggle="novelFormatBox">Hide</button>
+  </header>
+  <div class="sv-box-content">
+    <div class="sv-grid">
+
+      <label class="sv-field" for="fmtFont"><span>Font</span>
+        <select id="fmtFont" class="field">
+          <option selected>Serif</option><option>Sans</option>
+        </select>
+      </label>
+
+      <label class="sv-field" for="fmtScreen"><span>Screen</span>
+        <select id="fmtScreen" class="field">
+          <option>14 px</option><option>16 px</option><option selected>18 px</option>
+          <option>20 px</option><option>22 px</option>
+        </select>
+      </label>
+
+      <label class="sv-field" for="fmtPrint"><span>Print</span>
+        <select id="fmtPrint" class="field">
+          <option>10 pt</option><option selected>11 pt</option><option>12 pt</option>
+          <option>13 pt</option><option>14 pt</option>
+        </select>
+      </label>
+
+      <label class="sv-field" for="fmtPage"><span>Page</span>
+        <select id="fmtPage" class="field">
+          <option selected>A5</option><option>A4</option><option>Letter</option>
+          <option>Digest</option><option>Mass market</option>
+        </select>
+      </label>
+
+      <label class="sv-field" for="fmtMargin"><span>Margins</span>
+        <select id="fmtMargin" class="field">
+          <option>12 mm</option><option>15 mm</option><option selected>20 mm</option>
+          <option>25 mm</option><option>30 mm</option>
+        </select>
+      </label>
+
+      <label class="sv-field" for="fmtAlignScreen"><span>Screen align</span>
+        <select id="fmtAlignScreen" class="field">
+          <option selected>Left</option><option>Justified</option>
+        </select>
+      </label>
+
+      <label class="sv-field" for="fmtAlignPrint"><span>Print align</span>
+        <select id="fmtAlignPrint" class="field">
+          <option>Left</option><option selected>Justified</option>
+        </select>
+      </label>
+
+      <label class="sv-field" for="fmtParas"><span>Paragraphs</span>
+        <select id="fmtParas" class="field">
+          <option selected>Blank line</option><option>First-line indent</option>
+        </select>
+      </label>
+
+      <label class="sv-field" for="fmtHeading"><span>Heading</span>
+        <select id="fmtHeading" class="field">
+          <option selected>Number and title</option><option>Title only</option>
+          <option>Number only</option>
+        </select>
+      </label>
+
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4. STRIP AND GRID STYLES ============ -->
+<style>
+.sv-strip{display:flex;align-items:center;gap:12px;padding:10px 12px;margin:12px 0;
+  border:1px solid var(--line-gold);border-radius:12px;
+  background:linear-gradient(180deg,var(--panel2),var(--panel))}
+.sv-cover{width:44px;height:44px;border-radius:9px;flex:none;display:grid;place-items:center;
+  font-size:22px;border:1px solid var(--gold);background:#16203c}
+.sv-story-meta{min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.sv-eyebrow{font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--gold)}
+.sv-strip-title{font-family:var(--serif,Georgia,serif);font-size:15px;color:var(--text)}
+.sv-strip-sub{font-size:10.5px;font-style:italic;color:var(--muted)}
+.sv-rule{width:1px;align-self:stretch;background:var(--line-gold)}
+.sv-chapter{min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.sv-chapter strong{font-family:var(--serif,Georgia,serif);font-size:14px;color:var(--gold-bright,#f0d98a)}
+.sv-chapter em{font-size:10.5px;color:var(--muted)}
+.sv-words{margin-left:auto;text-align:center;display:flex;flex-direction:column;line-height:1.1}
+.sv-words span{font-family:var(--serif,Georgia,serif);font-size:14px;color:var(--gold-bright,#f0d98a)}
+.sv-words small{font-size:9px;color:var(--muted)}
+
+.sv-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(min-width:520px){.sv-grid{grid-template-columns:repeat(4,1fr)}}
+.sv-field{display:flex;flex-direction:column;gap:3px;min-width:0}
+.sv-field>span{font-size:10.5px;color:var(--muted);letter-spacing:.2px}
+.sv-field .field{margin:0;padding:8px 9px;font-size:12.5px}
+
+/* Keep the strips visible — the file has older rules that hide panels by id. */
+#writingRulesBox,#novelFormatBox{display:block!important;visibility:visible!important}
+#writingRulesBox .sv-box-content,#novelFormatBox .sv-box-content{display:block!important}
+</style>
+
+<!-- ============ 5. WIRING ============ -->
+<script>
+/* Read and write every control above through ONE story settings object.
+   Replace svReadPlanIntoForm/svWritePlanFromForm with the names this file already uses —
+   do not add a second convention. */
+(function(){
+  var FIELDS = {
+    novelTone:'tone', novelPOV:'pov', novelTense:'tense', novelPacing:'pacing',
+    novelAudience:'audience', novelContent:'contentLevel', novelDialogue:'dialogue',
+    novelEnding:'ending',
+    fmtFont:'fontFamily', fmtScreen:'fontPxScreen', fmtPrint:'fontPtPrint',
+    fmtPage:'pageSize', fmtMargin:'marginMm', fmtAlignScreen:'alignScreen',
+    fmtAlignPrint:'alignPrint', fmtParas:'paraScreen', fmtHeading:'chapterHeading'
+  };
+
+  window.svReadPlanIntoForm = function(plan){
+    Object.keys(FIELDS).forEach(function(id){
+      var el = document.getElementById(id);
+      if (!el || !plan) return;
+      var v = plan[FIELDS[id]];
+      if (v === undefined || v === null) return;
+      var want = String(v);
+      var hit = Array.prototype.find.call(el.options, function(o){
+        return o.value === want || o.textContent.trim() === want;
+      });
+      if (hit) el.value = hit.value;
+    });
+  };
+
+  window.svWritePlanFromForm = function(plan){
+    plan = plan || {};
+    Object.keys(FIELDS).forEach(function(id){
+      var el = document.getElementById(id);
+      if (!el) return;
+      plan[FIELDS[id]] = el.value;
+    });
+    return plan;
+  };
+
+  document.addEventListener('change', function(e){
+    var el = e.target;
+    if (!el || !el.id || !FIELDS[el.id]) return;
+    var status = document.querySelector('.save-status');
+    if (status) status.textContent = 'Unsaved changes';
+  });
+
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('[data-toggle]');
+    if (!b) return;
+    var box = document.getElementById(b.dataset.toggle);
+    var body = box && box.querySelector('.sv-box-content');
+    if (!body) return;
+    var hidden = body.hasAttribute('hidden');
+    if (hidden) body.removeAttribute('hidden'); else body.setAttribute('hidden','');
+    b.textContent = hidden ? 'Hide' : 'Show';
+  });
+})();
+</script>
