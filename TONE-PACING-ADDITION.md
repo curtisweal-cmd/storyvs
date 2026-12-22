@@ -83,3 +83,10 @@ reopen, check both survived and the website matches, and confirm no other story 
 - Existing stories, their text and their versions.
 - The `bot_id` filter and the other-bot check in `append_story_bot_batch`.
 - Both bot locks.
+
+
+---
+
+## Implementation update — 22 December 2026
+
+Tone and Pacing controls have now been added to the Write screen and are stored in the story's shared story_plan object. The same object also stores POV, tense, content level and manuscript format. These values are sent to the story-ai Edge Function. Source code and Edge Function deployment are confirmed; phone save/reopen and web-match verification remain outstanding.

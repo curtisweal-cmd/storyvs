@@ -113,3 +113,16 @@ which is the only cost figure available and is not enough to price on.
 
 *Recorded from the owner's phone report and a direct read of `index.html`. No test was run and
 no deployment was made.*
+
+
+---
+
+## Implementation update — 22 December 2026
+
+The latest frontend repair is committed to main (see the current GitHub history). The five planner text areas remain in the single story_plan object and are sent to the AI. The save path now continues to save the story even if version-history insertion fails, signed-in users can explicitly sync a phone-only draft to their account, autosave shows the actual cloud error, and publication state is preserved during autosave. These changes are source-verified but still require the owner's Samsung force-close/reopen and web-match test.
+
+Tone, POV, tense, content level and pacing are now real controls saved with the story plan. Eleven manuscript-format controls are stored in story_plan.format, restored with the story, and shared with story-ai. The plot/planner is first; format follows it in the same setup group. Print page layout/export is not yet wired to the saved print settings.
+
+The global theme overrides are now in index.html, and the service-worker shell version is v27. The suggestions board and inline AI Studio block are hidden/removed; the Forum is unchanged. Read Aloud has a Web Speech API fallback/queue repair, but phone playback has not yet been verified.
+
+Pricing remains unchanged: $6.99 CAD/month for Plus; configured credit packs are $2.99/30, $7.99/100 and $19.99/300. Those links are still Stripe test-mode links, and story-ai usage is not logged to ai_spend; do not call these margins proven or live pricing.

@@ -139,3 +139,10 @@ Point of view (`novelPOV`) and Tense (`novelTense`) exist. **Tone and Pacing do 
 *Written from a read of `index.html` and the owner's phone report. `index.html` is 179,876 bytes
 and cannot be pushed through this connection, so this is a specification to apply, not the applied
 change. No test was run and no deployment was made.*
+
+
+---
+
+## Implementation status — 22 December 2026
+
+The frontend now places the plot/planner before the writing rules and manuscript format. The plot fields, chooser settings and nested format object are saved together in story_plan; story-ai receives the nested format JSON with the rest of the plan. Screen font, size, alignment and indent behavior are applied in the editor. Print page size, margins, print alignment/paragraphs, chapter-heading export styling and the export renderer are still outstanding. The additional Dialogue Level, Creative Freedom and Ending controls are also not yet implemented. Do not mark the full format redesign complete until those are wired and verified on phone and export.
