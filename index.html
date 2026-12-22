@@ -1020,16 +1020,29 @@ async function acctSubmit(){if(!sb){showToast('Supabase is not connected.');retu
  let email=$('acctEmail').value.trim(),password=$('acctPass').value,btn=$('acctBtn');
  if(!email||!password){showToast('Enter your email and password.');return}
  if(acctMode==='signup'&&password.length<8){showToast('Use a password with at least 8 characters.');return}
- btn.disabled=true;let old=btn.textContent;btn.textContent='One moment…';
+ btn.disabled=true;btn.textContent='One moment…';
  try{
+  let data;
   if(acctMode==='signup'){
    let name=$('acctName').value.trim();
-   let {data,error}=await sb.auth.signUp({email,password,options:{data:{name}}});if(error)throw error;
-   if(name&&!$('displayName').value)$('displayName').value=name;
-   if(!data.session){acctTab('login');showToast('Check your email and tap the confirmation link, then log in here.');return}
-   showToast('Welcome to StoryVerse!');
-  }else{let {error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;showToast('Logged in.')}
+   const result=await sb.auth.signUp({email,password,options:{data:{name}}});
+   if(result.error)throw result.error;
+   data=result.data;
+   if(name&&!$('displayName').value){$('displayName').value=name;store('sv_name',name)}
+   if(!data.session){acctTab('login');showToast('Account created. Check your email and tap the confirmation link, then log in here.');return}
+  }else{
+   const result=await sb.auth.signInWithPassword({email,password});
+   if(result.error)throw result.error;
+   data=result.data;
+  }
+  // Supabase returns the authenticated user; the previous page never copied it
+  // into StoryVerse's own account state, so the UI stayed logged out.
+  me=data.user||data.session?.user||null;
+  if(!me)throw new Error('Authentication returned no user. Please try again.');
   $('acctPass').value='';
+  renderAcct();
+  await loadCloud();
+  showToast(acctMode==='signup'?'Welcome to StoryVerse!':'Logged in. Your Library is loading.');
  }catch(e){showToast(e.message||'Account request failed.')}finally{btn.disabled=false;btn.textContent=acctMode==='signup'?'Create account':'Log in'}}
 async function logout(){if(sb)await sb.auth.signOut();me=null;cloud=[];cloudIdeas=[];cloudArts=[];renderAcct();renderHome();renderStories();renderIdeas();renderArts();showToast('Logged out.')}
 function renderAcct(){let on=!!sb;
@@ -1037,6 +1050,26 @@ function renderAcct(){let on=!!sb;
  $('acctOut').style.display=on&&!me?'block':'none';$('acctIn').style.display=on&&me?'block':'none';
  if(me){$('acctWho').textContent=me.email||myName();loadWallet();loadPacks();loadMembership();loadCreatorEarnings();checkAdmin()}else{loadCreatorEarnings();isAdmin=false;$('adminBtn').style.display='none'}
  $('coinCount').textContent=me?'… coins':'Log in';setSaveLabel()}
+// Keep StoryVerse's account UI synchronized with Supabase session changes.
+if(sb){
+ sb.auth.onAuthStateChange((_event,session)=>{
+  me=session?.user||null;
+  renderAcct();
+ });
+}
+async function restoreStoryVerseSession(){
+ if(!sb){renderAcct();return}
+ try{
+  const {data,error}=await sb.auth.getSession();
+  if(error)throw error;
+  me=data.session?.user||null;
+  renderAcct();
+  if(me)await loadCloud();
+ }catch(e){
+  console.warn('Could not restore StoryVerse login session:',e);
+  showToast('Could not restore your login session. Please log in again.');
+ }
+}
 /* ---------- Credits ---------- */
 let packsLoaded=false,payOn=false;
 function setCredits(n){if(n===null||n===undefined)return;$('creditCount').textContent=n;$('coinCount').textContent=String(n)+' coins'}
@@ -1711,7 +1744,7 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 
 try{localStorage.removeItem('sv_ai_key');localStorage.removeItem('sv_ai_on')}catch(e){}
 $('displayName').value=localStorage.getItem('sv_name')||'';$('aboutMe').value=localStorage.getItem('sv_about')||'';
-renderStories();renderIdeas();renderArts();initAcct();const openCommunityOnLoad=new URLSearchParams(location.search).get('page')==='community'||location.hash==='#suggestions';$('storyBody').addEventListener('input',updateDraftStats);updateDraftStats();installEditorHistory();setupWritingBoxes();addSimpleAutosaveStatus();restoreWorkingBackup();installStoryHoldMenu();go('write',true);openDeepLink();if(openCommunityOnLoad){go('community',true);if(location.hash==='#suggestions')setTimeout(()=>$('suggestions')?.scrollIntoView({behavior:'smooth'}),250)}
+renderStories();renderIdeas();renderArts();initAcct();restoreStoryVerseSession();const openCommunityOnLoad=new URLSearchParams(location.search).get('page')==='community'||location.hash==='#suggestions';$('storyBody').addEventListener('input',updateDraftStats);updateDraftStats();installEditorHistory();setupWritingBoxes();addSimpleAutosaveStatus();restoreWorkingBackup();installStoryHoldMenu();go('write',true);openDeepLink();if(openCommunityOnLoad){go('community',true);if(location.hash==='#suggestions')setTimeout(()=>$('suggestions')?.scrollIntoView({behavior:'smooth'}),250)}
 else{const pg=new URLSearchParams(location.search).get('page');if(['write','stories','library','profile','account','art','community'].includes(pg))go(pg,true)}
 const membershipResult=new URLSearchParams(location.search).get('membership');
 if(membershipResult==='success'){showToast('Checkout returned successfully. Stripe is confirming your membership.');setTimeout(()=>{if(me)loadMembership()},2500)}
