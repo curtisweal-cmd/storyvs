@@ -1,0 +1,83 @@
+/* ===== StoryVerse — the new look =====
+   Append to the end of the <style> block in index.html, after every existing rule.
+   index.html already re-declares :root twice and restates visibility rules under
+   "Final override" comments — a restyle that lands anywhere but last is beaten by those. */
+
+:root{
+  --bg:#0b1020;
+  --panel:#131a2e;
+  --panel2:#1a2340;
+  --text:#f4efe2;
+  --muted:#a9a48f;
+  --gold:#c9a227;
+  --gold-bright:#f0d98a;
+  --purple:#7b6bb5;
+  --line:#2b3452;
+  --line-gold:rgba(201,162,39,.45);
+  --green:#8fd0a8;
+  --serif:Georgia,'Times New Roman',serif;
+}
+
+body{background:var(--bg);color:var(--text)}
+.app{background:linear-gradient(180deg,#0f1730 0,#0b1020 40%);max-width:560px}
+header{background:#0d1428f2;border-bottom:1px solid var(--line-gold)}
+
+.logo{font-family:var(--serif);font-size:23px;letter-spacing:.4px}
+.logo span{color:var(--gold-bright)}
+.sub,.muted,.small{color:var(--muted)}
+
+.card,.sv-box,.profilebox,.notice,.ai-box,.collab-post,.story-menu{
+  background:linear-gradient(180deg,var(--panel2),var(--panel));
+  border:1px solid var(--line-gold);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.03);
+}
+.hero{
+  background:radial-gradient(circle at 88% 12%, rgba(123,107,181,.5) 0, transparent 42%),
+             linear-gradient(135deg,#1c2547,#0f1730 72%);
+  border:1px solid var(--line-gold);
+}
+.hero h1{font-family:var(--serif);font-weight:600;letter-spacing:.2px}
+.hero p{color:#d8d3c2}
+
+.tile,.story,.forum-chip,.collab-comment,.pack,.tabs,.tabbtn{border-color:var(--line-gold)}
+.tile-art{background:linear-gradient(135deg,#2a3560,#16203c)}
+.story:hover,.tile:hover,.forum-chip.active{border-color:var(--gold)}
+.tabbtn.on{background:var(--panel2);color:var(--gold-bright);border:1px solid var(--line-gold)}
+
+h1,h2,h3,h4,.sv-box-title,.story-info h3,.pack b{font-family:var(--serif)}
+.section h2{color:var(--gold-bright);font-weight:600}
+.tag,.pill{border-color:var(--line-gold);color:var(--gold)}
+.coins{border-color:var(--line-gold);background:#1a1c2e;color:var(--gold-bright)}
+
+.btn{background:linear-gradient(180deg,var(--gold-bright),var(--gold));color:#221b06;border:0}
+.btn.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line-gold)}
+.btn.ghost{background:transparent;color:var(--gold);border:0}
+.pack .price{background:linear-gradient(180deg,var(--gold-bright),var(--gold));color:#221b06}
+.pack.best{border-color:var(--gold)}
+
+.field{background:#0d1428;border:1px solid var(--line-gold);border-radius:10px;color:var(--text)}
+.field::placeholder{color:#6f6a58}
+.field:focus{border-color:var(--gold);outline:none}
+
+#write #storyBody{
+  background:linear-gradient(160deg,#f7ecd6,#e2cda2);
+  color:#241a10;border:1px solid var(--gold);border-radius:12px;font-family:var(--serif)
+}
+
+.reader-body{font-family:var(--serif);color:#efe9d8}
+.reader-body span.now{background:rgba(201,162,39,.22);box-shadow:0 0 0 2px rgba(201,162,39,.22)}
+
+.nav{
+  background:#0d1428f5;
+  border-top:1px solid var(--line-gold);
+  grid-template-columns:repeat(4,minmax(0,1fr));
+}
+.nav button{color:var(--muted);font-size:10px}
+.nav button b{font-size:19px}
+.nav button.active{color:var(--gold-bright);text-shadow:0 0 10px rgba(201,162,39,.45)}
+
+.writer-float{
+  background:linear-gradient(180deg,#3a2f66,#241d44);
+  border:1px solid var(--gold);color:#f4efe2
+}
+@media(min-width:700px){.app{box-shadow:0 0 60px #0009}}
