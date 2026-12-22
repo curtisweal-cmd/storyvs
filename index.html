@@ -1535,7 +1535,7 @@ function renderCollaborationPosts(){
  }).join('');
 }
 async function createCollaborationPost(){
- if(!sb){showToast('The secure community connection is unavailable. Refresh StoryVerse and try again.');return}
+ if(!sb){showToast('The secure collaboration connection is unavailable. Refresh StoryVerse and try again.');return}
  if(!me){showToast('Log in to post in collaboration forums.');openCredits();return}
  if(!activeForumId){showToast('Choose a collaboration forum first.');return}
  const title=$('collabPostTitle').value.trim(),body=$('collabPostBody').value.trim(),post_type=$('collabPostType').value;
@@ -1551,7 +1551,7 @@ async function createCollaborationPost(){
  finally{if(btn){btn.disabled=false;btn.textContent='Post to this forum'}}
 }
 async function addCollaborationComment(postId){
- if(!sb){showToast('The secure community connection is unavailable. Refresh StoryVerse and try again.');return}
+ if(!sb){showToast('The secure collaboration connection is unavailable. Refresh StoryVerse and try again.');return}
  if(!me){showToast('Log in to comment.');openCredits();return}
  const field=$('collabComment_'+postId),body=field?.value.trim();if(!body){showToast('Write a comment first.');return}
  try{
@@ -1561,7 +1561,7 @@ async function addCollaborationComment(postId){
  }catch(e){showToast('Could not save your comment: '+(e?.message||'Check your connection and try again.'))}
 }
 async function deleteCollaborationPost(postId){
- if(!sb){showToast('The secure community connection is unavailable. Refresh StoryVerse and try again.');return}
+ if(!sb){showToast('The secure collaboration connection is unavailable. Refresh StoryVerse and try again.');return}
  if(!me||!confirm('Delete your collaboration post and its comments?'))return;
  try{
   const {error}=await sb.from('collaboration_posts').delete().eq('id',postId).eq('user_id',me.id);
@@ -1582,7 +1582,7 @@ async function shareSuggestionsBoard(){
 }
 async function postIdea(){
  const field=$('ideaText'),v=field.value.trim();if(!v){showToast('Write your suggestion first.');return}
- if(!sb){showToast('The secure community connection is unavailable. Refresh StoryVerse before sharing publicly.');return}
+ if(!sb){showToast('The secure collaboration connection is unavailable. Refresh StoryVerse before sharing publicly.');return}
  if(!me){showToast('Log in to share suggestions with everyone.');openCredits();return}
  const btn=field.parentElement?.querySelector('button[onclick="postIdea()"]');
  if(btn){btn.disabled=true;btn.textContent='Sharing…'}
@@ -1698,8 +1698,8 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 
 try{localStorage.removeItem('sv_ai_key');localStorage.removeItem('sv_ai_on')}catch(e){}
 $('displayName').value=localStorage.getItem('sv_name')||'';$('aboutMe').value=localStorage.getItem('sv_about')||'';
-renderStories();renderIdeas();renderArts();initAcct();const openCommunityOnLoad=new URLSearchParams(location.search).get('page')==='community'||get('page')==='collaboration'||location.hash==='#suggestions';$('storyBody').addEventListener('input',updateDraftStats);updateDraftStats();installEditorHistory();setupWritingBoxes();addSimpleAutosaveStatus();restoreWorkingBackup();installStoryHoldMenu();go('stories',true);openDeepLink();if(openCommunityOnLoad){go('community',true);if(location.hash==='#suggestions')setTimeout(()=>$('suggestions')?.scrollIntoView({behavior:'smooth'}),250)}
-else{const pg=new URLSearchParams(location.search).get('page');if(['write','stories','library','profile','account','art','community'].includes(pg))go(pg,true)}
+renderStories();renderIdeas();renderArts();initAcct();const openCollaborationOnLoad=['community','collaboration'].includes(new URLSearchParams(location.search).get('page'))||location.hash==='#suggestions';$('storyBody').addEventListener('input',updateDraftStats);updateDraftStats();installEditorHistory();setupWritingBoxes();addSimpleAutosaveStatus();restoreWorkingBackup();installStoryHoldMenu();go('stories',true);openDeepLink();if(openCollaborationOnLoad){go('collaboration',true);if(location.hash==='#suggestions')setTimeout(()=>$('suggestions')?.scrollIntoView({behavior:'smooth'}),250)}
+else{const pg=new URLSearchParams(location.search).get('page');if(['write','stories','home','library','profile','account','art','community','collaboration'].includes(pg))go(pg,true)}
 const membershipResult=new URLSearchParams(location.search).get('membership');
 if(membershipResult==='success'){showToast('Checkout returned successfully. Stripe is confirming your membership.');setTimeout(()=>{if(me)loadMembership()},2500)}
 else if(membershipResult==='cancelled')showToast('Checkout cancelled. You are still on the free plan.');
