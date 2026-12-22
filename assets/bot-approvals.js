@@ -202,3 +202,5 @@ window.loadBotApprovals = loadBotApprovals;
 window.clearBotApprovals = clearBotApprovals;
 const botApprovalRefresh = $("botApprovalRefresh");
 if (botApprovalRefresh) botApprovalRefresh.addEventListener("click", loadBotApprovals);
+if (typeof isAdmin !== "undefined" && isAdmin) loadBotApprovals();
+else clearBotApprovals();
