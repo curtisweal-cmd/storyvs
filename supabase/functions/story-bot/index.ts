@@ -219,6 +219,7 @@ Deno.serve(async (req) => {
     const botValue = String(request.bot || "").toLowerCase().replace(/_/g, "-");
     const bot: BotId = botValue === "romance" || botValue === "contemporary-romance" ? "romance" : "dark-fantasy";
     const spec = BOTS[bot];
+    const botDbId = bot === "romance" ? "contemporary_romance" : "dark_fantasy";
 
     const spentBefore = await monthSpendCents();
     if (spentBefore >= MONTHLY_BUDGET_CENTS) {
@@ -246,7 +247,7 @@ Deno.serve(async (req) => {
       if (error) throw new Error("Could not resume the batch: " + error.message);
     } else {
       const { data, error } = await admin.from("bot_batches").insert({
-        bot_id: bot,
+        bot_id: botDbId,
         status: "running",
         start_chapter: 1,
         end_chapter: CHAPTERS_PER_BATCH,
@@ -697,7 +698,7 @@ Return the complete revised chapter. Preserve everything else and keep at least 
 
     if (!novel) {
       const { data: newNovel, error: novelError } = await admin.from("novels").insert({
-        bot_id: bot,
+        bot_id: botDbId,
         title,
         status: "approved",
         story_id: savedStoryId,
