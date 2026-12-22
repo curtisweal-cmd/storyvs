@@ -383,6 +383,52 @@ ${usedTitles.length ? "Do not reuse these titles: " + usedTitles.join("; ") : ""
 
     const startNumber = chapterNumberFromBody(existingBody) + 1;
     const endNumber = startNumber + CHAPTERS_PER_BATCH - 1;
+
+    if (storyId !== null) {
+      const continuationPlanPrompt = `${buildPromptContext(context)}
+
+Read the existing manuscript and plan the NEXT three chapters only.
+The next chapter numbers are ${startNumber}, ${startNumber + 1} and ${startNumber + 2}.
+STORY SO FAR:
+<manuscript>
+${existingBody.slice(-12000)}
+</manuscript>
+Return ONLY JSON with: chapters (three objects with number, title, goal and beats), continuity (updated facts and unresolved threads).
+Each chapter must have a distinct purpose, escalate cause-and-effect and avoid repeating earlier scenes.
+Do not change the established title, genre, premise, characters, point of view, tense, audience or book length.`;
+      const continuationPlanResult = await generate(
+        { system: PLANNER_SYSTEM, prompt: continuationPlanPrompt, maxTokens: 3000, temperature: 0.75 },
+        `story-bot:${bot}:continuation-plan`,
+        250,
+      );
+      if (!continuationPlanResult.text.trim()) throw new Error("Continuation planner returned an empty response.");
+      const continuationPlan = parseJson(continuationPlanResult.text);
+      const nextChapters = Array.isArray(continuationPlan.chapters)
+        ? continuationPlan.chapters as ChapterOutline[]
+        : [];
+      if (nextChapters.length !== CHAPTERS_PER_BATCH) {
+        throw new Error(`Continuation planner returned ${nextChapters.length} outlines; expected ${CHAPTERS_PER_BATCH}.`);
+      }
+      planChapters = nextChapters;
+      continuity = String(continuationPlan.continuity || continuity || context.plotPoints);
+      context = {
+        ...context,
+        chapterIdeas: nextChapters.map((chapter, index) =>
+          `Chapter ${chapter.number || startNumber + index}: ${chapter.title || ""}. Goal: ${chapter.goal || ""}. Beats: ${chapter.beats || ""}`
+        ).join("\\n"),
+        plotPoints: continuity,
+      };
+      plan = { ...plan, chapterOutline: planChapters, chapters: planChapters, continuity };
+      const planReview = await callReview({
+        kind: "plan",
+        bot,
+        plan,
+        story_context: buildPromptContext(context),
+      });
+      if (String(planReview.verdict || "") !== "approve" || Number(planReview.score || 0) < 70) {
+        throw new Error(`Continuation plan review rejected the next batch (score ${Number(planReview.score || 0)}).`);
+      }
+    }
     const { error: batchRangeError } = await admin.from("bot_batches").update({
       novel_id: novel?.novel_id || null,
       start_chapter: startNumber,
