@@ -162,8 +162,8 @@ header{background:rgba(7,8,18,.88)!important;border-bottom:1px solid rgba(245,19
 <header><div class="brand"><div class="logo">Story<span>Verse</span></div><button class="coins" onclick="openCredits()">Account · <span id="coinCount">Log in</span></button></div><div class="sub">Your writing space</div></header>
 
 <main>
-<section id="profile" class="page"><div class="section-head"><h2>Your account</h2></div><h2>Your creator space</h2><div class="profilebox"><div class="profileicon">✦</div><label>Display name</label><input class="field" id="displayName" placeholder="Your creator name"><label>About you</label><textarea class="field" id="aboutMe" placeholder="Tell the community what you love creating…"></textarea><button class="btn" onclick="saveProfile()">Save profile</button></div>
-<div class="toolbar" style="margin:14px 0"><button class="btn secondary" onclick="go('art')">🎨 Artist’s Corner</button><button class="btn secondary" onclick="go('community')">🌎 Creator Community</button></div>
+<section id="profile" class="page"><div class="section-head"><h2>Your account</h2></div><h2>Your creator space</h2><div class="profilebox"><div class="profileicon">✦</div><label>Display name</label><input class="field" id="displayName" placeholder="Your creator name"><label>About you</label><textarea class="field" id="aboutMe" placeholder="Tell other writers what you love creating…"></textarea><button class="btn" onclick="saveProfile()">Save profile</button></div>
+<div class="toolbar" style="margin:14px 0"><button class="btn secondary" onclick="go('art')">🎨 Artist’s Corner</button><button class="btn secondary" onclick="go('community')">🌎 Collaboration Hub</button></div>
 <div class="profilebox" style="margin-top:16px" id="creditsBox">
 <h3 style="margin:0 0 4px">☻ Your account</h3>
 <p class="muted" style="margin:0">One account for publishing stories, art and ideas.</p>
@@ -207,7 +207,7 @@ header{background:rgba(7,8,18,.88)!important;border-bottom:1px solid rgba(245,19
 <div class="notice" style="margin-top:10px">Beta rewards are in-app credits only. They are not cash, cannot be withdrawn, and are not a payment owed to creators. Cash payouts and reader-to-creator subscriptions are not enabled. StoryVerse Plus is a separate platform membership.</div>
 </div></section>
 
-<section id="stories" class="page"><div class="section-head"><h2>Library</h2><button class="btn" onclick="newStory()">＋ New story</button></div><p class="small">Your work in progress and stories you choose to keep. Touch and hold a story for actions.</p><input class="field" id="storySearch" placeholder="Search titles, genres, authors or stories…" oninput="renderStories()"><div id="storyList"></div><section id="libraryVersionPanel" class="card" style="display:none;padding:14px;margin-top:14px"><div class="row" style="justify-content:space-between;align-items:center"><h3 id="libraryVersionTitle" style="margin:0">Saved versions</h3><button class="btn ghost" onclick="closeLibraryVersions()">Close</button></div><p class="small">Choose a previous saved version to restore it in the editor. Your current draft is preserved first.</p><div id="libraryVersionList" class="toolbar"></div></section></section>
+<section id="stories" class="page"><div class="section-head"><h2>Home / Library</h2><button class="btn" onclick="newStory()">＋ New story</button></div><p class="small">Your work in progress and stories you choose to keep. Touch and hold a story for actions.</p><input class="field" id="storySearch" placeholder="Search titles, genres, authors or stories…" oninput="renderStories()"><div id="storyList"></div><section id="libraryVersionPanel" class="card" style="display:none;padding:14px;margin-top:14px"><div class="row" style="justify-content:space-between;align-items:center"><h3 id="libraryVersionTitle" style="margin:0">Saved versions</h3><button class="btn ghost" onclick="closeLibraryVersions()">Close</button></div><p class="small">Choose a previous saved version to restore it in the editor. Your current draft is preserved first.</p><div id="libraryVersionList" class="toolbar"></div></section></section>
 
 <section id="read" class="page">
 <button class="btn ghost" onclick="go('stories')">← Back to stories</button>
@@ -264,10 +264,10 @@ header{background:rgba(7,8,18,.88)!important;border-bottom:1px solid rgba(245,19
 <section id="art" class="page"><div class="section-head"><h2>Artist's corner</h2><button class="btn ghost" onclick="go('profile')">← Account</button></div><div class="hero" style="margin:0 0 16px"><h1>Make something wonderful.</h1><p>Digital paintings, pencil sketches, photography, comics, character designs and more.</p></div><label>Artwork title</label><input class="field" id="artTitle" placeholder="Name your artwork"><label>What kind of art?</label><select class="field" id="artType"><option>Digital art</option><option>Drawing / painting</option><option>Photography</option><option>Comic / manga</option><option>Character design</option><option>Animation</option><option>Other</option></select><label>Choose an image from your phone</label><input class="field" type="file" id="artFile" accept="image/*"><button class="btn" onclick="saveArt()">Add to my gallery</button><div id="artGallery" class="section" style="padding:0;margin-top:20px"></div><div class="notice">Logged in? Your art goes into the public gallery (pictures up to 5 MB). Not logged in? It stays on this phone only.</div></section>
 
 <section id="community" class="page">
-<div class="section-head"><h2>Creator community</h2><button class="btn ghost" onclick="go('profile')">← Account</button></div>
+<div class="section-head"><h2>Collaboration Hub</h2><button class="btn ghost" onclick="go('profile')">← Account</button></div>
 <p class="muted">Share suggestions, find collaborators, and build stories together.</p>
 <div class="card" id="suggestions" style="padding:15px;margin:14px 0">
- <div class="toolbar" style="justify-content:space-between;align-items:center;flex-wrap:wrap"><h3 style="margin:0">🌎 Story suggestion board</h3><div class="toolbar"><button class="btn secondary" type="button" onclick="refreshCommunity()">Refresh</button><button class="btn secondary" type="button" onclick="shareSuggestionsBoard()">Share board link</button></div></div>
+ <div class="toolbar" style="justify-content:space-between;align-items:center;flex-wrap:wrap"><h3 style="margin:0">✦ Suggestions</h3><div class="toolbar"><button class="btn secondary" type="button" onclick="refreshCommunity()">Refresh</button><button class="btn secondary" type="button" onclick="shareSuggestionsBoard()">Share board link</button></div></div>
  <p class="small">A public board for story twists, characters, creatures, settings, and ideas.</p>
  <textarea class="field" id="ideaText" placeholder="I have an idea for a story…"></textarea>
  <button class="btn" onclick="postIdea()">Share suggestion</button><div id="ideaList" style="margin-top:14px"></div>
@@ -294,9 +294,9 @@ header{background:rgba(7,8,18,.88)!important;border-bottom:1px solid rgba(245,19
 </main>
 
 <nav class="nav" aria-label="Main navigation">
-<button class="active" type="button" data-page="write"><b>✎</b>Write</button>
-<button type="button" data-page="stories"><b>▤</b>Library</button>
-<button type="button" data-page="community"><b>🌎</b>Community</button>
+<button class="active" type="button" data-page="stories"><b>⌂</b>Home / Library</button>
+<button type="button" data-page="write"><b>✎</b>Writing</button>
+<button type="button" data-page="community"><b>✦</b>Collaboration</button>
 <button type="button" data-page="profile"><b>☻</b>Account</button>
 </nav>
 
@@ -405,7 +405,7 @@ function restoreActiveDraft(){
  $('editorTitle').textContent=editingId!==null?'Edit story':'Create a story';setSaveLabel();updateDraftStats();updateActiveStoryIndicator();if(typeof renderStoryVersions==='function'){renderStoryVersions();loadStoryVersions()}return true;
 }
 function go(page,fromBack=false){
- const aliases={home:'write',profile:'profile',account:'profile',library:'stories',drafts:'stories'};
+ const aliases={home:'stories',profile:'profile',account:'profile',library:'stories',drafts:'stories',writing:'write',collaboration:'community'};
  const requested=page;page=aliases[page]||page;
  if(page==='write'&&editingId===null){if(skipActiveDraftRestore)skipActiveDraftRestore=false;else restoreActiveDraft()}
  const target=$(page);
@@ -1147,7 +1147,7 @@ async function loadCloud(){if(!sb)return;
   sb.from('ideas').select('*').order('created_at',{ascending:false}).limit(100),
   sb.from('art').select('*').order('created_at',{ascending:false}).limit(100)]);
  let err=st.error||id.error||ar.error;
- if(err){showToast(/fetch|network/i.test(err.message||'')?"Couldn't connect to StoryVerse. Check your internet and refresh.":'Could not load the community: '+err.message)}
+ if(err){showToast(/fetch|network/i.test(err.message||'')?"Couldn't connect to StoryVerse. Check your internet and refresh.":'Could not load collaboration: '+err.message)}
  else $('aiStatus').textContent=me?'AI writing is ready. Each write uses 1 credit — buy more in Profile.':'Log in to use AI writing. Each write uses 1 credit.';
  cloud=(st.data||[]).map(r=>({id:'db'+r.id,dbId:r.id,cloud:true,ai:!!r.ai_generated,user_id:r.user_id,author:r.author_id,title:r.title,genre:r.genre||'Other',desc:r.description||'',body:r.edited_body||r.body||'',editedBody:r.edited_body||r.body||'',originalBody:r.original_body??r.body??'',plan:r.story_plan||{},published:r.published}));
  cloudIdeas=id.data||[];cloudArts=ar.data||[];
@@ -1495,7 +1495,7 @@ function addAiText(body,text){
 /* ---------- Collaboration forums: persisted posts, notes and comments ---------- */
 let collaborationForums=[],collaborationPosts=[],collaborationComments=[],activeForumId=null;
 async function loadCollaboration(){
- if(!sb){$('forumList').innerHTML='<div class="notice">The secure community connection is unavailable.</div>';return}
+ if(!sb){$('forumList').innerHTML='<div class="notice">The secure collaboration connection is unavailable.</div>';return}
  try{
   const {data:forums,error}=await sb.from('collaboration_forums').select('*').order('id',{ascending:true});
   if(error)throw error;
@@ -1572,8 +1572,8 @@ async function deleteCollaborationPost(postId){
 async function refreshCommunity(){
  const buttons=[...document.querySelectorAll('#suggestions button,#collaborationForums button')];
  buttons.forEach(b=>{if(b.textContent.trim()==='Refresh'){b.disabled=true;b.textContent='Refreshing…'}});
- try{await loadCloud();await loadCollaboration();showToast('Community refreshed.')}
- catch(e){showToast('Could not refresh the community: '+(e?.message||'Check your connection.'))}
+ try{await loadCloud();await loadCollaboration();showToast('Collaboration refreshed.')}
+ catch(e){showToast('Could not refresh collaboration: '+(e?.message||'Check your connection.'))}
  finally{buttons.forEach(b=>{if(b.textContent.trim()==='Refreshing…'){b.disabled=false;b.textContent='Refresh'}})}
 }
 async function shareSuggestionsBoard(){
@@ -1589,7 +1589,7 @@ async function postIdea(){
  try{
   const {error}=await sb.from('ideas').insert({text:v,author:myName(),user_id:me.id});
   if(error)throw error;
-  field.value='';await loadCloud();showToast('Suggestion shared with the community.');
+  field.value='';await loadCloud();showToast('Suggestion shared with collaborators.');
  }catch(e){showToast('Could not share suggestion: '+(e?.message||'Check your connection and try again.'))}
  finally{if(btn){btn.disabled=false;btn.textContent='Share suggestion'}}
 }
@@ -1698,7 +1698,7 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 
 try{localStorage.removeItem('sv_ai_key');localStorage.removeItem('sv_ai_on')}catch(e){}
 $('displayName').value=localStorage.getItem('sv_name')||'';$('aboutMe').value=localStorage.getItem('sv_about')||'';
-renderStories();renderIdeas();renderArts();initAcct();const openCommunityOnLoad=new URLSearchParams(location.search).get('page')==='community'||location.hash==='#suggestions';$('storyBody').addEventListener('input',updateDraftStats);updateDraftStats();installEditorHistory();setupWritingBoxes();addSimpleAutosaveStatus();restoreWorkingBackup();installStoryHoldMenu();go('write',true);openDeepLink();if(openCommunityOnLoad){go('community',true);if(location.hash==='#suggestions')setTimeout(()=>$('suggestions')?.scrollIntoView({behavior:'smooth'}),250)}
+renderStories();renderIdeas();renderArts();initAcct();const openCommunityOnLoad=new URLSearchParams(location.search).get('page')==='community'||get('page')==='collaboration'||location.hash==='#suggestions';$('storyBody').addEventListener('input',updateDraftStats);updateDraftStats();installEditorHistory();setupWritingBoxes();addSimpleAutosaveStatus();restoreWorkingBackup();installStoryHoldMenu();go('stories',true);openDeepLink();if(openCommunityOnLoad){go('community',true);if(location.hash==='#suggestions')setTimeout(()=>$('suggestions')?.scrollIntoView({behavior:'smooth'}),250)}
 else{const pg=new URLSearchParams(location.search).get('page');if(['write','stories','library','profile','account','art','community'].includes(pg))go(pg,true)}
 const membershipResult=new URLSearchParams(location.search).get('membership');
 if(membershipResult==='success'){showToast('Checkout returned successfully. Stripe is confirming your membership.');setTimeout(()=>{if(me)loadMembership()},2500)}
