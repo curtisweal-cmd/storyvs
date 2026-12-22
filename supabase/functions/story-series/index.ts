@@ -128,7 +128,7 @@ The end of the most recent chapter:
 ${lastPart}
 </previous>
 
-Write Chapter ${n}, about 1,800 words. Continue directly from where the story left off.
+Write Chapter ${n}, about 2,000 words. Continue directly from where the story left off.
 ${cfg.style}
 Keep every name, power, place and past event consistent. Introduce a new problem, danger or mystery, raise the stakes, and give the chapter a satisfying beat while leaving a hook for the next one.
 The core of this story: ${cfg.core}
@@ -144,7 +144,7 @@ SUMMARY:
   const { chapter, summary, provider } = await write(prompt);
   const wordCount = chapter.trim().split(/\\s+/).filter(Boolean).length;
   if (!chapter.trim()) throw new Error("Series writer returned an empty chapter.");
-  if (wordCount < 1500) throw new Error(`Series chapter too short: ${wordCount} words; minimum 1500.`);
+  if (wordCount < 1800) throw new Error(`Series chapter too short: ${wordCount} words; minimum 1800.`);
   const heading = String(context.chapterHeading || "Chapter 1").replace(/\\d+/, String(n));
   const body = `${(story.body || "").trimEnd()}\\n\\n${heading} — Chapter ${n}\\n\\n${chapter}`;
   const now = new Date().toISOString();
