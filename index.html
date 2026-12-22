@@ -273,6 +273,10 @@ header{background:#0d1428f5!important;border-bottom:1px solid var(--line-gold)!i
 <label>Password</label><input class="field" id="acctPass" type="password" placeholder="At least 8 characters" autocomplete="current-password">
 <button class="btn" id="acctBtn" type="submit" style="width:100%">Log in</button>
 </form>
+<div id="confirmHelp" class="notice" style="display:none" role="status" aria-live="polite">
+ <p id="confirmHelpText" style="margin:0 0 10px">Check your email to confirm your StoryVerse account.</p>
+ <button class="btn secondary" id="resendConfirmBtn" type="button" style="width:100%" onclick="resendSignupConfirmation()">Resend confirmation email</button>
+</div>
 <div id="acctIn" style="display:none">
 <div class="balance"><div><div class="small">Signed in as</div><div id="acctWho" style="font-weight:700;word-break:break-all"></div></div><div style="text-align:right"><div class="small">AI credits</div><div class="bignum" id="creditCount">–</div></div></div>
 <p class="small" style="margin:12px 0 6px">Free accounts start with 5 AI credits. Plus includes 100 AI writing generations per billing period.</p>
@@ -1132,6 +1136,26 @@ if(window.speechSynthesis)window.speechSynthesis.onvoiceschanged=()=>initReadSet
 let acctMode='login';
 function myName(){return $('displayName').value.trim()||me?.user_metadata?.name||(me?.email||'').split('@')[0]||'A creator'}
 function acctTab(m){acctMode=m;$('tabLogin').classList.toggle('on',m==='login');$('tabSignup').classList.toggle('on',m==='signup');$('nameWrap').style.display=m==='signup'?'block':'none';$('acctBtn').textContent=m==='signup'?'Create account':'Log in';$('acctPass').autocomplete=m==='signup'?'new-password':'current-password'}
+function showConfirmHelp(message){
+ const panel=$('confirmHelp'),label=$('confirmHelpText');
+ if(label&&message)label.textContent=message;
+ if(panel)panel.style.display='block';
+}
+function hideConfirmHelp(){if($('confirmHelp'))$('confirmHelp').style.display='none'}
+function confirmationRedirectUrl(){return new URL('./',window.location.href).href}
+async function resendSignupConfirmation(){
+ if(!sb){showToast('Supabase is not connected.');return}
+ const email=$('acctEmail').value.trim(),btn=$('resendConfirmBtn');
+ if(!email){showToast('Enter the email address used to create the account.');$('acctEmail').focus();return}
+ btn.disabled=true;btn.textContent='Sending…';
+ try{
+  const {error}=await sb.auth.resend({type:'signup',email,options:{emailRedirectTo:confirmationRedirectUrl()}});
+  if(error)throw error;
+  showConfirmHelp('A new confirmation email was requested. Check the inbox and spam folder for '+email+'. Open the newest message and tap Confirm Email.');
+  showToast('Confirmation email requested.');
+ }catch(e){showToast(e.message||'Could not resend the confirmation email.')}
+ finally{btn.disabled=false;btn.textContent='Resend confirmation email'}
+}
 async function acctSubmit(){if(!sb){showToast('Supabase is not connected.');return}
  let email=$('acctEmail').value.trim(),password=$('acctPass').value,btn=$('acctBtn');
  if(!email||!password){showToast('Enter your email and password.');return}
@@ -1139,27 +1163,40 @@ async function acctSubmit(){if(!sb){showToast('Supabase is not connected.');retu
  btn.disabled=true;btn.textContent='One moment…';
  try{
   let data;
+  hideConfirmHelp();
   if(acctMode==='signup'){
    let name=$('acctName').value.trim();
-   const result=await sb.auth.signUp({email,password,options:{data:{name}}});
+   const result=await sb.auth.signUp({email,password,options:{data:{name},emailRedirectTo:confirmationRedirectUrl()}});
    if(result.error)throw result.error;
    data=result.data;
    if(name&&!$('displayName').value){$('displayName').value=name;store('sv_name',name)}
-   if(!data.session){acctTab('login');showToast('Account created. Check your email and tap the confirmation link, then log in here.');return}
+   if(!data.session){
+    acctTab('login');
+    showConfirmHelp('Your account was created, but email confirmation is still required before login. Check your inbox and spam folder, or resend the confirmation email below.');
+    showToast('Account created. Confirm your email before logging in.');
+    return
+   }
   }else{
    const result=await sb.auth.signInWithPassword({email,password});
    if(result.error)throw result.error;
    data=result.data;
   }
-  // Supabase returns the authenticated user; the previous page never copied it
-  // into StoryVerse's own account state, so the UI stayed logged out.
+  // Supabase returns the authenticated user; keep StoryVerse's account UI in sync.
   me=data.user||data.session?.user||null;
   if(!me)throw new Error('Authentication returned no user. Please try again.');
   $('acctPass').value='';
   renderAcct();
   await loadCloud();
   showToast(acctMode==='signup'?'Welcome to StoryVerse!':'Logged in. Your Library is loading.');
- }catch(e){showToast(e.message||'Account request failed.')}finally{btn.disabled=false;btn.textContent=acctMode==='signup'?'Create account':'Log in'}}
+ }catch(e){
+  const code=String(e?.code||'').toLowerCase(),message=String(e?.message||'');
+  if(code==='email_not_confirmed'||/email not confirmed/i.test(message)){
+   showConfirmHelp('This account still needs email confirmation. Check the inbox and spam folder, then tap Confirm Email. If the message is missing, resend it below.');
+   showToast('Please confirm your email before logging in.');
+  }else if(code==='invalid_credentials'||/invalid login credentials/i.test(message)){
+   showToast('Email or password did not match. If this is a new account, use Create account or resend its confirmation email.');
+  }else showToast(message||'Account request failed.');
+ }finally{btn.disabled=false;btn.textContent=acctMode==='signup'?'Create account':'Log in'}}
 async function logout(){if(sb)await sb.auth.signOut();me=null;cloud=[];cloudIdeas=[];cloudArts=[];renderAcct();renderHome();renderStories();renderIdeas();renderArts();showToast('Logged out.')}
 function renderAcct(){let on=!!sb;
  $('notConnected').style.display=on?'none':'block';
