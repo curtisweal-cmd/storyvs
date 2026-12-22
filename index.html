@@ -287,6 +287,14 @@ header{background:#0d1428f5!important;border-bottom:1px solid var(--line-gold)!i
 <button class="btn secondary" id="membershipManage" style="width:100%;display:none;margin-top:8px" onclick="manageMembership()">Manage membership</button>
 <p class="small">Secure checkout and subscription controls are handled by Stripe. You can cancel through Manage membership.</p>
 </div>
+<section class="profilebox" id="botApprovalsBox" style="display:none;margin-top:14px">
+  <div class="row" style="justify-content:space-between;align-items:center;gap:10px">
+    <h3 style="margin:0">Bot approvals <span class="small" id="botApprovalCount" style="margin-left:5px"></span></h3>
+    <button class="btn secondary" type="button" onclick="loadBotApprovals()">Refresh</button>
+  </div>
+  <p class="small" id="botApprovalStatus" style="margin:8px 0">Loading your approval queue…</p>
+  <div id="botApprovalList"></div>
+</section>
 <button class="btn secondary" id="adminBtn" style="width:100%;display:none;margin:12px 0 8px" onclick="openAdmin()">🛠 Admin panel</button>
 <button class="btn ghost" onclick="logout()">Log out</button>
 </div>
@@ -1238,7 +1246,7 @@ function buyPack(id){if(!me){showToast('Log in first so the credits land on your
  let p=(window._packs||[]).find(x=>x.id===id);if(!p||!p.url)return;
  let u=p.url+'?client_reference_id='+encodeURIComponent(me.id)+(me.email?'&prefilled_email='+encodeURIComponent(me.email):'');
  window.open(u,'_blank','noopener');showToast('Checkout opened. Your credits show up here once it goes through.')}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me){loadWallet(true);loadMembership();if($('stories')?.classList.contains('active'))refreshLibrary()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me){loadWallet(true);loadMembership();if(isAdmin)loadBotApprovals();if($('stories')?.classList.contains('active'))refreshLibrary()}});
 setInterval(()=>{if(!document.hidden&&me&&$('stories')?.classList.contains('active'))refreshLibrary()},300000);
 function openCredits(){go('profile');setTimeout(()=>$('creditsBox').scrollIntoView({behavior:'smooth',block:'start'}),50)}
 async function loadProfile(){if(!me)return;
@@ -1812,9 +1820,310 @@ async function saveProfile(){store('sv_name',$('displayName').value);store('sv_a
  showToast('Profile saved on this phone.')}
 /* ---------- Admin panel (only works for accounts in the admins table) ---------- */
 let isAdmin=false,adminAt='overview',adminData=null;
-async function checkAdmin(){if(!sb||!me){isAdmin=false;return}
+function botApprovalChapterList(batch){
+ const state=batch.working_state&&typeof batch.working_state==='object'?batch.working_state:{};
+ const versions=Array.isArray(state.versions)?state.versions:[];
+ let previous=String(state.expected_body||'').trim();
+ return versions.map((version,index)=>{
+  const body=String(version?.body||'');
+  let chapterBody=body.startsWith(previous)?body.slice(previous.length).replace(/^\\n\\n/,''):body;
+  previous=body;
+  const fullTitle=String(version?.title||'');
+  const title=fullTitle.includes(' — ')?fullTitle.split(' — ').slice(1).join(' — '):fullTitle||('Chapter '+(Number(batch.start_chapter||1)+index));
+  const words=chapterBody.trim()?chapterBody.trim().split(/\\s+/).length:0;
+  return {number:Number(batch.start_chapter||1)+index,title,body:chapterBody.trim(),words};
+ });
+}
+function renderBotApprovalCard(batch){
+ const state=batch.working_state&&typeof batch.working_state==='object'?batch.working_state:{};
+ const chapters=botApprovalChapterList(batch);
+ const totalWords=chapters.reduce((sum,chapter)=>sum+chapter.words,0);
+ const waiting=batch.status==='reviewed'&&batch.review_state==='awaiting_approval';
+ const label=waiting?'Awaiting your decision':'Rejected — text retained';
+ const cost=Number(batch.cost_cents_actual||0);
+ const notes=String(batch.gemini_notes||batch.final_verdict||'');
+ const chapterHtml=chapters.map(chapter=>'<section style="padding:12px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between;gap:8px"><b>'+escapeHtml('Chapter '+chapter.number+' — '+chapter.title)+'</b><span class="small">'+chapter.words.toLocaleString()+' words</span></div><div style="white-space:pre-wrap;font:17px/1.75 Georgia,serif;margin-top:9px">'+escapeHtml(chapter.body)+'</div></section>').join('');
+ const actions=waiting?'<div class="toolbar" style="margin-top:12px;flex-wrap:wrap"><button class="btn" type="button" onclick="decideBotBatch(\''+escapeHtml(batch.batch_id)+'\',\'approve\')">Approve</button><button class="btn secondary" type="button" onclick="decideBotBatch(\''+escapeHtml(batch.batch_id)+'\',\'reject\')">Reject</button><button class="btn ghost" type="button" onclick="botApprovalReadLater(\''+escapeHtml(batch.batch_id)+'\')">Read later</button></div>':'<p class="small" style="margin-top:10px">This batch was rejected. Its prose remains available here; no manuscript was changed.</p>';
+ return '<article class="card" style="padding:13px;margin-top:10px"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px"><div style="min-width:0"><b>'+escapeHtml(String(state.title||'Untitled novel'))+'</b><div class="small">'+escapeHtml(String(state.genre||'Genre not set'))+' · '+(state.story_id?'Continuation':'New novel')+'</div><div class="small">'+escapeHtml('Chapters '+String(batch.start_chapter)+'–'+String(batch.end_chapter))+' · '+totalWords.toLocaleString()+' words · '+escapeHtml(String(batch.bot_id||''))+'</div></div><span class="badge">'+label+'</span></div><p class="small" style="margin:8px 0">Started '+escapeHtml(batch.started_at?new Date(batch.started_at).toLocaleString():'')+(cost>0?' · Recorded AI cost if(!sb||!me){isAdmin=false;return}
  try{const {data,error}=await sb.rpc('is_admin');isAdmin=!error&&data===true}catch(e){isAdmin=false}
  $('adminBtn').style.display=isAdmin?'block':'none'}
+async function openAdmin(){if(!isAdmin){showToast('Admins only.');return}go('admin');await adminLoad()}
+async function adminLoad(){$('adminBody').innerHTML='<p class="small">Loading…</p>';
+ const [pr,wa,st,id,ar,pu]=await Promise.all([
+  sb.from('profiles').select('*').order('created_at',{ascending:false}).limit(500),
+  sb.from('wallets').select('*').limit(500),
+  sb.from('stories').select('id,user_id,author_id,title,genre,published,updated_at,ai_generated').order('updated_at',{ascending:false}).limit(500),
+  sb.from('ideas').select('*').order('created_at',{ascending:false}).limit(300),
+  sb.from('art').select('*').order('created_at',{ascending:false}).limit(300),
+  sb.from('purchases').select('*').order('created_at',{ascending:false}).limit(300)]);
+ const err=[pr,wa,st,id,ar,pu].find(r=>r.error);
+ if(err){$('adminBody').innerHTML='<div class="notice">Could not load admin data: '+escapeHtml(err.error.message)+'</div>';return}
+ adminData={profiles:pr.data,wallets:wa.data,stories:st.data,ideas:id.data,art:ar.data,purchases:pu.data,views:{}};
+ try{const vw=await sb.from('story_views').select('story_id,viewed_at').order('viewed_at',{ascending:false}).limit(5000);if(!vw.error)(vw.data||[]).forEach(v=>{const o=adminData.views[v.story_id]||(adminData.views[v.story_id]={n:0,last:v.viewed_at});o.n++})}catch(e){}
+ adminRender()}
+function adminTab(t){adminAt=t;document.querySelectorAll('#adminTabs .tabbtn').forEach(b=>b.classList.toggle('on',b.dataset.at===t));adminRender()}
+function aName(uid){const p=(adminData.profiles||[]).find(x=>x.id===uid);return p&&p.name?p.name:'(no name) '+String(uid).slice(0,8)}
+function aDate(d){return d?new Date(d).toLocaleDateString():''}
+function aRow(main,sub,btns){return `<div class="card" style="padding:11px;margin-top:8px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div style="min-width:0"><b style="word-break:break-word">${main}</b><div class="small">${sub}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${btns||''}</div></div></div>`}
+function aBtn(label,call,danger){return `<button class="btn ${danger?'ghost':'secondary'}" style="padding:7px 10px;margin:0;font-size:13px${danger?';color:#ff9b9b':''}" onclick="${call}">${label}</button>`}
+function adminRender(){if(!adminData)return;const d=adminData,b=$('adminBody');
+ if(adminAt==='overview'){const sold=d.purchases.reduce((n,x)=>n+(x.amount||0),0),cr=d.wallets.reduce((n,x)=>n+(x.balance||0),0);
+  const tile=(n,l)=>`<div class="card" style="padding:12px;text-align:center"><div class="bignum">${n}</div><div class="small">${l}</div></div>`;
+  b.innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${tile(d.profiles.length,'People')}${tile(d.stories.length,'Stories')}${tile(d.stories.filter(s=>s.published).length,'Published')}${tile(d.ideas.length,'Ideas')}${tile(d.art.length,'Art posts')}${tile(d.purchases.length,'Purchases')}${tile('$'+(sold/100).toFixed(2),'Credit sales')}${tile(cr,'Credits held')}</div>${aBtn('↻ Refresh','adminLoad()')}`;return}
+ if(adminAt==='people'){b.innerHTML=d.profiles.length?d.profiles.map(p=>{const w=d.wallets.find(x=>x.user_id===p.id);const bal=w?w.balance:0;
+   return aRow(escapeHtml(p.name||'(no name)'),`${bal} credits · joined ${aDate(p.created_at)} · ${d.stories.filter(s=>s.user_id===p.id).length} stories`,aBtn('Set credits',`adminCredits('${p.id}',${bal})`))}).join(''):'<div class="empty">No profiles yet.</div>';return}
+ if(adminAt==='stories'){b.innerHTML=d.stories.length?d.stories.map(s=>aRow(escapeHtml(s.title||'Untitled'),`${s.ai_generated?'✦ AI · ':''}${escapeHtml(s.author||aName(s.user_id))} · ${escapeHtml(s.genre||'')} · ${s.published?'Published':'Draft'} · ${aDate(s.updated_at)}${d.views[s.id]?` · 👁 ${d.views[s.id].n} reads, last ${new Date(d.views[s.id].last).toLocaleString()}`:' · 👁 0 reads'}`,
+   aBtn(s.published?'Unpublish':'Publish',`adminPublish(${s.id},${!s.published})`)+aBtn('Delete',`adminDelete('stories',${s.id})`,1))).join(''):'<div class="empty">No stories yet.</div>';return}
+ if(adminAt==='posts'){b.innerHTML='<h3>Ideas</h3>'+(d.ideas.length?d.ideas.map(i=>aRow(escapeHtml(i.text),`${escapeHtml(i.author||aName(i.user_id))} · ${aDate(i.created_at)}`,aBtn('Delete',`adminDelete('ideas',${i.id})`,1))).join(''):'<div class="empty">No ideas yet.</div>')+
+   '<h3 style="margin-top:16px">Art</h3>'+(d.art.length?d.art.map(a=>aRow((/^https:\/\//i.test(a.image_url||'')?`<img src="${escapeHtml(a.image_url)}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:8px;vertical-align:middle;margin-right:8px">`:'')+escapeHtml(a.title),`${escapeHtml(a.author||aName(a.user_id))} · ${escapeHtml(a.type||'')} · ${aDate(a.created_at)}`,aBtn('Delete',`adminDelete('art',${a.id})`,1))).join(''):'<div class="empty">No art yet.</div>');return}
+ if(adminAt==='sales'){b.innerHTML=d.purchases.length?d.purchases.map(x=>aRow(`${escapeHtml(x.pack||'pack')} · ${x.credits} credits`,`${escapeHtml(aName(x.user_id))} · $${((x.amount||0)/100).toFixed(2)} ${escapeHtml((x.currency||'').toUpperCase())} · ${aDate(x.created_at)}`)).join(''):'<div class="empty">No purchases yet.</div>'}}
+async function adminCredits(uid,cur){const v=prompt('New credit balance for '+aName(uid)+':',cur);if(v===null)return;const n=parseInt(v,10);
+ if(!(n>=0)){showToast('Enter a number 0 or higher.');return}
+ const {data,error}=await sb.from('wallets').update({balance:n,updated_at:new Date().toISOString()}).eq('user_id',uid).select('user_id');
+ if(error){showToast('Could not change credits: '+error.message);return}if(!data||!data.length){showToast('That person has no wallet yet.');return}showToast('Credits set to '+n+'.');if(uid===me.id)loadWallet(true);await adminLoad()}
+async function adminPublish(id,on){const {error}=await sb.from('stories').update({published:on,updated_at:new Date().toISOString()}).eq('id',id);
+ if(error){showToast('Could not change it: '+error.message);return}showToast(on?'Story published.':'Story hidden.');await adminLoad();loadCloud()}
+async function adminDelete(table,id){const what={stories:'story',ideas:'idea',art:'art post'}[table];
+ if(!confirm('Delete this '+what+' for good? This can\'t be undone.'))return;
+ let path=null;if(table==='art'){const a=adminData.art.find(x=>x.id===id);const m=a&&String(a.image_url||'').match(/\/object\/public\/art\/(.+)$/);if(m)path=decodeURIComponent(m[1])}
+ const {error}=await sb.from(table).delete().eq('id',id);if(error){showToast('Could not delete: '+error.message);return}
+ if(path){const r=await sb.storage.from('art').remove([path]);if(r.error)console.warn('Image not removed:',r.error.message)}
+ showToast('Deleted.');await adminLoad();loadCloud()}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+try{localStorage.removeItem('sv_ai_key');localStorage.removeItem('sv_ai_on')}catch(e){}
+$('displayName').value=localStorage.getItem('sv_name')||'';$('aboutMe').value=localStorage.getItem('sv_about')||'';
+renderStories();renderIdeas();renderArts();initAcct();restoreStoryVerseSession();const openCommunityOnLoad=new URLSearchParams(location.search).get('page')==='community'||location.hash==='#suggestions';$('storyBody').addEventListener('input',updateDraftStats);updateDraftStats();installEditorHistory();setupWritingBoxes();addSimpleAutosaveStatus();restoreWorkingBackup();installStoryHoldMenu();go('write',true);openDeepLink();if(openCommunityOnLoad){go('community',true);if(location.hash==='#suggestions')setTimeout(()=>$('suggestions')?.scrollIntoView({behavior:'smooth'}),250)}
+else{const pg=new URLSearchParams(location.search).get('page');if(['write','stories','library','profile','account','art','community'].includes(pg))go(pg,true)}
+const membershipResult=new URLSearchParams(location.search).get('membership');
+if(membershipResult==='success'){showToast('Checkout returned successfully. Stripe is confirming your membership.');setTimeout(()=>{if(me)loadMembership()},2500)}
+else if(membershipResult==='cancelled')showToast('Checkout cancelled. You are still on the free plan.');
+if(membershipResult)history.replaceState(history.state,'',location.pathname);
+window.addEventListener('unhandledrejection',e=>{console.error('StoryVerse error:',e.reason);showToast('Something went wrong. Please refresh and try again.')});
+
+/* Simple story-first actions and autosave */
+let storyMenuTimer=null,storyMenuId=null,suppressStoryClickTarget=null,storyMenuClickReset=null,autosaveTimer=null;
+
+function openStoryMenu(id){
+ const s=findStory(id);if(!s||s.classic)return;closeStoryMenu();storyMenuId=String(id);
+ const back=document.createElement('div');back.id='storyMenuBackdrop';back.className='story-menu-backdrop';
+ back.innerHTML='<div class="story-menu" role="dialog" aria-modal="true"><h3>'+escapeHtml(s.title||'Untitled story')+'</h3><p>Story options</p><button onclick="storyMenuAction(\'read\')">📖 Open story</button><button onclick="storyMenuAction(\'edit\')">✎ Edit story details and manuscript</button><button onclick="storyMenuAction(\'speak\')">▶ Read aloud</button><button onclick="storyMenuAction(\'continue\')">✦ AI continue writing · 1 credit</button><button class="danger" onclick="storyMenuAction(\'delete\')">🗑 Delete work</button><button onclick="closeStoryMenu()">Cancel</button></div>';
+ back.addEventListener('click',e=>{if(e.target===back)closeStoryMenu()});document.body.appendChild(back);
+}
+async function storyMenuAction(action){
+ const id=storyMenuId,s=findStory(id);if(!s)return;closeStoryMenu();
+ if(action==='read'){openStory(id);return}
+ if(action==='speak'){editStory(id);setTimeout(()=>readDraftAloud(),150);return}
+ if(action==='undo'){editStory(id);undoLastAiChange();return}
+ if(action==='edit'){if(!canEdit(s)){showToast('You can only edit your own stories.');return}editStory(id);return}
+ if(action==='continue'){if(!canEdit(s)){showToast('Open your own draft to use AI writing.');return}editStory(id);setTimeout(()=>runBookAI('continue'),150);return}
+ if(action==='keep'){let ids=selectedLibraryIds();ids=ids.includes(String(id))?ids.filter(x=>x!==String(id)):[...ids,String(id)];store('sv_library_selected',ids);renderStories();showToast(ids.includes(String(id))?'Kept in Library.':'Removed from Library.');return}
+ if(action==='assistant'||action==='tips'){
+  if(canEdit(s))editStory(id);
+  toggleQuickAI(true);return;
+ }
+ if(action==='takeover'){if(!canEdit(s)){showToast('Open your own draft to use AI take over.');return}editStory(id);setTimeout(()=>takeOver(),180);return}
+ if(action==='delete'){
+  if(!confirm('Delete "'+(s.title||'Untitled story')+'"? This cannot be undone.'))return;
+  if(s.cloud&&sb&&me){const {error}=await sb.from('stories').delete().eq('id',s.dbId).eq('user_id',me.id);if(error){showToast('Could not delete: '+error.message);return}cloud=cloud.filter(x=>String(x.id)!==String(id))}
+  else{stories=stories.filter(x=>String(x.id)!==String(id));store('sv_stories',stories)}
+  store('sv_library_selected',selectedLibraryIds().filter(x=>x!==String(id)));
+  if(String(editingId)===String(id))clearEditor();renderHome();renderStories();showToast('Story deleted.');
+ }
+}
+function installStoryHoldMenu(){
+ document.addEventListener('pointerdown',e=>{
+  const card=e.target.closest('.story');if(!card)return;
+  const id=(card.getAttribute('onclick')||'').match(/(?:editStory|openStory)\('([^']+)'\)/)?.[1];if(!id)return;
+  clearTimeout(storyMenuTimer);storyMenuTimer=setTimeout(()=>{suppressStoryClickTarget=card;clearTimeout(storyMenuClickReset);storyMenuClickReset=setTimeout(()=>{suppressStoryClickTarget=null},900);openStoryMenu(id);if(navigator.vibrate)navigator.vibrate(25)},560);
+ });
+ ['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev,()=>clearTimeout(storyMenuTimer),{passive:true}));
+ document.addEventListener('pointermove',e=>{if(Math.abs(e.movementX||0)>12||Math.abs(e.movementY||0)>12)clearTimeout(storyMenuTimer)},{passive:true});
+ document.addEventListener('click',e=>{const clicked=e.target.closest?.('.story');if(!suppressStoryClickTarget||clicked!==suppressStoryClickTarget)return;suppressStoryClickTarget=null;clearTimeout(storyMenuClickReset);e.preventDefault();e.stopImmediatePropagation()},true);
+ document.addEventListener('contextmenu',e=>{const card=e.target.closest('.story');if(!card)return;e.preventDefault();const id=(card.getAttribute('onclick')||'').match(/(?:editStory|openStory)\('([^']+)'\)/)?.[1];if(id)openStoryMenu(id)});
+}
+let autosaveInFlight=false,autosavePending=false,autosavePromise=Promise.resolve();
+function captureWritingSnapshot(){
+ const title=$('storyTitle').value.trim(),body=$('storyBody').value,plan=readStoryPlan();
+ const desc=$('storyDesc').value.trim()?$('storyDesc').value:String(plan.idea||'').slice(0,300);
+ return {id:editingId,title,genre:$('storyGenre').value,desc,body,plan,savedAt:new Date().toISOString()};
+}
+async function autosaveWorkingText(){
+ const initial=captureWritingSnapshot();
+ const hasContent=()=>initial.title||initial.body.trim()||initial.desc.trim()||Object.entries(initial.plan).some(([k,v])=>!['pov','tense','audience','length','chapterTitle','tone','contentLevel','pacing','format'].includes(k)&&String(v||'').trim());
+ if(!hasContent())return;
+ persistLocalStorySnapshot(initial);
+ if(editingId!==null)store('sv_active_story',editingId);
+ const status=$('autosaveStatus');if(status)status.textContent='Saved on this device';
+ if(!me||!sb){
+  let draft=editingId!==null?stories.find(x=>String(x.id)===String(editingId)):null;
+  if(!draft){draft=stories.find(x=>String(x.id)==='working');if(!draft){draft={id:'working'};stories.unshift(draft)}editingId='working'}
+  Object.assign(draft,{title:initial.title||'Untitled draft',genre:initial.genre,desc:initial.desc,body:initial.body,editedBody:initial.body,plan:initial.plan,updated:new Date().toLocaleDateString()});
+  store('sv_stories',stories);store('sv_active_story',editingId);store('sv_editor_backup',{...initial,id:editingId});renderHome();renderStories();return;
+ }
+ // Coalesce overlapping autosaves, but make every caller wait for the cloud write.
+ autosavePending=true;
+ if(autosaveInFlight)return autosavePromise;
+ autosaveInFlight=true;
+ autosavePromise=(async()=>{
+  try{
+   do{
+    autosavePending=false;
+    const snapshot=captureWritingSnapshot();
+    const meaningful=snapshot.title||snapshot.body.trim()||snapshot.desc.trim()||Object.entries(snapshot.plan).some(([k,v])=>!['pov','tense','audience','length','chapterTitle','tone','contentLevel','pacing','format'].includes(k)&&String(v||'').trim());
+    if(!meaningful)continue;
+    persistLocalStorySnapshot(snapshot);
+    const startedFor=editingId;
+    const existing=findStory(startedFor);
+    const row={title:snapshot.title||'Untitled draft',genre:snapshot.genre,description:snapshot.desc,body:snapshot.body,original_body:existing?(existing.originalBody??existing.body??''):snapshot.body,edited_body:snapshot.body,story_plan:snapshot.plan,published:!!existing?.published,author_id:myName(),user_id:me.id,updated_at:new Date().toISOString()};
+    const cloudId=existing?.cloud?existing.dbId:(/^db\d+$/.test(String(startedFor))?Number(String(startedFor).slice(2)):null);
+    const query=cloudId!==null
+      ?sb.from('stories').update(row).eq('id',cloudId).eq('user_id',me.id).select().single()
+      :sb.from('stories').insert(row).select().single();
+    const {data,error}=await query;if(error)throw error;
+    const stillHere=String(editingId)===String(startedFor);
+    const savedId='db'+data.id;
+    if(stillHere)editingId=savedId;
+    cloud=cloud.filter(x=>String(x.id)!==String(startedFor)&&String(x.id)!==savedId);
+    cloud.unshift({id:savedId,dbId:data.id,cloud:true,ai:!!data.ai_generated,user_id:data.user_id,author:data.author_id,title:data.title,genre:data.genre||'Other',desc:data.description||'',body:data.edited_body||data.body||'',editedBody:data.edited_body||data.body||'',originalBody:data.original_body??data.body??'',plan:data.story_plan||{},published:!!data.published});
+    if(stillHere){
+     store('sv_active_story',savedId);
+     const drafts=load('sv_story_drafts',{});
+     // Keep the on-device recovery copy after cloud sync; migrate its key to
+     // the permanent cloud story ID instead of deleting both recovery entries.
+     drafts[String(savedId)]={...snapshot,id:savedId,savedAt:new Date().toISOString()};
+     if(String(startedFor)!==String(savedId))delete drafts[String(startedFor)];
+     store('sv_story_drafts',drafts);
+     store('sv_editor_backup',{...snapshot,id:savedId});
+     if(status)status.textContent='Saved to your account · recovery copy kept on this phone';
+    }
+    renderHome();renderStories();
+   }while(autosavePending);
+  }catch(e){
+   if(status)status.textContent='Saved on this device · cloud sync failed: '+String(e?.message||e).slice(0,110);
+   console.warn('Story autosave:',e);
+  }finally{
+   autosaveInFlight=false;
+   if(autosavePending)scheduleStoryAutosave();
+  }
+ })();
+ return autosavePromise;
+}
+function scheduleStoryAutosave(){const status=$('autosaveStatus');if(status)status.textContent='Saving…';clearTimeout(autosaveTimer);autosaveTimer=setTimeout(autosaveWorkingText,450)}
+function restoreWorkingBackup(){
+ const active=load('sv_active_story',null),drafts=load('sv_story_drafts',{}),backup=load('sv_editor_backup',null);
+ const perStory=active!==null?drafts[String(active)]:drafts.new;
+ // Never restore another story's global backup over the currently selected story.
+ const b=perStory||(backup&&(active===null||String(backup.id)===String(active))?backup:null);
+ if(!b||(!b.title&&!b.body&&!b.desc)){
+  const saved=active!==null?findStory(active):null;
+  if(saved&&canEdit(saved)){editingId=saved.id;$('storyTitle').value=saved.title||'';$('storyGenre').value=saved.genre||'Fantasy';$('storyDesc').value=saved.desc||'';$('storyBody').value=saved.editedBody||saved.body||'';writeStoryPlan(storyPlanFor(saved));$('editorTitle').textContent='Continue your story';setSaveLabel();updateDraftStats();return true}
+  return false;
+ }
+ // Always restore the editor snapshot. Cloud data may load after startup;
+ // retaining its ID lets the next autosave update the same story instead of duplicating it.
+ editingId=(b.id!==undefined&&b.id!==null)?b.id:null;
+ $('storyTitle').value=b.title||'';
+ $('storyGenre').value=b.genre||'Fantasy';
+ $('storyDesc').value=b.desc||'';
+ $('storyBody').value=b.body||'';
+ writeStoryPlan(b.plan||{});
+ $('editorTitle').textContent=editingId!==null&&editingId!=='working'?'Continue your story':'Create a story';
+ if(typeof setSaveLabel==='function')setSaveLabel();updateActiveStoryIndicator();
+ const status=$('autosaveStatus');
+ if(status)status.textContent='Your last writing session has been restored';
+}
+function persistLocalStorySnapshot(snapshot){
+ // Keep a separate recovery copy for each story so switching stories cannot
+ // overwrite the only local backup of another unfinished manuscript.
+ const drafts=load('sv_story_drafts',{});
+ const key=String(snapshot.id===null||snapshot.id===undefined?'new':snapshot.id);
+ drafts[key]=snapshot;
+ store('sv_story_drafts',drafts);
+ store('sv_editor_backup',snapshot);
+}
+function syncWritingContext(){
+ // One shared snapshot is the source of truth for story details, plot, format,
+ // chapter text, AI context and the active-story indicator.
+ const snapshot={id:editingId,title:$('storyTitle')?.value||'',genre:$('storyGenre')?.value||'Fantasy',
+  desc:$('storyDesc')?.value||'',body:$('storyBody')?.value||'',plan:readStoryPlan(),savedAt:new Date().toISOString()};
+ if(!snapshot.title&&!snapshot.desc&&!snapshot.body&&!Object.entries(snapshot.plan).some(([k,v])=>!['pov','tense','audience','length','chapterTitle','tone','contentLevel','pacing','format'].includes(k)&&String(v||'').trim()))return;
+ persistLocalStorySnapshot(snapshot);
+ if(editingId!==null&&editingId!==undefined)store('sv_active_story',editingId);
+ const active=findStory(editingId);
+ if(active&&canEdit(active)){
+  Object.assign(active,{title:snapshot.title||'Untitled draft',genre:snapshot.genre,desc:snapshot.desc,
+   body:snapshot.body,editedBody:snapshot.body,plan:snapshot.plan});
+  if(!active.cloud)store('sv_stories',stories);
+ }
+ updateActiveStoryIndicator();
+}
+function addSimpleAutosaveStatus(){
+ const body=$('storyBody');if(!body)return;
+ $('storyTitle').addEventListener('input',updateActiveStoryIndicator);updateActiveStoryIndicator();
+ const status=document.createElement('div');status.id='autosaveStatus';status.className='save-status';status.textContent='Your writing saves automatically on this device';body.insertAdjacentElement('beforebegin',status);
+ ['storyTitle','storyGenre','storyDesc','storyBody','planIdea','planHero','planConflict','planSetting','planPlot','planCast','planChapters','planPoints','novelTone','novelPOV','novelTense','novelContentLevel','novelPacing','novelAudience','novelLength','chapterTitle','formatLayout','formatFont','formatScreenSize','formatPrintSize','formatPageSize','formatMargins','formatScreenAlignment','formatPrintAlignment','formatScreenParagraphs','formatPrintParagraphs','formatChapterHeading'].forEach(id=>{
+  const el=$(id);if(el){const sync=()=>{syncWritingContext();if(id.startsWith("format"))applyManuscriptFormat();scheduleStoryAutosave()};el.addEventListener('input',sync);el.addEventListener('change',sync)}
+ });
+ // Flush the pending debounce when the app is backgrounded or the page is closed.
+ const flushPendingWriting=()=>{clearTimeout(autosaveTimer);syncWritingContext();autosaveWorkingText()};
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)flushPendingWriting()});
+ window.addEventListener('pagehide',flushPendingWriting);
+}
+
+</script>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js").catch(error => {
+      console.warn("StoryVerse offline support could not start:", error);
+    });
+  });
+}
+</script>
+</body>
+</html>
++(cost/100).toFixed(2):'')+(batch.provider?' · '+escapeHtml(String(batch.provider)):'')+'</p><details id="botBatchDetails-'+escapeHtml(batch.batch_id)+'" open><summary style="cursor:pointer;font-weight:700">Read full batch</summary>'+chapterHtml+'</details>'+(notes?'<div class="notice" style="margin-top:10px"><b>Review notes</b><div class="small" style="white-space:pre-wrap;margin-top:5px">'+escapeHtml(notes)+'</div></div>':'<p class="small">The internal review passed. The final decision belongs to you.</p>')+actions+'</article>';
+}
+async function loadBotApprovals(){
+ const box=$('botApprovalsBox'),status=$('botApprovalStatus'),list=$('botApprovalList'),count=$('botApprovalCount');
+ if(!box||!status||!list||!count)return;
+ if(!sb||!me||!isAdmin){box.style.display='none';list.innerHTML='';count.textContent='';return}
+ box.style.display='block';status.textContent='Loading your approval queue…';list.innerHTML='';
+ const {data,error}=await sb.from('bot_batches').select('batch_id,bot_id,start_chapter,end_chapter,status,review_state,words_produced,cost_cents_actual,provider,started_at,working_state,gemini_notes,final_verdict').in('status',['reviewed','blocked']).in('review_state',['awaiting_approval','owner_rejected']).order('started_at',{ascending:false}).limit(30);
+ if(error){status.textContent='Your approval queue could not load. The owner-only database read policy may need to be applied.';console.warn('Bot approval queue:',error.message);return}
+ const rows=data||[],waiting=rows.filter(row=>row.status==='reviewed'&&row.review_state==='awaiting_approval').length;
+ count.textContent=waiting?'('+waiting+')':'';
+ status.textContent=waiting?waiting+' batch'+(waiting===1?'':'es')+' waiting for your decision.':'No batches are waiting for approval.';
+ list.innerHTML=rows.length?rows.map(renderBotApprovalCard).join():'<p class="small">Your queue is clear.</p>';
+}
+function botApprovalReadLater(batchId){
+ const details=$('botBatchDetails-'+batchId);if(details)details.open=false;
+ showToast('Left in your approval queue.');
+}
+const botDecisionBusy=new Set();
+async function decideBotBatch(batchId,action){
+ if(!me||!isAdmin||!sb){showToast('Only the story owner can decide these batches.');return}
+ if(!['approve','reject'].includes(action)||botDecisionBusy.has(batchId))return;
+ if(action==='reject'&&!confirm('Reject this batch? Its text will remain here, and nothing will be written to your manuscript.'))return;
+ botDecisionBusy.add(batchId);
+ try{
+  const {data,error}=await sb.functions.invoke('story-bot-decision',{body:{batch_id:batchId,action}});
+  if(error)throw error;
+  if(!data?.success)throw new Error(data?.error||'The decision was not confirmed.');
+  showToast(action==='approve'?'Batch approved and saved to your manuscript.':'Batch rejected. Its text remains in your queue.');
+  await loadBotApprovals();
+  if(action==='approve')await refreshLibrary();
+ }catch(error){
+  console.error('Bot batch decision:',error);
+  showToast('Could not '+action+' this batch: '+(error?.message||'Please refresh and try again.'));
+ }finally{botDecisionBusy.delete(batchId)}
+}
+async function checkAdmin(){if(!sb||!me){isAdmin=false;$('adminBtn').style.display='none';if($('botApprovalsBox'))$('botApprovalsBox').style.display='none';return}
+ try{const {data,error}=await sb.rpc('is_admin');isAdmin=!error&&data===true}catch(e){isAdmin=false}
+ $('adminBtn').style.display=isAdmin?'block':'none';
+ if($('botApprovalsBox')){ $('botApprovalsBox').style.display=isAdmin?'block':'none'; if(isAdmin)await loadBotApprovals(); }}
 async function openAdmin(){if(!isAdmin){showToast('Admins only.');return}go('admin');await adminLoad()}
 async function adminLoad(){$('adminBody').innerHTML='<p class="small">Loading…</p>';
  const [pr,wa,st,id,ar,pu]=await Promise.all([
