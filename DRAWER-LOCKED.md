@@ -110,17 +110,17 @@ Not every story needs all fourteen. Empty boxes stay empty.
 
 ## 4. Pools
 
-Genre, plot and format. Drawn at the **start of a novel**, locked for that book, rotating **only at
-book boundaries**. The user changes their own bot.
+Genre, plot and format. Drawn at the **start of a novel**, locked for that book, rotating **only at book
+boundaries**. The user changes their own bot.
 
 ## 5. The decision that removes the overlap
 
 **Tone lives in Writing Rules only.** It governs how the AI writes, which is what that group is for.
 Format does not repeat it.
 
-**Genre lives in Format only.** It is the bot's draw from the pool at the start of a book, and it
-lands in Format's Genre field. The story's own genre is the same value, not a second one: Format is
-where it is set, the Library shows it on the card, and the bot reads it. One field, three readers.
+**Genre lives in Format only.** It is the bot's draw from the pool at the start of a book, and it lands
+in Format's Genre field. The story's own genre is the same value, not a second one: Format is where it
+is set, the Library shows it on the card, and the bot reads it. One field, three readers.
 
 ## 6. The rule that connects the four groups
 
