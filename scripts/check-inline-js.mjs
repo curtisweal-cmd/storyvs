@@ -4,8 +4,8 @@ const targets = ["index.html", "backup.html"];
 let checked = 0;
 for (const target of targets) {
   const html = readFileSync(new URL("../" + target, import.meta.url), "utf8");
-  const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
-  const inline = scripts.filter(([, attrs]) => !/\\bsrc\\s*=/.test(attrs)).map(([, , body]) => body);
+  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+  const inline = scripts.filter(([, attrs]) => !/\bsrc\s*=/.test(attrs)).map(([, , body]) => body);
   if (!inline.length) {
     console.error(`No inline script found in ${target}.`);
     process.exitCode = 1;
