@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { buildPromptContext, DEFAULT_FORMAT, randomizeMissingContext, type StoryContext } from "../../../lib/story-context.ts";
+import { buildPromptContext, DEFAULT_FORMAT, randomizeMissingContext, type StoryContext } from "../_shared/story-context.ts";
 
 // StoryVerse "Take over writing".
 // Tries free AI services in order and only falls back to Gemini (billed) last.
