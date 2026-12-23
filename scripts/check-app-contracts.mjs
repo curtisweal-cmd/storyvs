@@ -9,6 +9,21 @@ const sqlFiles = [
     .map((file) => "../supabase/migrations/" + file),
 ];
 const sql = sqlFiles.map((path) => readFileSync(new URL(path, import.meta.url), "utf8")).join("\n");
+
+// Edge Function source, so RPC calls made from the server are checked too. The
+// frontend alone is not a complete picture: payments, story-ai and story-bot all
+// call database functions.
+const functionDir = new URL("../supabase/functions/", import.meta.url);
+const edgeFiles = [];
+for (const entry of readdirSync(functionDir, { withFileTypes: true })) {
+  if (!entry.isDirectory()) continue;
+  const dir = new URL(entry.name + "/", functionDir);
+  for (const file of readdirSync(dir)) {
+    if (file.endsWith(".ts") || file.endsWith(".js")) edgeFiles.push(new URL(file, dir));
+  }
+}
+const edgeSource = edgeFiles.map((url) => readFileSync(url, "utf8")).join("\n");
+
 const errors = [];
 const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map((m) => m[1]);
 const duplicateIds = [...new Set(ids)].filter((id) => ids.filter((x) => x === id).length > 1);
@@ -50,6 +65,47 @@ for (const table of appTables) {
   }
 }
 
+// Every function defined in the checked-in SQL, by lowercase name.
+const definedFns = new Set(
+  [...sql.matchAll(/create\s+(?:or\s+replace\s+)?function\s+(?:public\.)?([a-zA-Z0-9_]+)\s*\(/gi)]
+    .map((m) => m[1].toLowerCase())
+);
+
+// Calls that are Postgres builtins or catalog helpers, not StoryVerse RPCs.
+const sqlBuiltins = new Set([
+  "coalesce", "greatest", "least", "count", "sum", "max", "min", "avg",
+  "string_agg", "array_append", "array_length", "regexp_split_to_array",
+  "date_trunc", "jsonb_build_object", "to_jsonb", "format", "now",
+  "set_config", "current_setting", "has_function_privilege", "pg_get_functiondef",
+  "pg_get_function_identity_arguments", "pg_get_function_result", "uuid_generate_v4",
+]);
+
+// 1) RP51 drift from code: every .rpc("name") call, in the frontend or in an Edge
+//    Function, must resolve to a committed function. This is the class that
+//    fails only at runtime, on a payment or a credit spend.
+const rpcCalls = new Set([
+  ...[...html.matchAll(/\.rpc\(\s*["']([a-zA-Z0-9_]+)["']/g)].map((m) => m[1]),
+  ...[...edgeSource.matchAll(/\.rpc\(\s*["']([a-zA-Z0-9_]+)["']/g)].map((m) => m[1]),
+]);
+for (const name of rpcCalls) {
+  if (!definedFns.has(name.toLowerCase())) {
+    errors.push("RPC referenced but not defined in checked-in migrations: " + name);
+  }
+}
+
+// 2) Drift inside SQL: functions invoked from policies, triggers or other
+//    function bodies as public.name(...). is_admin is called this way from five
+//    policies and is defined in no committed migration, so an .rpc()-only scan
+//    misses the entire admin-privilege path.
+const sqlCalls = new Set(
+  [...sql.matchAll(/\bpublic\.([a-zA-Z0-9_]+)\s*\(/g)].map((m) => m[1])
+);
+for (const name of sqlCalls) {
+  const key = name.toLowerCase();
+  if (definedFns.has(key) || sqlBuiltins.has(key)) continue;
+  errors.push("SQL references a function not defined in checked-in migrations: " + name);
+}
+
 const edgeCalls = new Set([...html.matchAll(/functions\.invoke\(["']([^"']+)["']/g)].map((m) => m[1]));
 const functionDirs = new Set(
   readdirSync(new URL("../supabase/functions/", import.meta.url), { withFileTypes: true })
@@ -73,5 +129,7 @@ console.log("StoryVerse app contract checks passed:", {
   navigationLinks: navTargets.length,
   buttonHandlers: new Set(handlerRoots).size,
   databaseTables: appTables.size,
+  rpcCalls: rpcCalls.size,
+  sqlFunctionRefs: sqlCalls.size,
   edgeFunctions: edgeCalls.size,
 });
