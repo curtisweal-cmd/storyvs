@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { buildPromptContext, normalizeStoryContext, randomizeMissingContext } from "../_shared/story-context.ts";
+import { buildPromptContext, mergeStoryPlan, normalizeStoryContext, randomizeMissingContext } from "../_shared/story-context.ts";
 
 // StoryVerse series bot: adds the next chapter to every active series in story_series,
 // appending it to the same story so readers get one continuous book.
@@ -117,9 +117,9 @@ async function nextChapter(s: { story_id: number; summary: string; chapters: num
     title: String(story.title || ""),
     genre: String(story.genre || "Fantasy"),
     description: String(story.description || savedPlan.description || ""),
-    characters: savedPlan.characterList ?? savedPlan.characters,
-    chapterIdeas: savedPlan.chapterIdeas ?? savedPlan.chapterOutline ?? savedPlan.chapters,
-    plotPoints: savedPlan.plotPoints ?? savedPlan.points ?? savedPlan.continuity,
+    characters: savedPlan.characters || savedPlan.cast || savedPlan.characterList,
+    chapterIdeas: savedPlan.chapterIdeas || savedPlan.chapterOutline || savedPlan.chapters,
+    plotPoints: savedPlan.plotPoints || savedPlan.points || savedPlan.continuity,
     bookLength: savedPlan.bookLength ?? savedPlan.length,
     chapterHeading: savedPlan.chapterHeading ?? savedPlan.chapterTitle,
   }));
@@ -162,7 +162,7 @@ SUMMARY:
     p_genre: story.genre || "Fantasy",
     p_description: story.description || context.description,
     p_user_id: story.user_id,
-    p_story_plan: context,
+    p_story_plan: mergeStoryPlan(savedPlan, context as unknown as Record<string, unknown>),
     p_versions: [{ title: `${story.title} · ${heading}`, body }],
   });
   if (e1) throw new Error("Atomic series save failed: " + e1.message);

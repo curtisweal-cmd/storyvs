@@ -18,3 +18,5 @@ jobs:
         run: node scripts/check-inline-js.mjs
       - name: Check app and database contracts
         run: node scripts/check-app-contracts.mjs
+      - name: Check the bots read and keep every story box
+        run: node --experimental-strip-types scripts/check-bot-boxes.mjs

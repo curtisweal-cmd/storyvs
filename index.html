@@ -796,7 +796,9 @@ function planText(v){
   const {name,...rest}=x;return [name,...Object.values(rest).map(planText)].filter(Boolean).join(' — ');
  }).filter(Boolean).join('\n');
  if(typeof v==='object')return Object.values(v).map(planText).filter(Boolean).join('\n');
- return String(v);
+ const text=String(v);
+ if(/^\s*[\[{]/.test(text)){try{return planText(JSON.parse(text))}catch(_){}}
+ return text;
 }
 function loadPlanBoxes(p){
  planLoaded={};
