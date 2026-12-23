@@ -111,8 +111,72 @@ const RANDOM_POOLS = {
   ],
 } as const;
 
+/**
+ * The Writing Studio boxes that have no canonical field above. Every writer and
+ * reviewer must see them, and a saved chapter must never drop them.
+ * scripts/check-bot-boxes.mjs fails when the screen has a box missing from here.
+ */
+export const STUDIO_BOXES: Record<string, string> = {
+  worldRules: "World rules",
+  continuityNotes: "Continuity notes",
+  characterHistories: "Character histories",
+  antagonist: "The antagonist",
+  stakes: "Stakes",
+  lowPoint: "The low point",
+  turn: "The turn",
+  endingPlan: "The ending",
+  settingDetails: "Setting details",
+  objects: "Objects that matter",
+  secrets: "Secrets and reveals",
+  threads: "Threads to pay off later",
+  voiceNotes: "Voice notes",
+  timeline: "Timeline",
+  povCharacters: "Point of view characters",
+  themes: "Themes",
+  constraints: "Constraints",
+  dialogue: "Dialogue",
+  ending: "Ending",
+  bookFormat: "Format",
+  genre2: "Second genre",
+  world: "World",
+  keyPoints: "Key points",
+  structure01_opening_hook: "Structure step 1, opening hook",
+  structure02_setup: "Structure step 2, setup",
+  structure03_inciting_incident: "Structure step 3, inciting incident",
+  structure04_first_choice: "Structure step 4, first choice",
+  structure05_first_obstacle: "Structure step 5, first obstacle",
+  structure06_allies_and_clues: "Structure step 6, allies and clues",
+  structure07_raised_stakes: "Structure step 7, raised stakes",
+  structure08_midpoint_twist: "Structure step 8, midpoint twist",
+  structure09_betrayal_or_setback: "Structure step 9, betrayal or setback",
+  structure10_lowest_point: "Structure step 10, lowest point",
+  structure11_discovery: "Structure step 11, discovery",
+  structure12_final_decision: "Structure step 12, final decision",
+  structure13_climax: "Structure step 13, climax",
+  structure14_ending: "Structure step 14, ending",
+};
+const STUDIO_BOX_LIMIT = 1500;
+
+/** The author's own boxes, exactly as stored under their plan keys. */
+export function pickStudioBoxes(plan: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(Object.keys(STUDIO_BOXES).filter((key) => !isMissing(plan?.[key])).map((key) => [key, plan[key]]));
+}
+
+/** Save-time merge: a writer may add to a story plan but never lose what was in it. */
+export function mergeStoryPlan(saved: Record<string, unknown>, next: Record<string, unknown>): Record<string, unknown> {
+  const out = { ...saved };
+  for (const [key, value] of Object.entries(next)) if (!isMissing(value) || isMissing(out[key])) out[key] = value;
+  for (const key of Object.keys(STUDIO_BOXES)) if (!isMissing(saved[key])) out[key] = saved[key];
+  return out;
+}
+
 function isMissing(value: unknown): boolean {
   return value === undefined || value === null || String(value).trim() === "";
+}
+
+/** The first value with something in it. An empty box must not hide an older name that is filled in. */
+function firstText(...values: unknown[]): unknown {
+  return values.find((value) => !isMissing(value));
 }
 
 function choose<T>(values: readonly T[]): T {
@@ -188,11 +252,12 @@ export function normalizeStoryContext(
     chapterHeadingStyle: text(rawFormat.chapterHeadingStyle) || "Number and title, centred",
   } as ManuscriptFormat : undefined;
 
-  const characters = text(partial.characters ?? partial.cast);
-  const chapterIdeas = chapterText(partial.chapterIdeas ?? partial.chapterOutline ?? partial.chapters);
-  const plotPoints = text(partial.plotPoints ?? partial.points ?? partial.continuity);
+  const characters = text(firstText(partial.characters, partial.cast));
+  const chapterIdeas = chapterText(firstText(partial.chapterIdeas, partial.chapterOutline, partial.chapters));
+  const plotPoints = text(firstText(partial.plotPoints, partial.points, partial.continuity));
 
   return {
+    ...pickStudioBoxes(partial),
     ...(text(partial.title) ? { title: text(partial.title) } : {}),
     ...(text(partial.genre) ? { genre: text(partial.genre) } : {}),
     ...(text(partial.description) ? { description: text(partial.description) } : {}),
@@ -211,13 +276,13 @@ export function normalizeStoryContext(
     ...(chapterIdeas ? { chapterIdeas } : {}),
     ...(plotPoints ? { plotPoints } : {}),
     ...(text(partial.idea) ? { idea: text(partial.idea) } : {}),
-    ...(text(partial.mainCharacter ?? partial.hero)
-      ? { mainCharacter: text(partial.mainCharacter ?? partial.hero) }
+    ...(text(firstText(partial.mainCharacter, partial.hero))
+      ? { mainCharacter: text(firstText(partial.mainCharacter, partial.hero)) }
       : {}),
     ...(text(partial.conflict) ? { conflict: text(partial.conflict) } : {}),
     ...(text(partial.setting) ? { setting: text(partial.setting) } : {}),
-    ...(text(partial.plotOutline ?? partial.plot)
-      ? { plotOutline: text(partial.plotOutline ?? partial.plot) }
+    ...(text(firstText(partial.plotOutline, partial.plot))
+      ? { plotOutline: text(firstText(partial.plotOutline, partial.plot)) }
       : {}),
   };
 }
@@ -242,6 +307,7 @@ export function randomizeMissingContext(
   const canonical = normalizeStoryContext(partial as Record<string, unknown>);
   const source: Partial<StoryContext> = { ...partial, ...canonical };
   return {
+    ...pickStudioBoxes(source as Record<string, unknown>),
     title: isMissing(source.title) ? choose(RANDOM_POOLS.title) : String(source.title),
     genre: isMissing(source.genre) ? choose(RANDOM_POOLS.genre) : String(source.genre),
     description: isMissing(source.description)
@@ -278,6 +344,12 @@ export function randomizeMissingContext(
 /** Render every shared field into a consistent, explicit AI prompt section. */
 export function buildPromptContext(ctx: StoryContext): string {
   const value = (v: unknown) => (isMissing(v) ? "Not specified" : String(v).trim());
+  const plan = ctx as unknown as Record<string, unknown>;
+  const boxes = Object.entries(STUDIO_BOXES).filter(([key]) => !isMissing(plan[key])).map(([key, label]) => {
+    const raw = plan[key];
+    const words = (typeof raw === "object" ? JSON.stringify(raw) : String(raw)).trim();
+    return `${label.toUpperCase()}: ${words.length > STUDIO_BOX_LIMIT ? words.slice(0, STUDIO_BOX_LIMIT) + "…" : words}`;
+  });
   return [
     "STORYVERSE CANONICAL STORY CONTEXT — follow these choices consistently.",
     `TITLE: ${value(ctx.title)}`,
@@ -296,6 +368,10 @@ export function buildPromptContext(ctx: StoryContext): string {
     `CENTRAL CONFLICT: ${value(ctx.conflict)}`,
     `SETTING: ${value(ctx.setting)}`,
     `PLOT OUTLINE: ${value(ctx.plotOutline)}`,
+    `TONE: ${value(ctx.tone)}`,
+    `CONTENT LEVEL: ${value(ctx.contentLevel)}`,
+    `PACING: ${value(ctx.pacing)}`,
+    ...(boxes.length ? ["", "THE AUTHOR'S STORY BOXES — draw on all of these. They are the author's decisions.", ...boxes] : []),
     "",
     "STRICT CONTINUITY AND STYLE RULES:",
     "- Preserve the supplied characters, names, relationships, motivations and established facts.",

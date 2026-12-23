@@ -14,6 +14,7 @@ import {
 } from "../_shared/ai.ts";
 import {
   buildPromptContext,
+  mergeStoryPlan,
   DEFAULT_FORMAT,
   normalizeStoryContext,
   randomizeMissingContext,
@@ -167,16 +168,19 @@ function toContext(
   genre: string,
   description: string,
 ): StoryContext {
-  const legacyCharacters = source.characterList ?? source.characters;
+  // Names used by the Writing Studio screen are read too, and the author's edited
+  // text comes before the bot's own older lists.
+  const named = normalizeStoryContext(source);
+  const legacyCharacters = named.characters || source.characterList;
   const legacyChapters = source.chapterOutline ?? source.chapters;
-  const chaptersText = Array.isArray(legacyChapters)
+  const chaptersText = named.chapterIdeas ? named.chapterIdeas : Array.isArray(legacyChapters)
     ? legacyChapters.map((chapter, index) => {
       const item = chapter as ChapterOutline;
       return `Chapter ${item.number || index + 1}: ${item.title || ""}. Goal: ${item.goal || ""}. Beats: ${item.beats || ""}`;
     }).join("\n")
     : String(source.chapterIdeas || "");
   const povValue = String(source.pov || DEFAULT_FORMAT.pov);
-  const pov: StoryContext["pov"] = povValue === "First person" || povValue === "Third person omniscient"
+  const pov: StoryContext["pov"] = povValue === "First person" || povValue === "Second person" || povValue === "Third person omniscient"
     ? povValue
     : "Third person limited";
   const tense: StoryContext["tense"] = /present/i.test(String(source.tense || "")) ? "Present" : "Past";
@@ -193,6 +197,7 @@ function toContext(
   return {
     ...DEFAULT_FORMAT,
     ...source,
+    ...named,
     title,
     genre,
     description,
@@ -202,7 +207,7 @@ function toContext(
     bookLength,
     characters: Array.isArray(legacyCharacters) ? JSON.stringify(legacyCharacters) : String(legacyCharacters || ""),
     chapterIdeas: chaptersText,
-    plotPoints: String(source.plotPoints || source.continuity || source.premise || ""),
+    plotPoints: String(named.plotPoints || source.premise || ""),
     chapterHeading: String(source.chapterHeading || source.chapterTitle || "Chapter 1"),
   } as StoryContext;
 }
@@ -1035,14 +1040,14 @@ Return the complete revised chapter. Preserve everything else and keep at least 
       throw new Error("The batch did not produce three complete manuscript versions.");
     }
 
-    const storyPlan = {
+    const storyPlan = mergeStoryPlan(plan, {
       ...context,
       premise: String(plan.premise || context.description),
       world: String(plan.world || ""),
       continuity,
       chapterOutline: planChapters,
       characterList: cast,
-    };
+    });
     const spentAfter = await monthSpendCents();
     const { error: holdError } = await admin.from("bot_batches").update({
       status: "reviewed",
