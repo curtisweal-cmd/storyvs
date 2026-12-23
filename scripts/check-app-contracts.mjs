@@ -58,7 +58,7 @@ const dbTables = new Set([...sql.matchAll(/create\s+table\s+(?:if\s+not\s+exists
 const appTables = new Set([...html.matchAll(/\.from\(["']([^"']+)["']\)/g)].map((m) => m[1]));
 // Live-only backend tables are explicitly documented until the production migration
 // history has been reconciled into a complete reproducible schema.
-const liveOnlyTables = new Set(["bot_batches"]);
+const liveOnlyTables = new Set(["bot_batches", "story_chapter_versions"]);
 for (const table of appTables) {
   if (!dbTables.has(table) && !liveOnlyTables.has(table)) {
     errors.push("App uses a table absent from checked-in SQL: " + table);
@@ -80,6 +80,18 @@ const sqlBuiltins = new Set([
   "pg_get_function_identity_arguments", "pg_get_function_result", "uuid_generate_v4",
 ]);
 
+// Database functions that exist in production but whose SQL has never been
+// committed. Presence was recorded from the live database in
+// BOT-FIXES-REMAINING.md ("Database facts confirmed during this pass").
+// Remove a name here as soon as its definition lands in supabase/migrations.
+const liveOnlyFunctions = new Set([
+  "append_story_with_versions",
+  "approve_story_bot_batch",
+  "claim_story_bot_batch",
+  "reject_story_bot_batch",
+  "save_story_with_versions",
+]);
+
 // 1) RP51 drift from code: every .rpc("name") call, in the frontend or in an Edge
 //    Function, must resolve to a committed function. This is the class that
 //    fails only at runtime, on a payment or a credit spend.
@@ -88,7 +100,7 @@ const rpcCalls = new Set([
   ...[...edgeSource.matchAll(/\.rpc\(\s*["']([a-zA-Z0-9_]+)["']/g)].map((m) => m[1]),
 ]);
 for (const name of rpcCalls) {
-  if (!definedFns.has(name.toLowerCase())) {
+  if (!definedFns.has(name.toLowerCase()) && !liveOnlyFunctions.has(name.toLowerCase())) {
     errors.push("RPC referenced but not defined in checked-in migrations: " + name);
   }
 }
@@ -97,12 +109,15 @@ for (const name of rpcCalls) {
 //    function bodies as public.name(...). is_admin is called this way from five
 //    policies and is defined in no committed migration, so an .rpc()-only scan
 //    misses the entire admin-privilege path.
+//    "public.stories (" also matches this pattern in create table, insert into,
+//    references and "create index ... on", so known table names are skipped.
+const tableNames = new Set([...dbTables, ...liveOnlyTables].map((name) => name.toLowerCase()));
 const sqlCalls = new Set(
   [...sql.matchAll(/\bpublic\.([a-zA-Z0-9_]+)\s*\(/g)].map((m) => m[1])
 );
 for (const name of sqlCalls) {
   const key = name.toLowerCase();
-  if (definedFns.has(key) || sqlBuiltins.has(key)) continue;
+  if (definedFns.has(key) || sqlBuiltins.has(key) || tableNames.has(key) || liveOnlyFunctions.has(key)) continue;
   errors.push("SQL references a function not defined in checked-in migrations: " + name);
 }
 
@@ -124,6 +139,7 @@ if (errors.length) {
   for (const error of errors) console.error(" - " + error);
   process.exit(1);
 }
+console.log("Live-only database functions still missing from migrations:", [...liveOnlyFunctions].filter((name) => !definedFns.has(name)).join(", ") || "none");
 console.log("StoryVerse app contract checks passed:", {
   pages: pageIds.size,
   navigationLinks: navTargets.length,
