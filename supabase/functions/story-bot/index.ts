@@ -341,6 +341,17 @@ Deno.serve(async (req) => {
       const { data: signedIn } = token ? await admin.auth.getUser(token) : { data: null };
       if (!signedIn?.user || signedIn.user.id !== await ownerAccount()) return json({ error: "Not authorised." }, 401);
       const asked = await req.clone().json().catch(() => ({})) as Record<string, unknown>;
+      // The Approvals list. Read only, and only batches held for this signed-in owner,
+      // which is the same ownership check story-bot-decision makes.
+      if (asked.action === "list") {
+        const { data, error } = await admin.from("bot_batches").select("*")
+          .in("status", ["reviewed", "blocked"])
+          .in("review_state", ["awaiting_approval", "owner_rejected"])
+          .eq("working_state->>user_id", signedIn.user.id)
+          .limit(100);
+        if (error) return json({ error: "Could not read the approval queue: " + error.message }, 500);
+        return json({ batches: data || [] });
+      }
       manualRun = String(asked.run_id || "").replace(/[^a-zA-Z0-9-]/g, "").slice(0, 40);
       if (asked.manual !== true || manualRun.length < 8) return json({ error: "Start a batch from the Approvals tab." }, 400);
     }
