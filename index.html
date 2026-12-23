@@ -2033,6 +2033,7 @@ async function checkAdmin(){if(!sb||!me){isAdmin=false;$('adminBtn').style.displ
  setTimeout(async()=>{if(isAdmin)await window.loadBotApprovals?.();showBotStatus();if(isAdmin)loadMembership()},50)}
 let botRunning=false,botRunStopped=false;
 const BOT_STAGES={plan:'Planning the story',continuation_plan_generate:'Planning the next chapters',continuation_plan_review:'Checking the plan',continuation_plan_revision:'Improving the plan',write:'Writing',review:'Reviewing a chapter',rewrite:'Rewriting a chapter',finalize:'Checking the chapters fit together'};
+let botRetryWait=15000;
 async function runBotBatch(bot){
  if(botRunning)return;if(!sb||!me||!isAdmin){showToast('Admins only.');return}
  const name=bot==='romance'?'Romance':'Dark Fantasy',out=$('botRunStatus'),key='sv_bot_run_'+bot,buttons=document.querySelectorAll('[data-bot-run]'),stop=$('botRunStop');
@@ -2040,18 +2041,26 @@ async function runBotBatch(bot){
  if(!confirm((resuming?'Carry on with the '+name+' batch you started':'Have the '+name+' bot write three chapters')+'? This uses your AI keys, within the monthly limit.'))return;
  if(!resuming){run={id:crypto.randomUUID(),at:Date.now()};store(key,run)}
  botRunning=true;botRunStopped=false;buttons.forEach(b=>b.disabled=true);stop.style.display='';stop.textContent='Pause';out.textContent='Starting the '+name+' bot…';
- let locked=0,note='';
+ let locked=0,dropped=0,note='',wake=null;
+ const stayAwake=async()=>{try{if(document.visibilityState==='visible')wake=await navigator.wakeLock?.request('screen')}catch(_){}};
+ document.addEventListener('visibilitychange',stayAwake);stayAwake();
  try{
   for(let step=0;step<60;step++){
    if(botRunStopped){note='Paused. Tap '+name+' to carry on from here.';return}
    const {data,error}=await sb.functions.invoke('story-bot',{body:{bot,manual:true,run_id:run.id}});
    if(error){
     let msg='',status=error.context?.status;try{msg=(await error.context.json())?.error}catch(_){}
-    if(!status||status===401||status===423)throw new Error('The new bot code is not running in Supabase yet, so nothing was written.');
+    // No status means the answer never reached the phone. The bot saves every step, so ask again.
+    if(!status){
+     if(++dropped>8)throw new Error('The connection keeps dropping. Everything finished so far is saved. Wait five minutes, then tap '+name+' to carry on.');
+     out.textContent='Lost the connection. Trying again by itself…';await new Promise(r=>setTimeout(r,botRetryWait));step--;continue;
+    }
+    if(status===401)throw new Error('Your sign-in has run out. Log out and back in, then tap '+name+' to carry on. Everything finished so far is saved.');
+    if(status===423)throw new Error('Bot writing is locked in Supabase, so nothing new was written.');
     throw new Error((msg||'The bot stopped.')+' Tap '+name+' to try again from where it got to.');
    }
-   if(data?.skipped==='batch-locked'){if(++locked>12)throw new Error('The last step is still finishing. Wait a few minutes, then tap '+name+' again.');out.textContent='Waiting for the last step to finish…';await new Promise(r=>setTimeout(r,15000));continue}
-   locked=0;
+   if(data?.skipped==='batch-locked'){if(++locked>40)throw new Error('The last step is still finishing. Wait a few minutes, then tap '+name+' again.');out.textContent='Waiting for the last step to finish…';await new Promise(r=>setTimeout(r,botRetryWait));step--;continue}
+   locked=0;dropped=0;
    if(data?.skipped==='awaiting-approval'||data?.skipped==='already-ran'){localStorage.removeItem(key);note='This bot already has a batch waiting below. Decide on that one first.';return}
    if(data?.skipped==='budget'){note='This month’s AI limit has been reached, so the bot did not run.';return}
    if(data?.status==='awaiting_approval'){localStorage.removeItem(key);note='Done. The '+name+' batch is below for you to read.';return}
@@ -2060,7 +2069,7 @@ async function runBotBatch(bot){
   }
   note='This is taking longer than it should. Tap '+name+' to carry on.';
  }catch(e){note=e?.message||'The bot stopped.'}
- finally{botRunning=false;buttons.forEach(b=>b.disabled=false);stop.style.display='none';await window.loadBotApprovals?.();showBotStatus();out.textContent=note}
+ finally{document.removeEventListener('visibilitychange',stayAwake);wake?.release?.().catch(()=>{});botRunning=false;buttons.forEach(b=>b.disabled=false);stop.style.display='none';await window.loadBotApprovals?.();showBotStatus();out.textContent=note}
 }
 async function refreshBotWork(){
  const out=$('libBotStatus');out.textContent='Checking…';await window.loadBotApprovals?.();await refreshLibrary();showBotStatus();
