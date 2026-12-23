@@ -1376,6 +1376,14 @@ Deno.serve(async (req) => {
     const age = workerAgeMs();
     if (age > 75000 && age < 140000) return json({ error: "Starting a fresh worker.", retry: true }, 503);
 
+    // Marked as running before answering, so the app never reads the old "stopped" straight after a restart.
+    if (row && row.status !== "running" && body.chained !== true) {
+      const { error: resumeError } = await admin.from("bot_batches").update({
+        status: "running", review_state: "pending", error: null, blocked_reason: null, finished_at: null,
+      }).eq("batch_id", row.batch_id);
+      if (resumeError) throw new Error("Could not restart the batch: " + resumeError.message);
+    }
+
     const work = runAndContinue(req.url, authorization, {
       bot, manual: true, run_id: runId, chained: body.chained === true, link: Number(body.link || 0), background: true,
     });

@@ -2057,7 +2057,10 @@ async function watchBot(bot,start){
  botRunning=true;botRunStopped=false;buttons.forEach(b=>b.disabled=true);stop.style.display='';stop.textContent='Pause';
  let note='',idle=0,kicks=0,last='';
  const kick=async chained=>{
-  const r=await botCall({...body,background:true,chained});
+  let r=await botCall({...body,background:true,chained});
+  // The server was busy or the signal dropped: keep trying for about two minutes.
+  for(let n=0;n<14&&!r.data&&(!r.status||r.status>=500)&&!botRunStopped;n++){out.textContent='Starting the '+name+' bot. The server is busy, trying again…';await wait(Math.min(botRetryWait,9000));r=await botCall({...body,background:true,chained})}
+  if(!r.data&&(!r.status||r.status>=500)&&!botRunStopped)throw new Error((r.msg||'The server did not answer.')+' Everything finished so far is saved.'+again);
   if(r.status===401)throw new Error('Your sign-in has run out. Log out and back in, then tap '+name+' to carry on. Everything finished so far is saved.');
   if(r.status&&r.status<500)throw new Error((r.msg||'The bot could not start.')+again);
   if(r.data?.skipped==='awaiting-approval'){localStorage.removeItem(botKey(bot));throw new Error('This bot already has a batch waiting below. Decide on that one first.')}
