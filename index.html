@@ -232,6 +232,7 @@ body{font-family:'SV Sans',system-ui,sans-serif}
 header{padding:10px 14px!important;background:#0e0b22f5!important;border-bottom:1px solid #6b5620!important}
 .ws-brand{display:flex;align-items:center;gap:7px;min-width:0}.ws-brand img{width:40px;height:40px;object-fit:contain;filter:drop-shadow(0 0 7px #ffae2088)}.ws-tag{font-size:12px;color:var(--muted);white-space:nowrap}
 .logo{font:600 25px/1.05 var(--serif)!important;letter-spacing:-.4px}.logo span{font-style:italic;background:linear-gradient(#ffe9a0 15%,#ffbf2e 50%,#e08a10);-webkit-background-clip:text;background-clip:text;color:transparent!important;padding-right:3px}
+@media(max-width:430px){.coins-word{display:none}}
 .coins{flex:none;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 h1,h2,h3,h4{font-weight:600}
 .btn{font-family:var(--serif);font-weight:600!important;border-radius:13px!important;min-height:44px;background:linear-gradient(#ffe07a,#ffb92e 55%,#e8920e)!important;border-color:#ffe9a8!important;color:#241700!important;box-shadow:0 0 11px #ffb82e55}
@@ -279,7 +280,7 @@ h1,h2,h3,h4{font-weight:600}
 </head>
 <body>
 <div class="app">
-<header><div class="brand"><div class="ws-brand"><img src="./assets/feather.png" alt="" width="40" height="40"><div><div class="logo">Story<span>Verse</span></div><div class="ws-tag">Write • Share • Collaborate</div></div></div><button class="coins" onclick="openCredits()">Account · <span id="coinCount">Log in</span></button></div></header>
+<header><div class="brand"><div class="ws-brand"><img src="./assets/feather.png" alt="" width="40" height="40"><div><div class="logo">Story<span>Verse</span></div><div class="ws-tag">Write • Share • Collaborate</div></div></div><button class="coins" onclick="openCredits()"><span class="coins-word">Account · </span><span id="coinCount">Log in</span></button></div></header>
 
 <main>
 <section id="profile" class="page"><div class="section-head"><h2>Your account</h2></div><h2>Your creator space</h2><div class="profilebox"><div class="profileicon">✦</div><label>Display name</label><input class="field" id="displayName" placeholder="Your creator name"><label>About you</label><textarea class="field" id="aboutMe" placeholder="Tell the community what you love creating…"></textarea><button class="btn" onclick="saveProfile()">Save profile</button></div>
@@ -2359,7 +2360,7 @@ function addSimpleAutosaveStatus(){
 
 </script>
 
-<script src="./assets/bot-approvals.js"></script>
+<script src="./assets/bot-approvals.js?v=2"></script>
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
