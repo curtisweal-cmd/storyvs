@@ -88,6 +88,14 @@ function renderBotApprovalCard(batch) {
   article.append(details);
 
   const reviewSummary = state.review_summary && typeof state.review_summary === "object" ? state.review_summary : null;
+  const choice = reviewSummary?.book_choice;
+  if (choice?.reason) {
+    const picked = document.createElement("p");
+    picked.className = "small";
+    picked.style.marginTop = "10px";
+    picked.textContent = (choice.chosen_by === "gemini" ? "Why Gemini picked this: " : "Why this book: ") + String(choice.reason);
+    article.append(picked);
+  }
   if (reviewSummary) {
     const reviewDetails = document.createElement("details");
     reviewDetails.style.marginTop = "10px";
