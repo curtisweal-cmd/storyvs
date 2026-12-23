@@ -307,10 +307,12 @@ h1,h2,h3,h4{font-weight:600}
 <details class="profilebox" id="membershipBox" style="margin-top:14px"><summary>Membership</summary>
 <p class="small" id="membershipStatus">Checking your membership…</p>
 <button class="btn secondary" id="membershipManage" style="width:100%;display:none;margin-top:8px" onclick="manageMembership()">Manage membership</button>
+<button class="btn secondary" id="membershipBeta" style="width:100%;display:none;margin-top:8px" onclick="activateBetaPlus()">Turn on free beta Plus for my account</button>
 <button class="btn ghost" id="membershipBuy" style="width:100%" onclick="startMembership()">Join StoryVerse Plus</button>
 <p class="small">$6.99 CAD a month for 100 AI generations. Stripe handles payment, and you can cancel any time.</p>
 </details>
 <button class="btn secondary" id="adminBtn" style="width:100%;display:none;margin:12px 0 8px" onclick="openAdmin()">🛠 Admin panel</button>
+<div class="profilebox" id="backupBox" style="margin:0 0 12px"><h3 style="margin:0 0 4px">Back up my stories</h3><p class="small">Saves every story you own, with its boxes and saved versions, to this phone.</p><button type="button" class="btn secondary" id="backupBtn" onclick="downloadBackup()">Download backup</button> <button type="button" class="btn ghost" onclick="downloadBackup(true)">Readable copy</button></div>
 <button class="btn ghost" onclick="logout()">Log out</button>
 </div>
 
@@ -1323,8 +1325,10 @@ async function loadMembership(){
   const {data,error}=await sb.from('storyverse_subscriptions').select('status,current_period_end,cancel_at_period_end,stripe_customer_id').eq('user_id',me.id).maybeSingle();
   if(error)throw error;
   membershipActive=!!data&&['active','trialing'].includes(data.status);
+  const beta=data?.status==='beta'&&(!data.current_period_end||new Date(data.current_period_end)>new Date());$('membershipBeta').style.display=isAdmin&&!membershipActive&&!beta?'block':'none';
   const status=$('membershipStatus'),buy=$('membershipBuy'),manage=$('membershipManage');
   if(!status)return;
+  if(beta){status.textContent='Free beta Plus is on. You get 100 AI generations each calendar month.';buy.style.display='none';manage.style.display='none';return}
   if(membershipActive){
    const end=data.current_period_end?new Date(data.current_period_end).toLocaleDateString():'';
    status.textContent='Plus is active'+(end?' until '+end:'')+(data.cancel_at_period_end?' · set to end after this period':'')+'.';
@@ -1348,6 +1352,11 @@ async function billingAction(action){
   if(!data?.url)throw new Error('Stripe did not return a checkout link.');
   window.location.href=data.url;
  }catch(e){showToast(e.message||'Billing is not ready yet.');if(btn){btn.disabled=false;btn.textContent=btn.dataset.old||'Try again'}}
+}
+async function activateBetaPlus(){
+ const btn=$('membershipBeta');btn.disabled=true;
+ try{const {error}=await sb.rpc('sv_activate_beta_plus');if(error)throw error;await loadMembership();showToast('Free beta Plus is on. No payment was taken.')}
+ catch(e){showToast('Could not turn on beta Plus: '+(e?.message||'please try again.'))}finally{btn.disabled=false}
 }
 function startMembership(){billingAction('checkout')}
 function manageMembership(){billingAction('portal')}
@@ -1995,6 +2004,22 @@ async function loadCreatorEarnings(){
   activity.innerHTML=rewardRows.length?rewardRows.slice(0,8).map(x=>'<div style="padding:7px 0;border-bottom:1px solid var(--line)">'+escapeHtml(String(x.credits))+' reward credits · Story #'+escapeHtml(String(x.story_id))+' · '+escapeHtml(new Date(x.created_at).toLocaleDateString())+'</div>').join(''):'No creator rewards have been recorded yet.';
  }catch(e){credits.textContent='—';views.textContent='—';activity.textContent='Creator activity could not load: '+(e?.message||'Please try again.') }
 }
+async function downloadBackup(readable=false){
+ if(!sb||!me){showToast('Log in first.');return}
+ const btn=$('backupBtn');btn.disabled=true;
+ try{
+  const all=async(table,order)=>{const out=[];for(let from=0;;from+=100){const {data,error}=await sb.from(table).select('*').eq('user_id',me.id).order(order,{ascending:true}).range(from,from+99);if(error)throw error;out.push(...(data||[]));if((data||[]).length<100)return out}};
+  flushWriting();await autosavePromise;
+  const list=await all('stories','id'),versions=await all('story_versions','id');
+  if(!list.length)throw new Error('No stories were found on this account.');
+  const day=new Date().toLocaleDateString('en-CA');
+  const text=readable?list.map(x=>(x.title||'Untitled')+'\n'+'='.repeat(40)+'\n\n'+String(x.edited_body||x.body||'')).join('\n\n\n'):JSON.stringify({app:'StoryVerse',made_at:new Date().toISOString(),stories:list,story_versions:versions,phone_copies:load('sv_story_drafts',{})},null,1);
+  const url=URL.createObjectURL(new Blob([text],{type:readable?'text/plain':'application/json'})),a=document.createElement('a');
+  a.href=url;a.download='StoryVerse '+(readable?'stories ':'backup ')+day+(readable?'.txt':'.json');document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  showToast('Backup made: '+list.length+' stor'+(list.length===1?'y':'ies')+(readable?'.':' and '+versions.length+' saved versions.')+' Check your Downloads.');
+ }catch(e){showToast('Backup did not finish: '+(e?.message||'please try again.'))}
+ finally{btn.disabled=false}
+}
 async function saveProfile(){store('sv_name',$('displayName').value);store('sv_about',$('aboutMe').value);
  if(me&&sb){let {error}=await sb.from('profiles').upsert({id:me.id,name:$('displayName').value.trim(),about:$('aboutMe').value});if(error){showToast('Could not save: '+error.message);return}renderAcct();showToast('Profile saved to your account.');return}
  showToast('Profile saved on this phone.')}
@@ -2004,7 +2029,7 @@ async function checkAdmin(){if(!sb||!me){isAdmin=false;$('adminBtn').style.displ
  try{const {data,error}=await sb.rpc('is_admin');isAdmin=!error&&data===true}catch(e){isAdmin=false}
  $('adminBtn').style.display=isAdmin?'block':'none';
  if($('botApprovalsBox')){$('botApprovalsBox').style.display=isAdmin?'block':'none';if(isAdmin)setTimeout(()=>window.loadBotApprovals?.(),0);else window.clearBotApprovals?.()}
- setTimeout(async()=>{if(isAdmin)await window.loadBotApprovals?.();showBotStatus()},50)}
+ setTimeout(async()=>{if(isAdmin)await window.loadBotApprovals?.();showBotStatus();if(isAdmin)loadMembership()},50)}
 async function refreshBotWork(){
  const out=$('libBotStatus');out.textContent='Checking…';await window.loadBotApprovals?.();await refreshLibrary();showBotStatus();
 }
@@ -2039,7 +2064,7 @@ function adminRender(){const approvals=adminAt==='approvals';$('adminApprovals')
   b.innerHTML=`<div class="admin-tiles">${tile(d.profiles.length,'People','people')}${tile(d.stories.length,'Stories','stories')}${tile(d.stories.filter(s=>s.published).length,'Published','stories')}${tile(cr,'Credits people hold','people')}${tile(salesTotal(real),'Sales, real money','sales')}${tile(tests,'Test purchases','sales')}${tile(recoveryCopies().length,'Recovery copies','recovery')}${tile(activityItems().length,'Recent activity','activity')}</div>${aBtn('↻ Refresh','adminLoad()')}`;return}
  if(adminAt==='activity'){const rows=activityItems();b.innerHTML=rows.length?rows.slice(0,80).map(x=>aRow(x.what,x.who+' · '+new Date(x.at).toLocaleString(),x.btn)).join(''):'<div class="empty">Nothing has happened yet.</div>';return}
  if(adminAt==='people'){b.innerHTML=d.profiles.length?d.profiles.map(p=>{const w=d.wallets.find(x=>x.user_id===p.id);const bal=w?w.balance:0;
-   return aRow(escapeHtml(p.name||'(no name)'),`${bal} credits · joined ${aDate(p.created_at)} · ${d.stories.filter(s=>s.user_id===p.id).length} stories`,aBtn('Set credits',`adminCredits('${p.id}',${bal})`))}).join(''):'<div class="empty">No profiles yet.</div>';return}
+   return aRow(escapeHtml(p.name||'(no name)'),`${bal} credits · joined ${aDate(p.created_at)} · ${d.stories.filter(s=>s.user_id===p.id).length} stories`,aBtn('Give credits',`adminGiveCredits('${p.id}')`)+aBtn('Set credits',`adminCredits('${p.id}',${bal})`))}).join(''):'<div class="empty">No profiles yet.</div>';return}
  if(adminAt==='stories'){b.innerHTML=d.stories.length?d.stories.map(s=>aRow(escapeHtml(s.title||'Untitled'),`${s.ai_generated?'✦ AI · ':''}${escapeHtml(s.author||aName(s.user_id))} · ${escapeHtml(s.genre||'')} · ${s.published?'Published':'Draft'} · ${aDate(s.updated_at)}${d.views[s.id]?` · 👁 ${d.views[s.id].n} reads, last ${new Date(d.views[s.id].last).toLocaleString()}`:' · 👁 0 reads'}`,
    aBtn(s.published?'Unpublish':'Publish',`adminPublish(${s.id},${!s.published})`)+aBtn('Delete',`adminDelete('stories',${s.id})`,1))).join(''):'<div class="empty">No stories yet.</div>';return}
  if(adminAt==='sales'){const real=d.purchases.filter(x=>!isTestSale(x));b.innerHTML=`<p class="small">Real money: <b>${salesTotal(real)}</b> from ${real.length} purchase${real.length===1?'':'s'}. Test purchases are marked and not counted.</p>`+(d.purchases.length?d.purchases.map(x=>aRow(`${escapeHtml(x.pack||'Credit pack')} · ${x.credits} credits`,`${isTestSale(x)?'<b>TEST</b> · ':''}${escapeHtml(aName(x.user_id))} · $${((x.amount||0)/100).toFixed(2)} ${escapeHtml((x.currency||'').toUpperCase())} · ${aDate(x.created_at)}`)).join(''):'<div class="empty">No purchases yet.</div>')}}
@@ -2070,10 +2095,31 @@ function restoreRecovery(i){
  $('storyTitle').value=(c.title||'Untitled')+' (recovered)';setSelectValue('storyGenre',c.genre||'Fantasy');$('storyDesc').value=c.desc||'';$('storyBody').value=c.body||'';writeStoryPlan(c.plan||{});
  $('storyBody').dispatchEvent(new Event('input',{bubbles:true}));showToast('Restored as a new story.');
 }
-async function adminCredits(uid,cur){const v=prompt('New credit balance for '+aName(uid)+':',cur);if(v===null)return;const n=parseInt(v,10);
- if(!(n>=0)){showToast('Enter a number 0 or higher.');return}
- const {data,error}=await sb.from('wallets').update({balance:n,updated_at:new Date().toISOString()}).eq('user_id',uid).select('user_id');
- if(error||!data||!data.length){console.warn('Set credits:',error?.message||'no rows changed');alert('Credits were not changed. The database does not let the app change credits directly, which is a safety rule. It needs a small server update first.');return}showToast('Credits set to '+n+'.');if(uid===me.id)loadWallet(true);await adminLoad()}
+async function adminGiveCredits(uid){
+ const v=prompt('How many credits to give '+aName(uid)+'? Use a minus sign to take credits away.','10');if(v===null)return;
+ const n=Number(v.trim());if(!Number.isInteger(n)||!n){showToast('Enter a whole number, like 10 or -5.');return}
+ await adjustCredits(uid,n,'Given from the admin panel');
+}
+async function adminCredits(uid,cur){
+ const v=prompt('New credit balance for '+aName(uid)+':',cur);if(v===null)return;
+ const n=Number(v.trim());if(!v.trim()||!Number.isInteger(n)||n<0){showToast('Enter a whole number, 0 or higher.');return}
+ // Work from the balance right now, not the one on screen, in case they spent some since.
+ const {data,error}=await sb.from('wallets').select('balance').eq('user_id',uid).maybeSingle();
+ if(error){showToast('Could not read their balance. Nothing was changed.');return}
+ const change=n-(data?.balance||0);if(!change){showToast('They already have '+n+' credits.');await adminLoad();return}
+ await adjustCredits(uid,change,'Balance set from the admin panel');
+}
+let creditsBusy=false;
+async function adjustCredits(uid,amount,reason){
+ if(creditsBusy)return;creditsBusy=true;
+ try{
+  const {data,error}=await sb.rpc('admin_adjust_credits',{p_user_id:uid,p_amount:amount,p_reason:reason});
+  if(error)throw error;
+  const row=Array.isArray(data)?data[0]:data;if(!Number.isInteger(row?.new_balance))throw new Error('The database did not confirm the change.');
+  showToast(aName(uid)+' now has '+row.new_balance+' credits.');if(uid===me.id){walletAt=0;loadWallet(true)}await adminLoad();
+ }catch(e){console.warn('Credits:',e);showToast('Credits were not changed: '+(e?.message||'please try again.'))}
+ finally{creditsBusy=false}
+}
 async function adminPublish(id,on){const {error}=await sb.from('stories').update({published:on,updated_at:new Date().toISOString()}).eq('id',id);
  if(error){showToast('Could not change it: '+error.message);return}showToast(on?'Story published.':'Story hidden.');await adminLoad();loadCloud()}
 async function adminDelete(table,id){const what={stories:'story',ideas:'idea',art:'art post'}[table];
