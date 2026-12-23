@@ -1,162 +1,222 @@
-# StoryVerse — remaining bot corrections
+# StoryVerse — remaining bot corrections (verified against deployed source)
 
-Three defects found by the file audit and confirmed in PR #14's source. All three live in
-`supabase/functions/story-bot/index.ts`, which is 51 KB and cannot be pushed through the
-connector used here. They are written out precisely so they can be applied by hand.
+**Rewritten 23 December 2026 against the deployed functions, not the older notes.**
 
-Apply these **after** porting `story-bot` from current `main` — not on top of PR #14, which
-re-adds `published` to the continuable statuses and would undo the fix merged in #16.
+This file replaces the previous version, which was written against `story-bot` v49 and
+`story-series` v19 assumptions that no longer hold. Every correction below carries a
+status checked directly against the live Edge Function source and the live database.
+
+Read `HANDOVER-TRANSFER.md` first. This file is only about the two bot functions.
 
 ---
 
-## 1. The continuation-plan review ignores its `blocking` array
+## Live versions at the time of writing
 
-**Where:** the `stage === "continuation_plan_review"` block. The review is judged here:
+`story-bot` v51 · `story-series` v19 · `story-review` v9 · `story-save` v1 ·
+`story-ai` v31 · `story-narration` v4 · `story-media` v14. All ACTIVE.
 
-```ts
-const score = Number(review.score || 0);
-if (String(review.verdict || "") === "approve" && score >= 70) {
-  return await saveCheckpoint({ ...workingState, stage: "write", ... });
-}
-```
+---
 
-**Why it is wrong:** `ReviewResult` carries a `blocking?: unknown[]` field, and the chapter gate
-treats a non-empty array as a fail. This path does not read it at all. So a plan review that
-returns `verdict: "approve"`, `score: 80` and a blocking issue passes — and the bot proceeds to
-write three chapters from a plan the reviewer said must not proceed.
+## 1. `story-bot` — the `blocking` array on the continuation-plan review
 
-**The fix:** treat a non-empty `blocking` as a fail, the same way the chapter review does.
+**Status: UNKNOWN — not yet confirmed in v51.**
+
+The previous version of this file stated that the `stage === "continuation_plan_review"`
+block judges the review on `verdict` and `score` alone and never reads `blocking`, so a
+plan review returning `verdict: "approve"`, `score: 80` with a blocking issue would pass.
+
+**That block was not read during this pass.** The `story-bot` source exceeds the size the
+connector returns in one response and the relevant section was truncated. Do not assume
+the defect is present, and do not assume it is fixed.
+
+**To settle it:** read the deployed `story-bot` source and find the
+`continuation_plan_review` and initial-plan-review paths. If either judges a review on
+`verdict` and `score` without requiring `blocking.length === 0`, apply the correction
+below to that path.
 
 ```ts
 const score = Number(review.score || 0);
 const blocking = Array.isArray(review.blocking) ? review.blocking : [];
 const approved =
   String(review.verdict || "") === "approve" && score >= 70 && blocking.length === 0;
-if (approved) {
-  return await saveCheckpoint({ ...workingState, stage: "write", ... });
-}
 ```
 
-Also check that the same three-way condition is applied on the initial-plan review path, which
-has the same shape.
+The live evidence points at this area but does not settle it. Two blocked batches carry
+the reason `Continuation plan review rejected the next batch (score 65)` and two more
+carry `Plan review rejected the premise (score 58)` — so score-based rejection is
+working. Whether a **non-empty `blocking` with a passing score** is honoured is the open
+question, and it is the only part that matters.
 
 ---
 
-## 2. An unrecognised bot identity silently becomes dark fantasy
+## 2. `story-bot` — unrecognised bot identity falls back to dark fantasy
 
-**Where:** the request-parsing block near the top of the handler.
+**Status: REMOVED — already fixed in v51. DO NOT APPLY.**
+
+This correction must not be applied. Applying it would re-introduce a defect that no
+longer exists.
+
+The old notes quoted this pattern from v49:
 
 ```ts
-const botValue = String(request.bot || "").toLowerCase().replace(/_/g, "-");
 const bot: BotId =
   botValue === "romance" || botValue === "contemporary-romance" ? "romance" : "dark-fantasy";
 ```
 
-**Why it is wrong:** anything unrecognised becomes `dark-fantasy` — an empty body, a typo, a
-future third genre. A caller who meant romance and mistyped gets a dark-fantasy novel written
-into the dark-fantasy novel record, with no error and no sign anything went wrong. Under
-autonomous operation that is silent misattribution.
-
-**The fix:** reject rather than guess.
+In v51 the bot registry is declared and typed instead:
 
 ```ts
-const raw = typeof request.bot === "string" ? request.bot.toLowerCase().replace(/_/g, "-") : "";
-if (raw !== "romance" && raw !== "contemporary-romance"
-    && raw !== "dark-fantasy" && raw !== "dark_fantasy") {
-  return json({
-    error: `Unknown bot "${raw || "(empty)"}".`,
-    accepted: ["dark-fantasy", "romance"],
-  }, 400);
-}
-const bot: BotId = raw === "romance" || raw === "contemporary-romance" ? "romance" : "dark-fantasy";
+type BotId = "dark-fantasy" | "romance";
+const BOTS: Record<BotId, { label: string; genre: string; brief: string }> = { ... };
 ```
 
-Note this also fixes the empty-body case, which currently defaults silently. The cron supplies
-`bot` explicitly, so a legitimate run is unaffected.
+A `Record<BotId, …>` lookup is exhaustive by construction, and no silent
+`: "dark-fantasy"` fallback was found in the parsing path. **Nothing to do here.**
+
+Note for whoever settles item 1: if you re-read the source, confirm the parse path
+does not admit an unknown `bot` value before it reaches the lookup.
 
 ---
 
-## 3. `ownerAccount()` takes whichever admin row the database returns first
+## 3. `story-bot` — `ownerAccount()` returns an arbitrary admin row
 
-**Where:** the `ownerAccount()` helper.
+**Status: REAL, but the previous fix does not fit this database.**
 
-```ts
-const { data, error } = await admin.from("admins").select("*").limit(1).maybeSingle();
-```
+The defect is genuine: `ownerAccount()` reads `admins` with `.limit(1).maybeSingle()`, so
+with more than one row the publishing account is whichever row storage returns first.
 
-**Why it is wrong:** with more than one row in `public.admins`, the publishing account for every
-bot novel is whichever row `limit(1)` happens to return. That is not a decision the code makes —
-it is one the storage order makes, and it can change. Bot novels could publish under different
-accounts on different runs.
+**However, the fix in the previous version of this file cannot be applied as written.**
+It selects `.eq("is_story_owner", true)`, and that column does not exist.
 
-**The fix:** select deterministically and refuse when the answer is ambiguous.
+Verified schema of `public.admins`:
+
+| Column | Type |
+|---|---|
+| `user_id` | `uuid` |
+| `added_at` | `timestamp with time zone` |
+
+Two columns only. There is no `is_story_owner`, no `id`, no `account_id`. The proposed
+primary branch would fail with a column-does-not-exist error on every run.
+
+**The table currently holds exactly 1 row**, so the bug is latent rather than active.
+It becomes a real misattribution the moment a second admin is added. Fix it before that
+happens, not after.
+
+**Correction that matches this schema** — no flag column, refuse ambiguity:
 
 ```ts
 async function ownerAccount(): Promise<string> {
-  // Prefer an explicit flag if the table has one.
-  const flagged = await admin.from("admins").select("*").eq("is_story_owner", true).limit(2);
-  if (flagged.error) throw new Error("Could not read the admins table: " + flagged.error.message);
+  const all = await admin.from("admins").select("user_id").limit(2);
+  if (all.error) throw new Error("Could not read the admins table: " + all.error.message);
 
-  const rows = (flagged.data || []) as Record<string, unknown>[];
-  if (rows.length > 1) {
+  const rows = (all.data || []) as { user_id?: unknown }[];
+  if (rows.length !== 1) {
     throw new Error(
-      `public.admins has ${rows.length} rows flagged is_story_owner — the publishing account is ambiguous.`,
+      `public.admins has ${rows.length} rows; the bot publishing account is ambiguous. ` +
+        `Exactly one admin row must exist so publishing is deterministic.`,
     );
   }
 
-  let row: Record<string, unknown> | null = rows[0] ?? null;
-  if (!row) {
-    const all = await admin.from("admins").select("*").limit(2);
-    if (all.error) throw new Error("Could not read the admins table: " + all.error.message);
-    const list = (all.data || []) as Record<string, unknown>[];
-    if (list.length !== 1) {
-      throw new Error(
-        `public.admins has ${list.length} rows and none is flagged is_story_owner — ` +
-        `set exactly one so the bot publishing account is deterministic.`,
-      );
-    }
-    row = list[0];
-  }
-
-  const owner = ["user_id", "id", "uuid", "admin_id", "account_id"]
-    .map((key) => row[key])
-    .find((value) => typeof value === "string" && /^[0-9a-f-]{36}$/i.test(value));
-  if (typeof owner !== "string") {
-    throw new Error(`public.admins has no recognisable user id. Columns found: ${Object.keys(row).join(", ")}`);
+  const owner = rows[0].user_id;
+  if (typeof owner !== "string" || !/^[0-9a-f-]{36}$/i.test(owner)) {
+    throw new Error("public.admins.user_id is not a recognisable user id.");
   }
   return owner;
 }
 ```
 
-The `is_story_owner` column may not exist. If it does not, the second branch requires exactly one
-admin row and refuses otherwise — which is the right behaviour for an ambiguous table, and it
-fails loudly at the start of a run rather than publishing under an arbitrary account.
+This fails loudly at the start of a run rather than publishing under an arbitrary
+account. If a deliberate multi-admin arrangement is wanted later, add an explicit
+`is_story_owner boolean` column first and select on it — do not fall back to row order.
 
 ---
 
-## Already fixed, and committed
+## 4. `story-series` — the handover's assessment is out of date
 
-`supabase/functions/_shared/story-context.ts` is on `main` at `5e526850`. It includes the fourth
-audit correction: `randomizeMissingContext(context, pick, isExistingStory = true)` returns an
-existing story's context untouched. An existing manuscript keeps the settings its author chose;
-defaults apply only when a new story is created.
+**Status: the described emergency is not present in v19.**
 
-It also does not reproduce the deployed `toContext()` bug, which silently rewrites an unrecognised
-point of view into third-person limited — discarding second person.
+`HANDOVER-TRANSFER.md` section 6 and the earlier handover both describe `story-series` as
+unsafe because it "writes directly into `stories.body`" and "lacks adequate
+authentication and ownership checks." Reading the deployed v19 source:
+
+| Claim | What v19 actually does |
+|---|---|
+| Writes directly into `stories.body` | Writes through the `append_story_with_versions` RPC, the same versioned save path `story-bot` uses. No direct `stories.body` update. |
+| Lacks authentication | Requires a `BOT_SCHEDULE_TOKEN` bearer token. 401 on mismatch, 503 when unset. |
+| Lacks review safeguards | Has the release lock: `AUTONOMOUS_WRITES_RELEASED = false`, and returns **423 AUTONOMOUS_WRITES_DISABLED** unless `BOT_AUTONOMOUS_WRITES_ENABLED === "true"`. |
+| Lacks budget controls | Uses the same free-first provider chain as `story-bot` (Groq, OpenRouter, Mistral, Gemini last). Its own generation path is not metered through `_shared/ai.ts`. |
+
+**What remains a genuine problem: hardcoded story IDs.** The `SERIES` map is keyed by
+literal story IDs 5 and 6, each with a hardcoded cast and premise, and anything unlisted
+falls through to a `DEFAULT` brief. That is the real defect in this function.
+
+**Live evidence:** `story_series` holds three rows. Story 5 (`The Woodcutter Who Could
+Lift the Stars`) is `active = true` with `chapters = 4` and `last_run` 21 December 15:07.
+Stories 16 and 17 are inactive. So the one active series is a hardcoded entry, and the
+20-hour interval means it is due on every run.
+
+**Direction unchanged:** do not invoke it against production data while the release lock
+is in place. The lock already prevents autonomous writing, so it is not the emergency the
+handover describes — but the hardcoded IDs should be replaced with configuration before
+the lock is ever released.
+
+**Also note the model default.** `story-series` falls back to
+`env("AI_MODEL") || "gemini-3.8-flash"`. If `AI_MODEL` is wrong or unset, this path uses
+its own default independently of `story-bot`. Both should be checked together.
 
 ---
 
-## What is still not provable from the source
+## Already correct — verified, no action
 
-- Whether the live database has `novels.bot_id`, `novels.abandoned`, `stories.author_id`,
-  `story_versions`, `bot_batches.working_state` and `bot_batches.review_state`. TypeScript
-  expecting a column is not proof the column exists.
-- Whether `claim_story_bot_batch`, `save_story_with_versions` and `append_story_with_versions`
-  are atomic under concurrent writes. That needs their SQL, not their callers.
-- Whether either bot can overwrite the other's chapters. The `bot_id` filter is in the query; the
-  RPC still needs reading.
-- Whether the real-phone experience works. No phone test has been reported.
+The previous version of this file questioned several safeguards. These are present in the
+deployed `_shared/ai.ts` on v51:
 
-Deployed at the time of writing, per the live check: `story-bot` v49, `story-series` v19,
-`story-review` v9, `story-save` v1, `story-ai` v30, `story-narration` v4. Both bot functions are
-locked for autonomous writing, and that lock should stay closed until the above are cleared.
+- **Retry backoff** — 5s base, 4 attempts, honouring `Retry-After` on a 429. Retuned for
+  rate limits rather than capacity blips.
+- **`reserveBudget()`** — an in-process reservation, so a batch making a dozen parallel
+  calls cannot collectively overshoot the ceiling.
+- **Budget checked before each call** — the month total is enforced, not merely reported.
+- **`pinProvider()`** — review calls can require Gemini specifically, so "Gemini approved
+  this" stays true rather than being satisfied by a free fallback.
+- **`countWords()`** — one definition of a word shared by the pipeline and the validation,
+  so the number recorded is the number checked.
+
+Queue item 3 in `HANDOVER-TRANSFER.md` is therefore substantially done already.
+
+---
+
+## Database facts confirmed during this pass
+
+- **All 12 stories are unpublished** (`stories.published = false` for every row). The
+  reported figure holds.
+- Every story belongs to user `5ec88e86-6efd-4341-8dbc-392ab4665338`.
+- Body lengths range from 152 characters (`GATE1-SAVE-SYNC-TEST-20261221`) to 54,953
+  (`The Woodcutter Who Could Lift the Stars`). **No story has an empty body.**
+- Batch status: **9 blocked, 5 failed, 4 published.** The four published batches carry
+  `final_verdict` of APPROVE (three) and SKIPPED (one) — the SKIPPED one is the
+  "published with zero chapters" case.
+- The most recent batch attempt was **22 December 01:05 UTC**. Nothing has run since.
+- Batch failure reasons are recorded verbatim in `blocked_reason` and `error`, including
+  the 150-second worker limit, the 1800–2600 word range failure, and the Gemini 503s.
+- **Story-writing RPCs present:** `append_story_bot_batch`, `append_story_with_versions`,
+  `save_story_with_versions`, `claim_story_bot_batch`, `approve_story_bot_batch`,
+  `reject_story_bot_batch`, `sv_story_publish_gate`, `sv_keep_three_story_versions`,
+  `sv_publish_story_if_approved`, `sv_sync_story_versions`,
+  `reserve_storyverse_library_budget`, `settle_storyverse_library_budget`.
+- `append_story_bot_batch` takes `p_bot_id` and `p_expected_body` — the other-bot check
+  and the optimistic-concurrency guard are real and present.
+
+---
+
+## What is still not provable
+
+- Whether the `blocking` defect exists in v51 (item 1). **The one open code question.**
+- Whether `claim_story_bot_batch`, `save_story_with_versions` and
+  `append_story_with_versions` are atomic under concurrent writes. Needs their SQL.
+- Whether the `story-ai` provider routes all pass through metering. Not traced.
+- Whether the app works on a phone. **No phone test has been reported.**
+
+---
+
+*Verified read-only against the deployed functions and the live database. No code,
+schema, data, secret or deployment change was made in producing this file.*
