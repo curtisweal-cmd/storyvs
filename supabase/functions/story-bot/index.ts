@@ -108,6 +108,7 @@ async function callReview(payload: Record<string, unknown>): Promise<ReviewResul
       authorization: `Bearer ${env("BOT_SCHEDULE_TOKEN") || ""}`,
     },
     body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(125000),
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
@@ -138,6 +139,8 @@ async function parseJsonWithRepair(text: string, task: string): Promise<Record<s
         maxTokens: 4000,
         temperature: 0,
         requireProvider: "gemini",
+        budgetMs: 35000,
+        attemptMs: 25000,
       },
       `${task}:json-repair`,
       40,
@@ -163,6 +166,13 @@ async function ownerAccount(): Promise<string> {
 function idempotencyKey(bot: BotId, at = new Date(), suffix = ""): string {
   const windowKey = Math.floor(at.getTime() / (3 * 60 * 60 * 1000));
   return `${bot}:${windowKey}${suffix ? `:${suffix}` : ""}`;
+}
+
+const MAX_BUSY_RETRIES = 6;
+/** True when the AI was overloaded, slow or cut off, which another try can fix. */
+function isAiBusy(message: string): boolean {
+  if (/no API key configured|API key not valid/i.test(message)) return false;
+  return /\b(429|50[0-4])\b|rate.?limit|overload|high demand|timed? ?out|out of time|abort|empty response|reply too short|was not available|not return JSON|JSON was invalid|in JSON at|end of JSON input|No rewrite provider|All AI providers failed/i.test(message);
 }
 
 async function parkBatch(batchId: string, reason: string) {
@@ -455,19 +465,31 @@ Deno.serve(async (req) => {
 Return ONLY JSON with: title, blurb, premise, setting, hero, conflict, characters (array of named characters with roles and wants), chapters (three objects with number, title, goal and beats), world, continuity, pov, tense and audience.
 The three chapter plans must escalate and have distinct purposes. Avoid recycled plots and titles.
 ${usedTitles.length ? "Do not reuse these titles: " + usedTitles.join("; ") : ""}`;
+        // Each request does one AI job and saves it, so a new plan is never lost to the time limit.
+        const savePlanStep = async (step: Record<string, unknown>) => {
+          const { error } = await admin.from("bot_batches").update({ working_state: step, locked_until: null }).eq("batch_id", batchId);
+          if (error) throw new Error("Could not save the plan: " + error.message);
+          return json({ bot, batch_id: batchId, status: "running", stage: "plan", chapters_written: 0, chapters_planned: CHAPTERS_PER_BATCH, continue: true });
+        };
+        if (!savedState.plan_draft) {
         const planResult = await generate(
-          { system: PLANNER_SYSTEM, prompt: planPrompt, maxTokens: 4000, temperature: 0.9 },
+          { system: PLANNER_SYSTEM, prompt: planPrompt, maxTokens: 4000, temperature: 0.9, budgetMs: 85000, attemptMs: 55000 },
           "story-bot:plan",
           400,
         );
-        let rawPlan = await parseJsonWithRepair(planResult.text, "story-bot:plan");
-        let priorContext: StoryContext | null = null;
+        const planDraft = await parseJsonWithRepair(planResult.text, "story-bot:plan");
+        return await savePlanStep({ plan_draft: planDraft, plan_attempt: 1 });
+        }
+        const rawPlan = savedState.plan_draft as Record<string, unknown>;
+        const planAttempt = Number(savedState.plan_attempt || 1);
+        let priorContext: StoryContext | null = (savedState.plan_context || null) as StoryContext | null;
         let approvedReview: ReviewResult | null = null;
-        let lastReview: ReviewResult | null = null;
+        let lastReview: ReviewResult | null = (savedState.plan_feedback || null) as ReviewResult | null;
 
-        for (let planAttempt = 1; planAttempt <= 3; planAttempt++) {
+        if (!lastReview) {
           const rawChapters = Array.isArray(rawPlan.chapters) ? rawPlan.chapters as ChapterOutline[] : [];
           if (rawChapters.length < CHAPTERS_PER_BATCH) {
+            await savePlanStep({}); // The next try starts from a fresh plan, not this one.
             throw new Error(`Planner returned ${rawChapters.length} chapter outlines; expected ${CHAPTERS_PER_BATCH}.`);
           }
 
@@ -537,10 +559,12 @@ ${usedTitles.length ? "Do not reuse these titles: " + usedTitles.join("; ") : ""
           const planBlocking = Array.isArray(lastReview.blocking) ? lastReview.blocking : [];
           if (String(lastReview.verdict || "") === "approve" && Number(lastReview.score || 0) >= 70 && planBlocking.length === 0) {
             approvedReview = lastReview;
-            break;
+          } else if (planAttempt < 3) {
+            return await savePlanStep({ plan_draft: rawPlan, plan_attempt: planAttempt, plan_context: context, plan_current: plan, plan_feedback: lastReview });
           }
-          if (planAttempt === 3) break;
-
+        } else {
+          context = savedState.plan_context as StoryContext;
+          plan = (savedState.plan_current || {}) as Record<string, unknown>;
           const revisionPrompt = `${buildPromptContext(context)}
 
 The Gemini creative director reviewed this novel plan and did not approve it yet.
@@ -555,14 +579,16 @@ Revise the plan to address the review's specific problems. Make the dramatic que
 
 Return ONLY valid JSON with: title, blurb, premise, setting, hero, conflict, characters (array of named characters with roles and wants), chapters (three objects with number, title, goal and beats), world, continuity, pov, tense and audience.`;
           const revised = await generate(
-            { system: PLANNER_SYSTEM, prompt: revisionPrompt, maxTokens: 4000, temperature: 0.65 },
+            { system: PLANNER_SYSTEM, prompt: revisionPrompt, maxTokens: 4000, temperature: 0.65, budgetMs: 85000, attemptMs: 55000 },
             "story-bot:plan-revision",
             400,
           );
-          rawPlan = await parseJsonWithRepair(revised.text, "story-bot:plan-revision");
+          const planDraft = await parseJsonWithRepair(revised.text, "story-bot:plan-revision");
+          return await savePlanStep({ plan_draft: planDraft, plan_attempt: planAttempt + 1, plan_context: context });
         }
 
         if (!approvedReview) {
+          await savePlanStep({});
           throw new Error(`Plan review rejected the premise after 3 attempts (final score ${Number(lastReview?.score || 0)}).`);
         }
         planReviewSummary = {
@@ -658,7 +684,7 @@ Return ONLY valid JSON with: title, blurb, premise, setting, hero, conflict, cha
     const beats = String(outline.beats || "");
 
     const saveCheckpoint = async (next: Record<string, unknown>, response: Record<string, unknown>) => {
-      workingState = next;
+      workingState = { ...next, busy_count: 0 };
       const { error: checkpointError } = await admin.from("bot_batches").update({
         working_state: workingState,
         chapters_written: written.length,
@@ -682,7 +708,7 @@ Return ONLY JSON with: chapters (three objects with number, title, goal and beat
 Each chapter must have a distinct purpose, escalate cause-and-effect and avoid repeating earlier scenes.
 Do not change the established title, genre, premise, characters, point of view, tense, audience or book length.`;
       const generated = await generate(
-        { system: PLANNER_SYSTEM, prompt: continuationPrompt, maxTokens: 3000, temperature: 0.75 },
+        { system: PLANNER_SYSTEM, prompt: continuationPrompt, maxTokens: 3000, temperature: 0.75, budgetMs: 85000, attemptMs: 55000 },
         `story-bot:${bot}:continuation-plan`,
         250,
       );
@@ -758,7 +784,7 @@ ${JSON.stringify(currentPlan, null, 2)}
 
 Revise ONLY the next three chapter outlines and continuity. Keep the established characters, premise, genre, POV, tense, audience and book length unchanged. Address the review findings directly. Make each chapter goal distinct, causal and escalating; preserve unresolved threads and do not repeat scenes from the existing manuscript. Return ONLY JSON with chapters (three objects with number, title, goal and beats) and continuity.`;
       const revised = await generate(
-        { system: PLANNER_SYSTEM, prompt: revisionPrompt, maxTokens: 3000, temperature: 0.6 },
+        { system: PLANNER_SYSTEM, prompt: revisionPrompt, maxTokens: 3000, temperature: 0.6, budgetMs: 85000, attemptMs: 55000 },
         `story-bot:${bot}:continuation-plan-revision`,
         250,
       );
@@ -848,13 +874,13 @@ Return only the complete chapter prose.`;
       let revisedTrimmed = 0;
       const providerFailures: string[] = [];
       const rewriteProviders = [
-        { provider: "openrouter", maxTokens: 4500, temperature: 0.62 },
-        { provider: "groq", maxTokens: 5500, temperature: 0.58 },
+        { provider: "openrouter", maxTokens: 4500, temperature: 0.62, budgetMs: 70000 },
+        { provider: "groq", maxTokens: 5500, temperature: 0.58, budgetMs: 45000 },
       ];
       for (const option of rewriteProviders) {
         try {
           const candidate = await generate(
-            { system: REVISION_SYSTEM, prompt: revisionPrompt, maxTokens: option.maxTokens, temperature: option.temperature, requireProvider: option.provider },
+            { system: REVISION_SYSTEM, prompt: revisionPrompt, maxTokens: option.maxTokens, temperature: option.temperature, requireProvider: option.provider, budgetMs: option.budgetMs, attemptMs: option.budgetMs },
             `story-bot:${bot}:chapter${number}:rewrite${rewriteCount + 1}:${option.provider}`,
             2000,
           );
@@ -964,7 +990,8 @@ Return only the complete chapter prose.`;
       }, { stage: nextStage, chapter: number, chapter_approved: true, review_score: score });
     }
 
-    if (stage !== "finalize") {
+    // The final checks are several AI calls. Each is saved on its own, so none can time out the rest.
+    if (!["finalize", "finalize_director", "finalize_improve", "finalize_recheck"].includes(stage)) {
       throw new Error("Unknown bot checkpoint stage: " + stage);
     }
 
@@ -973,6 +1000,7 @@ Return only the complete chapter prose.`;
     ).join("\n\n");
 
     const partner = REVIEW_PARTNER[bot];
+    if (stage === "finalize") {
     const continuityReview = await callReview({
       kind: "continuity",
       reviewer_bot: partner,
@@ -988,7 +1016,10 @@ Return only the complete chapter prose.`;
     if (String(continuityReview.verdict || "") !== "approve" || Number(continuityReview.score || 0) < 70 || continuityBlocking.length) {
       throw new Error("Continuity review blocked the batch: " + JSON.stringify(continuityBlocking));
     }
+    return await saveCheckpoint({ ...workingState, stage: "finalize_director", continuity_review: continuityReview }, { stage: "finalize_director" });
+    }
 
+    if (stage === "finalize_director") {
     const directorReview = await callReview({
       kind: "creative-director",
       bot,
@@ -1008,53 +1039,86 @@ Return only the complete chapter prose.`;
     const improvements = Array.isArray(directorFindings.approved_improvements)
       ? directorFindings.approved_improvements as Record<string, unknown>[]
       : [];
-    for (const improvement of improvements) {
-      const number = Number(improvement.chapter || 0);
-      const target = written.find((chapter) => chapter.number === number);
-      if (!target || !String(improvement.change || "").trim()) continue;
+    // One edit per chapter, with every approved change for it in the same pass.
+    const edits = written.map((chapter, index) => ({
+      index,
+      changes: improvements
+        .filter((item) => (Number(item.chapter || 0) === chapter.number || Number(item.chapter || 0) === index + 1)
+          && String(item.change || "").trim())
+        .map((item) => ({ target: String(item.target || ""), change: String(item.change || "") })),
+    })).filter((edit) => edit.changes.length);
+    return await saveCheckpoint({ ...workingState, stage: "finalize_improve", director_review: directorReview, edits }, { stage: "finalize_improve" });
+    }
 
+    const edits = Array.isArray(workingState.edits)
+      ? workingState.edits as Array<{ index: number; changes: Array<{ target: string; change: string }> }>
+      : [];
+    const edit = edits[0];
+    const target = edit ? written[edit.index] : undefined;
+    // An edit that does not work out is dropped. The chapter it would have changed already passed review.
+    const dropEdit = async (reason: string) => await saveCheckpoint({
+      ...workingState, stage: "finalize_improve", edits: edits.slice(1), edit_text: "",
+      edits_skipped: [...(Array.isArray(workingState.edits_skipped) ? workingState.edits_skipped : []), { chapter: target?.number || 0, reason }],
+    }, { stage: "finalize_improve" });
+
+    if (stage === "finalize_improve" && edit) {
+      if (!target) return await dropEdit("chapter not found");
       const improvePrompt = `${contextText}
 
-Apply this approved improvement to Chapter ${number}: ${target.title}.
+Apply these approved improvements to Chapter ${target.number}: ${target.title}.
 CURRENT CHAPTER:
 <chapter>
 ${target.body.slice(0, 24000)}
 </chapter>
-APPROVED CHANGE:
-TARGET: ${String(improvement.target || "")}
-CHANGE: ${String(improvement.change || "")}
-Return the complete revised chapter. Preserve everything else and keep at least ${MIN_WORDS} words. Output only prose.`;
+APPROVED CHANGES:
+${edit.changes.map((item) => `- TARGET: ${item.target}\n  CHANGE: ${item.change}`).join("\n")}
+Return the complete revised chapter. Preserve everything else and keep between ${MIN_WORDS} and ${MAX_WORDS} words. Output only prose.`;
       const revised = await generate(
         { system: REVISION_SYSTEM, prompt: improvePrompt, maxTokens: 6000, temperature: 0.8 },
-        `story-bot:${bot}:chapter${number}:director`,
+        `story-bot:${bot}:chapter${target.number}:director`,
         2000,
       );
-      if (!revised.text.trim()) throw new Error(`Creative director editor returned an empty body for chapter ${number}.`);
-      const revisedWords = countWords(revised.text);
-      if (revisedWords < MIN_WORDS) {
-        throw new Error(`Creative director edit for chapter ${number} was too short (${revisedWords}; minimum ${MIN_WORDS}).`);
-      }
+      const length = checkChapterLength(revised.text.trim(), MIN_WORDS, MAX_WORDS);
+      if (length.verdict === "too-short") return await dropEdit(`edit came back too short (${length.words} words)`);
+      return await saveCheckpoint({
+        ...workingState, stage: "finalize_recheck", edit_text: length.text, edit_provider: revised.provider, edit_trimmed: length.droppedWords || 0,
+      }, { stage: "finalize_recheck" });
+    }
+
+    if (stage === "finalize_recheck" && edit && target) {
+      const editText = String(workingState.edit_text || "");
+      const editWords = countWords(editText);
       const reReview = await callReview({
         kind: "chapter",
         bot,
-        number,
+        number: target.number,
         title: target.title,
-        goal: String((planChapters[number - 1] || {}).goal || ""),
+        goal: String((planChapters[target.number - 1] || planChapters[edit.index] || {}).goal || ""),
         continuity,
         prior: "",
-        text: revised.text,
-        word_count: revisedWords,
+        text: editText,
+        word_count: editWords,
         story_context: contextText,
       });
       if (String(reReview.verdict || "") !== "approve" || Number(reReview.score || 0) < 70
           || (Array.isArray(reReview.blocking) && reReview.blocking.length)) {
-        throw new Error(`Creative director edit for chapter ${number} did not pass re-review.`);
+        return await dropEdit(`edit scored ${Number(reReview.score || 0)} on re-review`);
       }
-      target.body = revised.text.trim();
-      target.words = revisedWords;
-      target.provider = revised.provider;
+      target.body = editText;
+      target.words = editWords;
+      target.provider = String(workingState.edit_provider || target.provider);
       target.reviewScore = Number(reReview.score || 0);
+      target.trimmedWords = Number(workingState.edit_trimmed || 0);
+      return await saveCheckpoint({
+        ...workingState, stage: "finalize_improve", written, edits: edits.slice(1), edit_text: "",
+      }, { stage: "finalize_improve" });
     }
+
+    const continuityReview = (workingState.continuity_review || {}) as ReviewResult;
+    const directorReview = (workingState.director_review || {}) as ReviewResult;
+    const continuityBlocking = Array.isArray(continuityReview.blocking) ? continuityReview.blocking : [];
+    const directorBlocking = Array.isArray(directorReview.blocking) ? directorReview.blocking : [];
+    const directorFindings = directorReview.findings || {};
 
     const approvedCount = written.filter((chapter) => chapter.approved).length;
     if (written.length !== CHAPTERS_PER_BATCH || approvedCount !== written.length) {
@@ -1105,6 +1169,7 @@ Return the complete revised chapter. Preserve everything else and keep at least 
             words_trimmed_from_end: chapter.trimmedWords || 0,
             verdict: chapter.approved ? "approve" : "revise",
           })),
+          edits_skipped: Array.isArray(workingState.edits_skipped) ? workingState.edits_skipped : [],
           continuity: {
             score: Number(continuityReview.score || 0),
             verdict: String(continuityReview.verdict || ""),
@@ -1138,6 +1203,22 @@ Return the complete revised chapter. Preserve everything else and keep at least 
     const message = error instanceof BudgetExceeded
       ? error.message
       : (error as Error).message || "Automated writing failed.";
+    // A busy or slow AI is not a failed batch. Every finished step is saved, so wait and try this one again.
+    if (batchId && !(error instanceof BudgetExceeded) && isAiBusy(message)) {
+      const { data: row } = await admin.from("bot_batches").select("working_state,chapters_written").eq("batch_id", batchId).maybeSingle();
+      const state = (row?.working_state && typeof row.working_state === "object" ? row.working_state : {}) as Record<string, unknown>;
+      const busyCount = Number(state.busy_count || 0) + 1;
+      if (row && busyCount <= MAX_BUSY_RETRIES) {
+        const { error: waitError } = await admin.from("bot_batches").update({
+          working_state: { ...state, busy_count: busyCount }, locked_until: null, error: message.slice(0, 2000),
+        }).eq("batch_id", batchId);
+        console.warn(`story-bot: AI busy ${busyCount}/${MAX_BUSY_RETRIES}:`, message);
+        if (!waitError) {
+          return json({ batch_id: batchId, status: "running", stage: "waiting", wait_ms: 20000, reason: message.slice(0, 300),
+            chapters_written: Number(row.chapters_written || 0), chapters_planned: CHAPTERS_PER_BATCH, continue: true });
+        }
+      }
+    }
     if (batchId) await parkBatch(batchId, message);
     console.error("story-bot failed:", message);
     return json({ error: message, batch_id: batchId }, 500);

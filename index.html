@@ -2032,7 +2032,7 @@ async function checkAdmin(){if(!sb||!me){isAdmin=false;$('adminBtn').style.displ
  if($('botApprovalsBox')){$('botApprovalsBox').style.display=isAdmin?'block':'none';if(isAdmin)setTimeout(()=>window.loadBotApprovals?.(),0);else window.clearBotApprovals?.()}
  setTimeout(async()=>{if(isAdmin)await window.loadBotApprovals?.();showBotStatus();if(isAdmin)loadMembership()},50)}
 let botRunning=false,botRunStopped=false;
-const BOT_STAGES={plan:'Planning the story',continuation_plan_generate:'Planning the next chapters',continuation_plan_review:'Checking the plan',continuation_plan_revision:'Improving the plan',write:'Writing',review:'Reviewing a chapter',rewrite:'Rewriting a chapter',finalize:'Checking the chapters fit together'};
+const BOT_STAGES={plan:'Planning the story',continuation_plan_generate:'Planning the next chapters',continuation_plan_review:'Checking the plan',continuation_plan_revision:'Improving the plan',write:'Writing',review:'Reviewing a chapter',rewrite:'Rewriting a chapter',finalize:'Checking the chapters fit together',finalize_director:'Final read-through',finalize_improve:'Polishing the chapters',finalize_recheck:'Checking the polish'};
 let botRetryWait=15000;
 async function runBotBatch(bot){
  if(botRunning)return;if(!sb||!me||!isAdmin){showToast('Admins only.');return}
@@ -2045,7 +2045,7 @@ async function runBotBatch(bot){
  const stayAwake=async()=>{try{if(document.visibilityState==='visible')wake=await navigator.wakeLock?.request('screen')}catch(_){}};
  document.addEventListener('visibilitychange',stayAwake);stayAwake();
  try{
-  for(let step=0;step<60;step++){
+  for(let step=0;step<120;step++){
    if(botRunStopped){note='Paused. Tap '+name+' to carry on from here.';return}
    const {data,error}=await sb.functions.invoke('story-bot',{body:{bot,manual:true,run_id:run.id}});
    if(error){
@@ -2065,6 +2065,7 @@ async function runBotBatch(bot){
    if(data?.skipped==='budget'){note='This month’s AI limit has been reached, so the bot did not run.';return}
    if(data?.status==='awaiting_approval'){localStorage.removeItem(key);note='Done. The '+name+' batch is below for you to read.';return}
    if(!data?.continue)throw new Error('The bot answered in a way the app did not expect. Nothing went into a story.');
+   if(data.stage==='waiting'){out.textContent='The AI is busy. Trying again by itself… · '+Number(data.chapters_written||0)+' of 3 chapters done';await new Promise(r=>setTimeout(r,Math.min(botRetryWait,Number(data.wait_ms)||botRetryWait)));continue}
    out.textContent=(BOT_STAGES[data.stage]||'Working')+' · '+Number(data.chapters_written||0)+' of '+Number(data.chapters_planned||3)+' chapters done';
   }
   note='This is taking longer than it should. Tap '+name+' to carry on.';
