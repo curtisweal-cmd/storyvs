@@ -3,3 +3,20 @@ verify_jwt = true
 
 [functions.storyverse-billing-webhook]
 verify_jwt = false
+
+# Automated bot endpoint. Called by pg_cron with a dedicated shared secret
+# (BOT_SCHEDULE_TOKEN), not by a signed-in user, so JWT verification is off and
+# the function authenticates the caller itself. Never expose this endpoint
+# without that token check.
+[functions.story-bot]
+verify_jwt = false
+
+# Reviewer runs only from story-bot, never directly.
+[functions.story-review]
+verify_jwt = false
+
+# Series worker remains hard-locked. Its handler checks the dedicated
+# schedule token itself; platform JWT verification is disabled to match the
+# live function setting. No series cron job is active.
+[functions.story-series]
+verify_jwt = false

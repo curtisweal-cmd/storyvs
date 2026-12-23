@@ -28,7 +28,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .story:hover,.tile:hover{border-color:#74618f}
 img{max-width:100%}
 @media(min-width:700px){.app{box-shadow:0 0 50px #0008}}.ai-box p{margin:6px 0 0}
-.sound-dock{position:static;width:100%;max-width:none;transform:none;z-index:auto;margin-top:10px;padding:8px 10px;border:1px solid #514366;border-radius:12px;background:#211c31f5;box-shadow:none;backdrop-filter:none;display:none}.sound-dock.on{display:block}.sound-row{display:flex;align-items:center;justify-content:space-between;gap:10px}.sound-row+.sound-row{margin-top:6px}.sound-row label,.sound-row span{font-size:11px;color:var(--muted)}.sound-actions{display:flex;gap:6px}.sound-actions .btn{padding:7px 10px;font-size:12px}.sound-row input[type=range]{width:55%;accent-color:var(--gold)}@media(max-width:370px){.sound-actions .btn{padding:6px;font-size:11px}}.sv-box{border-radius:14px}.sv-box-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}.sv-box-title{font-size:15px;color:var(--text)}.sv-box-toggle{white-space:nowrap;padding:6px 10px;font-size:12px}.sv-box-content[hidden]{display:none!important}.sv-box-content>*:first-child{margin-top:0}.sv-box-content>*:last-child{margin-bottom:0}/* Writing lessons and creator destinations remain available in their own sections. */
+.sound-row{display:flex;align-items:center;justify-content:space-between;gap:10px}.sound-row+.sound-row{margin-top:6px}.sound-row label,.sound-row span{font-size:11px;color:var(--muted)}.sound-actions{display:flex;gap:6px}.sound-actions .btn{padding:7px 10px;font-size:12px}.sound-row input[type=range]{width:55%;accent-color:var(--gold)}@media(max-width:370px){.sound-actions .btn{padding:6px;font-size:11px}}.sv-box{border-radius:14px}.sv-box-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}.sv-box-title{font-size:15px;color:var(--text)}.sv-box-toggle{white-space:nowrap;padding:6px 10px;font-size:12px}.sv-box-content[hidden]{display:none!important}.sv-box-content>*:first-child{margin-top:0}.sv-box-content>*:last-child{margin-bottom:0}/* Writing lessons and creator destinations remain available in their own sections. */
 /* Simple, consistent mobile-first layout */
 :root{--bg:#111018;--panel:#1b1922;--panel2:#25222d;--line:#373340;--gold:#e7c77e;--purple:#a99bc8;--muted:#bdb8c7}
 body{background:var(--bg)}.app{max-width:600px;background:var(--bg);padding-bottom:82px}
@@ -43,7 +43,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 .btn{border-radius:9px;padding:10px 13px}.btn.secondary{background:#25222d}
 .nav{width:min(600px,100%);grid-template-columns:repeat(2,1fr);background:#17151df5;padding:6px 4px max(6px,env(safe-area-inset-bottom))}.nav button{font-size:11px}.nav button b{font-size:18px}
 .tabs{margin:10px 0}.notice{border-radius:9px;background:#211e28}.empty{padding:18px;border-radius:10px}
-.player{top:76px;border-radius:10px}.sound-dock{bottom:66px}
+.player{top:76px;border-radius:10px}
 .sv-box{padding:12px!important;margin:10px 0!important;border-radius:11px!important;background:var(--panel)!important}
 .sv-box-head{margin-bottom:8px}.sv-box-title{font-size:14px}.sv-box-toggle{font-size:11px;padding:5px 8px}
 @media(min-width:520px){.grid{grid-template-columns:1fr 1fr}.tile{display:block}.tile-art{width:auto;height:76px;margin:0}.tile-body{padding:10px}}
@@ -88,12 +88,6 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 
 .story-setup-group>.sv-box{margin:10px 0!important}.story-setup-group>.sv-box:last-child{margin-bottom:0!important}.story-setup-group .sv-box-content{padding-top:4px}
 .forum-list{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;scroll-snap-type:x mandatory}.forum-chip{flex:0 0 min(78%,260px);text-align:left;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:12px;padding:11px;scroll-snap-align:start}.forum-chip.active{border-color:var(--purple);box-shadow:0 0 0 1px var(--purple)}.forum-chip strong,.forum-chip span{display:block}.forum-chip span{font-size:12px;color:var(--muted);margin-top:4px}.forum-heading{padding:8px 0}.forum-heading h4{margin:0}.collab-post{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:13px;margin:10px 0}.collab-post h4{margin:10px 0 6px}.collab-body{white-space:normal;overflow-wrap:anywhere}.collab-comments{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}.collab-comment{background:var(--panel2);border-radius:10px;padding:9px;margin:8px 0}.collab-comment p{margin:0 0 5px;overflow-wrap:anywhere}.collab-comments textarea{margin-top:8px}.collab-comments button{margin-top:6px}@media(max-width:420px){.forum-chip{flex-basis:84%}.collab-post{padding:10px}}.writer-float-menu{max-height:min(72vh,620px)!important;overflow-y:auto!important}
-.writer-float-menu #soundDock{position:static!important;left:auto!important;right:auto!important;bottom:auto!important;transform:none!important;z-index:auto!important;width:100%!important;max-width:none!important;margin:10px 0 0!important;padding:10px!important;border:1px solid var(--line)!important;border-radius:12px!important;box-shadow:none!important;backdrop-filter:none!important;background:#17151d!important}
-.writer-float-menu #soundDock:not(.on){display:none!important}
-.writer-float-menu #soundDock.on{display:block!important}
-.writer-float-menu #soundDock .sound-row{flex-wrap:wrap}
-.writer-float-menu #soundDock .sound-actions{flex-wrap:wrap}
-.writer-float-menu #soundDock .sound-actions button{min-height:42px}
 
 /* Rebuilt assistant: one launcher, four focused pages, no crowded all-in-one list. */
 .writer-float{position:fixed!important;right:14px!important;left:auto!important;bottom:calc(76px + env(safe-area-inset-bottom))!important;z-index:10020!important;border:1px solid #8d78b8!important;border-radius:999px!important;padding:12px 17px!important;background:#7654bd!important;color:#fff!important;font-weight:800!important;box-shadow:0 7px 24px #0009!important}
@@ -113,30 +107,123 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 .assistant-action span{font-weight:750;font-size:14px}.assistant-action small{font-size:12px;color:var(--muted)}
 .selection-edit-panel{padding:12px;margin-top:12px;background:#15131c;border:1px solid var(--line);border-radius:12px}
 .assistant-read-start{width:100%;text-align:center!important;margin:4px 0 10px!important}
-.writer-float-menu .assistant-sound-dock{position:static!important;display:none!important;width:100%!important;max-width:none!important;margin:8px 0 0!important;padding:10px!important;transform:none!important;box-shadow:none!important;background:#15131c!important;border:1px solid var(--line)!important}
-.writer-float-menu .assistant-sound-dock.on{display:block!important}
-.writer-float-menu .assistant-sound-dock .sound-row{flex-wrap:wrap}
-.writer-float-menu .assistant-sound-dock .sound-actions{flex-wrap:wrap}
-.writer-float-menu .assistant-sound-dock .sound-actions button{min-height:40px}
+.writer-float-menu .assistant-read-controls{display:block!important;width:100%!important;margin:8px 0 0!important;padding:10px!important;background:#15131c!important;border:1px solid var(--line)!important;border-radius:12px!important}
+.writer-float-menu .assistant-read-controls .sound-row{flex-wrap:wrap}
+.writer-float-menu .assistant-read-controls .sound-actions{flex-wrap:wrap}
+.writer-float-menu .assistant-read-controls .sound-actions button{min-height:40px}
 @media(min-width:600px){.writer-float-menu{left:auto!important;right:18px!important;width:min(420px,calc(100vw - 36px))!important;margin:0!important}}
 @media(max-width:380px){.assistant-tabs .assistant-tab{font-size:11px!important;padding:8px 2px!important}.writer-float-menu{right:8px!important;left:8px!important;padding:11px!important}}
 </style>
 <style id="storyverse-reader-float-fix">
-/* Reader controls stay in a movable-feeling floating dock instead of taking space above the page. */
-#read .player{position:fixed;top:auto;right:14px;bottom:14px;left:auto;width:min(420px,calc(100vw - 28px));max-height:42vh;overflow:auto;z-index:9999;margin:0;box-sizing:border-box;box-shadow:0 8px 28px #0009}
-#read .reader-body{padding-bottom:190px}
-@media(max-width:520px){#read .player{right:10px;bottom:10px;width:calc(100vw - 20px);max-height:38vh}#read .reader-body{padding-bottom:210px}}
-#read .player.minimized{max-height:none!important;height:auto!important;padding:8px!important;overflow:hidden!important}
-#read .player.minimized .small{display:none!important}
-#read .player.minimized .toolbar{margin:0;display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
-#read .player.minimized #readRate{display:none!important}
-#read .player.minimized #readerMinBtn{margin-left:auto;white-space:nowrap}
-@media(max-width:520px){#read .player.minimized{width:auto!important;max-width:calc(100vw - 20px)!important;right:10px!important;bottom:10px!important}}
+/* NEW-LOOK.css — appended last so it overrides earlier declarations */
+/* ===== StoryVerse — the new look =====
+   Append to the end of the <style> block in index.html, after every existing rule.
+   index.html already re-declares :root twice and restates visibility rules under
+   "Final override" comments — a restyle that lands anywhere but last is beaten by those. */
+
+:root{
+  --bg:#0b1020;
+  --panel:#131a2e;
+  --panel2:#1a2340;
+  --text:#f4efe2;
+  --muted:#a9a48f;
+  --gold:#c9a227;
+  --gold-bright:#f0d98a;
+  --purple:#7b6bb5;
+  --line:#2b3452;
+  --line-gold:rgba(201,162,39,.45);
+  --green:#8fd0a8;
+  --serif:Georgia,'Times New Roman',serif;
+}
+
+body{background:var(--bg);color:var(--text)}
+.app{background:linear-gradient(180deg,#0f1730 0,#0b1020 40%);max-width:560px}
+header{background:#0d1428f2;border-bottom:1px solid var(--line-gold)}
+
+.logo{font-family:var(--serif);font-size:23px;letter-spacing:.4px}
+.logo span{color:var(--gold-bright)}
+.sub,.muted,.small{color:var(--muted)}
+
+.card,.sv-box,.profilebox,.notice,.ai-box,.collab-post,.story-menu{
+  background:linear-gradient(180deg,var(--panel2),var(--panel));
+  border:1px solid var(--line-gold);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.03);
+}
+.hero{
+  background:radial-gradient(circle at 88% 12%, rgba(123,107,181,.5) 0, transparent 42%),
+             linear-gradient(135deg,#1c2547,#0f1730 72%);
+  border:1px solid var(--line-gold);
+}
+.hero h1{font-family:var(--serif);font-weight:600;letter-spacing:.2px}
+.hero p{color:#d8d3c2}
+
+.tile,.story,.forum-chip,.collab-comment,.pack,.tabs,.tabbtn{border-color:var(--line-gold)}
+.tile-art{background:linear-gradient(135deg,#2a3560,#16203c)}
+.story:hover,.tile:hover,.forum-chip.active{border-color:var(--gold)}
+.tabbtn.on{background:var(--panel2);color:var(--gold-bright);border:1px solid var(--line-gold)}
+
+h1,h2,h3,h4,.sv-box-title,.story-info h3,.pack b{font-family:var(--serif)}
+.section h2{color:var(--gold-bright);font-weight:600}
+.tag,.pill{border-color:var(--line-gold);color:var(--gold)}
+.coins{border-color:var(--line-gold);background:#1a1c2e;color:var(--gold-bright)}
+
+.btn{background:linear-gradient(180deg,var(--gold-bright),var(--gold));color:#221b06;border:0}
+.btn.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line-gold)}
+.btn.ghost{background:transparent;color:var(--gold);border:0}
+.pack .price{background:linear-gradient(180deg,var(--gold-bright),var(--gold));color:#221b06}
+.pack.best{border-color:var(--gold)}
+
+.field{background:#0d1428;border:1px solid var(--line-gold);border-radius:10px;color:var(--text)}
+.field::placeholder{color:#6f6a58}
+.field:focus{border-color:var(--gold);outline:none}
+
+#write #storyBody{
+  background:linear-gradient(160deg,#f7ecd6,#e2cda2);
+  color:#241a10;border:1px solid var(--gold);border-radius:12px;font-family:var(--serif)
+}
+
+.reader-body{font-family:var(--serif);color:#efe9d8}
+.reader-body span.now{background:rgba(201,162,39,.22);box-shadow:0 0 0 2px rgba(201,162,39,.22)}
+
+.nav{
+  background:#0d1428f5;
+  border-top:1px solid var(--line-gold);
+  grid-template-columns:repeat(4,minmax(0,1fr));
+}
+.nav button{color:var(--muted);font-size:10px}
+.nav button b{font-size:19px}
+.nav button.active{color:var(--gold-bright);text-shadow:0 0 10px rgba(201,162,39,.45)}
+
+.writer-float{
+  background:linear-gradient(180deg,#3a2f66,#241d44);
+  border:1px solid var(--gold);color:#f4efe2
+}
+@media(min-width:700px){.app{box-shadow:0 0 60px #0009}}
+
+/* Complete app-wide midnight-blue and antique-gold theme. */
+body,.app,.page{background-color:var(--bg)!important;color:var(--text)!important}
+header{background:#0d1428f5!important;border-bottom:1px solid var(--line-gold)!important}
+.page h2,.section h2{color:var(--gold-bright)!important}
+.card,.sv-box,.profilebox,.notice,.ai-box,.story,.tile,.pack,.player,.collab-post,.collab-comment,.forum-chip,.story-menu,.writer-float-menu{
+ background:linear-gradient(180deg,var(--panel2),var(--panel))!important;color:var(--text)!important;border:1px solid var(--line-gold)!important
+}
+.hero{background:radial-gradient(circle at 88% 12%,rgba(123,107,181,.45) 0,transparent 42%),linear-gradient(135deg,#1c2547,#0f1730 72%)!important;border:1px solid var(--line-gold)!important}
+.field,input,select,textarea{background:#0d1428!important;color:var(--text)!important;border:1px solid var(--line-gold)!important}
+.field::placeholder,textarea::placeholder{color:#817b68!important}
+.btn{background:linear-gradient(180deg,var(--gold-bright),var(--gold))!important;color:#221b06!important;border:1px solid var(--gold)!important}
+.btn.secondary,.tabbtn,.forum-chip{background:var(--panel2)!important;color:var(--text)!important;border:1px solid var(--line-gold)!important}
+.btn.ghost{background:transparent!important;color:var(--gold-bright)!important;border-color:transparent!important}
+.tabbtn.on,.forum-chip.active{background:#253153!important;color:var(--gold-bright)!important;border-color:var(--gold)!important}
+.nav{background:#0d1428f5!important;border-top:1px solid var(--line-gold)!important}
+.nav button{color:var(--muted)!important}.nav button.active{color:var(--gold-bright)!important;text-shadow:0 0 10px rgba(201,162,39,.45)}
+#write #storyBody{background:linear-gradient(160deg,#f7ecd6,#e2cda2)!important;color:#241a10!important;border:1px solid var(--gold)!important;font-family:Georgia,'Times New Roman',serif}
+.reader-body{background:transparent!important;color:#efe9d8!important}
+#suggestions{display:none!important}
 </style>
 </head>
 <body>
 <div class="app">
-<header><div class="brand"><div class="logo">Story<span>Verse</span></div><button class="coins" onclick="openCredits()">Account · <span id="coinCount">Log in</span></button></div><div class="sub">Your writing space</div></header>
+<header><div class="brand"><div class="logo">Story<span>Verse</span></div><button class="coins" onclick="openCredits()">Account · <span id="coinCount">Log in</span></button></div></header>
 
 <main>
 <section id="profile" class="page"><div class="section-head"><h2>Your account</h2></div><h2>Your creator space</h2><div class="profilebox"><div class="profileicon">✦</div><label>Display name</label><input class="field" id="displayName" placeholder="Your creator name"><label>About you</label><textarea class="field" id="aboutMe" placeholder="Tell the community what you love creating…"></textarea><button class="btn" onclick="saveProfile()">Save profile</button></div>
@@ -152,6 +239,10 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 <label>Password</label><input class="field" id="acctPass" type="password" placeholder="At least 8 characters" autocomplete="current-password">
 <button class="btn" id="acctBtn" type="submit" style="width:100%">Log in</button>
 </form>
+<div id="confirmHelp" class="notice" style="display:none" role="status" aria-live="polite">
+ <p id="confirmHelpText" style="margin:0 0 10px">Check your email to confirm your StoryVerse account.</p>
+ <button class="btn secondary" id="resendConfirmBtn" type="button" style="width:100%" onclick="resendSignupConfirmation()">Resend confirmation email</button>
+</div>
 <div id="acctIn" style="display:none">
 <div class="balance"><div><div class="small">Signed in as</div><div id="acctWho" style="font-weight:700;word-break:break-all"></div></div><div style="text-align:right"><div class="small">AI credits</div><div class="bignum" id="creditCount">–</div></div></div>
 <p class="small" style="margin:12px 0 6px">Free accounts start with 5 AI credits. Plus includes 100 AI writing generations per billing period.</p>
@@ -166,12 +257,18 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 <button class="btn secondary" id="membershipManage" style="width:100%;display:none;margin-top:8px" onclick="manageMembership()">Manage membership</button>
 <p class="small">Secure checkout and subscription controls are handled by Stripe. You can cancel through Manage membership.</p>
 </div>
+<section class="profilebox" id="botApprovalsBox" style="display:none;margin-top:14px">
+  <div class="row" style="justify-content:space-between;align-items:center;gap:10px">
+    <h3 style="margin:0">Bot approvals <span class="small" id="botApprovalCount" style="margin-left:5px"></span></h3>
+    <button class="btn secondary" type="button" id="botApprovalRefresh">Refresh</button>
+  </div>
+  <p class="small" id="botApprovalStatus" style="margin:8px 0">Loading your approval queue…</p>
+  <div id="botApprovalList"></div>
+</section>
 <button class="btn secondary" id="adminBtn" style="width:100%;display:none;margin:12px 0 8px" onclick="openAdmin()">🛠 Admin panel</button>
 <button class="btn ghost" onclick="logout()">Log out</button>
 </div>
-<h3 style="margin:16px 0 4px">✨ AI writing studio</h3>
-<p class="small">AI writing runs through a secure Supabase Edge Function. Your AI provider key stays on the server and is never stored in this page or in your browser.</p>
-<div class="notice" id="aiStatus">Log in to use AI writing. Each write uses 1 credit.</div>
+
 </div>
 <div class="section" style="padding:0" id="creatorEarningsBox">
 <h2>Creator rewards · beta</h2>
@@ -192,23 +289,14 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 <span class="tag" id="readGenre"></span>
 <p class="muted" id="readDesc"></p>
 <div id="readerVersionTabs" class="tabs" style="display:none"><button class="tabbtn on" id="readEditedTab" onclick="showStoryVersion('edited')">Edited version</button><button class="tabbtn" id="readOriginalTab" onclick="showStoryVersion('original')">Original version</button></div>
-<div class="card player">
-<div class="toolbar">
-<button class="btn" id="playBtn" onclick="playPause()">▶ Read aloud</button>
-<button class="btn secondary" onclick="stopReading()">■ Stop</button>
-<select class="field" id="readRate" onchange="rateChanged()" aria-label="Reading speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
-<button class="btn ghost" id="readerMinBtn" type="button" onclick="toggleReaderPlayer()" aria-expanded="true">− Minimize</button>
-</div>
-<p class="small" style="margin-top:8px">StoryVerse reads in its own app voice. Change voice and speed in Assistant → Settings.</p>
-<div class="small" style="margin-top:6px">Tap any sentence to start reading from there. To keep this story on your phone: open your browser menu and tap “Add to Home screen”.</div>
-</div>
+<div class="small" style="margin:8px 0 12px">Read aloud, pause, resume, stop, voice and speed are available from the AI assistant menu.</div>
 <div id="readBody" class="reader-body"></div>
 <button class="btn secondary" id="editBtn" style="margin-top:8px" onclick="editStory(currentId)">✎ Edit this story</button>
 <p class="small" id="classicNote" style="display:none">A public-domain classic, retold for StoryVerse.</p>
 </section>
 
 <section id="write" class="page"><h2 id="editorTitle">Create a story</h2><div id="activeStoryIndicator" role="status" style="display:inline-flex;align-items:center;gap:7px;margin:0 0 12px;padding:7px 11px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:13px"><span aria-hidden="true">📖</span><span id="activeStoryName">No active story selected</span></div><p class="muted">Start with an idea. You can edit your draft anytime on this device.</p><label>Story title</label><input class="field" id="storyTitle" placeholder="Give your story a name"><label>Genre</label><select class="field" id="storyGenre"><option>Fantasy</option><option>Romance</option><option>Mystery</option><option>Science fiction</option><option>Horror</option><option>Adventure</option><option>Other</option></select><label>Short description</label><textarea class="field" id="storyDesc" placeholder="Give the reader the one-sentence hook."></textarea>
-<div class="card" id="storyPlanBox" style="padding:16px;margin:16px 0;background:var(--card);border:1px solid var(--line)">
+ <div class="card" id="storyPlanBox" style="padding:16px;margin:16px 0;background:var(--card);border:1px solid var(--line)">
 <h3 style="margin:0 0 6px">🧭 Build your story step by step</h3><p class="small">You don't need to know everything. Answer a few prompts and StoryVerse will turn your ideas into a story plan.</p>
 <label>1. The big idea</label><textarea class="field" id="planIdea" placeholder="A young mechanic discovers the abandoned train can travel through time…"></textarea>
 <label>2. Main character</label><textarea class="field" id="planHero" placeholder="Who are they? What do they want? What are they afraid of?"></textarea>
@@ -219,31 +307,40 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 <label>7. Chapter ideas (optional)</label><textarea class="field" id="planChapters" rows="3" placeholder="Chapter 1 — The discovery&#10;Chapter 2 — The first setback&#10;Chapter 3 — The secret is revealed"></textarea>
 <label>8. Plot points so far (what has already happened)</label><textarea class="field" id="planPoints" rows="3" placeholder="• Mia finds the train&#10;• The conductor warns her not to go back&#10;Add each big event here so the AI never forgets it."></textarea>
 <div class="small">Tip: rough notes are perfect. You can leave boxes blank and let the AI help fill the gaps.</div>
-</div>
-<div class="card" id="novelFormatBox" style="padding:14px;margin:14px 0;background:var(--panel);border:1px solid var(--line)">
-<h3 style="margin:0 0 6px">📚 Novel format</h3><p class="small">Set the manuscript style once. These choices are saved with your story and guide AI writing.</p>
-<label for="novelPOV">Point of view</label><select class="field" id="novelPOV"><option>Third person limited</option><option>First person</option><option>Third person omniscient</option><option>Second person</option></select>
-<label for="novelTense">Tense</label><select class="field" id="novelTense"><option>Past tense</option><option>Present tense</option></select>
-<label for="novelAudience">Intended audience</label><select class="field" id="novelAudience"><option>Adult</option><option>Young adult</option><option>Middle grade</option><option>Children</option></select>
+</div> <div class="card" id="novelFormatBox" style="padding:14px;margin:14px 0;background:var(--panel);border:1px solid var(--line)">
+<h3 style="margin:0 0 6px">📚 Manuscript format &amp; story direction</h3><p class="small">These settings belong to this story. They save with your plan and guide AI writing.</p>
+<label for="novelTone">2. Tone</label><select class="field" id="novelTone"><option value="">Choose a tone</option><option>Light</option><option>Dark</option><option>Funny</option><option>Tense</option><option>Warm</option><option>Gritty</option><option>Hopeful</option><option>Eerie</option><option>Romantic</option><option>Bleak</option></select>
+<label for="novelPOV">3. Point of view</label><select class="field" id="novelPOV"><option>Third person omniscient</option><option>First person</option><option>Second person</option><option>Third person limited</option></select>
+<label for="novelTense">4. Tense</label><select class="field" id="novelTense"><option>Past tense</option><option>Present tense</option></select>
+<label for="novelContentLevel">6. Content level</label><select class="field" id="novelContentLevel"><option>Clean</option><option>Mild</option><option>Mature</option></select>
+<label for="novelPacing">7. Pacing</label><select class="field" id="novelPacing"><option value="">Choose pacing</option><option>Slow burn</option><option>Steady</option><option>Fast</option><option>Drifting</option><option>Relentless</option></select>
+<label for="novelAudience">Intended audience</label><select class="field" id="novelAudience"><option>Adult</option><option>Young adult</option><option>Middle grade</option><option>Children</option><option>All ages</option></select>
 <label for="novelLength">Book length</label><select class="field" id="novelLength"><option>Full-length novel</option><option>Novella</option><option>Short story</option><option>Series / multiple books</option></select>
-<label for="chapterTitle">Chapter heading</label><input class="field" id="chapterTitle" value="Chapter 1" placeholder="Chapter 1 — The Beginning">
-</div>
+<label for="chapterTitle">Chapter title</label><input class="field" id="chapterTitle" value="Chapter 1" placeholder="Chapter 1 — The Beginning">
+<details style="margin-top:12px"><summary style="cursor:pointer;color:var(--gold);font-weight:700;padding:8px 0">Manuscript layout and typography</summary>
+<label for="formatLayout">Layout</label><select class="field" id="formatLayout"><option>Phone reading</option><option>Printed book</option></select>
+<label for="formatFont">Font</label><select class="field" id="formatFont"><option>Serif</option><option>Sans serif</option></select>
+<label for="formatScreenSize">Screen font size: <output id="formatScreenSizeValue">18 px</output></label><input class="field" id="formatScreenSize" type="range" min="14" max="22" step="2" value="18">
+<label for="formatPrintSize">Print font size: <output id="formatPrintSizeValue">11 pt</output></label><input class="field" id="formatPrintSize" type="range" min="10" max="14" step="1" value="11">
+<label for="formatPageSize">Print page size</label><select class="field" id="formatPageSize"><option>A5</option><option>A4</option><option>Letter</option><option>Digest</option><option>Mass market</option></select>
+<label for="formatMargins">Print margins: <output id="formatMarginsValue">20 mm</output></label><input class="field" id="formatMargins" type="range" min="12" max="30" step="1" value="20">
+<label for="formatScreenAlignment">Screen alignment</label><select class="field" id="formatScreenAlignment"><option>Left</option><option>Justified</option></select>
+<label for="formatPrintAlignment">Print alignment</label><select class="field" id="formatPrintAlignment"><option>Justified</option><option>Left</option></select>
+<label for="formatScreenParagraphs">Screen paragraphs</label><select class="field" id="formatScreenParagraphs"><option>Blank line</option><option>First-line indent</option></select>
+<label for="formatPrintParagraphs">Print paragraphs</label><select class="field" id="formatPrintParagraphs"><option>First-line indent</option><option>Blank line</option></select>
+<label for="formatChapterHeading">Chapter heading style</label><select class="field" id="formatChapterHeading"><option>Number and title, centred</option><option>Number only, centred</option><option>Title only, centred</option><option>Number and title, left</option><option>Title only, left</option></select>
+</details></div>
+
 <label id="chapterBodyLabel">Write your chapter</label><div class="toolbar" style="margin:6px 0 8px"><button class="btn secondary" id="editorUndo" onclick="undoEdit()" disabled>↶ Undo</button><button class="btn secondary" id="editorRedo" onclick="redoEdit()" disabled>↷ Redo</button></div><textarea class="field" id="storyBody" rows="12" placeholder="Start writing here, or ask StoryVerse to write the opening using your plan…"></textarea>
 <div class="card" style="padding:12px;margin:8px 0 14px"><div class="row" style="justify-content:space-between"><b>Draft progress</b><span class="small" id="draftStats">0 words · 0 characters</span></div><div class="small" id="draftTip" style="margin-top:5px">A first draft doesn't need to be perfect. Keep going.</div></div>
-<div class="card" id="storyVersions" style="padding:12px;margin:12px 0"><b>Saved versions</b> <span id="versionCount">0 / 3</span><p class="small">Your three most recent versions are kept here.</p><div id="versionList" class="toolbar"></div></div><div class="ai-box">
-<div class="toolbar">
-<button class="btn" id="takeBtn" onclick="runBookAI('continue')">✍ Continue writing</button><button class="btn secondary" id="editWorkBtn" onclick="runBookAI('edit')">✦ Edit my work</button>
-</div>
-<p class="small">Get thoughtful help with your story. The AI follows your plot and writing style, builds complete scenes and natural dialogue, and avoids filler. Your words stay yours.</p>
-</div>
-<div class="switch" id="publishWrap" style="display:none"><label for="storyPublish" style="color:var(--text);font-size:15px">Share with everyone</label><input type="checkbox" id="storyPublish"></div><button class="btn" id="saveBtn" onclick="saveStory()">Save draft on this phone</button><button class="btn secondary" style="margin-left:6px" onclick="clearEditor()">Clear</button><div class="notice" id="writeNote">Log in from Account at the top to sync stories across your devices and share them. Without an account, drafts stay on this phone.</div></section>
+<div class="card" id="storyVersions" style="padding:12px;margin:12px 0"><b>Saved versions</b> <span id="versionCount">0 / 3</span><p class="small">Your three most recent versions are kept here.</p><div id="versionList" class="toolbar"></div></div><div class="switch" id="publishWrap" style="display:none"><label for="storyPublish" style="color:var(--text);font-size:15px">Share with everyone</label><input type="checkbox" id="storyPublish"></div><button class="btn" id="saveBtn" onclick="saveStory()">Save draft on this phone</button><button class="btn secondary" style="margin-left:6px" onclick="clearEditor()">Clear</button><div class="notice" id="writeNote">Log in from Account at the top to sync stories across your devices and share them. Without an account, drafts stay on this phone.</div></section>
 
 <section id="art" class="page"><div class="section-head"><h2>Artist's corner</h2><button class="btn ghost" onclick="go('profile')">← Account</button></div><div class="hero" style="margin:0 0 16px"><h1>Make something wonderful.</h1><p>Digital paintings, pencil sketches, photography, comics, character designs and more.</p></div><label>Artwork title</label><input class="field" id="artTitle" placeholder="Name your artwork"><label>What kind of art?</label><select class="field" id="artType"><option>Digital art</option><option>Drawing / painting</option><option>Photography</option><option>Comic / manga</option><option>Character design</option><option>Animation</option><option>Other</option></select><label>Choose an image from your phone</label><input class="field" type="file" id="artFile" accept="image/*"><button class="btn" onclick="saveArt()">Add to my gallery</button><div id="artGallery" class="section" style="padding:0;margin-top:20px"></div><div class="notice">Logged in? Your art goes into the public gallery (pictures up to 5 MB). Not logged in? It stays on this phone only.</div></section>
 
 <section id="community" class="page">
 <div class="section-head"><h2>Creator community</h2><button class="btn ghost" onclick="go('profile')">← Account</button></div>
-<p class="muted">Share suggestions, find collaborators, and build stories together.</p>
-<div class="card" id="suggestions" style="padding:15px;margin:14px 0">
+<p class="muted">Collaborate with other writers in the forums.</p>
+<div class="card" id="suggestions" hidden style="display:none!important;padding:15px;margin:14px 0">
  <div class="toolbar" style="justify-content:space-between;align-items:center;flex-wrap:wrap"><h3 style="margin:0">🌎 Story suggestion board</h3><div class="toolbar"><button class="btn secondary" type="button" onclick="refreshCommunity()">Refresh</button><button class="btn secondary" type="button" onclick="shareSuggestionsBoard()">Share board link</button></div></div>
  <p class="small">A public board for story twists, characters, creatures, settings, and ideas.</p>
  <textarea class="field" id="ideaText" placeholder="I have an idea for a story…"></textarea>
@@ -311,17 +408,20 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
  <section class="assistant-page" data-assistant-page="read" hidden aria-label="Read aloud controls">
   <p class="small assistant-intro">Listen to your current draft. You can minimize this panel while audio continues.</p>
   <button class="btn assistant-read-start" type="button" onclick="readDraftAloud()">▶ Read current draft</button>
-  <div id="soundDock" class="sound-dock assistant-sound-dock" aria-live="polite">
-   <div class="sound-row"><span id="dockStatus">Ready to read</span><div class="sound-actions"><button class="btn secondary" id="dockReadBtn" onclick="playPause()">⏸ Pause</button><button class="btn ghost" id="dockStopBtn" onclick="stopReading()" aria-label="Stop narration">■ Stop</button></div></div>
+  <div id="assistantReadControls" class="assistant-read-controls" aria-live="polite">
+   <div class="sound-row"><span id="assistantReadStatus">Ready to read</span><div class="sound-actions"><button class="btn secondary" id="assistantReadToggle" onclick="playPause()">▶ Read aloud</button><button class="btn ghost" id="assistantReadStop" onclick="stopReading()" aria-label="Stop narration">■ Stop</button></div></div>
   </div>
  </section>
  <section class="assistant-page" data-assistant-page="settings" hidden aria-label="Assistant settings">
   <label for="settingsRate">Reading speed</label>
   <select id="settingsRate" class="field" onchange="saveReadRate(this.value)"><option value="0.75">0.75×</option><option value="1">1× (normal)</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+  <label for="settingsPitch">Voice pitch</label>
+  <select id="settingsPitch" class="field" onchange="saveReadPitch(this.value)"><option value="0.7">Lower</option><option value="0.85">Slightly lower</option><option value="1" selected>Normal</option><option value="1.15">Slightly higher</option><option value="1.3">Higher</option></select>
   <label for="settingsVoice">Reading voice</label>
-  <select id="settingsVoice" class="field" onchange="saveVoice(this.value)"><option value="__app__">StoryVerse voice (in the app)</option></select>
-  <div class="assistant-actions"><button class="btn secondary" type="button" onclick="testVoice()">▶ Test voice</button></div>
-  <p class="small">The StoryVerse voice plays from the app (log in to use it). If it can't play, StoryVerse falls back to a phone voice. Changes apply to the next passage read.</p>
+  <select id="settingsVoice" class="field" onchange="saveVoice(this.value)"><option value="">Free phone voice · default</option></select>
+  <div class="assistant-actions"><button class="btn secondary" type="button" onclick="loadElevenFavorites(true)">↻ Load my ElevenLabs favourites</button><button class="btn secondary" type="button" onclick="testVoice()">▶ Test selected voice</button></div>
+  <audio id="narratorTestAudio" controls style="display:none;width:100%;margin-top:10px"></audio>
+  <p id="narratorVoiceStatus" class="small">Free phone Read Aloud is always available. ElevenLabs tests use your ElevenLabs account credits, not StoryVerse coins.</p>
   <label for="aiProviderSelect">AI provider</label>
   <select id="aiProviderSelect" class="field" onchange="saveAIProvider(this.value)"><option value="auto">Automatic (recommended)</option><option value="groq">Groq</option><option value="mistral">Mistral</option><option value="openrouter">OpenRouter</option><option value="gemini">Gemini</option></select>
   <p class="small">Your preference is saved on this device. Automatic is recommended.</p>
@@ -434,7 +534,8 @@ function showToast(msg){let t=$('toast');t.textContent=msg;t.style.display='bloc
   event.stopPropagation();
   go(page);
  }
- bar.addEventListener('pointerup',activate,true);
+ // Native click covers Android touch, mouse and keyboard activation without
+ // firing navigation twice from pointerup + click.
  bar.addEventListener('click',activate,true);
  bar.addEventListener('keydown',function(event){
   if((event.key==='Enter'||event.key===' ')&&event.target.matches('.nav button[data-page]')){
@@ -615,55 +716,91 @@ With the golden eggs and the singing harp, Jack and his mother were never poor a
 ];
 
 /* ---------- Stories ---------- */
-function readStoryPlan(){return {idea:$('planIdea').value,hero:$('planHero').value,conflict:$('planConflict').value,setting:$('planSetting').value,plot:$('planPlot').value,cast:$('planCast').value,chapters:$('planChapters').value,points:$('planPoints')?$('planPoints').value:'',pov:$('novelPOV')?.value||'Third person omniscient',tense:$('novelTense')?.value||'Past tense',audience:$('novelAudience')?.value||'Adult',length:$('novelLength')?.value||'Full-length novel',chapterTitle:$('chapterTitle')?.value||'Chapter 1'}}
+function readManuscriptFormat(){return {layout:$('formatLayout')?.value||'Phone reading',font:$('formatFont')?.value||'Serif',screenSize:Number($('formatScreenSize')?.value||18),printSize:Number($('formatPrintSize')?.value||11),pageSize:$('formatPageSize')?.value||'A5',margins:Number($('formatMargins')?.value||20),screenAlignment:$('formatScreenAlignment')?.value||'Left',printAlignment:$('formatPrintAlignment')?.value||'Justified',screenParagraphs:$('formatScreenParagraphs')?.value||'Blank line',printParagraphs:$('formatPrintParagraphs')?.value||'First-line indent',chapterHeadingStyle:$('formatChapterHeading')?.value||'Number and title, centred'}} function readStoryPlan(){return {idea:$('planIdea').value,hero:$('planHero').value,conflict:$('planConflict').value,setting:$('planSetting').value,plot:$('planPlot').value,cast:$('planCast').value,chapters:$('planChapters').value,points:$('planPoints')?$('planPoints').value:'',tone:$('novelTone')?.value||'',pov:$('novelPOV')?.value||'Third person omniscient',tense:$('novelTense')?.value||'Past tense',contentLevel:$('novelContentLevel')?.value||'Clean',pacing:$('novelPacing')?.value||'',audience:$('novelAudience')?.value||'Adult',length:$('novelLength')?.value||'Full-length novel',chapterTitle:$('chapterTitle')?.value||'Chapter 1',format:readManuscriptFormat()}} function applyManuscriptFormat(){const el=$('storyBody');if(!el)return;const f=readManuscriptFormat();el.style.fontFamily=f.font==='Sans serif'?'Arial, sans-serif':"Georgia, 'Times New Roman', serif";el.style.fontSize=(f.layout==='Printed book'?f.printSize*1.333:f.screenSize)+'px';el.style.textAlign=f.layout==='Printed book'?f.printAlignment.toLowerCase():f.screenAlignment.toLowerCase();el.style.textIndent=f.layout==='Printed book'&&f.printParagraphs==='First-line indent'?'1.5em':'0';for(const [id,value] of [['formatScreenSizeValue',f.screenSize+' px'],['formatPrintSizeValue',f.printSize+' pt'],['formatMarginsValue',f.margins+' mm']]){const out=$(id);if(out)out.textContent=value}}
 function currentStoryContext(){const plan=readStoryPlan();return {storyId:editingId,title:$('storyTitle')?.value?.trim()||'Untitled',genre:$('storyGenre')?.value||'Other',description:$('storyDesc')?.value?.trim()||'',plan,chapterTitle:plan.chapterTitle,manuscript:$('storyBody')?.value||''};}
-function writeStoryPlan(p={}){const ids={idea:'planIdea',hero:'planHero',conflict:'planConflict',setting:'planSetting',plot:'planPlot',cast:'planCast',chapters:'planChapters',points:'planPoints'};for(const [k,id] of Object.entries(ids)){const el=$(id);if(el)el.value=p?.[k]||''};if($('novelPOV'))$('novelPOV').value=p?.pov||'Third person omniscient';if($('novelTense'))$('novelTense').value=p?.tense||'Past tense';if($('novelAudience'))$('novelAudience').value=p?.audience||'Adult';if($('novelLength'))$('novelLength').value=p?.length||'Full-length novel';if($('chapterTitle'))$('chapterTitle').value=p?.chapterTitle||'Chapter 1'}
+function writeStoryPlan(p={}){const ids={idea:'planIdea',hero:'planHero',conflict:'planConflict',setting:'planSetting',plot:'planPlot',cast:'planCast',chapters:'planChapters',points:'planPoints'};for(const [k,id] of Object.entries(ids)){const el=$(id);if(el)el.value=p?.[k]||''};if($('novelTone'))$('novelTone').value=p?.tone||'';if($('novelPOV'))$('novelPOV').value=p?.pov||'Third person omniscient';if($('novelTense'))$('novelTense').value=p?.tense||'Past tense';if($('novelContentLevel'))$('novelContentLevel').value=p?.contentLevel||'Clean';if($('novelPacing'))$('novelPacing').value=p?.pacing||'';if($('novelAudience'))$('novelAudience').value=p?.audience||'Adult';if($('novelLength'))$('novelLength').value=p?.length||'Full-length novel';if($('chapterTitle'))$('chapterTitle').value=p?.chapterTitle||'Chapter 1';const f=p?.format||{};for(const [key,id,def] of [['layout','formatLayout','Phone reading'],['font','formatFont','Serif'],['screenSize','formatScreenSize',18],['printSize','formatPrintSize',11],['pageSize','formatPageSize','A5'],['margins','formatMargins',20],['screenAlignment','formatScreenAlignment','Left'],['printAlignment','formatPrintAlignment','Justified'],['screenParagraphs','formatScreenParagraphs','Blank line'],['printParagraphs','formatPrintParagraphs','First-line indent'],['chapterHeadingStyle','formatChapterHeading','Number and title, centred']]){const el=$(id);if(el)el.value=f[key]??def}applyManuscriptFormat()}
 
 function newStory(){clearEditor();store('sv_active_story',null);skipActiveDraftRestore=true;go('write')}
 function hideUndo(){const b=document.getElementById('undo-banner')||document.querySelector('.undo-toast');if(b)b.style.display='none'}
 function safeHideUndo(){try{if(typeof window.hideUndo==='function'){window.hideUndo();return}const banner=document.getElementById('undo-banner')||document.querySelector('.undo-toast');if(banner)banner.style.display='none'}catch(e){console.warn('Undo banner cleanup skipped:',e)}}
-async function saveStory(){let title=$('storyTitle').value.trim();if(!title){showToast('Add a title first.');return}if(!confirm('Save this story to your Library?'))return;safeHideUndo();if(editingId!==null){try{await saveStoryVersion($('storyBody').value)}catch(e){showToast('Could not save version history: '+e.message);return}}
- let data={title,genre:$('storyGenre').value,desc:$('storyDesc').value,body:$('storyBody').value,plan:readStoryPlan()};
- let s=editingId!==null?findStory(editingId):null;
- if(me&&sb&&(!s||s.cloud)){
-  let row={title,genre:data.genre,description:data.desc,body:data.body,original_body:s?(s.originalBody??s.body??''):data.body,edited_body:data.body,story_plan:data.plan,published:$('storyPublish').checked,author:myName(),user_id:me.id,updated_at:new Date().toISOString()};
+async function saveStory(){
+ // Freeze the exact Writing Studio contents before any asynchronous history or cloud calls.
+ const data={title:$('storyTitle').value.trim(),genre:$('storyGenre').value,desc:$('storyDesc').value,body:$('storyBody').value,plan:readStoryPlan()};
+ let title=data.title;
+ if(!title){showToast('Add a title first.');return}
+ if(!confirm('Save this story to your Library?'))return;
+ safeHideUndo();
+ const saveId=editingId;
+ let s=saveId!==null?findStory(saveId):null;
+ const frozenSnapshot={id:saveId,title:data.title,genre:data.genre,desc:data.desc,body:data.body,plan:data.plan,savedAt:new Date().toISOString()};
+ persistLocalStorySnapshot(frozenSnapshot);
+ let versionWarning='';if(saveId!==null){try{await saveStoryVersion(data.body)}catch(e){versionWarning=e.message;console.warn('Version history save failed; continuing with story save:',e)}}
+ if(me&&sb){
+  let row={title,genre:data.genre,description:data.desc,body:data.body,original_body:s?(s.originalBody??s.body??''):data.body,edited_body:data.body,story_plan:data.plan,published:$('storyPublish').checked,author_id:myName(),user_id:me.id,updated_at:new Date().toISOString()};
   let btn=$('saveBtn');btn.disabled=true;
-  try{let q=s?sb.from('stories').update(row).eq('id',s.dbId).eq('user_id',me.id).select().single():sb.from('stories').insert(row).select().single();
+  try{let q=s?.cloud?sb.from('stories').update(row).eq('id',s.dbId).eq('user_id',me.id).select().single():sb.from('stories').insert(row).select().single();
    let {data:r,error}=await q;if(error)throw error;
    await loadCloud();
+   if(s&&!s.cloud){stories=stories.filter(x=>String(x.id)!==String(s.id));store('sv_stories',stories)}
    editingId='db'+r.id;
-   let versionWarning='';
-   try{await saveStoryVersion(data.body)}catch(versionError){versionWarning=versionError.message;console.warn('Initial story version could not be saved:',versionError)}
-   const savedCopy={title:data.title,body:data.body};clearEditor();
+   try{await saveStoryVersion(data.body);versionWarning=''}catch(versionError){versionWarning=versionError.message;console.warn('Initial story version could not be saved:',versionError)}
+   editingId='db'+r.id;store('sv_active_story',editingId);
+   const savedSnapshot={id:editingId,title:data.title,genre:data.genre,desc:data.desc,body:data.body,plan:data.plan,savedAt:new Date().toISOString()};
+   persistLocalStorySnapshot(savedSnapshot);setSaveLabel();updateActiveStoryIndicator();renderStoryVersions();
+   const savedCopy={title:data.title,genre:data.genre,desc:data.desc,body:data.body,plan:data.plan};
    showToast(versionWarning?'Story saved, but its first history version could not be saved.':(row.published?'Published for everyone!':'Saved to your account (private).'));
-   openStory('db'+r.id);offerStoryTextCopy(savedCopy)}
+   offerStoryTextCopy(savedCopy)}
   catch(e){showToast('Could not save: '+e.message)}finally{btn.disabled=false}
   return}
- let loc=editingId!==null&&stories.find(x=>String(x.id)===String(editingId));
+ let loc=saveId!==null&&stories.find(x=>String(x.id)===String(saveId));
  if(loc){if(loc.originalBody===undefined)loc.originalBody=loc.body||'';loc.editedBody=data.body;Object.assign(loc,data,{updated:new Date().toLocaleDateString()})}
  else{loc={id:Date.now(),...data,originalBody:data.body,editedBody:data.body,date:new Date().toLocaleDateString()};stories.unshift(loc)}
  store('sv_stories',stories);
- let versionWarning='';
- if(!s){editingId=loc.id;try{await saveStoryVersion(data.body)}catch(versionError){versionWarning=versionError.message;console.warn('Initial local story version could not be saved:',versionError)}}
- const savedCopy={title:data.title,body:data.body};clearEditor();renderHome();
+ if(!s){editingId=loc.id;try{await saveStoryVersion(data.body);versionWarning=''}catch(versionError){versionWarning=versionError.message;console.warn('Initial local story version could not be saved:',versionError)}}
+ editingId=loc.id;store('sv_active_story',editingId);
+ const savedSnapshot={id:editingId,title:data.title,genre:data.genre,desc:data.desc,body:data.body,plan:data.plan,savedAt:new Date().toISOString()};
+ persistLocalStorySnapshot(savedSnapshot);setSaveLabel();updateActiveStoryIndicator();renderHome();renderStoryVersions();
+ const savedCopy={title:data.title,body:data.body};
  showToast(versionWarning?'Draft saved, but its first history version could not be saved.':'Draft saved on this phone.');
- openStory(loc.id);offerStoryTextCopy(savedCopy)}
+ offerStoryTextCopy(savedCopy)}
 /* ---------- Send a saved story by text message ---------- */
 function offerStoryTextCopy(story){
  const title=String(story?.title||'My StoryVerse story').trim();
  const body=String(story?.body||'').trim();
- if(!body){return}
- const yes=window.confirm('Your story is saved in your library. Would you like to send a copy by text message?');
- if(!yes)return;
+ if(!body)return;
+ // Preserve the exact saved manuscript locally before opening another app.
+ const activeId=editingId;
+ const recovery={id:activeId,title,genre:story?.genre||'Fantasy',desc:story?.desc||'',body,plan:story?.plan||{},savedAt:new Date().toISOString()};
+ persistLocalStorySnapshot(recovery);
+ if(activeId!==null&&activeId!==undefined)store('sv_active_story',activeId);
  const message=title+' — StoryVerse\n\n'+body;
  const smsUrl='sms:?body='+encodeURIComponent(message);
- try{
-  const link=document.createElement('a');link.href=smsUrl;link.style.display='none';document.body.appendChild(link);link.click();link.remove();
- }catch(e){
-  if(navigator.clipboard?.writeText){
-   navigator.clipboard.writeText(message).then(()=>showToast('Story copied. Paste it into your text message.'),()=>showToast('Could not open your messaging app.'));
-  }else showToast('Could not open your messaging app on this device.');
- }
+ // Use a visible, user-tappable SMS link: hidden programmatic links are
+ // unreliable on Android and can silently fail to open the messaging app.
+ const overlay=document.createElement('div');
+ overlay.setAttribute('role','dialog');
+ overlay.setAttribute('aria-modal','true');
+ overlay.setAttribute('aria-label','Text backup');
+ overlay.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:18px';
+ const panel=document.createElement('div');
+ panel.style.cssText='width:min(100%,440px);max-height:85vh;overflow:auto;background:var(--card,#fff);color:var(--text,#111);border-radius:16px;padding:20px;box-shadow:0 12px 40px rgba(0,0,0,.35)';
+ const heading=document.createElement('h2');heading.textContent='Keep a text backup';heading.style.marginTop='0';
+ const note=document.createElement('p');note.textContent='Your story is still saved in StoryVerse. Open your text messages to send yourself a copy, or copy the full story.';
+ const link=document.createElement('a');link.href=smsUrl;link.textContent='Open text messages';link.style.cssText='display:block;text-align:center;padding:13px 16px;margin:14px 0;border-radius:10px;background:var(--accent,#246b45);color:white;font-weight:700;text-decoration:none';
+ const copy=document.createElement('button');copy.type='button';copy.textContent='Copy full story';copy.style.cssText='display:block;width:100%;padding:12px;margin:8px 0;border-radius:10px;font:inherit;font-weight:700';
+ copy.addEventListener('click',async()=>{
+  try{
+   if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(message)}
+   else{const area=document.createElement('textarea');area.value=message;area.style.cssText='position:fixed;opacity:0';document.body.appendChild(area);area.select();const ok=document.execCommand('copy');area.remove();if(!ok)throw new Error('Copy unavailable')}
+   showToast('Full story copied. Paste it into a text message or save it in Notes.');
+  }catch(e){showToast('Copy was blocked. Use Open text messages or select and copy the story manually.')}
+ });
+ const close=document.createElement('button');close.type='button';close.textContent='Close';close.style.cssText='display:block;width:100%;padding:11px;margin-top:8px;border-radius:10px;font:inherit';
+ close.addEventListener('click',()=>overlay.remove());
+ panel.append(heading,note,link,copy,close);overlay.appendChild(panel);
+ overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove()});
+ document.body.appendChild(overlay);
+ close.focus();
 }
 function clearEditor(){Object.keys(editHistory).forEach(k=>delete editHistory[k]);activeEditId='storyBody';editingId=null;try{localStorage.removeItem('sv_editor_backup');localStorage.removeItem('sv_active_story')}catch(e){}$('storyTitle').value='';$('storyDesc').value='';$('storyBody').value='';writeStoryPlan();$('storyGenre').selectedIndex=0;$('storyPublish').checked=false;$('editorTitle').textContent='Create a story';setSaveLabel();updateActiveStoryIndicator();hideUndo()}
 function updateActiveStoryIndicator(){
@@ -673,10 +810,22 @@ function updateActiveStoryIndicator(){
  name.textContent=(editingId!==null&&editingId!=='working'?'Active story: ':'Current draft: ')+title;
  wrap.title=editingId!==null?'This is the story selected from your Library.':'This draft has not been selected from your Library yet.';
 }
-function setSaveLabel(){let s=editingId!==null?findStory(editingId):null;let cloudSave=me&&sb&&(!s||s.cloud);$('publishWrap').style.display=cloudSave?'flex':'none';$('saveBtn').textContent=s?'Save changes':(cloudSave?'Save story':'Save draft on this phone');updateActiveStoryIndicator()}
+function setSaveLabel(){let s=editingId!==null?findStory(editingId):null;let cloudSave=!!(me&&sb);$('publishWrap').style.display=cloudSave?'flex':'none';$('saveBtn').textContent=s?'Save changes':(cloudSave?'Save story':'Save draft on this phone');updateActiveStoryIndicator()}
 function canEdit(s){return s&&!s.classic&&(!s.cloud||(me&&s.user_id===me.id))}
-let lastFlushSig='';
-function flushWriting(){try{const sig=JSON.stringify([editingId,$('storyTitle').value,$('storyGenre').value,$('storyDesc').value,$('storyBody').value,readStoryPlan()]);if(sig===lastFlushSig)return;lastFlushSig=sig;syncWritingContext();clearTimeout(autosaveTimer);autosaveWorkingText()}catch(e){console.warn('flush',e)}}
+function flushWriting(){try{
+ // Always persist the current editor before leaving Write, even when the
+ // content matches a previous flush. The local snapshot is synchronous;
+ // cloud synchronization continues in the background.
+ clearTimeout(autosaveTimer);
+ syncWritingContext();
+ const snapshot={id:editingId,title:$('storyTitle').value||'',genre:$('storyGenre').value,
+  desc:$('storyDesc').value||'',body:$('storyBody').value||'',plan:readStoryPlan(),savedAt:new Date().toISOString()};
+ if(snapshot.title||snapshot.desc||snapshot.body||Object.entries(snapshot.plan).some(([k,v])=>!['pov','tense','audience','length','chapterTitle','tone','contentLevel','pacing','format'].includes(k)&&String(v||'').trim())){
+  persistLocalStorySnapshot(snapshot);
+  if(editingId!==null&&editingId!==undefined)store('sv_active_story',editingId);
+ }
+ autosaveWorkingText();
+}catch(e){console.warn('flush',e)}}
 function editStory(id,fromBack=false){let s=findStory(id);if(!canEdit(s))return;flushWriting();
 editingId=s.id;store('sv_active_story',s.id);$('storyTitle').value=s.title;$('storyGenre').value=s.genre;$('storyDesc').value=s.desc||'';$('storyBody').value=s.editedBody||s.body||'';writeStoryPlan(storyPlanFor(s));$('storyPublish').checked=!!s.published;$('editorTitle').textContent='Edit story';hideUndo();go('write',fromBack);try{history.replaceState({...history.state,storyVersePage:'write',storyId:s.id},'',location.href)}catch(e){}setSaveLabel();updateActiveStoryIndicator();renderStoryVersions()}
 function findStory(id){id=String(id);return stories.find(x=>String(x.id)===id)||cloud.find(x=>x.id===id)||CLASSICS.find(x=>x.id===id)}
@@ -737,12 +886,12 @@ function renderStories(){
 }
 function renderHome(){ return; }
 /* ---------- Reader + read aloud ---------- */
-const canSpeak=!!(window.speechSynthesis||window.SpeechSynthesisUtterance); // Browser speech is the free fallback.
+const SpeechUtterance=window.SpeechSynthesisUtterance||window.webkitSpeechSynthesisUtterance;const canSpeak=!!(window.speechSynthesis&&SpeechUtterance); // Browser speech is the free fallback.
  let freeVoiceMode=false;
-/* StoryVerse's own narration voice (HeyGen), generated by the story-media Edge Function. */
-const STORYVERSE_VOICE_ID='22ab4053a1cc4390bb4a6987e5cdecb6';
+/* Free device speech is the default. ElevenLabs is an explicit optional upgrade. */
 let narrationAudio=null,narrationSegments=[],narrationSegmentIndex=0,narrationRequestId=0;
-function useAppVoice(){return !!(sb&&me)&&String(load('sv_voice','__app__'))==='__app__'}
+function useAppVoice(){return !!(sb&&me)&&String(load('sv_voice','')).startsWith('elevenlabs:')}
+function selectedElevenVoice(){return String(load('sv_voice','')).replace(/^elevenlabs:/,'')}
 let chunks=[],chunkInfo=[],ci=0,speaking=false,readerActive=false,runId=0,narrationSource='story';
 const SAY='said|says|asked|asks|whispered|shouted|replied|called|yelled|laughed|sneered|purred|growled|snapped|murmured|cried|answered|added|hissed|roared|muttered|demanded|breathed|teased|grinned|smiled|sighed|told|warned|begged|admitted|announced|ordered|agreed|read|went on|continued|insisted|gasped|groaned|grumbled|chuckled|joked|explained|declared|screamed|barked|spat|scoffed|drawled|blurted';
 const NOT_NAMES=/^(The|He|She|They|It|I|We|You|His|Her|Their|And|But|Then|A|An|Someone|Everyone|Nobody|Somebody|One|This|That|There|What|When|Who|Well|Yes|No|Oh|So|If|For|At|In|On|Behind|Below|Above|Outside|Inside|Far|Even|Only|Just|Now|Still)$/;
@@ -784,9 +933,7 @@ function buildReader(s){chunks=[];chunkInfo=[];ci=0;castMap={};let html='',recen
    let i=chunks.length-1;return `<span id="ck${i}" onclick="readFrom(${i})">${escapeHtml(m)}</span>`}).join(' ')).join(' ')+'</p>'});
  $('readBody').innerHTML=html||'<div class="empty">This story has no chapter text yet. Tap “Edit this story” to write some.</div>';setPlayLabel()}
 function setPlayLabel(){
- const label=speaking?'⏸ Pause':(readerActive?'▶ Resume':'▶ Read aloud');
- if($('playBtn'))$('playBtn').textContent=label;
- updateSoundDock();
+ updateAssistantReadControls();
 }
 function mark(i){
  // Highlight narration progress without scrolling or moving the writer's page.
@@ -813,12 +960,12 @@ async function speakNext(id){
  if(!useAppVoice()||freeVoiceMode){freeVoiceMode=true;speakFreeFrom(segment.first,id);return}
  try{
   showToast('Preparing the StoryVerse voice…');
-  const {data,error}=await sb.functions.invoke('story-media',{body:{action:'speak',text:segment.text,voiceId:STORYVERSE_VOICE_ID}});
+  const {data,error}=await sb.functions.invoke('story-narration',{body:{text:segment.text,voiceId:selectedElevenVoice()}});
   if(id!==runId||!speaking)return;
   if(error){let msg='The StoryVerse voice could not be generated.';try{const d=await error.context.json();msg=d?.error||msg}catch(_){}throw new Error(msg)}
   if(!data?.audioUrl)throw new Error(data?.error||'No audio was returned.');
   narrationAudio=new Audio(data.audioUrl);narrationAudio.preload='auto';
-  narrationAudio.playbackRate=Math.max(.75,Math.min(1.25,Number($('readRate')?.value||1)));
+  narrationAudio.playbackRate=Math.max(.75,Math.min(1.25,Number($('settingsRate')?.value||1)));
   narrationAudio.onended=()=>{if(id!==runId)return;ci=segment.end;narrationAudio=null;narrationSegmentIndex++;speakNext(id)};
   narrationAudio.onerror=()=>{if(id!==runId||!speaking)return;narrationAudio=null;freeVoiceMode=true;showToast('The app voice could not play. Using your phone voice instead.');speakFreeFrom(segment.first,id)};
   await narrationAudio.play();
@@ -828,20 +975,24 @@ async function speakNext(id){
  }
 }
 function speakFreeFrom(index,id){
-  if(id!==runId||!speaking)return;
-  if(index>=chunks.length){speaking=false;readerActive=false;ci=0;freeVoiceMode=false;mark(-1);setPlayLabel();return}
-  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){speaking=false;setPlayLabel();showToast('Free narration is not supported by this browser.');return}
-  ci=index;mark(index);
-  const utterance=new SpeechSynthesisUtterance(String(chunks[index]||''));
-  utterance.rate=Math.max(.5,Math.min(2,Number($('readRate')?.value||1)));
-  const available=window.speechSynthesis.getVoices();
-  const savedVoice=(()=>{const v=load('sv_voice','__app__');return v==='__app__'?'':v})();const preferred=available.find(v=>savedVoice&&v.name===savedVoice)||available.find(v=>/^en/i.test(v.lang)&&/natural|enhanced|online/i.test(v.name))||available.find(v=>/^en/i.test(v.lang));
-  if(preferred)utterance.voice=preferred;
-  utterance.onend=()=>{if(id!==runId||!speaking)return;ci=index+1;speakFreeFrom(ci,id)};
-  utterance.onerror=(ev)=>{if(id!==runId||ev.error==='canceled'||ev.error==='interrupted')return;speaking=false;setPlayLabel();showToast('Free device narration stopped. Tap Resume to continue.');};
-  window.speechSynthesis.speak(utterance);
- }
- function startSpeaking(){
+ if(id!==runId||!speaking)return;
+ if(index>=chunks.length){speaking=false;readerActive=false;ci=0;freeVoiceMode=false;mark(-1);setPlayLabel();return}
+ const Utterance=window.SpeechSynthesisUtterance||window.webkitSpeechSynthesisUtterance;
+ if(!window.speechSynthesis||!Utterance){speaking=false;readerActive=false;setPlayLabel();showToast('Free narration is not available in this browser. Open StoryVerse in Chrome or enable a speech voice in Android settings.');return}
+ ci=index;mark(index);
+ const utterance=new Utterance(String(chunks[index]||''));
+ utterance.rate=Math.max(.5,Math.min(2,Number(load('sv_read_rate',$('settingsRate')?.value||1))));
+ utterance.pitch=Math.max(.5,Math.min(2,Number(load('sv_read_pitch','1'))));
+ const available=window.speechSynthesis.getVoices();
+ const savedVoice=(()=>{const v=load('sv_voice','__app__');return v==='__app__'?'':v})();
+ const preferred=available.find(v=>savedVoice&&v.name===savedVoice)||available.find(v=>/^en/i.test(v.lang)&&/natural|enhanced|online/i.test(v.name))||available.find(v=>/^en/i.test(v.lang));
+ if(preferred)utterance.voice=preferred;
+ utterance.onend=()=>{if(id!==runId||!speaking)return;ci=index+1;setTimeout(()=>speakFreeFrom(ci,id),100)};
+ utterance.onerror=(ev)=>{if(id!==runId||ev.error==='canceled'||ev.error==='interrupted')return;speaking=false;readerActive=false;setPlayLabel();showToast('Phone narration stopped. Tap Read aloud to try again.')};
+ window.speechSynthesis.resume();
+ window.speechSynthesis.speak(utterance);
+}
+function startSpeaking(){
  if(!chunks.length)return;
   if(freeVoiceMode&&window.speechSynthesis&&readerActive){speaking=true;window.speechSynthesis.resume();setPlayLabel();return}
   if(narrationAudio&&narrationAudio.paused&&readerActive){
@@ -865,9 +1016,10 @@ function readFrom(i){
  narrationSource='story';
  if(!Number.isInteger(i)||i<0||i>=chunks.length)return;
  if(narrationAudio){narrationAudio.pause();narrationAudio=null}
+ if(window.speechSynthesis)window.speechSynthesis.cancel();
  runId++;freeVoiceMode=false;ci=i;readerActive=true;speaking=true;
  narrationSegments=makeNarrationSegments(i);narrationSegmentIndex=0;
- setPlayLabel();toggleWriterMenu(true);speakNext(runId);
+ setPlayLabel();toggleWriterMenu(true);assistantTab('read');speakNext(runId);
 }
 function stopReading(){
  runId++;narrationRequestId++;speaking=false;readerActive=false;ci=0;freeVoiceMode=false;if(window.speechSynthesis)window.speechSynthesis.cancel();
@@ -875,52 +1027,63 @@ function stopReading(){
  narrationSegments=[];narrationSegmentIndex=0;mark(-1);setPlayLabel();
 }
 function rateChanged(){
- const sr=$('settingsRate'),rr=$('readRate');if(sr&&rr){sr.value=rr.value;store('sv_read_rate',rr.value)}
- if(narrationAudio)narrationAudio.playbackRate=Math.max(.75,Math.min(1.25,Number($('readRate')?.value||1)));
+ const rate=Math.max(.5,Math.min(2,Number($('settingsRate')?.value||load('sv_read_rate','1'))));
+ store('sv_read_rate',String(rate));
+ if(narrationAudio)narrationAudio.playbackRate=Math.max(.75,Math.min(1.25,rate));
 }
-function updateSoundDock(){
- const dock=$('soundDock');if(!dock)return;
- dock.classList.toggle('on',readerActive);
- $('dockStatus').textContent=(narrationSource==='draft'?'Your draft':'Your story')+(speaking?' · Reading':' · Narration paused');
- $('dockReadBtn').textContent=speaking?'⏸ Pause':(readerActive?'▶ Resume':'▶ Read aloud');
+function updateAssistantReadControls(){
+ const status=$('assistantReadStatus'),toggle=$('assistantReadToggle'),stop=$('assistantReadStop');
+ if(status)status.textContent=(narrationSource==='draft'?'Your draft':'Your story')+(speaking?' · Reading':readerActive?' · Paused':' · Ready');
+ if(toggle)toggle.textContent=speaking?'⏸ Pause':(readerActive?'▶ Resume':'▶ Read aloud');
+ if(stop)stop.disabled=!readerActive;
 }
-function toggleReaderPlayer(){
- const player=document.querySelector('#read .player');
- const btn=$('readerMinBtn');
- if(!player||!btn)return;
- const minimized=player.classList.toggle('minimized');
- btn.textContent=minimized?'＋ Expand':'− Minimize';
- btn.setAttribute('aria-expanded',String(!minimized));
-}
-function toggleSoundDock(){const dock=$('soundDock');if(!dock)return;const minimized=dock.classList.toggle('minimized');const btn=$('dockMinBtn');if(btn){btn.textContent=minimized?'＋':'−';btn.setAttribute('aria-label',minimized?'Expand read aloud':'Minimize read aloud')}}
  function saveAIProvider(value){store('sv_ai_provider',value);showToast('AI model preference saved.')}
 function getAIProvider(){return $('aiProviderSelect')?.value||load('sv_ai_provider','auto')}
 function initAIProvider(){const el=$('aiProviderSelect');if(el)el.value=load('sv_ai_provider','auto');initReadSettings()}
-function saveReadRate(v){store('sv_read_rate',v);const r=$('readRate');if(r)r.value=v;rateChanged();showToast('Reading speed saved.')}
-function saveVoice(v){store('sv_voice',v);freeVoiceMode=false;showToast('Voice saved.')}
+function saveReadRate(v){store('sv_read_rate',v);const r=$('settingsRate');if(r)r.value=v;rateChanged();showToast('Reading speed saved.')}
+function saveReadPitch(v){store('sv_read_pitch',v);showToast('Voice pitch saved.');}
+function saveVoice(v){store('sv_voice',v);freeVoiceMode=false;showToast('Narrator preference saved.')}
+let narratorFavoritesLoaded=false;
+async function loadElevenFavorites(force=false){
+ const sel=$('settingsVoice'),status=$('narratorVoiceStatus');if(!sel)return;
+ if(!sb||!me){if(status)status.textContent='Log in to connect your ElevenLabs favourites. Free phone voice is ready.';return}
+ if(status)status.textContent='Loading your ElevenLabs favourites…';
+ try{
+  const {data,error}=await sb.functions.invoke('story-narration',{body:{action:'list_favorites'}});
+  if(error)throw error;if(!data?.voices)throw new Error(data?.error||'Could not load favourites.');
+  const saved=load('sv_voice',''),phone=(window.speechSynthesis?.getVoices()||[]);
+  sel.innerHTML='<option value="">Free phone voice · default</option>'+phone.map(v=>'<option value="'+String(v.name).replace(/["&<>]/g,'')+'">Phone · '+v.name+' · '+v.lang+'</option>').join('')+
+   data.voices.map(v=>'<option value="elevenlabs:'+v.voice_id+'">ElevenLabs ★ '+String(v.name||'Voice').replace(/[&<>"]/g,'')+'</option>').join('');
+  sel.value=Array.from(sel.options).some(o=>o.value===saved)?saved:'';
+  narratorFavoritesLoaded=true;
+  if(status)status.textContent=data.voices.length?data.voices.length+' favourite ElevenLabs voice(s) loaded. Select one and tap Test selected voice.':'No favourites found. Add voices to Favourites in ElevenLabs, then reload.';
+ }catch(e){if(status)status.textContent='Could not load favourites. Check the ElevenLabs API key in Supabase Secrets. Free phone narration still works.'}
+}
 function initReadSettings(){
- const rate=String(load('sv_read_rate','1'));const sr=$('settingsRate'),rr=$('readRate');
- if(sr)sr.value=rate;if(rr)rr.value=rate;
+ const rate=String(load('sv_read_rate','1'));const sr=$('settingsRate'),pitch=$('settingsPitch');
+ if(sr)sr.value=rate;if(pitch)pitch.value=String(load('sv_read_pitch','1'));
  const sel=$('settingsVoice');if(!sel)return;
- const voices=(window.speechSynthesis?window.speechSynthesis.getVoices():[]).filter(v=>/^en/i.test(v.lang));
- const saved=load('sv_voice','__app__');
- sel.innerHTML='<option value="__app__">StoryVerse voice (in the app)</option><option value="">Phone voice · automatic</option>'+voices.map(v=>'<option value="'+String(v.name).replace(/"/g,'&quot;')+'">'+v.name+' · '+v.lang+'</option>').join('');
- sel.value=saved;
+ const saved=load('sv_voice',''),voices=(window.speechSynthesis?window.speechSynthesis.getVoices():[]);
+ sel.innerHTML='<option value="">Free phone voice · default</option>'+voices.map(v=>'<option value="'+String(v.name).replace(/["&<>]/g,'')+'">Phone · '+v.name+' · '+v.lang+'</option>').join('');
+ if(saved&&!saved.startsWith('elevenlabs:')&&Array.from(sel.options).some(o=>o.value===saved))sel.value=saved;
+ if(me&&!narratorFavoritesLoaded)loadElevenFavorites();
 }
 async function testVoice(){
- const line='This is how StoryVerse will read your story.';
- if(useAppVoice()){
-  try{showToast('Preparing the StoryVerse voice…');
-   const {data,error}=await sb.functions.invoke('story-media',{body:{action:'speak',text:line,voiceId:STORYVERSE_VOICE_ID}});
-   if(error||!data?.audioUrl)throw new Error('unavailable');
-   const a=new Audio(data.audioUrl);a.playbackRate=Math.max(.75,Math.min(1.25,Number($('settingsRate')?.value||1)));await a.play();return;
-  }catch(e){showToast('The app voice is not available right now. Playing a phone voice.')}
- }else if(String(load('sv_voice','__app__'))==='__app__'){showToast('Log in to use the StoryVerse voice. Playing a phone voice.')}
+ const line='This is how StoryVerse will read your story.',choice=$('settingsVoice')?.value||'';
+ if(choice.startsWith('elevenlabs:')){
+  if(!sb||!me){showToast('Log in to use your ElevenLabs favourites.');return}
+  try{
+   showToast('Preparing your narrator test…');
+   const {data,error}=await sb.functions.invoke('story-narration',{body:{text:line,voiceId:choice.slice(11)}});
+   if(error)throw error;if(!data?.audioUrl)throw new Error(data?.error||'No audio was returned.');
+   const player=$('narratorTestAudio');player.src=data.audioUrl;player.style.display='block';
+   player.playbackRate=Math.max(.75,Math.min(1.25,Number($('settingsRate')?.value||1)));await player.play();
+  }catch(e){showToast('Narrator test unavailable. Check your ElevenLabs key and account credits.')}
+  return;
+ }
  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){showToast('Read aloud is not supported by this browser.');return}
- window.speechSynthesis.cancel();
- const u=new SpeechSynthesisUtterance(line);u.rate=Number($('settingsRate')?.value||1);
- const name=$('settingsVoice')?.value;const v=window.speechSynthesis.getVoices().find(x=>x.name===name);if(v)u.voice=v;
- window.speechSynthesis.speak(u);
+ window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(line);u.rate=Number($('settingsRate')?.value||1);u.pitch=Number($('settingsPitch')?.value||1);
+ const v=window.speechSynthesis.getVoices().find(x=>x.name===choice);if(v)u.voice=v;window.speechSynthesis.speak(u);
 }
 if(window.speechSynthesis)window.speechSynthesis.onvoiceschanged=()=>initReadSettings();
 
@@ -928,27 +1091,93 @@ if(window.speechSynthesis)window.speechSynthesis.onvoiceschanged=()=>initReadSet
 let acctMode='login';
 function myName(){return $('displayName').value.trim()||me?.user_metadata?.name||(me?.email||'').split('@')[0]||'A creator'}
 function acctTab(m){acctMode=m;$('tabLogin').classList.toggle('on',m==='login');$('tabSignup').classList.toggle('on',m==='signup');$('nameWrap').style.display=m==='signup'?'block':'none';$('acctBtn').textContent=m==='signup'?'Create account':'Log in';$('acctPass').autocomplete=m==='signup'?'new-password':'current-password'}
+function showConfirmHelp(message){
+ const panel=$('confirmHelp'),label=$('confirmHelpText');
+ if(label&&message)label.textContent=message;
+ if(panel)panel.style.display='block';
+}
+function hideConfirmHelp(){if($('confirmHelp'))$('confirmHelp').style.display='none'}
+function confirmationRedirectUrl(){return new URL('./',window.location.href).href}
+async function resendSignupConfirmation(){
+ if(!sb){showToast('Supabase is not connected.');return}
+ const email=$('acctEmail').value.trim(),btn=$('resendConfirmBtn');
+ if(!email){showToast('Enter the email address used to create the account.');$('acctEmail').focus();return}
+ btn.disabled=true;btn.textContent='Sending…';
+ try{
+  const {error}=await sb.auth.resend({type:'signup',email,options:{emailRedirectTo:confirmationRedirectUrl()}});
+  if(error)throw error;
+  showConfirmHelp('A new confirmation email was requested. Check the inbox and spam folder for '+email+'. Open the newest message and tap Confirm Email.');
+  showToast('Confirmation email requested.');
+ }catch(e){showToast(e.message||'Could not resend the confirmation email.')}
+ finally{btn.disabled=false;btn.textContent='Resend confirmation email'}
+}
 async function acctSubmit(){if(!sb){showToast('Supabase is not connected.');return}
  let email=$('acctEmail').value.trim(),password=$('acctPass').value,btn=$('acctBtn');
  if(!email||!password){showToast('Enter your email and password.');return}
  if(acctMode==='signup'&&password.length<8){showToast('Use a password with at least 8 characters.');return}
- btn.disabled=true;let old=btn.textContent;btn.textContent='One moment…';
+ btn.disabled=true;btn.textContent='One moment…';
  try{
+  let data;
+  hideConfirmHelp();
   if(acctMode==='signup'){
    let name=$('acctName').value.trim();
-   let {data,error}=await sb.auth.signUp({email,password,options:{data:{name}}});if(error)throw error;
-   if(name&&!$('displayName').value)$('displayName').value=name;
-   if(!data.session){acctTab('login');showToast('Check your email and tap the confirmation link, then log in here.');return}
-   showToast('Welcome to StoryVerse!');
-  }else{let {error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;showToast('Logged in.')}
+   const result=await sb.auth.signUp({email,password,options:{data:{name},emailRedirectTo:confirmationRedirectUrl()}});
+   if(result.error)throw result.error;
+   data=result.data;
+   if(name&&!$('displayName').value){$('displayName').value=name;store('sv_name',name)}
+   if(!data.session){
+    acctTab('login');
+    showConfirmHelp('Your account was created, but email confirmation is still required before login. Check your inbox and spam folder, or resend the confirmation email below.');
+    showToast('Account created. Confirm your email before logging in.');
+    return
+   }
+  }else{
+   const result=await sb.auth.signInWithPassword({email,password});
+   if(result.error)throw result.error;
+   data=result.data;
+  }
+  // Supabase returns the authenticated user; keep StoryVerse's account UI in sync.
+  me=data.user||data.session?.user||null;
+  if(!me)throw new Error('Authentication returned no user. Please try again.');
   $('acctPass').value='';
- }catch(e){showToast(e.message||'Account request failed.')}finally{btn.disabled=false;btn.textContent=acctMode==='signup'?'Create account':'Log in'}}
+  renderAcct();
+  await loadCloud();
+  showToast(acctMode==='signup'?'Welcome to StoryVerse!':'Logged in. Your Library is loading.');
+ }catch(e){
+  const code=String(e?.code||'').toLowerCase(),message=String(e?.message||'');
+  if(code==='email_not_confirmed'||/email not confirmed/i.test(message)){
+   showConfirmHelp('This account still needs email confirmation. Check the inbox and spam folder, then tap Confirm Email. If the message is missing, resend it below.');
+   showToast('Please confirm your email before logging in.');
+  }else if(code==='invalid_credentials'||/invalid login credentials/i.test(message)){
+   showToast('Email or password did not match. If this is a new account, use Create account or resend its confirmation email.');
+  }else showToast(message||'Account request failed.');
+ }finally{btn.disabled=false;btn.textContent=acctMode==='signup'?'Create account':'Log in'}}
 async function logout(){if(sb)await sb.auth.signOut();me=null;cloud=[];cloudIdeas=[];cloudArts=[];renderAcct();renderHome();renderStories();renderIdeas();renderArts();showToast('Logged out.')}
 function renderAcct(){let on=!!sb;
  $('notConnected').style.display=on?'none':'block';
  $('acctOut').style.display=on&&!me?'block':'none';$('acctIn').style.display=on&&me?'block':'none';
- if(me){$('acctWho').textContent=me.email||myName();loadWallet();loadPacks();loadMembership();loadCreatorEarnings();checkAdmin()}else{loadCreatorEarnings();isAdmin=false;$('adminBtn').style.display='none'}
+ if(me){$('acctWho').textContent=me.email||myName();loadWallet();loadPacks();loadMembership();loadCreatorEarnings();checkAdmin()}else{loadCreatorEarnings();isAdmin=false;$('adminBtn').style.display='none';if($('botApprovalsBox'))$('botApprovalsBox').style.display='none';if($('botApprovalList'))$('botApprovalList').innerHTML='';if($('botApprovalCount'))$('botApprovalCount').textContent=''}
  $('coinCount').textContent=me?'… coins':'Log in';setSaveLabel()}
+// Keep StoryVerse's account UI synchronized with Supabase session changes.
+if(sb){
+ sb.auth.onAuthStateChange((_event,session)=>{
+  me=session?.user||null;
+  renderAcct();
+ });
+}
+async function restoreStoryVerseSession(){
+ if(!sb){renderAcct();return}
+ try{
+  const {data,error}=await sb.auth.getSession();
+  if(error)throw error;
+  me=data.session?.user||null;
+  renderAcct();
+  if(me)await loadCloud();
+ }catch(e){
+  console.warn('Could not restore StoryVerse login session:',e);
+  showToast('Could not restore your login session. Please log in again.');
+ }
+}
 /* ---------- Credits ---------- */
 let packsLoaded=false,payOn=false;
 function setCredits(n){if(n===null||n===undefined)return;$('creditCount').textContent=n;$('coinCount').textContent=String(n)+' coins'}
@@ -1001,33 +1230,84 @@ function buyPack(id){if(!me){showToast('Log in first so the credits land on your
  let p=(window._packs||[]).find(x=>x.id===id);if(!p||!p.url)return;
  let u=p.url+'?client_reference_id='+encodeURIComponent(me.id)+(me.email?'&prefilled_email='+encodeURIComponent(me.email):'');
  window.open(u,'_blank','noopener');showToast('Checkout opened. Your credits show up here once it goes through.')}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me){loadWallet(true);loadMembership();if($('stories')?.classList.contains('active'))refreshLibrary()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me){loadWallet(true);loadMembership();if(isAdmin)window.loadBotApprovals?.();if($('stories')?.classList.contains('active'))refreshLibrary()}});
 setInterval(()=>{if(!document.hidden&&me&&$('stories')?.classList.contains('active'))refreshLibrary()},300000);
 function openCredits(){go('profile');setTimeout(()=>$('creditsBox').scrollIntoView({behavior:'smooth',block:'start'}),50)}
 async function loadProfile(){if(!me)return;
  let {data,error}=await sb.from('profiles').select('*').eq('id',me.id).maybeSingle();if(error)throw error;
  if(data){if(data.name)$('displayName').value=data.name;if(data.about)$('aboutMe').value=data.about}
  else{let {error:insertError}=await sb.from('profiles').upsert({id:me.id,name:myName(),about:$('aboutMe').value});if(insertError)throw insertError}}
-async function loadCloud(){if(!sb)return;
- let [st,id,ar]=await Promise.all([
-  sb.from('stories').select('*').order('updated_at',{ascending:false}).limit(200),
-  sb.from('ideas').select('*').order('created_at',{ascending:false}).limit(100),
-  sb.from('art').select('*').order('created_at',{ascending:false}).limit(100)]);
- let err=st.error||id.error||ar.error;
- if(err){showToast(/fetch|network/i.test(err.message||'')?"Couldn't connect to StoryVerse. Check your internet and refresh.":'Could not load the community: '+err.message)}
- else $('aiStatus').textContent=me?'AI writing is ready. Each write uses 1 credit — buy more in Profile.':'Log in to use AI writing. Each write uses 1 credit.';
- cloud=(st.data||[]).map(r=>({id:'db'+r.id,dbId:r.id,cloud:true,ai:!!r.ai_generated,user_id:r.user_id,author:r.author,title:r.title,genre:r.genre||'Other',desc:r.description||'',body:r.edited_body||r.body||'',editedBody:r.edited_body||r.body||'',originalBody:r.original_body??r.body??'',plan:r.story_plan||{},published:r.published}));
- cloudIdeas=id.data||[];cloudArts=ar.data||[];
+function renderChaptersToBody(chapters){
+ return (chapters||[]).slice().sort((a,b)=>Number(a.chapter_index)-Number(b.chapter_index))
+  .map(c=>String(c.title||('Chapter '+(Number(c.chapter_index)||1)))+'\n\n'+String(c.content||'').trim())
+  .filter(x=>x.trim()).join('\n\n* * *\n\n');
+}
+async function storiesWithNovelChapterFallback(rows){
+ const source=rows||[],empty=source.filter(r=>!String(r.edited_body||r.body||'').trim());
+ if(!sb||!empty.length)return source;
+ const {data:novels,error:nErr}=await sb.from('novels').select('novel_id,story_id').in('story_id',empty.map(r=>r.id)).is('deleted_at',null);
+ if(nErr||!novels?.length)return source;
+ const {data:chapters,error:cErr}=await sb.from('novel_chapters').select('novel_id,chapter_index,title,content').in('novel_id',novels.map(n=>n.novel_id)).order('chapter_index',{ascending:true});
+ if(cErr||!chapters?.length)return source;
+ const byNovel=new Map();
+ for(const c of chapters){const list=byNovel.get(c.novel_id)||[];list.push(c);byNovel.set(c.novel_id,list)}
+ const byStory=new Map();
+ for(const n of novels){const body=renderChaptersToBody(byNovel.get(n.novel_id)||[]);if(body)byStory.set(String(n.story_id),body)}
+ return source.map(r=>{const fallback=byStory.get(String(r.id));if(!fallback||String(r.edited_body||r.body||'').trim())return r;return {...r,body:fallback,edited_body:fallback,original_body:String(r.original_body||'').trim()?r.original_body:fallback}});
+}
+function mapCloudStories(rows){
+ return (rows||[]).map(r=>({id:'db'+r.id,dbId:r.id,cloud:true,ai:!!r.ai_generated,user_id:r.user_id,author:r.author_id,title:r.title,genre:r.genre||'Other',desc:r.description||'',body:r.edited_body||r.body||'',editedBody:r.edited_body||r.body||'',originalBody:r.original_body??r.body??'',plan:r.story_plan||{},published:!!r.published}));
+}
+async function refreshLibrary(){
+ if(!sb)return false;
+ try{
+  const {data,error}=await sb.from('stories').select('*').order('updated_at',{ascending:false}).limit(200);
+  if(error)throw error;
+  const hydrated=await storiesWithNovelChapterFallback(data||[]);
+  cloud=mapCloudStories(hydrated);
+  renderStories();
+  return true;
+ }catch(e){
+  console.warn('Library refresh failed:',e.message);
+  showToast('Your Library could not refresh: '+e.message);
+  renderStories();
+  return false;
+ }
+}
+async function loadCloud(){
+ if(!sb){renderStories();return}
+ // Load each area independently. A missing Community table must never prevent
+ // the Library from loading its stories.
+ const storyPromise=sb.from('stories').select('*').order('updated_at',{ascending:false}).limit(200);
+ const ideasPromise=sb.from('ideas').select('*').order('created_at',{ascending:false}).limit(100);
+ const artPromise=sb.from('art').select('*').order('created_at',{ascending:false}).limit(100);
+ const [st,id,ar]=await Promise.allSettled([storyPromise,ideasPromise,artPromise]);
+ if(st.status==='fulfilled'&&!st.value.error){
+  try{
+   const hydrated=await storiesWithNovelChapterFallback(st.value.data||[]);
+   cloud=mapCloudStories(hydrated);
+  }catch(e){
+   console.warn('Story hydration failed; showing saved story rows:',e.message);
+   cloud=mapCloudStories(st.value.data||[]);
+  }
+ }else{
+  const error=st.status==='rejected'?st.reason:st.value.error;
+  console.warn('Library stories could not load:',error?.message||error);
+  showToast('Library could not load from your account. Your on-device drafts are still available.');
+ }
+ if(id.status==='fulfilled'&&!id.value.error)cloudIdeas=id.value.data||[];
+ else console.warn('Ideas did not load independently:',id.status==='rejected'?id.reason:id.value.error?.message);
+ if(ar.status==='fulfilled'&&!ar.value.error)cloudArts=ar.value.data||[];
+ else console.warn('Art did not load independently:',ar.status==='rejected'?ar.reason:ar.value.error?.message);
+ const aiStatus=$('aiStatus');
+ if(aiStatus)aiStatus.textContent=me?'AI writing is ready. Each write uses 1 credit — buy more in Profile.':'AI writing is ready. Each write uses 1 credit — buy more in Profile.';
  if(me){try{await loadProfile()}catch(e){showToast('Profile could not load: '+e.message)}}
- renderAcct();renderHome();renderStories();renderIdeas();renderArts();if(editingId!==null)loadStoryVersions();
+ renderAcct();renderHome();renderStories();renderIdeas();renderArts();
+ if(editingId!==null)loadStoryVersions();
  const active=load('sv_active_story',null);
  if(editingId===null&&active!==null&&$('write')?.classList.contains('active'))restoreActiveDraft();
- openDeepLink()}
-async function refreshLibrary(){if(!sb)return;const {data,error}=await sb.from('stories').select('*').order('updated_at',{ascending:false}).limit(200);if(error){console.warn('Library refresh failed:',error.message);return}cloud=(data||[]).map(r=>({id:'db'+r.id,dbId:r.id,cloud:true,ai:!!r.ai_generated,user_id:r.user_id,author:r.author,title:r.title,genre:r.genre||'Other',desc:r.description||'',body:r.edited_body||r.body||'',editedBody:r.edited_body||r.body||'',originalBody:r.original_body??r.body??'',plan:r.story_plan||{},published:r.published}));renderStories()}
-function initAcct(){renderAcct();if(!sb){$('aiStatus').textContent="AI writing isn't available right now.";return}
- sb.auth.getSession().then(({data,error})=>{if(error)throw error;me=data?.session?.user||null;renderAcct();loadCloud()}).catch(e=>showToast('Account check failed: '+e.message));
- sb.auth.onAuthStateChange((ev,session)=>{me=session?.user||null;renderAcct();if(ev!=='TOKEN_REFRESHED'&&ev!=='USER_UPDATED')setTimeout(loadCloud,0)})}
-
+ openDeepLink();
+}
 function updateDraftStats(){const t=$('storyBody').value,words=t.trim()?t.trim().split(/\s+/).length:0;$('draftStats').textContent=words+' words · '+t.length+' characters';$('draftTip').textContent=words<100?'Keep drafting. A rough beginning is a real beginning.':words<500?'Good start. Add a goal, an obstacle and a change in the scene.':'You have material to shape. Try the revision lesson before polishing every sentence.'}
 function readDraftAloud(){
  if(!canSpeak){showToast('Open StoryVerse in Chrome to use read aloud.');return}
@@ -1035,8 +1315,9 @@ function readDraftAloud(){
  const t=readerOpen?String(findStory(currentId)?.[readerVersion==='original'?'originalBody':'editedBody']??findStory(currentId)?.body??'').trim():$('storyBody').value.trim();
  if(!t){showToast('Open a story or write a little first, then tap Read aloud.');return}
  narrationSource=readerOpen?'story':'draft';
+ if(window.speechSynthesis)window.speechSynthesis.cancel();
  chunks=splitSentences(t.replace(/\n+/g,' '));chunkInfo=chunks.map(()=>({role:'narrator'}));ci=0;readerActive=true;
-  startSpeaking();updateSoundDock();toggleWriterMenu(true);assistantTab('read');
+  startSpeaking();updateAssistantReadControls();toggleWriterMenu(true);assistantTab('read');
 }
 
 const editHistory={};let activeEditId='storyBody';
@@ -1045,11 +1326,11 @@ function refreshHistory(){const x=hist(activeEditId);$('editorUndo').disabled=!x
 function recordEdit(id,before,after){if(before===after)return;const x=hist(id);x.undo.push(before);if(x.undo.length>100)x.undo.shift();x.redo=[];activeEditId=id;refreshHistory()}
 function undoEdit(){const el=$(activeEditId),x=hist(activeEditId);if(!el||!x.undo.length)return;x.redo.push(el.value);el.value=x.undo.pop();el.dispatchEvent(new Event('input',{bubbles:true}));refreshHistory()}
 function redoEdit(){const el=$(activeEditId),x=hist(activeEditId);if(!el||!x.redo.length)return;x.undo.push(el.value);el.value=x.redo.pop();el.dispatchEvent(new Event('input',{bubbles:true}));refreshHistory()}
-function installEditorHistory(){document.querySelectorAll('#write textarea,#write input').forEach(el=>{if(el.dataset.historyReady)return;el.dataset.historyReady='1';const id=el.id,x=hist(id);el.addEventListener('focus',()=>{activeEditId=id;refreshHistory()});el.addEventListener('beforeinput',()=>{x.pending=el.value});el.addEventListener('input',()=>{if(x.pending!==null&&x.pending!==el.value){recordEdit(id,x.pending,el.value);x.pending=null}if(id==='storyBody')updateDraftStats()})});refreshHistory()}
+function installEditorHistory(){document.querySelectorAll('#write textarea,#write input').forEach(el=>{if(el.dataset.historyReady)return;el.dataset.historyReady='1';const id=el.id,x=hist(id);el.addEventListener('focus',()=>{activeEditId=id;refreshHistory()});el.addEventListener('beforeinput',()=>{x.pending=el.value});el.addEventListener('input',()=>{if(x.pending!==null&&x.pending!==el.value){recordEdit(id,x.pending,el.value);x.pending=null}if(id==='storyBody')updateDraftStats();if(id.startsWith('format'))applyManuscriptFormat()})});refreshHistory()}
 const SECTION_AI_ACTIONS=[['Help me write','help'],['Continue this part','continue'],['Improve my writing','improve'],['Fix spelling & grammar','grammar'],['Expand my ideas','expand'],['Make it more interesting','engaging']];
 function addSectionAiTools(){
  if(document.body.dataset.sectionAiReady)return;document.body.dataset.sectionAiReady='1';
- const fields=['storyTitle','storyGenre','storyDesc','planIdea','planHero','planConflict','planSetting','planPlot','planCast','planChapters','planPoints','novelPOV','novelTense','novelAudience','novelLength','chapterTitle','storyBody'];
+ const fields=['storyTitle','storyGenre','storyDesc','planIdea','planHero','planConflict','planSetting','planPlot','planCast','planChapters','planPoints','novelTone','novelPOV','novelTense','novelContentLevel','novelPacing','novelAudience','novelLength','chapterTitle','storyBody'];
  fields.forEach(id=>{
   const el=$(id);if(!el||el.dataset.aiHelpReady)return;el.dataset.aiHelpReady='1';
   const bar=document.createElement('div');bar.className='toolbar';bar.style.cssText='margin:-3px 0 10px;justify-content:flex-end';
@@ -1117,7 +1398,7 @@ function versionsKey(){return 'sv_story_versions_'+String(editingId??'new')}
 function versionStoryDbId(){
  const s=findStory(editingId);
  if(s?.cloud&&s.dbId!==undefined&&s.dbId!==null)return Number(s.dbId);
- const m=String(editingId??'').match(/^db(\\d+)$/);
+ const m=String(editingId??'').match(/^db(\d+)$/);
  return m?Number(m[1]):null;
 }
 async function loadStoryVersions(){
@@ -1228,6 +1509,17 @@ function captureEditSelection(){
  $('selectionEditPreview').style.display='none';
  if(!$('selectionEditInstruction').value)$('selectionEditInstruction').value='Improve grammar, spelling and clarity. Preserve my meaning, voice and story facts.';
 }
+function queueAiSafetySave(body){
+ // Preserve the exact pre-AI draft locally first. Cloud saving and version history
+ // continue in the background and must never hold the AI request hostage.
+ const snapshot=captureWritingSnapshot();
+ persistLocalStorySnapshot(snapshot);
+ if(editingId!==null&&editingId!==undefined)store('sv_active_story',editingId);
+ autosaveWorkingText().then(()=>saveStoryVersion(body)).catch(e=>{
+  console.warn('Background pre-AI save:',e);
+  const status=$('autosaveStatus');if(status)status.textContent='Draft protected on this device · cloud sync pending';
+ });
+}
 async function runSelectionEdit(){
  if(!sb){showToast('Log in to use AI writing.');return}
  const sel=pendingSelectionEdit,ta=$('storyBody');
@@ -1236,7 +1528,7 @@ async function runSelectionEdit(){
  if(!instruction){showToast('Tell the AI what you want changed.');return}
  const btn=$('selectionEditRun');btn.disabled=true;btn.textContent='Saving and editing…';
  try{
-  await autosaveWorkingText();await saveStoryVersion(sel.fullText);
+  queueAiSafetySave(sel.fullText);
   store(aiSnapshotKey(),{id:editingId,title:$('storyTitle').value||'Untitled',genre:$('storyGenre').value,desc:$('storyDesc').value,body:sel.fullText,plan:readStoryPlan(),savedAt:new Date().toISOString()});
   const context=currentStoryContext();
   const {data,error}=await sb.functions.invoke('story-ai',{body:{
@@ -1290,8 +1582,7 @@ async function runBookAI(action){
  if(!confirm((isEdit?'Edit my work':'Continue writing')+' will use 1 AI credit. Your current version will be saved first. Continue?'))return;
  const btn=$(isEdit?'editWorkBtn':'takeBtn');if(btn){btn.disabled=true;btn.textContent='Saving…'}
  try{
-  await autosaveWorkingText();
-  await saveStoryVersion(body);
+  queueAiSafetySave(body);
   const snapshot={id:editingId,title,genre:$('storyGenre').value,desc:$('storyDesc').value,body,plan:readStoryPlan(),savedAt:new Date().toISOString()};
   store(aiSnapshotKey(),snapshot);
   if(btn)btn.textContent=isEdit?'Editing…':'Continuing…';
@@ -1313,7 +1604,7 @@ async function runBookAI(action){
   else if(body.trim())addAiText(body,result);
   else {$('storyBody').value=result;recordEdit('storyBody',body,result)}
   $('storyBody').dispatchEvent(new Event('input',{bubbles:true}));
-  await autosaveWorkingText();
+  autosaveWorkingText().catch(e=>console.warn('Post-AI autosave:',e));
   showToast(isEdit?'Your edited book is saved. Use Undo to restore the previous version.':'Your next passage is saved. Use Undo to restore the previous version.');
  }catch(e){showToast(e.message||'AI writing failed. Your saved version is unchanged.')}
  finally{if(btn){btn.disabled=false;btn.textContent=isEdit?'✦ Edit my work':'✍ Continue writing'}}
@@ -1335,7 +1626,7 @@ async function takeOver(){
  const title=context.title,genre=context.genre,desc=context.description,plan=context.plan;
  let btn=$('takeBtn');btn.disabled=true;btn.textContent='✍ Writing…';
  try{
-  await autosaveWorkingText();
+  queueAiSafetySave(body);
   let {data,error}=await sb.functions.invoke('story-ai',{body:{title,genre,description:desc,story:body,plan,storyContext:context,words}});
   if(error){
    let msg='',status=error.context&&error.context.status,j=null;
@@ -1513,15 +1804,16 @@ async function saveProfile(){store('sv_name',$('displayName').value);store('sv_a
  showToast('Profile saved on this phone.')}
 /* ---------- Admin panel (only works for accounts in the admins table) ---------- */
 let isAdmin=false,adminAt='overview',adminData=null;
-async function checkAdmin(){if(!sb||!me){isAdmin=false;return}
+async function checkAdmin(){if(!sb||!me){isAdmin=false;$('adminBtn').style.display='none';if($('botApprovalsBox'))$('botApprovalsBox').style.display='none';return}
  try{const {data,error}=await sb.rpc('is_admin');isAdmin=!error&&data===true}catch(e){isAdmin=false}
- $('adminBtn').style.display=isAdmin?'block':'none'}
+ $('adminBtn').style.display=isAdmin?'block':'none';
+ if($('botApprovalsBox')){$('botApprovalsBox').style.display=isAdmin?'block':'none';if(isAdmin)setTimeout(()=>window.loadBotApprovals?.(),0);else window.clearBotApprovals?.()}}
 async function openAdmin(){if(!isAdmin){showToast('Admins only.');return}go('admin');await adminLoad()}
 async function adminLoad(){$('adminBody').innerHTML='<p class="small">Loading…</p>';
  const [pr,wa,st,id,ar,pu]=await Promise.all([
   sb.from('profiles').select('*').order('created_at',{ascending:false}).limit(500),
   sb.from('wallets').select('*').limit(500),
-  sb.from('stories').select('id,user_id,author,title,genre,published,updated_at,ai_generated').order('updated_at',{ascending:false}).limit(500),
+  sb.from('stories').select('id,user_id,author_id,title,genre,published,updated_at,ai_generated').order('updated_at',{ascending:false}).limit(500),
   sb.from('ideas').select('*').order('created_at',{ascending:false}).limit(300),
   sb.from('art').select('*').order('created_at',{ascending:false}).limit(300),
   sb.from('purchases').select('*').order('created_at',{ascending:false}).limit(300)]);
@@ -1562,7 +1854,7 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 
 try{localStorage.removeItem('sv_ai_key');localStorage.removeItem('sv_ai_on')}catch(e){}
 $('displayName').value=localStorage.getItem('sv_name')||'';$('aboutMe').value=localStorage.getItem('sv_about')||'';
-renderStories();renderIdeas();renderArts();initAcct();const openCommunityOnLoad=new URLSearchParams(location.search).get('page')==='community'||location.hash==='#suggestions';$('storyBody').addEventListener('input',updateDraftStats);updateDraftStats();installEditorHistory();setupWritingBoxes();addSimpleAutosaveStatus();restoreWorkingBackup();installStoryHoldMenu();go('write',true);openDeepLink();if(openCommunityOnLoad){go('community',true);if(location.hash==='#suggestions')setTimeout(()=>$('suggestions')?.scrollIntoView({behavior:'smooth'}),250)}
+renderStories();renderIdeas();renderArts();initAcct();restoreStoryVerseSession();const openCommunityOnLoad=new URLSearchParams(location.search).get('page')==='community'||location.hash==='#suggestions';$('storyBody').addEventListener('input',updateDraftStats);updateDraftStats();installEditorHistory();setupWritingBoxes();addSimpleAutosaveStatus();restoreWorkingBackup();installStoryHoldMenu();go('write',true);openDeepLink();if(openCommunityOnLoad){go('community',true);if(location.hash==='#suggestions')setTimeout(()=>$('suggestions')?.scrollIntoView({behavior:'smooth'}),250)}
 else{const pg=new URLSearchParams(location.search).get('page');if(['write','stories','library','profile','account','art','community'].includes(pg))go(pg,true)}
 const membershipResult=new URLSearchParams(location.search).get('membership');
 if(membershipResult==='success'){showToast('Checkout returned successfully. Stripe is confirming your membership.');setTimeout(()=>{if(me)loadMembership()},2500)}
@@ -1611,42 +1903,72 @@ function installStoryHoldMenu(){
  document.addEventListener('click',e=>{const clicked=e.target.closest?.('.story');if(!suppressStoryClickTarget||clicked!==suppressStoryClickTarget)return;suppressStoryClickTarget=null;clearTimeout(storyMenuClickReset);e.preventDefault();e.stopImmediatePropagation()},true);
  document.addEventListener('contextmenu',e=>{const card=e.target.closest('.story');if(!card)return;e.preventDefault();const id=(card.getAttribute('onclick')||'').match(/(?:editStory|openStory)\('([^']+)'\)/)?.[1];if(id)openStoryMenu(id)});
 }
-let autosaveInFlight=false,autosavePending=false;
+let autosaveInFlight=false,autosavePending=false,autosavePromise=Promise.resolve();
+function captureWritingSnapshot(){
+ const title=$('storyTitle').value.trim(),body=$('storyBody').value,plan=readStoryPlan();
+ const desc=$('storyDesc').value.trim()?$('storyDesc').value:String(plan.idea||'').slice(0,300);
+ return {id:editingId,title,genre:$('storyGenre').value,desc,body,plan,savedAt:new Date().toISOString()};
+}
 async function autosaveWorkingText(){
- const title=$('storyTitle').value.trim(),body=$('storyBody').value,plan0=readStoryPlan(),desc=$('storyDesc').value.trim()?$('storyDesc').value:String(plan0.idea||'').slice(0,300);
- const planHasText=Object.entries(plan0).some(([k,v])=>!['pov','tense','audience','length','chapterTitle'].includes(k)&&String(v||'').trim());
- if(!title&&!body.trim()&&!desc.trim()&&!planHasText)return;
- const backup={id:editingId,title,genre:$('storyGenre').value,desc,body,plan:plan0,savedAt:new Date().toISOString()};
- persistLocalStorySnapshot(backup);if(editingId!==null)store('sv_active_story',editingId);
+ const initial=captureWritingSnapshot();
+ const hasContent=()=>initial.title||initial.body.trim()||initial.desc.trim()||Object.entries(initial.plan).some(([k,v])=>!['pov','tense','audience','length','chapterTitle','tone','contentLevel','pacing','format'].includes(k)&&String(v||'').trim());
+ if(!hasContent())return;
+ persistLocalStorySnapshot(initial);
+ if(editingId!==null)store('sv_active_story',editingId);
  const status=$('autosaveStatus');if(status)status.textContent='Saved on this device';
  if(!me||!sb){
   let draft=editingId!==null?stories.find(x=>String(x.id)===String(editingId)):null;
   if(!draft){draft=stories.find(x=>String(x.id)==='working');if(!draft){draft={id:'working'};stories.unshift(draft)}editingId='working'}
-  Object.assign(draft,{title:title||'Untitled draft',genre:backup.genre,desc,body,editedBody:body,plan:backup.plan,updated:new Date().toLocaleDateString()});
-  store('sv_stories',stories);store('sv_active_story',editingId);store('sv_editor_backup',{...backup,id:editingId});renderHome();renderStories();return;
+  Object.assign(draft,{title:initial.title||'Untitled draft',genre:initial.genre,desc:initial.desc,body:initial.body,editedBody:initial.body,plan:initial.plan,updated:new Date().toLocaleDateString()});
+  store('sv_stories',stories);store('sv_active_story',editingId);store('sv_editor_backup',{...initial,id:editingId});renderHome();renderStories();return;
  }
- if(autosaveInFlight){autosavePending=true;return}
+ // Coalesce overlapping autosaves, but make every caller wait for the cloud write.
+ autosavePending=true;
+ if(autosaveInFlight)return autosavePromise;
  autosaveInFlight=true;
- const startedFor=editingId;
- try{
-  const existing=findStory(editingId);
-  const row={title:title||'Untitled draft',genre:backup.genre,description:desc,body,original_body:existing?(existing.originalBody??existing.body??''):body,edited_body:body,story_plan:backup.plan,published:false,author:myName(),user_id:me.id,updated_at:new Date().toISOString()};
-  // A Library-selected cloud story keeps its database ID even if the cloud list
-  // has not finished loading yet. Update that row directly; never insert a duplicate.
-  const cloudId=existing?.cloud?existing.dbId:(/^db\d+$/.test(String(editingId))?Number(String(editingId).slice(2)):null);
-  let query=cloudId!==null
-   ?sb.from('stories').update(row).eq('id',cloudId).eq('user_id',me.id).select().single()
-   :sb.from('stories').insert(row).select().single();
-  const {data,error}=await query;if(error)throw error;
-  const previousId=startedFor,stillHere=String(editingId)===String(startedFor);
-  if(stillHere)editingId='db'+data.id;
-  cloud=cloud.filter(x=>String(x.id)!==String(previousId));
-  const savedId='db'+data.id;
-  cloud.unshift({id:savedId,dbId:data.id,cloud:true,ai:!!data.ai_generated,user_id:data.user_id,author:data.author,title:data.title,genre:data.genre||'Other',desc:data.description||'',body:data.edited_body||data.body||'',editedBody:data.edited_body||data.body||'',originalBody:data.original_body??data.body??'',plan:data.story_plan||{},published:false});
-  if(stillHere){editingId=savedId;store('sv_active_story',editingId);store('sv_editor_backup',{...backup,id:editingId});const drafts=load('sv_story_drafts',{});delete drafts[String(startedFor)];delete drafts[String(savedId)];store('sv_story_drafts',drafts);if(status)status.textContent='Saved to your account'}
-  renderHome();renderStories();
- }catch(e){if(status)status.textContent='Saved on this device · sync will retry';console.warn('Story autosave:',e)}
- finally{autosaveInFlight=false;if(autosavePending){autosavePending=false;scheduleStoryAutosave()}}
+ autosavePromise=(async()=>{
+  try{
+   do{
+    autosavePending=false;
+    const snapshot=captureWritingSnapshot();
+    const meaningful=snapshot.title||snapshot.body.trim()||snapshot.desc.trim()||Object.entries(snapshot.plan).some(([k,v])=>!['pov','tense','audience','length','chapterTitle','tone','contentLevel','pacing','format'].includes(k)&&String(v||'').trim());
+    if(!meaningful)continue;
+    persistLocalStorySnapshot(snapshot);
+    const startedFor=editingId;
+    const existing=findStory(startedFor);
+    const row={title:snapshot.title||'Untitled draft',genre:snapshot.genre,description:snapshot.desc,body:snapshot.body,original_body:existing?(existing.originalBody??existing.body??''):snapshot.body,edited_body:snapshot.body,story_plan:snapshot.plan,published:!!existing?.published,author_id:myName(),user_id:me.id,updated_at:new Date().toISOString()};
+    const cloudId=existing?.cloud?existing.dbId:(/^db\d+$/.test(String(startedFor))?Number(String(startedFor).slice(2)):null);
+    const query=cloudId!==null
+      ?sb.from('stories').update(row).eq('id',cloudId).eq('user_id',me.id).select().single()
+      :sb.from('stories').insert(row).select().single();
+    const {data,error}=await query;if(error)throw error;
+    const stillHere=String(editingId)===String(startedFor);
+    const savedId='db'+data.id;
+    if(stillHere)editingId=savedId;
+    cloud=cloud.filter(x=>String(x.id)!==String(startedFor)&&String(x.id)!==savedId);
+    cloud.unshift({id:savedId,dbId:data.id,cloud:true,ai:!!data.ai_generated,user_id:data.user_id,author:data.author_id,title:data.title,genre:data.genre||'Other',desc:data.description||'',body:data.edited_body||data.body||'',editedBody:data.edited_body||data.body||'',originalBody:data.original_body??data.body??'',plan:data.story_plan||{},published:!!data.published});
+    if(stillHere){
+     store('sv_active_story',savedId);
+     const drafts=load('sv_story_drafts',{});
+     // Keep the on-device recovery copy after cloud sync; migrate its key to
+     // the permanent cloud story ID instead of deleting both recovery entries.
+     drafts[String(savedId)]={...snapshot,id:savedId,savedAt:new Date().toISOString()};
+     if(String(startedFor)!==String(savedId))delete drafts[String(startedFor)];
+     store('sv_story_drafts',drafts);
+     store('sv_editor_backup',{...snapshot,id:savedId});
+     if(status)status.textContent='Saved to your account · recovery copy kept on this phone';
+    }
+    renderHome();renderStories();
+   }while(autosavePending);
+  }catch(e){
+   if(status)status.textContent='Saved on this device · cloud sync failed: '+String(e?.message||e).slice(0,110);
+   console.warn('Story autosave:',e);
+  }finally{
+   autosaveInFlight=false;
+   if(autosavePending)scheduleStoryAutosave();
+  }
+ })();
+ return autosavePromise;
 }
 function scheduleStoryAutosave(){const status=$('autosaveStatus');if(status)status.textContent='Saving…';clearTimeout(autosaveTimer);autosaveTimer=setTimeout(autosaveWorkingText,450)}
 function restoreWorkingBackup(){
@@ -1686,7 +2008,7 @@ function syncWritingContext(){
  // chapter text, AI context and the active-story indicator.
  const snapshot={id:editingId,title:$('storyTitle')?.value||'',genre:$('storyGenre')?.value||'Fantasy',
   desc:$('storyDesc')?.value||'',body:$('storyBody')?.value||'',plan:readStoryPlan(),savedAt:new Date().toISOString()};
- if(!snapshot.title&&!snapshot.desc&&!snapshot.body&&!Object.entries(snapshot.plan).some(([k,v])=>!['pov','tense','audience','length','chapterTitle'].includes(k)&&String(v||'').trim()))return;
+ if(!snapshot.title&&!snapshot.desc&&!snapshot.body&&!Object.entries(snapshot.plan).some(([k,v])=>!['pov','tense','audience','length','chapterTitle','tone','contentLevel','pacing','format'].includes(k)&&String(v||'').trim()))return;
  persistLocalStorySnapshot(snapshot);
  if(editingId!==null&&editingId!==undefined)store('sv_active_story',editingId);
  const active=findStory(editingId);
@@ -1701,8 +2023,8 @@ function addSimpleAutosaveStatus(){
  const body=$('storyBody');if(!body)return;
  $('storyTitle').addEventListener('input',updateActiveStoryIndicator);updateActiveStoryIndicator();
  const status=document.createElement('div');status.id='autosaveStatus';status.className='save-status';status.textContent='Your writing saves automatically on this device';body.insertAdjacentElement('beforebegin',status);
- ['storyTitle','storyGenre','storyDesc','storyBody','planIdea','planHero','planConflict','planSetting','planPlot','planCast','planChapters','planPoints','novelPOV','novelTense','novelAudience','novelLength','chapterTitle'].forEach(id=>{
-  const el=$(id);if(el){const sync=()=>{syncWritingContext();scheduleStoryAutosave()};el.addEventListener('input',sync);el.addEventListener('change',sync)}
+ ['storyTitle','storyGenre','storyDesc','storyBody','planIdea','planHero','planConflict','planSetting','planPlot','planCast','planChapters','planPoints','novelTone','novelPOV','novelTense','novelContentLevel','novelPacing','novelAudience','novelLength','chapterTitle','formatLayout','formatFont','formatScreenSize','formatPrintSize','formatPageSize','formatMargins','formatScreenAlignment','formatPrintAlignment','formatScreenParagraphs','formatPrintParagraphs','formatChapterHeading'].forEach(id=>{
+  const el=$(id);if(el){const sync=()=>{syncWritingContext();if(id.startsWith("format"))applyManuscriptFormat();scheduleStoryAutosave()};el.addEventListener('input',sync);el.addEventListener('change',sync)}
  });
  // Flush the pending debounce when the app is backgrounded or the page is closed.
  const flushPendingWriting=()=>{clearTimeout(autosaveTimer);syncWritingContext();autosaveWorkingText()};
@@ -1712,6 +2034,7 @@ function addSimpleAutosaveStatus(){
 
 </script>
 
+<script src="./assets/bot-approvals.js"></script>
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
