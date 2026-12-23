@@ -178,7 +178,7 @@ async function loadBotApprovals() {
   const rows = data || [];
   const waiting = rows.filter((row) => row.status === "reviewed" && row.review_state === "awaiting_approval").length;
   count.textContent = waiting ? "(" + waiting + ")" : "";
-  status.textContent = waiting ? waiting + " batch" + (waiting === 1 ? "" : "es") + " waiting for your decision." : "No batches are waiting for approval.";
+  status.textContent = waiting ? waiting + " batch" + (waiting === 1 ? "" : "es") + " waiting for your decision." : "No batches are waiting. When a bot finishes one, it appears here with Approve and Reject buttons. The bots are switched off right now.";
   rows.forEach((row) => list.append(renderBotApprovalCard(row)));
   if (!rows.length) {
     const empty = document.createElement("p");
