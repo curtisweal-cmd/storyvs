@@ -28,7 +28,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .story:hover,.tile:hover{border-color:#74618f}
 img{max-width:100%}
 @media(min-width:700px){.app{box-shadow:0 0 50px #0008}}.ai-box p{margin:6px 0 0}
-.sound-dock{position:static;width:100%;max-width:none;transform:none;z-index:auto;margin-top:10px;padding:8px 10px;border:1px solid #514366;border-radius:12px;background:#211c31f5;box-shadow:none;backdrop-filter:none;display:none}.sound-dock.on{display:block}.sound-row{display:flex;align-items:center;justify-content:space-between;gap:10px}.sound-row+.sound-row{margin-top:6px}.sound-row label,.sound-row span{font-size:11px;color:var(--muted)}.sound-actions{display:flex;gap:6px}.sound-actions .btn{padding:7px 10px;font-size:12px}.sound-row input[type=range]{width:55%;accent-color:var(--gold)}@media(max-width:370px){.sound-actions .btn{padding:6px;font-size:11px}}.sv-box{border-radius:14px}.sv-box-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}.sv-box-title{font-size:15px;color:var(--text)}.sv-box-toggle{white-space:nowrap;padding:6px 10px;font-size:12px}.sv-box-content[hidden]{display:none!important}.sv-box-content>*:first-child{margin-top:0}.sv-box-content>*:last-child{margin-bottom:0}/* Writing lessons and creator destinations remain available in their own sections. */
+.sound-row{display:flex;align-items:center;justify-content:space-between;gap:10px}.sound-row+.sound-row{margin-top:6px}.sound-row label,.sound-row span{font-size:11px;color:var(--muted)}.sound-actions{display:flex;gap:6px}.sound-actions .btn{padding:7px 10px;font-size:12px}.sound-row input[type=range]{width:55%;accent-color:var(--gold)}@media(max-width:370px){.sound-actions .btn{padding:6px;font-size:11px}}.sv-box{border-radius:14px}.sv-box-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}.sv-box-title{font-size:15px;color:var(--text)}.sv-box-toggle{white-space:nowrap;padding:6px 10px;font-size:12px}.sv-box-content[hidden]{display:none!important}.sv-box-content>*:first-child{margin-top:0}.sv-box-content>*:last-child{margin-bottom:0}/* Writing lessons and creator destinations remain available in their own sections. */
 /* Simple, consistent mobile-first layout */
 :root{--bg:#111018;--panel:#1b1922;--panel2:#25222d;--line:#373340;--gold:#e7c77e;--purple:#a99bc8;--muted:#bdb8c7}
 body{background:var(--bg)}.app{max-width:600px;background:var(--bg);padding-bottom:82px}
@@ -43,7 +43,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 .btn{border-radius:9px;padding:10px 13px}.btn.secondary{background:#25222d}
 .nav{width:min(600px,100%);grid-template-columns:repeat(2,1fr);background:#17151df5;padding:6px 4px max(6px,env(safe-area-inset-bottom))}.nav button{font-size:11px}.nav button b{font-size:18px}
 .tabs{margin:10px 0}.notice{border-radius:9px;background:#211e28}.empty{padding:18px;border-radius:10px}
-.player{top:76px;border-radius:10px}.sound-dock{bottom:66px}
+.player{top:76px;border-radius:10px}
 .sv-box{padding:12px!important;margin:10px 0!important;border-radius:11px!important;background:var(--panel)!important}
 .sv-box-head{margin-bottom:8px}.sv-box-title{font-size:14px}.sv-box-toggle{font-size:11px;padding:5px 8px}
 @media(min-width:520px){.grid{grid-template-columns:1fr 1fr}.tile{display:block}.tile-art{width:auto;height:76px;margin:0}.tile-body{padding:10px}}
@@ -88,12 +88,6 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 
 .story-setup-group>.sv-box{margin:10px 0!important}.story-setup-group>.sv-box:last-child{margin-bottom:0!important}.story-setup-group .sv-box-content{padding-top:4px}
 .forum-list{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;scroll-snap-type:x mandatory}.forum-chip{flex:0 0 min(78%,260px);text-align:left;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:12px;padding:11px;scroll-snap-align:start}.forum-chip.active{border-color:var(--purple);box-shadow:0 0 0 1px var(--purple)}.forum-chip strong,.forum-chip span{display:block}.forum-chip span{font-size:12px;color:var(--muted);margin-top:4px}.forum-heading{padding:8px 0}.forum-heading h4{margin:0}.collab-post{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:13px;margin:10px 0}.collab-post h4{margin:10px 0 6px}.collab-body{white-space:normal;overflow-wrap:anywhere}.collab-comments{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}.collab-comment{background:var(--panel2);border-radius:10px;padding:9px;margin:8px 0}.collab-comment p{margin:0 0 5px;overflow-wrap:anywhere}.collab-comments textarea{margin-top:8px}.collab-comments button{margin-top:6px}@media(max-width:420px){.forum-chip{flex-basis:84%}.collab-post{padding:10px}}.writer-float-menu{max-height:min(72vh,620px)!important;overflow-y:auto!important}
-.writer-float-menu #soundDock{position:static!important;left:auto!important;right:auto!important;bottom:auto!important;transform:none!important;z-index:auto!important;width:100%!important;max-width:none!important;margin:10px 0 0!important;padding:10px!important;border:1px solid var(--line)!important;border-radius:12px!important;box-shadow:none!important;backdrop-filter:none!important;background:#17151d!important}
-.writer-float-menu #soundDock:not(.on){display:none!important}
-.writer-float-menu #soundDock.on{display:block!important}
-.writer-float-menu #soundDock .sound-row{flex-wrap:wrap}
-.writer-float-menu #soundDock .sound-actions{flex-wrap:wrap}
-.writer-float-menu #soundDock .sound-actions button{min-height:42px}
 
 /* Rebuilt assistant: one launcher, four focused pages, no crowded all-in-one list. */
 .writer-float{position:fixed!important;right:14px!important;left:auto!important;bottom:calc(76px + env(safe-area-inset-bottom))!important;z-index:10020!important;border:1px solid #8d78b8!important;border-radius:999px!important;padding:12px 17px!important;background:#7654bd!important;color:#fff!important;font-weight:800!important;box-shadow:0 7px 24px #0009!important}
@@ -113,42 +107,14 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 .assistant-action span{font-weight:750;font-size:14px}.assistant-action small{font-size:12px;color:var(--muted)}
 .selection-edit-panel{padding:12px;margin-top:12px;background:#15131c;border:1px solid var(--line);border-radius:12px}
 .assistant-read-start{width:100%;text-align:center!important;margin:4px 0 10px!important}
-.writer-float-menu .assistant-sound-dock{position:static!important;display:none!important;width:100%!important;max-width:none!important;margin:8px 0 0!important;padding:10px!important;transform:none!important;box-shadow:none!important;background:#15131c!important;border:1px solid var(--line)!important}
-.writer-float-menu .assistant-sound-dock.on{display:block!important}
-.writer-float-menu .assistant-sound-dock .sound-row{flex-wrap:wrap}
-.writer-float-menu .assistant-sound-dock .sound-actions{flex-wrap:wrap}
-.writer-float-menu .assistant-sound-dock .sound-actions button{min-height:40px}
+.writer-float-menu .assistant-read-controls{display:block!important;width:100%!important;margin:8px 0 0!important;padding:10px!important;background:#15131c!important;border:1px solid var(--line)!important;border-radius:12px!important}
+.writer-float-menu .assistant-read-controls .sound-row{flex-wrap:wrap}
+.writer-float-menu .assistant-read-controls .sound-actions{flex-wrap:wrap}
+.writer-float-menu .assistant-read-controls .sound-actions button{min-height:40px}
 @media(min-width:600px){.writer-float-menu{left:auto!important;right:18px!important;width:min(420px,calc(100vw - 36px))!important;margin:0!important}}
 @media(max-width:380px){.assistant-tabs .assistant-tab{font-size:11px!important;padding:8px 2px!important}.writer-float-menu{right:8px!important;left:8px!important;padding:11px!important}}
 </style>
 <style id="storyverse-reader-float-fix">
-/* Stable, non-modal reader dock. The minimize/expand control never changes position. */
-#read.page.active .player{
- position:fixed!important;top:auto!important;right:12px!important;bottom:12px!important;left:auto!important;
- width:min(420px,calc(100vw - 24px))!important;max-height:38vh!important;overflow-y:auto!important;
- z-index:15!important;margin:0!important;box-sizing:border-box!important;pointer-events:auto!important;
- box-shadow:0 8px 28px #0009!important
-}
-#read.page.active .player .toolbar{display:flex!important;align-items:center!important;gap:6px!important;flex-wrap:nowrap!important}
-#read.page.active .player .toolbar button{flex:0 0 auto!important;white-space:nowrap!important;min-width:0!important}
-#read.page.active .player #readerMinBtn{display:inline-flex!important;visibility:visible!important;opacity:1!important;margin-left:auto!important}
-#read .reader-body{padding-bottom:220px!important}
-#read.page.active .player.minimized{
- top:auto!important;right:12px!important;bottom:12px!important;left:auto!important;
- width:auto!important;max-width:calc(100vw - 24px)!important;max-height:none!important;height:auto!important;
- padding:8px!important;overflow:hidden!important
-}
-#read.page.active .player.minimized .small{display:none!important}
-#read.page.active .player.minimized .toolbar{margin:0!important;display:flex!important;align-items:center!important;gap:6px!important;flex-wrap:nowrap!important}
-#read.page.active .player.minimized #readRate{display:none!important}
-#read.page.active .player.minimized #readerMinBtn{display:inline-flex!important;visibility:visible!important;margin-left:auto!important}
-@media(max-width:520px){
- #read.page.active .player{right:12px!important;bottom:12px!important;width:calc(100vw - 24px)!important;max-height:34vh!important}
- #read .reader-body{padding-bottom:230px!important}
- #read.page.active .player.minimized{right:12px!important;bottom:12px!important;width:auto!important;max-width:calc(100vw - 24px)!important}
-}
-
-
 /* NEW-LOOK.css — appended last so it overrides earlier declarations */
 /* ===== StoryVerse — the new look =====
    Append to the end of the <style> block in index.html, after every existing rule.
@@ -323,16 +289,7 @@ header{background:#0d1428f5!important;border-bottom:1px solid var(--line-gold)!i
 <span class="tag" id="readGenre"></span>
 <p class="muted" id="readDesc"></p>
 <div id="readerVersionTabs" class="tabs" style="display:none"><button class="tabbtn on" id="readEditedTab" onclick="showStoryVersion('edited')">Edited version</button><button class="tabbtn" id="readOriginalTab" onclick="showStoryVersion('original')">Original version</button></div>
-<div class="card player">
-<div class="toolbar">
-<button class="btn" id="playBtn" onclick="playPause()">▶ Read aloud</button>
-<button class="btn secondary" onclick="stopReading()">■ Stop</button>
-<select class="field" id="readRate" onchange="rateChanged()" aria-label="Reading speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
-<button class="btn ghost" id="readerMinBtn" type="button" onclick="toggleReaderPlayer()" aria-expanded="true">− Minimize</button>
-</div>
-<p class="small" style="margin-top:8px">Free phone Read Aloud is the default. Choose your narrator, speed, and pitch in Writing Tools → Settings.</p>
-<div class="small" style="margin-top:6px">Tap any sentence to start reading from there. To keep this story on your phone: open your browser menu and tap “Add to Home screen”.</div>
-</div>
+<div class="small" style="margin:8px 0 12px">Read aloud, pause, resume, stop, voice and speed are available from the AI assistant menu.</div>
 <div id="readBody" class="reader-body"></div>
 <button class="btn secondary" id="editBtn" style="margin-top:8px" onclick="editStory(currentId)">✎ Edit this story</button>
 <p class="small" id="classicNote" style="display:none">A public-domain classic, retold for StoryVerse.</p>
@@ -451,8 +408,8 @@ header{background:#0d1428f5!important;border-bottom:1px solid var(--line-gold)!i
  <section class="assistant-page" data-assistant-page="read" hidden aria-label="Read aloud controls">
   <p class="small assistant-intro">Listen to your current draft. You can minimize this panel while audio continues.</p>
   <button class="btn assistant-read-start" type="button" onclick="readDraftAloud()">▶ Read current draft</button>
-  <div id="soundDock" class="sound-dock assistant-sound-dock" aria-live="polite">
-   <div class="sound-row"><span id="dockStatus">Ready to read</span><div class="sound-actions"><button class="btn secondary" id="dockReadBtn" onclick="playPause()">⏸ Pause</button><button class="btn ghost" id="dockStopBtn" onclick="stopReading()" aria-label="Stop narration">■ Stop</button></div></div>
+  <div id="assistantReadControls" class="assistant-read-controls" aria-live="polite">
+   <div class="sound-row"><span id="assistantReadStatus">Ready to read</span><div class="sound-actions"><button class="btn secondary" id="assistantReadToggle" onclick="playPause()">▶ Read aloud</button><button class="btn ghost" id="assistantReadStop" onclick="stopReading()" aria-label="Stop narration">■ Stop</button></div></div>
   </div>
  </section>
  <section class="assistant-page" data-assistant-page="settings" hidden aria-label="Assistant settings">
@@ -976,9 +933,7 @@ function buildReader(s){chunks=[];chunkInfo=[];ci=0;castMap={};let html='',recen
    let i=chunks.length-1;return `<span id="ck${i}" onclick="readFrom(${i})">${escapeHtml(m)}</span>`}).join(' ')).join(' ')+'</p>'});
  $('readBody').innerHTML=html||'<div class="empty">This story has no chapter text yet. Tap “Edit this story” to write some.</div>';setPlayLabel()}
 function setPlayLabel(){
- const label=speaking?'⏸ Pause':(readerActive?'▶ Resume':'▶ Read aloud');
- if($('playBtn'))$('playBtn').textContent=label;
- updateSoundDock();
+ updateAssistantReadControls();
 }
 function mark(i){
  // Highlight narration progress without scrolling or moving the writer's page.
@@ -1010,7 +965,7 @@ async function speakNext(id){
   if(error){let msg='The StoryVerse voice could not be generated.';try{const d=await error.context.json();msg=d?.error||msg}catch(_){}throw new Error(msg)}
   if(!data?.audioUrl)throw new Error(data?.error||'No audio was returned.');
   narrationAudio=new Audio(data.audioUrl);narrationAudio.preload='auto';
-  narrationAudio.playbackRate=Math.max(.75,Math.min(1.25,Number($('readRate')?.value||1)));
+  narrationAudio.playbackRate=Math.max(.75,Math.min(1.25,Number($('settingsRate')?.value||1)));
   narrationAudio.onended=()=>{if(id!==runId)return;ci=segment.end;narrationAudio=null;narrationSegmentIndex++;speakNext(id)};
   narrationAudio.onerror=()=>{if(id!==runId||!speaking)return;narrationAudio=null;freeVoiceMode=true;showToast('The app voice could not play. Using your phone voice instead.');speakFreeFrom(segment.first,id)};
   await narrationAudio.play();
@@ -1026,7 +981,7 @@ function speakFreeFrom(index,id){
  if(!window.speechSynthesis||!Utterance){speaking=false;readerActive=false;setPlayLabel();showToast('Free narration is not available in this browser. Open StoryVerse in Chrome or enable a speech voice in Android settings.');return}
  ci=index;mark(index);
  const utterance=new Utterance(String(chunks[index]||''));
- utterance.rate=Math.max(.5,Math.min(2,Number(load('sv_read_rate',$('readRate')?.value||1))));
+ utterance.rate=Math.max(.5,Math.min(2,Number(load('sv_read_rate',$('settingsRate')?.value||1))));
  utterance.pitch=Math.max(.5,Math.min(2,Number(load('sv_read_pitch','1'))));
  const available=window.speechSynthesis.getVoices();
  const savedVoice=(()=>{const v=load('sv_voice','__app__');return v==='__app__'?'':v})();
@@ -1064,7 +1019,7 @@ function readFrom(i){
  if(window.speechSynthesis)window.speechSynthesis.cancel();
  runId++;freeVoiceMode=false;ci=i;readerActive=true;speaking=true;
  narrationSegments=makeNarrationSegments(i);narrationSegmentIndex=0;
- setPlayLabel();toggleWriterMenu(true);speakNext(runId);
+ setPlayLabel();toggleWriterMenu(true);assistantTab('read');speakNext(runId);
 }
 function stopReading(){
  runId++;narrationRequestId++;speaking=false;readerActive=false;ci=0;freeVoiceMode=false;if(window.speechSynthesis)window.speechSynthesis.cancel();
@@ -1072,28 +1027,20 @@ function stopReading(){
  narrationSegments=[];narrationSegmentIndex=0;mark(-1);setPlayLabel();
 }
 function rateChanged(){
- const sr=$('settingsRate'),rr=$('readRate');if(sr&&rr){sr.value=rr.value;store('sv_read_rate',rr.value)}
- if(narrationAudio)narrationAudio.playbackRate=Math.max(.75,Math.min(1.25,Number($('readRate')?.value||1)));
+ const rate=Math.max(.5,Math.min(2,Number($('settingsRate')?.value||load('sv_read_rate','1'))));
+ store('sv_read_rate',String(rate));
+ if(narrationAudio)narrationAudio.playbackRate=Math.max(.75,Math.min(1.25,rate));
 }
-function updateSoundDock(){
- const dock=$('soundDock');if(!dock)return;
- dock.classList.toggle('on',readerActive);
- $('dockStatus').textContent=(narrationSource==='draft'?'Your draft':'Your story')+(speaking?' · Reading':' · Narration paused');
- $('dockReadBtn').textContent=speaking?'⏸ Pause':(readerActive?'▶ Resume':'▶ Read aloud');
+function updateAssistantReadControls(){
+ const status=$('assistantReadStatus'),toggle=$('assistantReadToggle'),stop=$('assistantReadStop');
+ if(status)status.textContent=(narrationSource==='draft'?'Your draft':'Your story')+(speaking?' · Reading':readerActive?' · Paused':' · Ready');
+ if(toggle)toggle.textContent=speaking?'⏸ Pause':(readerActive?'▶ Resume':'▶ Read aloud');
+ if(stop)stop.disabled=!readerActive;
 }
-function toggleReaderPlayer(){
- const player=document.querySelector('#read .player');
- const btn=$('readerMinBtn');
- if(!player||!btn)return;
- const minimized=player.classList.toggle('minimized');
- btn.textContent=minimized?'＋ Expand':'− Minimize';
- btn.setAttribute('aria-expanded',String(!minimized));
-}
-function toggleSoundDock(){const dock=$('soundDock');if(!dock)return;const minimized=dock.classList.toggle('minimized');const btn=$('dockMinBtn');if(btn){btn.textContent=minimized?'＋':'−';btn.setAttribute('aria-label',minimized?'Expand read aloud':'Minimize read aloud')}}
  function saveAIProvider(value){store('sv_ai_provider',value);showToast('AI model preference saved.')}
 function getAIProvider(){return $('aiProviderSelect')?.value||load('sv_ai_provider','auto')}
 function initAIProvider(){const el=$('aiProviderSelect');if(el)el.value=load('sv_ai_provider','auto');initReadSettings()}
-function saveReadRate(v){store('sv_read_rate',v);const r=$('readRate');if(r)r.value=v;rateChanged();showToast('Reading speed saved.')}
+function saveReadRate(v){store('sv_read_rate',v);const r=$('settingsRate');if(r)r.value=v;rateChanged();showToast('Reading speed saved.')}
 function saveReadPitch(v){store('sv_read_pitch',v);showToast('Voice pitch saved.');}
 function saveVoice(v){store('sv_voice',v);freeVoiceMode=false;showToast('Narrator preference saved.')}
 let narratorFavoritesLoaded=false;
@@ -1113,8 +1060,8 @@ async function loadElevenFavorites(force=false){
  }catch(e){if(status)status.textContent='Could not load favourites. Check the ElevenLabs API key in Supabase Secrets. Free phone narration still works.'}
 }
 function initReadSettings(){
- const rate=String(load('sv_read_rate','1'));const sr=$('settingsRate'),rr=$('readRate'),pitch=$('settingsPitch');
- if(sr)sr.value=rate;if(rr)rr.value=rate;if(pitch)pitch.value=String(load('sv_read_pitch','1'));
+ const rate=String(load('sv_read_rate','1'));const sr=$('settingsRate'),pitch=$('settingsPitch');
+ if(sr)sr.value=rate;if(pitch)pitch.value=String(load('sv_read_pitch','1'));
  const sel=$('settingsVoice');if(!sel)return;
  const saved=load('sv_voice',''),voices=(window.speechSynthesis?window.speechSynthesis.getVoices():[]);
  sel.innerHTML='<option value="">Free phone voice · default</option>'+voices.map(v=>'<option value="'+String(v.name).replace(/["&<>]/g,'')+'">Phone · '+v.name+' · '+v.lang+'</option>').join('');
@@ -1370,7 +1317,7 @@ function readDraftAloud(){
  narrationSource=readerOpen?'story':'draft';
  if(window.speechSynthesis)window.speechSynthesis.cancel();
  chunks=splitSentences(t.replace(/\n+/g,' '));chunkInfo=chunks.map(()=>({role:'narrator'}));ci=0;readerActive=true;
-  startSpeaking();updateSoundDock();toggleWriterMenu(true);assistantTab('read');
+  startSpeaking();updateAssistantReadControls();toggleWriterMenu(true);assistantTab('read');
 }
 
 const editHistory={};let activeEditId='storyBody';
