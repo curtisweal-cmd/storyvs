@@ -188,7 +188,9 @@ async function loadBotApprovals() {
   box.style.display = "block";
   status.textContent = "Loading your approval queue…";
   list.replaceChildren();
-  const { data, error } = await sb.from("bot_batches")
+  // The bot's own function checks this is the owner and returns their held batches.
+  const { data: held, error: heldError } = await sb.functions.invoke("story-bot", { body: { action: "list" } });
+  const { data, error } = !heldError && Array.isArray(held?.batches) ? { data: held.batches, error: null } : await sb.from("bot_batches")
     // Everything, so one column missing from the database cannot empty the whole queue.
     .select("*")
     .in("status", ["reviewed", "blocked"])
