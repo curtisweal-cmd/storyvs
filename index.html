@@ -393,7 +393,7 @@ h1,h2,h3,h4{font-weight:600}
 <section id="admin" class="page"><div class="section-head"><h2>🛠 Admin panel</h2><button class="btn ghost" onclick="go('profile')">Back</button></div>
 <p class="small">Only admins can see this. Changes here are live for everyone.</p>
 <div class="tabs" id="adminTabs"><button class="tabbtn on" data-at="overview" onclick="adminTab('overview')">Overview</button><button class="tabbtn" data-at="people" onclick="adminTab('people')">People</button><button class="tabbtn" data-at="activity" onclick="adminTab('activity')">Activity</button><button class="tabbtn" data-at="approvals" onclick="adminTab('approvals')">Approvals</button><button class="tabbtn" data-at="stories" onclick="adminTab('stories')">Stories</button><button class="tabbtn" data-at="sales" onclick="adminTab('sales')">Sales</button><button class="tabbtn" data-at="recovery" onclick="adminTab('recovery')">Recovery</button></div>
-<div id="adminBody"><p class="small">Loading…</p></div><div id="adminApprovals" hidden><section class="profilebox" id="botRunBox" style="margin-top:14px"><h3 style="margin:0 0 4px">Run one batch</h3><p class="small">A bot writes three chapters and they wait below for you. Nothing is published, and no story changes until you approve. Keep this screen open while it writes. It can take several minutes.</p><div class="toolbar"><button type="button" class="btn secondary" data-bot-run="dark-fantasy" onclick="runBotBatch('dark-fantasy')">Dark Fantasy</button><button type="button" class="btn secondary" data-bot-run="romance" onclick="runBotBatch('romance')">Romance</button><button type="button" class="btn ghost" id="botRunStop" style="display:none" onclick="botRunStopped=true;this.textContent='Stopping…'">Pause</button></div><p class="small" id="botRunStatus" role="status"></p></section><section class="profilebox" id="botApprovalsBox" style="display:none;margin-top:14px">
+<div id="adminBody"><p class="small">Loading…</p></div><div id="adminApprovals" hidden><section class="profilebox" id="botRunBox" style="margin-top:14px"><h3 style="margin:0 0 4px">Run one batch</h3><p class="small">A bot writes three chapters and they wait below for you. Nothing is published, and no story changes until you approve. It writes on the server, so you can close the app and come back. It can take 10 to 30 minutes.</p><div class="toolbar"><button type="button" class="btn secondary" data-bot-run="dark-fantasy" onclick="runBotBatch('dark-fantasy')">Dark Fantasy</button><button type="button" class="btn secondary" data-bot-run="romance" onclick="runBotBatch('romance')">Romance</button><button type="button" class="btn ghost" id="botRunStop" style="display:none" onclick="botRunStopped=true;this.textContent='Stopping…'">Pause</button></div><p class="small" id="botRunStatus" role="status"></p></section><section class="profilebox" id="botApprovalsBox" style="display:none;margin-top:14px">
   <div class="row" style="justify-content:space-between;align-items:center;gap:10px">
     <h3 style="margin:0">Bot approvals <span class="small" id="botApprovalCount" style="margin-left:5px"></span></h3>
     <button class="btn secondary" type="button" id="botApprovalRefresh">Refresh</button>
@@ -2034,44 +2034,58 @@ async function checkAdmin(){if(!sb||!me){isAdmin=false;$('adminBtn').style.displ
 let botRunning=false,botRunStopped=false;
 const BOT_STAGES={choose_book:'Gemini picked the book',plan:'Planning the story',continuation_plan_generate:'Planning the next chapters',continuation_plan_review:'Checking the plan',continuation_plan_revision:'Improving the plan',write:'Writing',review:'Reviewing a chapter',rewrite:'Rewriting a chapter',finalize:'Checking the chapters fit together',finalize_director:'Final read-through',finalize_improve:'Polishing the chapters',finalize_recheck:'Checking the polish'};
 let botRetryWait=15000;
+const botName=bot=>bot==='romance'?'Romance':'Dark Fantasy',botKey=bot=>'sv_bot_run_'+bot;
+async function botCall(body){
+ const {data,error}=await sb.functions.invoke('story-bot',{body});if(!error)return {data};
+ let msg='';try{msg=(await error.context.json())?.error}catch(_){}
+ return {status:error.context?.status||0,msg};
+}
 async function runBotBatch(bot){
  if(botRunning)return;if(!sb||!me||!isAdmin){showToast('Admins only.');return}
- const name=bot==='romance'?'Romance':'Dark Fantasy',out=$('botRunStatus'),key='sv_bot_run_'+bot,buttons=document.querySelectorAll('[data-bot-run]'),stop=$('botRunStop');
- let run=load(key,null);const resuming=run&&Date.now()-run.at<864e5;
+ const name=botName(bot),out=$('botRunStatus');
+ let run=load(botKey(bot),null);const resuming=run&&Date.now()-run.at<864e5;
  if(!confirm((resuming?'Carry on with the '+name+' batch you started':'Have the '+name+' bot write three chapters')+'? This uses your AI keys, within the monthly limit.'))return;
- if(!resuming){run={id:crypto.randomUUID(),at:Date.now()};store(key,run)}
- botRunning=true;botRunStopped=false;buttons.forEach(b=>b.disabled=true);stop.style.display='';stop.textContent='Pause';out.textContent='Starting the '+name+' bot…';
- let locked=0,dropped=0,note='',wake=null;
- const stayAwake=async()=>{try{if(document.visibilityState==='visible')wake=await navigator.wakeLock?.request('screen')}catch(_){}};
- document.addEventListener('visibilitychange',stayAwake);stayAwake();
- try{
-  for(let step=0;step<120;step++){
-   if(botRunStopped){note='Paused. Tap '+name+' to carry on from here.';return}
-   const {data,error}=await sb.functions.invoke('story-bot',{body:{bot,manual:true,run_id:run.id}});
-   if(error){
-    let msg='',status=error.context?.status;try{msg=(await error.context.json())?.error}catch(_){}
-    // No status means the answer never reached the phone. The bot saves every step, so ask again.
-    if(!status){
-     if(++dropped>8)throw new Error('The connection keeps dropping. Everything finished so far is saved. Wait five minutes, then tap '+name+' to carry on.');
-     out.textContent='Lost the connection. Trying again by itself…';await new Promise(r=>setTimeout(r,botRetryWait));step--;continue;
-    }
-    if(status===401)throw new Error('Your sign-in has run out. Log out and back in, then tap '+name+' to carry on. Everything finished so far is saved.');
-    if(status===423)throw new Error('Bot writing is locked in Supabase, so nothing new was written.');
-    throw new Error((msg||'The bot stopped.')+' Tap '+name+' to try again from where it got to.');
-   }
-   if(data?.skipped==='batch-locked'){if(++locked>40)throw new Error('The last step is still finishing. Wait a few minutes, then tap '+name+' again.');out.textContent='Waiting for the last step to finish…';await new Promise(r=>setTimeout(r,botRetryWait));step--;continue}
-   locked=0;dropped=0;
-   if(data?.skipped==='awaiting-approval'||data?.skipped==='already-ran'){localStorage.removeItem(key);note='This bot already has a batch waiting below. Decide on that one first.';return}
-   if(data?.skipped==='budget'){note='This month’s AI limit has been reached, so the bot did not run.';return}
-   if(data?.status==='awaiting_approval'){localStorage.removeItem(key);note='Done. The '+name+' batch is below for you to read.';return}
-   if(!data?.continue)throw new Error('The bot answered in a way the app did not expect. Nothing went into a story.');
-   if(data.stage==='waiting'){out.textContent='The AI is busy. Trying again by itself… · '+Number(data.chapters_written||0)+' of 3 chapters done';await new Promise(r=>setTimeout(r,Math.min(botRetryWait,Number(data.wait_ms)||botRetryWait)));continue}
-   out.textContent=(BOT_STAGES[data.stage]||'Working')+' · '+Number(data.chapters_written||0)+' of '+Number(data.chapters_planned||3)+' chapters done';
-  }
-  note='This is taking longer than it should. Tap '+name+' to carry on.';
- }catch(e){note=e?.message||'The bot stopped.'}
- finally{document.removeEventListener('visibilitychange',stayAwake);wake?.release?.().catch(()=>{});botRunning=false;buttons.forEach(b=>b.disabled=false);stop.style.display='none';await window.loadBotApprovals?.();showBotStatus();out.textContent=note}
+ if(!resuming){run={id:crypto.randomUUID(),at:Date.now()};store(botKey(bot),run)}
+ out.textContent='Starting the '+name+' bot…';
+ await watchBot(bot,true);
 }
+// The bot works on the server. This only starts it, shows how far it is, and restarts it if a step got lost.
+async function watchBot(bot,start){
+ if(botRunning)return;const run=load(botKey(bot),null);if(!run||!sb||!isAdmin)return;
+ const name=botName(bot),out=$('botRunStatus'),buttons=document.querySelectorAll('[data-bot-run]'),stop=$('botRunStop'),again=' Tap '+name+' to try again from where it got to.';
+ const body={bot,manual:true,run_id:run.id},wait=ms=>new Promise(r=>setTimeout(r,ms));
+ botRunning=true;botRunStopped=false;buttons.forEach(b=>b.disabled=true);stop.style.display='';stop.textContent='Pause';
+ let note='',idle=0,kicks=0,last='';
+ const kick=async chained=>{
+  const r=await botCall({...body,background:true,chained});
+  if(r.status===401)throw new Error('Your sign-in has run out. Log out and back in, then tap '+name+' to carry on. Everything finished so far is saved.');
+  if(r.status&&r.status<500)throw new Error((r.msg||'The bot could not start.')+again);
+  if(r.data?.skipped==='awaiting-approval'){localStorage.removeItem(botKey(bot));throw new Error('This bot already has a batch waiting below. Decide on that one first.')}
+  if(r.data?.skipped==='budget')throw new Error('This month’s AI limit has been reached, so the bot did not run.');
+ };
+ try{
+  if(start)await kick(false);
+  for(;;){
+   if(botRunStopped){const r=await botCall({...body,action:'pause'});note=r.data?'Paused. The step it was on may still finish. Tap '+name+' to carry on from here.':'Could not reach the bot to pause it. It is still writing.';return}
+   const r=await botCall({...body,action:'status'}),d=r.data;
+   if(!d){
+    if(r.status===401)throw new Error('Your sign-in has run out. The bot may still be writing. Log out and back in to see it.');
+    out.textContent='No signal right now. The bot keeps writing without your phone.';await wait(botRetryWait);continue;
+   }
+   if(['reviewed','written','approved','published'].includes(d.status)){localStorage.removeItem(botKey(bot));note=d.status==='reviewed'?'Done. The '+name+' batch is below for you to read.':'';return}
+   if(d.status&&d.status!=='running'){note=/^Paused/.test(d.reason||'')?'Paused. Tap '+name+' to carry on from here.':(d.reason||'The bot stopped.')+again;return}
+   const now=[d.stage,d.chapters_written,d.rewrites,d.busy].join();if(now!==last){last=now;kicks=0}
+   if(d.found)out.textContent=(d.busy?'The AI is busy. Trying again by itself…':(BOT_STAGES[d.stage]||'Working')+(d.stage==='rewrite'||d.stage==='review'&&d.rewrites?' (rewrite '+Math.min(6,d.rewrites+(d.stage==='rewrite'?1:0))+' of 6)':''))+' · '+d.chapters_written+' of 3 chapters done. You can close the app, it keeps writing.';
+   // Nothing has held the batch for a while: the next step never started, so start it.
+   idle=d.locked?0:idle+1;
+   if(idle>=6){idle=0;if(++kicks>6)throw new Error('The bot is not getting going. Everything finished so far is saved.'+again);await kick(!!d.found)}
+   await wait(Math.min(botRetryWait,6000));
+  }
+ }catch(e){note=e?.message||'The bot stopped.'}
+ finally{botRunning=false;buttons.forEach(b=>b.disabled=false);stop.style.display='none';await window.loadBotApprovals?.();showBotStatus();out.textContent=note}
+}
+// Coming back to Approvals picks up a run that is still going, or shows how it ended.
+function watchStartedBot(){if(botRunning)return;const bot=['romance','dark-fantasy'].map(b=>[b,load(botKey(b),null)]).filter(x=>x[1]&&Date.now()-x[1].at<864e5).sort((a,b)=>b[1].at-a[1].at)[0];if(bot)watchBot(bot[0],false)}
 async function refreshBotWork(){
  const out=$('libBotStatus');out.textContent='Checking…';await window.loadBotApprovals?.();await refreshLibrary();showBotStatus();
 }
@@ -2098,7 +2112,7 @@ function aName(uid){const p=(adminData.profiles||[]).find(x=>x.id===uid);return 
 function aDate(d){return d?new Date(d).toLocaleDateString():''}
 function aRow(main,sub,btns){return `<div class="card" style="padding:11px;margin-top:8px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div style="min-width:0"><b style="word-break:break-word">${main}</b><div class="small">${sub}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${btns||''}</div></div></div>`}
 function aBtn(label,call,danger){return `<button class="btn ${danger?'ghost':'secondary'}" style="padding:7px 10px;margin:0;font-size:13px${danger?';color:#ff9b9b':''}" onclick="${call}">${label}</button>`}
-function adminRender(){const approvals=adminAt==='approvals';$('adminApprovals').hidden=!approvals;$('adminBody').hidden=approvals;if(approvals){window.loadBotApprovals?.();return}
+function adminRender(){const approvals=adminAt==='approvals';$('adminApprovals').hidden=!approvals;$('adminBody').hidden=approvals;if(approvals){window.loadBotApprovals?.();watchStartedBot();return}
  if(adminAt==='recovery'){renderRecovery();return}
  if(!adminData)return;const d=adminData,b=$('adminBody');
  if(adminAt==='overview'){const cr=d.wallets.reduce((n,x)=>n+(x.balance||0),0),real=d.purchases.filter(x=>!isTestSale(x)),tests=d.purchases.length-real.length;

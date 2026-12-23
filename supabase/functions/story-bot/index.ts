@@ -11,6 +11,8 @@ import {
   BudgetExceeded,
   monthSpendCents,
   MONTHLY_BUDGET_CENTS,
+  workerAgeMs,
+  workerTimeLeftMs,
 } from "../_shared/ai.ts";
 import {
   buildPromptContext,
@@ -107,8 +109,9 @@ async function callReview(payload: Record<string, unknown>): Promise<ReviewResul
       "content-type": "application/json",
       authorization: `Bearer ${env("BOT_SCHEDULE_TOKEN") || ""}`,
     },
-    body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(125000),
+    // The reviewer answers before this worker's own time is up, so its verdict can be saved.
+    body: JSON.stringify({ ...payload, budget_ms: Math.max(15000, workerTimeLeftMs() - 15000) }),
+    signal: AbortSignal.timeout(Math.max(20000, Math.min(125000, workerTimeLeftMs() - 6000))),
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
@@ -326,8 +329,8 @@ function buildVersions(
   return versions.slice(-3);
 }
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+/** Runs one step of a batch and saves it. */
+async function runStep(req: Request): Promise<Response> {
   let batchId: string | null = null;
   try {
     const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
@@ -388,6 +391,10 @@ Deno.serve(async (req) => {
       .maybeSingle();
     if (batchReadError) throw new Error("Could not check the batch idempotency key: " + batchReadError.message);
 
+    // A step started by the run itself stops here once the owner has paused it or it has ended.
+    if (request.chained === true && existingBatch && existingBatch.status !== "running") {
+      return json({ bot, skipped: "stopped", batch_id: existingBatch.batch_id });
+    }
     if (existingBatch) {
       if (["approved", "published", "written", "reviewed"].includes(existingBatch.status)) {
         return json({ bot, skipped: "already-ran", batch_id: existingBatch.batch_id, window_key: key });
@@ -1365,5 +1372,94 @@ Return the complete revised chapter. Preserve everything else and keep between $
     if (batchId) await parkBatch(batchId, message);
     console.error("story-bot failed:", message);
     return json({ error: message, batch_id: batchId }, 500);
+  }
+}
+
+const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+/** Far more steps than a batch can need, so a fault cannot run for ever. */
+const MAX_CHAIN = 160;
+
+/** Do one step, then have a new request do the next. The owner's phone is not involved. */
+async function runAndContinue(url: string, authorization: string, body: Record<string, unknown>) {
+  const headers = { "content-type": "application/json", authorization };
+  try {
+    const response = await runStep(new Request(url, { method: "POST", headers, body: JSON.stringify(body) }));
+    const result = await response.json().catch(() => ({}));
+    const link = Number(body.link || 0) + 1;
+    if (!result.continue || link > MAX_CHAIN) return;
+    if (result.wait_ms) await pause(Math.max(0, Math.min(Number(result.wait_ms), workerTimeLeftMs() - 12000)));
+    const next = JSON.stringify({ ...body, chained: true, link });
+    for (let attempt = 0; attempt < 9 && workerTimeLeftMs() > 3000; attempt++) {
+      const started = await fetch(`${env("SUPABASE_URL")}/functions/v1/story-bot`, {
+        method: "POST", headers, body: next, signal: AbortSignal.timeout(10000),
+      }).catch(() => null);
+      if (started?.status === 202) return;
+      if (started && started.status < 500) break;
+      await pause(8000);
+    }
+    console.warn("story-bot: the next step did not start. The app starts it again when it is open.");
+  } catch (error) {
+    console.error("story-bot background step failed:", (error as Error).message);
+  }
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const authorization = req.headers.get("Authorization") || "";
+  const token = authorization.replace(/^Bearer\s+/i, "");
+  const body = await req.clone().json().catch(() => ({})) as Record<string, unknown>;
+  const isRunAction = body.action === "status" || body.action === "pause" || body.background === true;
+  if (!isRunAction) return await runStep(req);
+
+  // Starting, watching and pausing a run in the background: the signed-in owner only.
+  try {
+    const { data: signedIn } = token ? await admin.auth.getUser(token) : { data: null };
+    if (!signedIn?.user || signedIn.user.id !== await ownerAccount()) return json({ error: "Not authorised." }, 401);
+    const bot = String(body.bot || "");
+    const runId = String(body.run_id || "").replace(/[^a-zA-Z0-9-]/g, "").slice(0, 40);
+    if (!["romance", "dark-fantasy"].includes(bot) || runId.length < 8) return json({ error: "Start a batch from the Approvals tab." }, 400);
+    const key = `${bot}:manual:${runId}`;
+    const { data: row, error } = await admin.from("bot_batches")
+      .select("batch_id,status,chapters_written,locked_until,blocked_reason,working_state")
+      .eq("idempotency_key", key).maybeSingle();
+    if (error) throw new Error("Could not read the batch: " + error.message);
+    const state = (row?.working_state && typeof row.working_state === "object" ? row.working_state : {}) as Record<string, unknown>;
+
+    if (body.action === "status") {
+      if (!row) return json({ found: false });
+      return json({
+        found: true, status: row.status, stage: String(state.stage || "plan"),
+        chapters_written: Number(row.chapters_written || 0), chapters_planned: CHAPTERS_PER_BATCH,
+        rewrites: Number(state.rewrite_count || 0), busy: Number(state.busy_count || 0),
+        locked: !!row.locked_until && Date.parse(row.locked_until) > Date.now(), reason: row.blocked_reason || null,
+      });
+    }
+    if (body.action === "pause") {
+      if (row?.status === "running") {
+        const { error: pauseError } = await admin.from("bot_batches").update({ status: "blocked", blocked_reason: "Paused by you." })
+          .eq("batch_id", row.batch_id).eq("status", "running");
+        if (pauseError) throw new Error("Could not pause: " + pauseError.message);
+      }
+      return json({ paused: true });
+    }
+
+    if (row && ["approved", "published", "written", "reviewed"].includes(row.status)) return json({ skipped: "already-ran" });
+    if (await monthSpendCents() >= MONTHLY_BUDGET_CENTS) return json({ skipped: "budget" });
+    if (!row) {
+      const { data: waiting } = await admin.from("bot_batches").select("batch_id")
+        .eq("bot_id", bot === "romance" ? "contemporary_romance" : "dark_fantasy").eq("status", "reviewed").limit(1);
+      if (waiting?.length) return json({ skipped: "awaiting-approval" });
+    }
+    // This worker is too far through its life to finish a step. The next try gets a fresh one.
+    const age = workerAgeMs();
+    if (age > 75000 && age < 140000) return json({ error: "Starting a fresh worker.", retry: true }, 503);
+
+    const work = runAndContinue(req.url, authorization, {
+      bot, manual: true, run_id: runId, chained: body.chained === true, link: Number(body.link || 0), background: true,
+    });
+    (globalThis as unknown as { EdgeRuntime?: { waitUntil(task: Promise<unknown>): void } }).EdgeRuntime?.waitUntil(work);
+    return json({ started: true }, 202);
+  } catch (error) {
+    return json({ error: (error as Error).message }, 500);
   }
 });

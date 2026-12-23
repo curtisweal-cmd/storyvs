@@ -156,7 +156,7 @@ Deno.serve(async (req) => {
         // on Gemini, so these never fall back to a free provider. Transient
         // failures are retried inside generate() before this gives up.
         requireProvider: isGemini ? "gemini" : undefined,
-        budgetMs: 105000,
+        budgetMs: Math.min(105000, Math.max(15000, Number(body.budget_ms) || 105000)),
         attemptMs: 50000,
       },
       `story-review:${kind}`,

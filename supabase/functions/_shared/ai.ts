@@ -82,6 +82,13 @@ const MAX_BACKOFF_MS = Number(env("AI_MAX_BACKOFF_MS") || 30000);
  * stopped function saves nothing. So each generate() call has a total time budget
  * that covers every provider, model, retry and wait inside it.
  */
+// The limit runs from when the worker started, and one worker can serve several
+// requests, so a request that reaches a warm worker has less time than a full one.
+const WORKER_STARTED = Date.now();
+export const workerAgeMs = () => Date.now() - WORKER_STARTED;
+/** Time this worker surely has left. One older than 140s can only be on the 400s plan. */
+export const workerTimeLeftMs = () => (workerAgeMs() < 140000 ? 138000 : 390000) - workerAgeMs();
+
 const DEFAULT_BUDGET_MS = 110000;
 const DEFAULT_ATTEMPT_MS = 75000;
 const MIN_ATTEMPT_MS = 8000;
@@ -411,7 +418,7 @@ export async function generate(
   minChars = 300,
 ): Promise<AiResult> {
   await reserveBudget();
-  const deadline = Date.now() + (args.budgetMs || DEFAULT_BUDGET_MS);
+  const deadline = Date.now() + Math.min(args.budgetMs || DEFAULT_BUDGET_MS, workerTimeLeftMs());
   const attemptMs = args.attemptMs || DEFAULT_ATTEMPT_MS;
   try {
     const groq = env("GROQ_API_KEY");
