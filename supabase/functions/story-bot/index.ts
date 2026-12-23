@@ -20,6 +20,7 @@ import {
   randomizeMissingContext,
   type StoryContext,
 } from "../_shared/story-context.ts";
+import { checkChapterLength } from "./_shared/word-limit.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -96,6 +97,7 @@ type WrittenChapter = {
   approved: boolean;
   rewrites: number;
   reviewScore: number | null;
+  trimmedWords?: number;
 };
 
 async function callReview(payload: Record<string, unknown>): Promise<ReviewResult> {
@@ -795,11 +797,14 @@ Write approximately ${TARGET_WORDS} words of finished prose. The acceptable rang
         2000,
       );
       if (!result.text.trim()) throw new Error(`Writer returned an empty body for chapter ${number}.`);
-      const words = countWords(result.text);
+      // A long chapter is a finished chapter: trim it at a paragraph, never throw it away.
+      const length = checkChapterLength(result.text.trim(), MIN_WORDS, MAX_WORDS);
+      const words = length.words;
       return await saveCheckpoint({
         ...workingState,
         stage: "review",
-        draft: result.text.trim(),
+        draft: length.text,
+        draft_trimmed: length.droppedWords || 0,
         draft_provider: result.provider,
         draft_words: words,
         rewrite_count: 0,
@@ -840,6 +845,7 @@ MANDATORY CONTINUITY RULES:
 - Between ${MIN_WORDS} and ${MAX_WORDS} meaningful words; no padding, verbal diarrhea or repeated atmospheric descriptions.
 Return only the complete chapter prose.`;
       let revised: Awaited<ReturnType<typeof generate>> | null = null;
+      let revisedTrimmed = 0;
       const providerFailures: string[] = [];
       const rewriteProviders = [
         { provider: "openrouter", maxTokens: 4500, temperature: 0.62 },
@@ -852,12 +858,13 @@ Return only the complete chapter prose.`;
             `story-bot:${bot}:chapter${number}:rewrite${rewriteCount + 1}:${option.provider}`,
             2000,
           );
-          const candidateWords = countWords(candidate.text);
-          if (candidate.text.trim() && candidateWords >= MIN_WORDS && candidateWords <= MAX_WORDS) {
-            revised = candidate;
+          const length = checkChapterLength(candidate.text.trim(), MIN_WORDS, MAX_WORDS);
+          if (length.verdict !== "too-short") {
+            revised = { ...candidate, text: length.text };
+            revisedTrimmed = length.droppedWords || 0;
             break;
           }
-          providerFailures.push(`${option.provider} returned ${candidateWords} words; acceptable range is ${MIN_WORDS}–${MAX_WORDS}.`);
+          providerFailures.push(`${option.provider} returned ${length.words} words; at least ${MIN_WORDS} are needed.`);
         } catch (providerError) {
           providerFailures.push(`${option.provider}: ${(providerError as Error).message}`);
         }
@@ -871,6 +878,7 @@ Return only the complete chapter prose.`;
         ...workingState,
         stage: "review",
         draft: revised.text.trim(),
+        draft_trimmed: revisedTrimmed,
         draft_provider: revised.provider,
         draft_words: revisedWords,
         rewrite_count: rewriteCount + 1,
@@ -879,18 +887,13 @@ Return only the complete chapter prose.`;
     }
 
     if (stage === "review") {
-      const draft = String(workingState.draft || "");
+      // Trimmed here as well, so a batch saved by an older version is not rejected for length.
+      const checked = checkChapterLength(String(workingState.draft || "").trim(), 0, MAX_WORDS);
+      const draft = checked.text;
+      const trimmedWords = Number(workingState.draft_trimmed || 0) + (checked.droppedWords || 0);
       if (!draft.trim()) throw new Error(`Reviewer received an empty body for chapter ${number}.`);
       const words = countWords(draft);
       const rewriteCount = Number(workingState.rewrite_count || 0);
-      if (words > MAX_WORDS) {
-        if (rewriteCount >= MAX_REWRITES) {
-          throw new Error(`Chapter ${number} exceeds the maximum after ${MAX_REWRITES} rewrites (${words} words; maximum ${MAX_WORDS}).`);
-        }
-        const notes = `The chapter has ${words} words; the maximum is ${MAX_WORDS} and the target is ${TARGET_WORDS}. Cut the length by removing repeated conceptual exposition, duplicate actions and circular internal monologue. Keep only one clear forward sequence and preserve every required beat.`;
-        return await saveCheckpoint({ ...workingState, stage: "rewrite", review_notes: notes }, { stage: "rewrite", chapter: number, reason: "above_maximum", words });
-      }
-
       if (words < MIN_WORDS) {
         if (rewriteCount >= MAX_REWRITES) {
           throw new Error(`Chapter ${number} remains under the minimum after ${MAX_REWRITES} rewrites (${words} words; minimum ${MIN_WORDS}).`);
@@ -943,6 +946,7 @@ Return only the complete chapter prose.`;
         approved: true,
         rewrites: rewriteCount,
         reviewScore: score,
+        trimmedWords,
       };
       written.push(chapter);
       priorText += `\\n\\n${chapterHeading(context, number)} — ${chapterTitle}\\n\\n${chapter.body}`;
@@ -1098,6 +1102,7 @@ Return the complete revised chapter. Preserve everything else and keep at least 
             score: chapter.reviewScore,
             provider: chapter.provider,
             rewrites: chapter.rewrites,
+            words_trimmed_from_end: chapter.trimmedWords || 0,
             verdict: chapter.approved ? "approve" : "revise",
           })),
           continuity: {
