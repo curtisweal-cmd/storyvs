@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#171326">
 <meta name="description" content="StoryVerse — create, write, read and share your stories." />
 <meta name="color-scheme" content="dark">
@@ -220,10 +220,60 @@ header{background:#0d1428f5!important;border-bottom:1px solid var(--line-gold)!i
 .reader-body{background:transparent!important;color:#efe9d8!important}
 #suggestions{display:none!important}
 </style>
+<style id="writing-studio-look">
+/* Writing Studio: neon-on-midnight look, story strip, parchment page, four side tabs. */
+@font-face{font-family:'SV Serif';font-weight:600;font-display:swap;src:url(./assets/fonts/gelasio-600.woff) format('woff')}
+@font-face{font-family:'SV Serif';font-weight:600;font-style:italic;font-display:swap;src:url(./assets/fonts/gelasio-600-italic.woff) format('woff')}
+@font-face{font-family:'SV Book';font-display:swap;src:url(./assets/fonts/gelasio-400.woff) format('woff')}
+@font-face{font-family:'SV Sans';font-weight:300 800;font-display:swap;src:url(./assets/fonts/opensans.woff) format('woff')}
+:root{--bg:#070712;--panel:#111122;--panel2:#1d1b35;--text:#f6f2ff;--muted:#c4bfd6;--gold:#ffc83d;--gold-bright:#ffe28a;--line-gold:#6f5a24;--serif:'SV Serif',Georgia,serif;--kb:0px;--edge:max(0px,calc(50vw - 280px))}
+body{font-family:'SV Sans',system-ui,sans-serif}
+.app{background:radial-gradient(120% 460px at 50% 0,#1a1340,#070712)!important}.page{background-color:transparent!important}
+header{padding:10px 14px!important;background:#0e0b22f5!important;border-bottom:1px solid #6b5620!important}
+.ws-brand{display:flex;align-items:center;gap:7px;min-width:0}.ws-brand img{width:40px;height:40px;object-fit:contain;filter:drop-shadow(0 0 7px #ffae2088)}.ws-tag{font-size:12px;color:var(--muted);white-space:nowrap}
+.logo{font:600 25px/1.05 var(--serif)!important;letter-spacing:-.4px}.logo span{font-style:italic;background:linear-gradient(#ffe9a0 15%,#ffbf2e 50%,#e08a10);-webkit-background-clip:text;background-clip:text;color:transparent!important;padding-right:3px}
+.coins{flex:none;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+h1,h2,h3,h4{font-weight:600}
+.btn{font-family:var(--serif);font-weight:600!important;border-radius:13px!important;min-height:44px;background:linear-gradient(#ffe07a,#ffb92e 55%,#e8920e)!important;border-color:#ffe9a8!important;color:#241700!important;box-shadow:0 0 11px #ffb82e55}
+.btn.secondary{background:linear-gradient(#352270,#1a123c)!important;border-color:#9a78ee!important;color:#fff!important;box-shadow:0 0 10px #8a4cff44}.btn.ghost{background:none!important;box-shadow:none;border-color:transparent!important;color:var(--gold-bright)!important}.btn:disabled{opacity:.45}
+.nav{padding:0!important;background:#0a0a16f8!important;border-top:1px solid var(--gold)!important;box-shadow:0 -5px 18px #ffae2033;padding-bottom:env(safe-area-inset-bottom)!important;width:min(560px,100%)!important}
+.nav button{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:64px!important;padding:8px 1px!important;border:0;border-right:1px solid #2f2b4c;border-radius:0;background:none;font-size:12px!important;font-weight:600;color:#e9e4f7!important}.nav button:last-child{border-right:0}
+.nav svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.nav svg .f{fill:currentColor;stroke:none}
+.nav button.active{background:radial-gradient(80% 90% at 50% 0,#8a5c08,transparent),#120d0c!important;color:#ffd45e!important;box-shadow:inset 0 3px #ffd45e,inset 0 -3px var(--gold)}.nav button.active svg{filter:drop-shadow(0 0 6px #ffc83d)}
+.ws-sr{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)!important;margin:0!important;padding:0!important;border:0!important}
+#write{padding:12px 12px 90px 42px}
+.ws-strip{display:flex;align-items:center;gap:11px;padding:10px;border:1.5px solid transparent;border-radius:14px;background:linear-gradient(180deg,#1d1b33,#0e0e1c) padding-box,linear-gradient(160deg,#8d84c8,#37335c 45%,#6a5fa8) border-box;box-shadow:0 0 14px #5a3cff33}
+.ws-cover{flex:none;display:grid;place-items:center;width:56px;height:60px;border:1px solid var(--gold);border-radius:10px;background:radial-gradient(circle at 50% 25%,#5a2cc0,#1a1040);color:var(--gold-bright);font:600 30px var(--serif);box-shadow:0 0 10px #ffc83d44}
+.ws-meta{flex:1;min-width:0}#write .ws-meta input{display:block;width:100%;margin:0;padding:3px 5px;border:1px solid transparent!important;border-radius:7px;background:transparent!important;text-overflow:ellipsis}#write .ws-meta input:hover,#write .ws-meta input:focus{border-color:#6f5a24!important;background:#0b0b18!important}#write .ws-title{font:600 20px/1.25 var(--serif);color:#fff!important}#write .ws-chapter{font-size:14px;color:var(--muted)!important}
+.ws-words{flex:none;text-align:center;font-size:12px;color:var(--muted)}.ws-words b{display:block;font:600 19px var(--serif);color:var(--gold-bright)}
+.ws-status{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}.ws-status .save-status{flex:1;margin:0;font-size:13px;color:#8fe3ab}.ws-link{flex:none;min-height:44px;padding:0 6px;border:0;background:none;color:var(--gold);font-weight:700}
+.ws-page{padding:5px;border:2px solid transparent;border-radius:17px;background:linear-gradient(#14122a,#0c0c1a) padding-box,linear-gradient(150deg,#ffe08a,#a8700f 50%,#ffd057) border-box;box-shadow:0 0 20px #ffb02e44}
+#write #storyBody{display:block;width:100%;height:calc(100dvh - 446px);min-height:300px;margin:0;padding:18px 16px;border:1px solid #c79a3a!important;border-radius:11px;background:radial-gradient(120% 90% at 50% 35%,#fbf1da,#ecd8ad 70%,#d8bb82)!important;color:#24190d!important;line-height:1.7;resize:none;caret-color:#7a2bd0}#write #storyBody::placeholder{color:#7d6844!important}
+.ws-actions{display:grid;grid-template-columns:1fr 1.5fr;gap:10px;margin:12px 0}.ws-actions .btn{margin:0!important;padding:9px 6px}
+.ws-publish{padding:10px 12px;border:1px solid #6f5a24;border-radius:13px;background:#12101f}.ws-publish b,.ws-publish span{display:block}.ws-publish span{font-size:13px;color:var(--muted)}
+.ws-tabs{position:fixed;z-index:900;left:var(--edge);top:88px;bottom:calc(80px + env(safe-area-inset-bottom));width:34px;display:grid;grid-template-rows:.8fr 1.5fr 1fr .9fr;gap:5px}
+.ws-tabs button{padding:0;border:1.5px solid #c9962b;border-left:0;border-radius:0 12px 12px 0;background:linear-gradient(90deg,#2b1a5c,#17122f);color:var(--gold-bright);box-shadow:0 0 10px #8a4cff66;overflow:hidden}.ws-tabs span{writing-mode:vertical-rl;transform:rotate(180deg);font:600 15px var(--serif);white-space:nowrap}
+.ws-shade{position:fixed;inset:0;z-index:2147483001;background:#02020acc}.ws-shade[hidden]{display:none}
+.ws-drawer{position:fixed;z-index:2147483002;left:var(--edge);top:0;bottom:var(--kb);width:min(90vw,430px);display:flex;flex-direction:column;border-right:2px solid var(--gold);background:linear-gradient(180deg,#1d1838,#0c0b19);box-shadow:0 0 30px #8a4cff88;visibility:hidden;opacity:0;transform:translateX(-40px);transition:transform .2s,opacity .2s,visibility .2s}.ws-drawer.on{visibility:visible;opacity:1;transform:none}
+.ws-dhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;border-bottom:1px solid #6b5620}.ws-dhead>div{min-width:0}.ws-dhead b{display:block;font:600 20px var(--serif);color:var(--gold-bright)}.ws-dhead span{display:block;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ws-dbody{flex:1;padding:12px 12px 30px;overflow-y:auto;overscroll-behavior:contain}.ws-group{margin-bottom:10px;border:1.5px solid #6f5a24;border-radius:13px;background:#12101f}.ws-group h3{margin:0}
+.ws-ghead{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:50px;padding:0 14px;border:0;border-radius:11px;background:linear-gradient(#2a2150,#1a1535);color:#fff;font:600 19px var(--serif)}.ws-ghead svg{width:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}.ws-ghead[aria-expanded=true]{color:var(--gold-bright)}.ws-ghead[aria-expanded=true] svg{transform:rotate(180deg)}
+.ws-gbody{padding:8px 13px 14px}.ws-gbody[hidden]{display:none}.ws-gbody h4{margin:20px 0 6px;padding-bottom:5px;border-bottom:1px solid #4b3f1c;font-size:17px;color:var(--gold)}.ws-gbody label,.writer-float-menu label{display:block;margin:10px 0 0;font-size:14.5px;color:#e4def5}
+.ws-drawer .field{width:100%;margin:4px 0 0;padding:10px;font-size:16px}.ws-drawer textarea.field{min-height:76px;resize:vertical}.ws-drawer select.field{padding:10px 6px;font-size:15px}.ws-drawer .field::placeholder{color:#8f89a8!important;font-style:italic}.ws-two{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.ws-two>div{min-width:0}
+.ws-undo{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:10px}.ws-undo .btn{margin:0}
+.assistant-tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.assistant-action{background:linear-gradient(#2a2150,#17122f)!important;border-color:#7a62bb!important}.assistant-action small{font-size:13px!important}
+.writer-float{bottom:calc(76px + env(safe-area-inset-bottom))!important;right:calc(var(--edge) + 12px)!important;min-height:48px;border:1.5px solid #ffd060!important;background:linear-gradient(#6a2bd6,#32107c)!important;font-family:var(--serif)!important;font-weight:600!important;box-shadow:0 0 18px #8a4cffcc!important}
+.writer-float-menu{background:linear-gradient(#211a42,#0e0c1c)!important;border:1.5px solid var(--gold)!important;box-shadow:0 0 26px #8a4cff99!important}
+.ws-kb .nav{display:none!important}.ws-kb .writer-float{bottom:calc(var(--kb) + 8px)!important}.ws-kb .writer-float-menu{bottom:calc(var(--kb) + 62px)!important;max-height:calc(100dvh - var(--kb) - 80px)!important}.ws-kb .ws-tabs{display:none}
+.ws-focus header,.ws-focus .nav,.ws-focus .ws-tabs,.ws-focus .ws-strip,.ws-focus .ws-actions,.ws-focus #publishWrap,.ws-focus #write>.btn,.ws-focus #writeNote,.ws-focus .writer-float{display:none!important}.ws-focus #write{padding:6px 8px}.ws-focus #write #storyBody{height:calc(100dvh - 90px)}
+.story-menu-backdrop{z-index:2147483003!important}.story-menu a{display:block;margin-top:8px;padding:13px 14px;border:1px solid #7a62bb;border-radius:11px;background:var(--panel2);color:var(--text);font-weight:650;text-decoration:none}.toast{width:max-content;z-index:2147483004!important;font-size:14px!important}
+@media(max-width:360px){.ws-tag{display:none}.logo{font-size:22px!important}}
+@media(prefers-reduced-motion:reduce){.ws-drawer{transition:none}}
+</style>
 </head>
 <body>
 <div class="app">
-<header><div class="brand"><div class="logo">Story<span>Verse</span></div><button class="coins" onclick="openCredits()">Account · <span id="coinCount">Log in</span></button></div></header>
+<header><div class="brand"><div class="ws-brand"><img src="./assets/feather.png" alt="" width="40" height="40"><div><div class="logo">Story<span>Verse</span></div><div class="ws-tag">Write • Share • Collaborate</div></div></div><button class="coins" onclick="openCredits()">Account · <span id="coinCount">Log in</span></button></div></header>
 
 <main>
 <section id="profile" class="page"><div class="section-head"><h2>Your account</h2></div><h2>Your creator space</h2><div class="profilebox"><div class="profileicon">✦</div><label>Display name</label><input class="field" id="displayName" placeholder="Your creator name"><label>About you</label><textarea class="field" id="aboutMe" placeholder="Tell the community what you love creating…"></textarea><button class="btn" onclick="saveProfile()">Save profile</button></div>
@@ -295,32 +345,17 @@ header{background:#0d1428f5!important;border-bottom:1px solid var(--line-gold)!i
 <p class="small" id="classicNote" style="display:none">A public-domain classic, retold for StoryVerse.</p>
 </section>
 
-<section id="write" class="page"><h2 id="editorTitle">Create a story</h2><div id="activeStoryIndicator" role="status" style="display:inline-flex;align-items:center;gap:7px;margin:0 0 12px;padding:7px 11px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:13px"><span aria-hidden="true">📖</span><span id="activeStoryName">No active story selected</span></div><p class="muted">Start with an idea. You can edit your draft anytime on this device.</p><label>Story title</label><input class="field" id="storyTitle" placeholder="Give your story a name"><label>Genre</label><select class="field" id="storyGenre"><option>Fantasy</option><option>Romance</option><option>Mystery</option><option>Science fiction</option><option>Horror</option><option>Adventure</option><option>Other</option></select><label>Short description</label><textarea class="field" id="storyDesc" placeholder="Give the reader the one-sentence hook."></textarea>
- <div class="card" id="storyPlanBox" style="padding:16px;margin:16px 0;background:var(--card);border:1px solid var(--line)">
-<h3 style="margin:0 0 6px">🧭 Build your story step by step</h3><p class="small">You don't need to know everything. Answer a few prompts and StoryVerse will turn your ideas into a story plan.</p>
-<label>1. The big idea</label><textarea class="field" id="planIdea" placeholder="A young mechanic discovers the abandoned train can travel through time…"></textarea>
-<label>2. Main character</label><textarea class="field" id="planHero" placeholder="Who are they? What do they want? What are they afraid of?"></textarea>
-<label>3. The problem / conflict</label><textarea class="field" id="planConflict" placeholder="What goes wrong? Who or what stands in their way?"></textarea>
-<label>4. The world and setting</label><textarea class="field" id="planSetting" placeholder="Where and when does it happen? What makes this place special?"></textarea>
-<label>5. The plot — beginning, middle and end</label><textarea class="field" id="planPlot" rows="4" placeholder="Beginning: How does it start?&#10;Middle: What challenges and twists happen?&#10;Ending: How might it finish?"></textarea>
-<label>6. Important characters</label><textarea class="field" id="planCast" placeholder="Friends, family, rivals, villains…"></textarea>
-<label>7. Chapter ideas (optional)</label><textarea class="field" id="planChapters" rows="3" placeholder="Chapter 1 — The discovery&#10;Chapter 2 — The first setback&#10;Chapter 3 — The secret is revealed"></textarea>
-<label>8. Plot points so far (what has already happened)</label><textarea class="field" id="planPoints" rows="3" placeholder="• Mia finds the train&#10;• The conductor warns her not to go back&#10;Add each big event here so the AI never forgets it."></textarea>
-<div class="small">Tip: rough notes are perfect. You can leave boxes blank and let the AI help fill the gaps.</div>
-</div> <div class="card" id="novelFormatBox" style="padding:14px;margin:14px 0;background:var(--panel);border:1px solid var(--line)">
-<h3 style="margin:0 0 6px">📚 Manuscript format &amp; story direction</h3><p class="small">These settings belong to this story. They save with your plan and guide AI writing.</p>
-<label for="novelTone">2. Tone</label><select class="field" id="novelTone"><option value="">Choose a tone</option><option>Light</option><option>Dark</option><option>Funny</option><option>Tense</option><option>Warm</option><option>Gritty</option><option>Hopeful</option><option>Eerie</option><option>Romantic</option><option>Bleak</option></select>
-<label for="novelPOV">3. Point of view</label><select class="field" id="novelPOV"><option>Third person omniscient</option><option>First person</option><option>Second person</option><option>Third person limited</option></select>
-<label for="novelTense">4. Tense</label><select class="field" id="novelTense"><option>Past tense</option><option>Present tense</option></select>
-<label for="novelContentLevel">6. Content level</label><select class="field" id="novelContentLevel"><option>Clean</option><option>Mild</option><option>Mature</option></select>
-<label for="novelPacing">7. Pacing</label><select class="field" id="novelPacing"><option value="">Choose pacing</option><option>Slow burn</option><option>Steady</option><option>Fast</option><option>Drifting</option><option>Relentless</option></select>
-<label for="novelAudience">Intended audience</label><select class="field" id="novelAudience"><option>Adult</option><option>Young adult</option><option>Middle grade</option><option>Children</option><option>All ages</option></select>
-<label for="novelLength">Book length</label><select class="field" id="novelLength"><option>Full-length novel</option><option>Novella</option><option>Short story</option><option>Series / multiple books</option></select>
-<label for="chapterTitle">Chapter title</label><input class="field" id="chapterTitle" value="Chapter 1" placeholder="Chapter 1 — The Beginning">
-<details style="margin-top:12px"><summary style="cursor:pointer;color:var(--gold);font-weight:700;padding:8px 0">Manuscript layout and typography</summary>
-<label for="formatLayout">Layout</label><select class="field" id="formatLayout"><option>Phone reading</option><option>Printed book</option></select>
-<label for="formatFont">Font</label><select class="field" id="formatFont"><option>Serif</option><option>Sans serif</option></select>
-<label for="formatScreenSize">Screen font size: <output id="formatScreenSizeValue">18 px</output></label><input class="field" id="formatScreenSize" type="range" min="14" max="22" step="2" value="18">
+<section id="write" class="page"><h2 id="editorTitle" class="ws-sr">Create a story</h2><div id="activeStoryIndicator" class="ws-sr" role="status"><span id="activeStoryName">No active story selected</span></div>
+<div class="ws-strip"><div class="ws-cover" id="wsCover" aria-hidden="true">✦</div><div class="ws-meta"><input class="ws-title" id="storyTitle" aria-label="Story title" placeholder="Name your story"><input class="ws-chapter" id="chapterTitle" aria-label="Chapter title" value="Chapter 1" placeholder="Chapter 1"></div><div class="ws-words"><b id="wsWords">0</b><span>words</span></div></div>
+<div class="ws-status" id="wsStatus"><button type="button" class="ws-link" id="wsFocus" aria-pressed="false" onclick="toggleFocusMode()">Focus mode</button></div>
+<div class="ws-page"><textarea class="field" id="storyBody" aria-label="Your chapter" placeholder="Start writing here…"></textarea></div>
+<div class="ws-actions"><button type="button" class="btn secondary" onclick="openShareSheet()">Share</button><button class="btn" id="saveBtn" onclick="saveStory()">Save draft on this phone</button></div>
+<div class="switch ws-publish" id="publishWrap" style="display:none"><label for="storyPublish"><b>Publish to everyone</b><span>Turn on, then save. Anyone can read it in the Library.</span></label><input type="checkbox" id="storyPublish"></div>
+<button type="button" class="btn ghost" onclick="startFreshStory()">＋ Start a new story</button><div class="notice" id="writeNote">Log in from Account to keep stories on all your devices. Without an account, drafts stay on this phone.</div>
+<div class="ws-tabs" id="wsTabs"><button type="button" data-ws-open="plot" aria-label="Open Plot"><span>Plot</span></button><button type="button" data-ws-open="rules" aria-label="Open Writing Rules"><span>Writing Rules</span></button><button type="button" data-ws-open="format" aria-label="Open Format"><span>Format</span></button><button type="button" data-ws-open="pools" aria-label="Open Pools"><span>Pools</span></button></div>
+<div class="ws-shade" id="wsShade" hidden></div>
+<aside class="ws-drawer" id="wsDrawer" role="dialog" aria-label="Story tools" inert><div class="ws-dhead"><div><b>Story tools</b><span id="wsDrawerStory"></span></div><button type="button" class="ws-link" id="wsClose">Close</button></div><div class="ws-dbody"><section class="ws-group" id="wsGroup_plot"><h3><button type="button" class="ws-ghead" aria-expanded="false" aria-controls="wsBody_plot">Plot<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h3><div class="ws-gbody" id="wsBody_plot" hidden><label for="storyDesc">Short description</label><textarea class="field" id="storyDesc" rows="3" placeholder="The one-sentence hook readers see in the Library"></textarea><h4>The story spine</h4><label for="planIdea">1. The big idea</label><textarea class="field" id="planIdea" rows="3" placeholder="What is this story about, in a sentence or two?"></textarea><label for="planHero">2. Main character</label><textarea class="field" id="planHero" rows="3" placeholder="Who are they? What do they want? What are they afraid of?"></textarea><label for="planConflict">3. The problem / conflict</label><textarea class="field" id="planConflict" rows="3" placeholder="What goes wrong? Who or what stands in their way?"></textarea><label for="planSetting">4. The world and setting</label><textarea class="field" id="planSetting" rows="3" placeholder="Where and when does it happen? What makes this place special?"></textarea><label for="planPlot">5. The plot: beginning, middle and end</label><textarea class="field" id="planPlot" rows="3" placeholder="How it starts, what gets harder, how it might finish"></textarea><label for="planCast">6. Important characters</label><textarea class="field" id="planCast" rows="3" placeholder="Friends, family, rivals, villains"></textarea><label for="planChapters">7. Chapter ideas</label><textarea class="field" id="planChapters" rows="3" placeholder="One line for each chapter"></textarea><label for="planPoints">8. Plot points so far</label><textarea class="field" id="planPoints" rows="3" placeholder="What has already happened, so the AI never forgets it"></textarea><h4>The story&#x27;s conditions</h4><label for="planWorldRules">9. World rules</label><textarea class="field" id="planWorldRules" rows="3" placeholder="What is always true here"></textarea><label for="planContinuity">10. Continuity notes</label><textarea class="field" id="planContinuity" rows="3" placeholder="Names, places, injuries, who knows what"></textarea><label for="planHistories">11. Character histories</label><textarea class="field" id="planHistories" rows="3" placeholder="Who each one is, what shaped them"></textarea><label for="planAntagonist">12. The antagonist</label><textarea class="field" id="planAntagonist" rows="3" placeholder="Who opposes, and why they are understandable"></textarea><label for="planStakes">13. Stakes</label><textarea class="field" id="planStakes" rows="3" placeholder="What is lost if the hero fails"></textarea><label for="planLowPoint">14. The low point</label><textarea class="field" id="planLowPoint" rows="3" placeholder="Where it goes wrong"></textarea><label for="planTurn">15. The turn</label><textarea class="field" id="planTurn" rows="3" placeholder="What changes everything"></textarea><label for="planEnding">16. The ending</label><textarea class="field" id="planEnding" rows="3" placeholder="How it resolves"></textarea><h4>The texture</h4><label for="planPlaces">17. Setting details</label><textarea class="field" id="planPlaces" rows="3" placeholder="Places that recur"></textarea><label for="planObjects">18. Objects that matter</label><textarea class="field" id="planObjects" rows="3" placeholder="What they are, and why they count"></textarea><label for="planSecrets">19. Secrets and reveals</label><textarea class="field" id="planSecrets" rows="3" placeholder="Who is hiding what"></textarea><label for="planThreads">20. Threads to pay off later</label><textarea class="field" id="planThreads" rows="3" placeholder="Promises made to the reader"></textarea><label for="planVoice">21. Voice notes</label><textarea class="field" id="planVoice" rows="3" placeholder="How this book should sound"></textarea><h4>The structure</h4><label for="planTimeline">22. Timeline</label><textarea class="field" id="planTimeline" rows="3" placeholder="What happens when"></textarea><label for="planPovCast">23. Point of view characters</label><textarea class="field" id="planPovCast" rows="3" placeholder="Whose eyes we see through"></textarea><label for="planThemes">24. Themes</label><textarea class="field" id="planThemes" rows="3" placeholder="What it is really about"></textarea><label for="planLimits">25. Constraints</label><textarea class="field" id="planLimits" rows="3" placeholder="What this book must never do"></textarea></div></section><section class="ws-group" id="wsGroup_rules"><h3><button type="button" class="ws-ghead" aria-expanded="false" aria-controls="wsBody_rules">Writing Rules<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h3><div class="ws-gbody" id="wsBody_rules" hidden><p class="small">How the AI writes this story.</p><div class="ws-two"><div><label for="novelTone">Tone</label><select class="field" id="novelTone"><option value="">Not set</option><option>Light</option><option>Dark</option><option>Funny</option><option>Tense</option><option>Warm</option><option>Gritty</option><option>Hopeful</option><option>Eerie</option><option>Romantic</option><option>Bleak</option><option>Melancholy</option><option>Uplifting</option><option>Wry</option><option>Cold</option><option>Raw</option></select></div><div><label for="novelPOV">Point of view</label><select class="field" id="novelPOV"><option>Third person omniscient</option><option>Third person limited</option><option>First person</option><option>Second person</option></select></div><div><label for="novelTense">Tense</label><select class="field" id="novelTense"><option>Past tense</option><option>Present tense</option></select></div><div><label for="novelPacing">Pacing</label><select class="field" id="novelPacing"><option value="">Not set</option><option>Slow burn</option><option>Steady</option><option>Fast</option><option>Drifting</option><option>Relentless</option></select></div><div><label for="novelAudience">Audience</label><select class="field" id="novelAudience"><option>Adult</option><option>Young adult</option><option>Middle grade</option><option>Children</option><option>General</option><option>All ages</option></select></div><div><label for="novelContentLevel">Content</label><select class="field" id="novelContentLevel"><option>Clean</option><option>Mild</option><option>Mature</option></select></div><div><label for="novelDialogue">Dialogue</label><select class="field" id="novelDialogue"><option value="">Not set</option><option>None</option><option>Little</option><option>Balanced</option><option>Lots</option><option>All</option></select></div><div><label for="novelEnding">Ending</label><select class="field" id="novelEnding"><option value="">Not set</option><option>Cliffhanger</option><option>Happy</option><option>Sad</option><option>Open</option></select></div></div></div></section><section class="ws-group" id="wsGroup_format"><h3><button type="button" class="ws-ghead" aria-expanded="false" aria-controls="wsBody_format">Format<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h3><div class="ws-gbody" id="wsBody_format" hidden><div class="ws-two"><div><label for="novelBookFormat">Format</label><select class="field" id="novelBookFormat"><option value="">Not set</option><option>Chapter novel</option><option>Novella</option><option>Short story</option><option>Flash fiction</option><option>Audio series</option><option>Web serial</option><option>Diary entries</option><option>Text messages</option><option>Letters</option><option>Screenplay</option></select></div><div><label for="novelLength">Book length</label><select class="field" id="novelLength"><option>Full-length novel</option><option>Novella</option><option>Short story</option><option>Series / multiple books</option></select></div><div><label for="storyGenre">Genre</label><select class="field" id="storyGenre"><option>Fantasy</option><option>Romance</option><option>Mystery</option><option>Thriller</option><option>Horror</option><option>Dark fantasy</option><option>Epic fantasy</option><option>Science fiction</option><option>Crime</option><option>Comedy</option><option>Family drama</option><option>Historical</option><option>Adventure</option><option>Other</option></select></div><div><label for="novelGenre2">Second genre</label><select class="field" id="novelGenre2"><option value="">None</option><option>Romance</option><option>Mystery</option><option>Thriller</option><option>Horror</option><option>Dark fantasy</option><option>Epic fantasy</option><option>Science fiction</option><option>Crime</option><option>Comedy</option><option>Family drama</option><option>Historical</option><option>Adventure</option></select></div></div><label for="fmtHero">Main character</label><textarea class="field" id="fmtHero" rows="3" placeholder="Who carries the story" data-mirror="planHero"></textarea><label for="fmtSetting">Setting</label><textarea class="field" id="fmtSetting" rows="3" placeholder="Where it takes place" data-mirror="planSetting"></textarea><p class="small">These two are the same boxes as in Plot. Type in either place.</p><label for="planWorld">World</label><textarea class="field" id="planWorld" rows="3" placeholder="What kind of world it is"></textarea><label for="planKeyPoints">Key points</label><textarea class="field" id="planKeyPoints" rows="3" placeholder="What must be in it"></textarea><h4>Structure: 14 steps</h4><p class="small">Not every story needs all fourteen. Empty boxes stay empty.</p><label for="planStep1">1. Opening hook</label><textarea class="field" id="planStep1" rows="3" placeholder="Something that grabs the reader"></textarea><label for="planStep2">2. Setup</label><textarea class="field" id="planStep2" rows="3" placeholder="Who the hero is, where they are and what they want"></textarea><label for="planStep3">3. Inciting incident</label><textarea class="field" id="planStep3" rows="3" placeholder="The event that upsets their normal life"></textarea><label for="planStep4">4. First choice</label><textarea class="field" id="planStep4" rows="3" placeholder="The hero commits to acting"></textarea><label for="planStep5">5. First obstacle</label><textarea class="field" id="planStep5" rows="3" placeholder="Their first attempt runs into trouble"></textarea><label for="planStep6">6. Allies and clues</label><textarea class="field" id="planStep6" rows="3" placeholder="They gain help and learn more"></textarea><label for="planStep7">7. Raised stakes</label><textarea class="field" id="planStep7" rows="3" placeholder="Failing now would cost much more"></textarea><label for="planStep8">8. Midpoint twist</label><textarea class="field" id="planStep8" rows="3" placeholder="A discovery changes what the story is about"></textarea><label for="planStep9">9. Betrayal or setback</label><textarea class="field" id="planStep9" rows="3" placeholder="Their plan falls apart"></textarea><label for="planStep10">10. Lowest point</label><textarea class="field" id="planStep10" rows="3" placeholder="All seems lost"></textarea><label for="planStep11">11. Discovery</label><textarea class="field" id="planStep11" rows="3" placeholder="They find the truth or strength they were missing"></textarea><label for="planStep12">12. Final decision</label><textarea class="field" id="planStep12" rows="3" placeholder="They make the hardest choice"></textarea><label for="planStep13">13. Climax</label><textarea class="field" id="planStep13" rows="3" placeholder="They face the biggest threat"></textarea><label for="planStep14">14. Ending</label><textarea class="field" id="planStep14" rows="3" placeholder="The result, and how the hero has changed"></textarea></div></section><section class="ws-group" id="wsGroup_pools"><h3><button type="button" class="ws-ghead" aria-expanded="false" aria-controls="wsBody_pools">Pools<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h3><div class="ws-gbody" id="wsBody_pools" hidden><p class="small">For the story bots, which are switched off right now. Your choices are saved with this story.</p><label for="poolGenre">Genre pool</label><textarea class="field" id="poolGenre" rows="3" placeholder="Genres the bot may pick from"></textarea><label for="poolPlot">Plot pool</label><textarea class="field" id="poolPlot" rows="3" placeholder="Plot ideas the bot may pick from"></textarea><label for="poolFormat">Format pool</label><textarea class="field" id="poolFormat" rows="3" placeholder="Formats the bot may pick from"></textarea></div></section></div></aside>
+<div hidden id="wsLayout"><label for="formatLayout">Layout</label><select class="field" id="formatLayout"><option>Phone reading</option><option>Printed book</option></select>
 <label for="formatPrintSize">Print font size: <output id="formatPrintSizeValue">11 pt</output></label><input class="field" id="formatPrintSize" type="range" min="10" max="14" step="1" value="11">
 <label for="formatPageSize">Print page size</label><select class="field" id="formatPageSize"><option>A5</option><option>A4</option><option>Letter</option><option>Digest</option><option>Mass market</option></select>
 <label for="formatMargins">Print margins: <output id="formatMarginsValue">20 mm</output></label><input class="field" id="formatMargins" type="range" min="12" max="30" step="1" value="20">
@@ -329,11 +364,7 @@ header{background:#0d1428f5!important;border-bottom:1px solid var(--line-gold)!i
 <label for="formatScreenParagraphs">Screen paragraphs</label><select class="field" id="formatScreenParagraphs"><option>Blank line</option><option>First-line indent</option></select>
 <label for="formatPrintParagraphs">Print paragraphs</label><select class="field" id="formatPrintParagraphs"><option>First-line indent</option><option>Blank line</option></select>
 <label for="formatChapterHeading">Chapter heading style</label><select class="field" id="formatChapterHeading"><option>Number and title, centred</option><option>Number only, centred</option><option>Title only, centred</option><option>Number and title, left</option><option>Title only, left</option></select>
-</details></div>
-
-<label id="chapterBodyLabel">Write your chapter</label><div class="toolbar" style="margin:6px 0 8px"><button class="btn secondary" id="editorUndo" onclick="undoEdit()" disabled>↶ Undo</button><button class="btn secondary" id="editorRedo" onclick="redoEdit()" disabled>↷ Redo</button></div><textarea class="field" id="storyBody" rows="12" placeholder="Start writing here, or ask StoryVerse to write the opening using your plan…"></textarea>
-<div class="card" style="padding:12px;margin:8px 0 14px"><div class="row" style="justify-content:space-between"><b>Draft progress</b><span class="small" id="draftStats">0 words · 0 characters</span></div><div class="small" id="draftTip" style="margin-top:5px">A first draft doesn't need to be perfect. Keep going.</div></div>
-<div class="card" id="storyVersions" style="padding:12px;margin:12px 0"><b>Saved versions</b> <span id="versionCount">0 / 3</span><p class="small">Your three most recent versions are kept here.</p><div id="versionList" class="toolbar"></div></div><div class="switch" id="publishWrap" style="display:none"><label for="storyPublish" style="color:var(--text);font-size:15px">Share with everyone</label><input type="checkbox" id="storyPublish"></div><button class="btn" id="saveBtn" onclick="saveStory()">Save draft on this phone</button><button class="btn secondary" style="margin-left:6px" onclick="clearEditor()">Clear</button><div class="notice" id="writeNote">Log in from Account at the top to sync stories across your devices and share them. Without an account, drafts stay on this phone.</div></section>
+</div></section>
 
 <section id="art" class="page"><div class="section-head"><h2>Artist's corner</h2><button class="btn ghost" onclick="go('profile')">← Account</button></div><div class="hero" style="margin:0 0 16px"><h1>Make something wonderful.</h1><p>Digital paintings, pencil sketches, photography, comics, character designs and more.</p></div><label>Artwork title</label><input class="field" id="artTitle" placeholder="Name your artwork"><label>What kind of art?</label><select class="field" id="artType"><option>Digital art</option><option>Drawing / painting</option><option>Photography</option><option>Comic / manga</option><option>Character design</option><option>Animation</option><option>Other</option></select><label>Choose an image from your phone</label><input class="field" type="file" id="artFile" accept="image/*"><button class="btn" onclick="saveArt()">Add to my gallery</button><div id="artGallery" class="section" style="padding:0;margin-top:20px"></div><div class="notice">Logged in? Your art goes into the public gallery (pictures up to 5 MB). Not logged in? It stays on this phone only.</div></section>
 
@@ -368,10 +399,10 @@ header{background:#0d1428f5!important;border-bottom:1px solid var(--line-gold)!i
 </main>
 
 <nav class="nav" aria-label="Main navigation">
-<button class="active" type="button" data-page="write"><b>✎</b>Write</button>
-<button type="button" data-page="stories"><b>▤</b>Library</button>
-<button type="button" data-page="community"><b>🌎</b>Community</button>
-<button type="button" data-page="profile"><b>☻</b>Account</button>
+<button type="button" data-page="stories"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 2.500L1.500 12H5v9h5v-6h4v6h5v-9h3.500z"/></svg>Home / Library</button>
+<button class="active" type="button" data-page="write"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M16.500 2.500l5 5L8 21l-6 1 1-6z"/></svg>Writing</button>
+<button type="button" data-page="community"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.500 7l4-1.500L12 7.500l3-1.500 3.500 1 4-1.500M22.500 14.500L19 16l-5.500 4.500c-1 .7-1.800.4-2.500-.2L4.500 15l-3-1M12 7.500l-3 4c1.200 1.300 3 1 4.500-.8l5.500 5.300"/></svg>Collaboration</button>
+<button type="button" data-page="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="f" cx="12" cy="8" r="4.500"/><path class="f" d="M3 21c0-5 3.500-7.500 9-7.500s9 2.500 9 7.500z"/></svg>Account</button>
 </nav>
 
 
@@ -386,9 +417,10 @@ header{background:#0d1428f5!important;border-bottom:1px solid var(--line-gold)!i
   <button type="button" class="assistant-tab" data-assistant-tab="settings" onclick="assistantTab('settings')">Settings</button>
  </nav>
  <section class="assistant-page active" data-assistant-page="write" aria-label="Writing tools">
+  <div class="ws-undo"><button class="btn secondary" type="button" id="editorUndo" onclick="undoEdit()" disabled>↶ Undo</button><button class="btn secondary" type="button" id="editorRedo" onclick="redoEdit()" disabled>↷ Redo</button></div>
   <p class="small assistant-intro">Choose one action for your active story.</p>
   <button class="assistant-action" type="button" onclick="runBookAI('continue')"><span>✍ Continue writing</span><small>Continue the current scene</small></button>
-  <button class="assistant-action" type="button" onclick="runBookAI('edit')"><span>✦ Edit my work</span><small>Improve the current draft</small></button>
+  <button class="assistant-action" type="button" onclick="runBookAI('edit')"><span>✦ Edit my work</span><small>Short chapters, up to about 500 words</small></button>
   <button class="assistant-action" type="button" onclick="showSelectionEditor()"><span>▧ Edit highlighted text</span><small>Revise only the passage you select</small></button>
   <div id="selectionEditPanel" class="selection-edit-panel" style="display:none">
    <b>Edit selected passage</b>
@@ -413,6 +445,7 @@ header{background:#0d1428f5!important;border-bottom:1px solid var(--line-gold)!i
   </div>
  </section>
  <section class="assistant-page" data-assistant-page="settings" hidden aria-label="Assistant settings">
+  <div class="ws-two"><div><label for="formatFont">Font</label><select class="field" id="formatFont"><option>Serif</option><option>Sans serif</option><option>Classic book</option><option>Typewriter</option><option>Handwriting</option></select></div><div><label for="formatScreenSize">Text size</label><select class="field" id="formatScreenSize"><option value="14">14</option><option value="16">16</option><option value="18" selected>18</option><option value="20">20</option><option value="22">22</option><option value="24">24</option><option value="26">26</option></select></div></div>
   <label for="settingsRate">Reading speed</label>
   <select id="settingsRate" class="field" onchange="saveReadRate(this.value)"><option value="0.75">0.75×</option><option value="1">1× (normal)</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
   <label for="settingsPitch">Voice pitch</label>
@@ -467,7 +500,7 @@ function reconcileRestoredDraft(){
  if(!cloudIsNewer){editorClean=null;scheduleStoryAutosave();return} // Unsynced writing on this phone: send it up.
  keepRecoveryCopy(editingId,{id:editingId,title:$('storyTitle').value,genre:$('storyGenre').value,desc:$('storyDesc').value,body,plan:readStoryPlan()});
  if(touched){editorConflictId=String(editingId);showStoryConflict();return}
- $('storyTitle').value=s.title||'';$('storyGenre').value=s.genre;$('storyDesc').value=s.desc||'';$('storyBody').value=s.editedBody||'';writeStoryPlan(storyPlanFor(s));
+ $('storyTitle').value=s.title||'';setSelectValue('storyGenre',s.genre);$('storyDesc').value=s.desc||'';$('storyBody').value=s.editedBody||'';writeStoryPlan(storyPlanFor(s));
  updateDraftStats();updateActiveStoryIndicator();markEditorClean();
  const status=$('autosaveStatus');if(status)status.textContent='Loaded the newer version from your account · this phone\u2019s older copy was kept';
 }
@@ -489,7 +522,7 @@ function restoreActiveDraft(){
  if(backup&&(backup.title||backup.body||backup.desc)&&(active===null||String(backup.id)===String(active)))source=backup;
  if(!source&&active!==null){const saved=findStory(active);if(saved&&canEdit(saved))source={id:saved.id,title:saved.title,genre:saved.genre,desc:saved.desc||'',body:saved.editedBody||saved.body||'',plan:storyPlanFor(saved)}}
  if(!source)return false;
- editingId=source.id??null;$('storyTitle').value=source.title||'';$('storyGenre').value=source.genre||'Fantasy';$('storyDesc').value=source.desc||'';$('storyBody').value=source.body||'';writeStoryPlan(storyPlanFor(source));
+ editingId=source.id??null;$('storyTitle').value=source.title||'';setSelectValue('storyGenre',source.genre||'Fantasy');$('storyDesc').value=source.desc||'';$('storyBody').value=source.body||'';writeStoryPlan(storyPlanFor(source));
  $('editorTitle').textContent=editingId!==null?'Edit story':'Create a story';setSaveLabel();updateDraftStats();updateActiveStoryIndicator();restoredDraftSavedAt=source.savedAt||null;markEditorClean();if(typeof renderStoryVersions==='function'){renderStoryVersions();loadStoryVersions()}return true;
 }
 function go(page,fromBack=false){
@@ -506,7 +539,7 @@ function go(page,fromBack=false){
   else history.pushState({storyVersePage:page},'',nextUrl);
  }
  if(document.querySelector('.page.active')?.id==='write'&&page!=='write'){flushWriting()}
- if(page!=='read'&&page!=='write')stopReading();
+ wsDrawer();if(document.body.classList.contains('ws-focus'))toggleFocusMode();
  const story=page==='read'?findStory(currentId):null;
  document.title=story?.title?story.title+' · StoryVerse':'StoryVerse';
  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
@@ -744,9 +777,31 @@ With the golden eggs and the singing harp, Jack and his mother were never poor a
 ];
 
 /* ---------- Stories ---------- */
-function readManuscriptFormat(){return {layout:$('formatLayout')?.value||'Phone reading',font:$('formatFont')?.value||'Serif',screenSize:Number($('formatScreenSize')?.value||18),printSize:Number($('formatPrintSize')?.value||11),pageSize:$('formatPageSize')?.value||'A5',margins:Number($('formatMargins')?.value||20),screenAlignment:$('formatScreenAlignment')?.value||'Left',printAlignment:$('formatPrintAlignment')?.value||'Justified',screenParagraphs:$('formatScreenParagraphs')?.value||'Blank line',printParagraphs:$('formatPrintParagraphs')?.value||'First-line indent',chapterHeadingStyle:$('formatChapterHeading')?.value||'Number and title, centred'}} function readStoryPlan(){return {idea:$('planIdea').value,hero:$('planHero').value,conflict:$('planConflict').value,setting:$('planSetting').value,plot:$('planPlot').value,cast:$('planCast').value,chapters:$('planChapters').value,points:$('planPoints')?$('planPoints').value:'',tone:$('novelTone')?.value||'',pov:$('novelPOV')?.value||'Third person omniscient',tense:$('novelTense')?.value||'Past tense',contentLevel:$('novelContentLevel')?.value||'Clean',pacing:$('novelPacing')?.value||'',audience:$('novelAudience')?.value||'Adult',length:$('novelLength')?.value||'Full-length novel',chapterTitle:$('chapterTitle')?.value||'Chapter 1',format:readManuscriptFormat()}} function applyManuscriptFormat(){const el=$('storyBody');if(!el)return;const f=readManuscriptFormat();el.style.fontFamily=f.font==='Sans serif'?'Arial, sans-serif':"Georgia, 'Times New Roman', serif";el.style.fontSize=(f.layout==='Printed book'?f.printSize*1.333:f.screenSize)+'px';el.style.textAlign=f.layout==='Printed book'?f.printAlignment.toLowerCase():f.screenAlignment.toLowerCase();el.style.textIndent=f.layout==='Printed book'&&f.printParagraphs==='First-line indent'?'1.5em':'0';for(const [id,value] of [['formatScreenSizeValue',f.screenSize+' px'],['formatPrintSizeValue',f.printSize+' pt'],['formatMarginsValue',f.margins+' mm']]){const out=$(id);if(out)out.textContent=value}}
-function currentStoryContext(){const plan=readStoryPlan();return {storyId:editingId,title:$('storyTitle')?.value?.trim()||'Untitled',genre:$('storyGenre')?.value||'Other',description:$('storyDesc')?.value?.trim()||'',plan,chapterTitle:plan.chapterTitle,manuscript:$('storyBody')?.value||''};}
-function writeStoryPlan(p={}){const ids={idea:'planIdea',hero:'planHero',conflict:'planConflict',setting:'planSetting',plot:'planPlot',cast:'planCast',chapters:'planChapters',points:'planPoints'};for(const [k,id] of Object.entries(ids)){const el=$(id);if(el)el.value=p?.[k]||''};if($('novelTone'))$('novelTone').value=p?.tone||'';if($('novelPOV'))$('novelPOV').value=p?.pov||'Third person omniscient';if($('novelTense'))$('novelTense').value=p?.tense||'Past tense';if($('novelContentLevel'))$('novelContentLevel').value=p?.contentLevel||'Clean';if($('novelPacing'))$('novelPacing').value=p?.pacing||'';if($('novelAudience'))$('novelAudience').value=p?.audience||'Adult';if($('novelLength'))$('novelLength').value=p?.length||'Full-length novel';if($('chapterTitle'))$('chapterTitle').value=p?.chapterTitle||'Chapter 1';const f=p?.format||{};for(const [key,id,def] of [['layout','formatLayout','Phone reading'],['font','formatFont','Serif'],['screenSize','formatScreenSize',18],['printSize','formatPrintSize',11],['pageSize','formatPageSize','A5'],['margins','formatMargins',20],['screenAlignment','formatScreenAlignment','Left'],['printAlignment','formatPrintAlignment','Justified'],['screenParagraphs','formatScreenParagraphs','Blank line'],['printParagraphs','formatPrintParagraphs','First-line indent'],['chapterHeadingStyle','formatChapterHeading','Number and title, centred']]){const el=$(id);if(el)el.value=f[key]??def}applyManuscriptFormat()}
+function readManuscriptFormat(){return {layout:$('formatLayout')?.value||'Phone reading',font:$('formatFont')?.value||'Serif',screenSize:Number($('formatScreenSize')?.value||18),printSize:Number($('formatPrintSize')?.value||11),pageSize:$('formatPageSize')?.value||'A5',margins:Number($('formatMargins')?.value||20),screenAlignment:$('formatScreenAlignment')?.value||'Left',printAlignment:$('formatPrintAlignment')?.value||'Justified',screenParagraphs:$('formatScreenParagraphs')?.value||'Blank line',printParagraphs:$('formatPrintParagraphs')?.value||'First-line indent',chapterHeadingStyle:$('formatChapterHeading')?.value||'Number and title, centred'}} function readStoryPlan(){return {...planPassthrough,idea:$('planIdea').value,hero:$('planHero').value,conflict:$('planConflict').value,setting:$('planSetting').value,plot:$('planPlot').value,cast:$('planCast').value,chapters:$('planChapters').value,points:$('planPoints')?$('planPoints').value:'',tone:$('novelTone')?.value||'',pov:$('novelPOV')?.value||'Third person omniscient',tense:$('novelTense')?.value||'Past tense',contentLevel:$('novelContentLevel')?.value||'Clean',pacing:$('novelPacing')?.value||'',audience:$('novelAudience')?.value||'Adult',length:$('novelLength')?.value||'Full-length novel',chapterTitle:$('chapterTitle')?.value||'Chapter 1',format:readManuscriptFormat(),...readExtraPlan()}} function applyManuscriptFormat(){const el=$('storyBody');if(!el)return;const f=readManuscriptFormat();el.style.fontFamily=MANUSCRIPT_FONTS[f.font]||MANUSCRIPT_FONTS.Serif;el.style.fontSize=(f.layout==='Printed book'?f.printSize*1.333:f.screenSize)+'px';el.style.textAlign=f.layout==='Printed book'?f.printAlignment.toLowerCase():f.screenAlignment.toLowerCase();el.style.textIndent=f.layout==='Printed book'&&f.printParagraphs==='First-line indent'?'1.5em':'0';for(const [id,value] of [['formatScreenSizeValue',f.screenSize+' px'],['formatPrintSizeValue',f.printSize+' pt'],['formatMarginsValue',f.margins+' mm']]){const out=$(id);if(out)out.textContent=value}}
+/* ---------- Side-tab boxes ----------
+   Every box in the four side tabs is saved inside story_plan with the story.
+   Empty boxes are left out, and plan details this screen has no box for are kept. */
+const EXTRA_PLAN={planWorldRules:'worldRules',planContinuity:'continuityNotes',planHistories:'characterHistories',planAntagonist:'antagonist',planStakes:'stakes',planLowPoint:'lowPoint',planTurn:'turn',planEnding:'endingPlan',planPlaces:'settingDetails',planObjects:'objects',planSecrets:'secrets',planThreads:'threads',planVoice:'voiceNotes',planTimeline:'timeline',planPovCast:'povCharacters',planThemes:'themes',planLimits:'constraints',novelDialogue:'dialogue',novelEnding:'ending',novelBookFormat:'bookFormat',novelGenre2:'genre2',planWorld:'world',planKeyPoints:'keyPoints',planStep1:'structure01_opening_hook',planStep2:'structure02_setup',planStep3:'structure03_inciting_incident',planStep4:'structure04_first_choice',planStep5:'structure05_first_obstacle',planStep6:'structure06_allies_and_clues',planStep7:'structure07_raised_stakes',planStep8:'structure08_midpoint_twist',planStep9:'structure09_betrayal_or_setback',planStep10:'structure10_lowest_point',planStep11:'structure11_discovery',planStep12:'structure12_final_decision',planStep13:'structure13_climax',planStep14:'structure14_ending',poolGenre:'poolGenre',poolPlot:'poolPlot',poolFormat:'poolFormat'};
+const NEW_STORY_PLAN={tone:'Dark',pov:'Third person omniscient',tense:'Past tense',pacing:'Steady',audience:'Adult',contentLevel:'Mild',dialogue:'Balanced',ending:'Open',bookFormat:'Chapter novel'};
+const BASE_PLAN_KEYS=['idea','hero','conflict','setting','plot','cast','chapters','points','tone','pov','tense','contentLevel','pacing','audience','length','chapterTitle','format'];
+const MANUSCRIPT_FONTS={'Serif':"'SV Book',Georgia,'Times New Roman',serif",'Sans serif':"'SV Sans',Arial,sans-serif",'Classic book':"Georgia,'Times New Roman',serif",'Typewriter':"'Courier New',monospace",'Handwriting':"'Dancing Script','Comic Sans MS',cursive"};
+let planPassthrough={};
+function setSelectValue(id,value){
+ // A dropdown silently drops a value it does not list, which would erase it on the next save.
+ const el=$(id);if(!el)return;const v=String(value??'');
+ if(el.tagName==='SELECT'&&v&&![...el.options].some(o=>o.value===v))el.add(new Option(v,v));
+ el.value=v;
+}
+function readExtraPlan(){const out={};for(const [id,key] of Object.entries(EXTRA_PLAN)){const v=$(id)?.value||'';if(v.trim())out[key]=v}return out}
+function writeExtraPlan(p){
+ const known=new Set([...BASE_PLAN_KEYS,...Object.values(EXTRA_PLAN)]);planPassthrough={};
+ for(const [k,v] of Object.entries(p||{}))if(!known.has(k))planPassthrough[k]=v;
+ for(const [id,key] of Object.entries(EXTRA_PLAN)){const v=p?.[key];setSelectValue(id,v&&typeof v==='object'?JSON.stringify(v):v)}
+}
+function syncPlanMirrors(){document.querySelectorAll('[data-mirror]').forEach(m=>{const src=$(m.dataset.mirror);if(src)m.value=src.value});if(typeof refreshWriteStrip==='function')refreshWriteStrip()}
+function planForAI(plan){const out={...plan};for(const k of Object.keys(out))if(k.startsWith('pool'))delete out[k];return out}
+function currentStoryContext(){const plan=planForAI(readStoryPlan());return {storyId:editingId,title:$('storyTitle')?.value?.trim()||'Untitled',genre:$('storyGenre')?.value||'Other',description:$('storyDesc')?.value?.trim()||'',plan,chapterTitle:plan.chapterTitle,manuscript:$('storyBody')?.value||''};}
+function writeStoryPlan(p){if(p===undefined)p=NEW_STORY_PLAN;writeExtraPlan(p);const ids={idea:'planIdea',hero:'planHero',conflict:'planConflict',setting:'planSetting',plot:'planPlot',cast:'planCast',chapters:'planChapters',points:'planPoints'};for(const [k,id] of Object.entries(ids)){const el=$(id);if(el)el.value=p?.[k]||''};if($('novelTone'))setSelectValue('novelTone',p?.tone||'');if($('novelPOV'))setSelectValue('novelPOV',p?.pov||'Third person omniscient');if($('novelTense'))setSelectValue('novelTense',p?.tense||'Past tense');if($('novelContentLevel'))setSelectValue('novelContentLevel',p?.contentLevel||'Clean');if($('novelPacing'))setSelectValue('novelPacing',p?.pacing||'');if($('novelAudience'))setSelectValue('novelAudience',p?.audience||'Adult');if($('novelLength'))setSelectValue('novelLength',p?.length||'Full-length novel');if($('chapterTitle'))$('chapterTitle').value=p?.chapterTitle||'Chapter 1';const f=p?.format||{};for(const [key,id,def] of [['layout','formatLayout','Phone reading'],['font','formatFont','Serif'],['screenSize','formatScreenSize',18],['printSize','formatPrintSize',11],['pageSize','formatPageSize','A5'],['margins','formatMargins',20],['screenAlignment','formatScreenAlignment','Left'],['printAlignment','formatPrintAlignment','Justified'],['screenParagraphs','formatScreenParagraphs','Blank line'],['printParagraphs','formatPrintParagraphs','First-line indent'],['chapterHeadingStyle','formatChapterHeading','Number and title, centred']]){const el=$(id);if(el)setSelectValue(id,f[key]??def)}applyManuscriptFormat();syncPlanMirrors()}
 
 function newStory(){clearEditor();store('sv_active_story',null);skipActiveDraftRestore=true;go('write')}
 function hideUndo(){const b=document.getElementById('undo-banner')||document.querySelector('.undo-toast');if(b)b.style.display='none'}
@@ -849,14 +904,14 @@ function flushWriting(){try{
  syncWritingContext();
  const snapshot={id:editingId,title:$('storyTitle').value||'',genre:$('storyGenre').value,
   desc:$('storyDesc').value||'',body:$('storyBody').value||'',plan:readStoryPlan(),savedAt:new Date().toISOString()};
- if(snapshot.title||snapshot.desc||snapshot.body||Object.entries(snapshot.plan).some(([k,v])=>!['pov','tense','audience','length','chapterTitle','tone','contentLevel','pacing','format'].includes(k)&&String(v||'').trim())){
+ if(snapshot.title||snapshot.desc||snapshot.body||Object.entries(snapshot.plan).some(([k,v])=>!['pov','tense','audience','length','chapterTitle','tone','contentLevel','pacing','format','dialogue','ending','bookFormat'].includes(k)&&String(v||'').trim())){
   persistLocalStorySnapshot(snapshot);
   if(editingId!==null&&editingId!==undefined)store('sv_active_story',editingId);
  }
  autosaveWorkingText();
 }catch(e){console.warn('flush',e)}}
 function editStory(id,fromBack=false){let s=findStory(id);if(!canEdit(s))return;flushWriting();
-editingId=s.id;store('sv_active_story',s.id);$('storyTitle').value=s.title;$('storyGenre').value=s.genre;$('storyDesc').value=s.desc||'';$('storyBody').value=s.editedBody||s.body||'';writeStoryPlan(storyPlanFor(s));$('storyPublish').checked=!!s.published;$('editorTitle').textContent='Edit story';hideUndo();go('write',fromBack);try{history.replaceState({...history.state,storyVersePage:'write',storyId:s.id},'',location.href)}catch(e){}setSaveLabel();updateActiveStoryIndicator();editorConflictId=null;if(!s.cloud||s.cloudText===(s.editedBody||''))markEditorClean();else editorClean=null;renderStoryVersions()}
+editingId=s.id;store('sv_active_story',s.id);$('storyTitle').value=s.title;setSelectValue('storyGenre',s.genre);$('storyDesc').value=s.desc||'';$('storyBody').value=s.editedBody||s.body||'';writeStoryPlan(storyPlanFor(s));$('storyPublish').checked=!!s.published;$('editorTitle').textContent='Edit story';hideUndo();go('write',fromBack);try{history.replaceState({...history.state,storyVersePage:'write',storyId:s.id},'',location.href)}catch(e){}setSaveLabel();updateActiveStoryIndicator();editorConflictId=null;if(!s.cloud||s.cloudText===(s.editedBody||''))markEditorClean();else editorClean=null;renderStoryVersions()}
 function findStory(id){id=String(id);return stories.find(x=>String(x.id)===id)||cloud.find(x=>x.id===id)||CLASSICS.find(x=>x.id===id)}
 function storyLabel(s){return s.classic?'Classic':s.ai?'✦ AI-written':s.cloud?(s.published?'by '+(s.author||'a creator'):'Private'):'Draft on phone'}
 function storyCard(s){
@@ -1337,7 +1392,7 @@ async function loadCloud(){
  if(editingId===null&&active!==null&&$('write')?.classList.contains('active'))restoreActiveDraft();
  openDeepLink();
 }
-function updateDraftStats(){const t=$('storyBody').value,words=t.trim()?t.trim().split(/\s+/).length:0;if(!$('draftStats')||!$('draftTip'))return;$('draftStats').textContent=words+' words · '+t.length+' characters';$('draftTip').textContent=words<100?'Keep drafting. A rough beginning is a real beginning.':words<500?'Good start. Add a goal, an obstacle and a change in the scene.':'You have material to shape. Try the revision lesson before polishing every sentence.'}
+function updateDraftStats(){const t=$('storyBody').value,words=t.trim()?t.trim().split(/\s+/).length:0;refreshWriteStrip(words);if(!$('draftStats')||!$('draftTip'))return;$('draftStats').textContent=words+' words · '+t.length+' characters';$('draftTip').textContent=words<100?'Keep drafting. A rough beginning is a real beginning.':words<500?'Good start. Add a goal, an obstacle and a change in the scene.':'You have material to shape. Try the revision lesson before polishing every sentence.'}
 function readDraftAloud(){
  if(!canSpeak){showToast('Open StoryVerse in Chrome to use read aloud.');return}
  const readerOpen=$('read')?.classList.contains('active');
@@ -1386,35 +1441,56 @@ function makeHideableBox(box,title,collapsed=false){
  function setHidden(hidden){content.hidden=hidden;toggle.textContent=hidden?'＋ Show':'－ Hide';toggle.setAttribute('aria-expanded',String(!hidden))}
  toggle.addEventListener('click',()=>setHidden(!content.hidden));setHidden(collapsed);
 }
+function refreshWriteStrip(words){
+ if(words===undefined){const t=$('storyBody').value.trim();words=t?t.split(/\s+/).length:0}
+ $('wsWords').textContent=words.toLocaleString();
+ const title=$('storyTitle').value.trim();$('wsCover').textContent=title?[...title.replace(/^(the|a|an)\s+/i,'')][0].toUpperCase():'✦';
+ $('wsDrawerStory').textContent=title||'New story';
+}
+let wsReturnFocus=null;
+function wsGroup(key,open){const g=$('wsGroup_'+key);g.querySelector('.ws-ghead').setAttribute('aria-expanded',String(open));$('wsBody_'+key).hidden=!open}
+function wsDrawer(key){
+ const open=!!key,d=$('wsDrawer');if(open===d.classList.contains('on')&&!open)return;
+ d.classList.toggle('on',open);d.inert=!open;$('wsShade').hidden=!open;
+ if(open){wsReturnFocus=document.activeElement;toggleWriterMenu(false);wsGroup(key,true);const g=$('wsGroup_'+key);d.querySelector('.ws-dbody').scrollTop=g.offsetTop-d.querySelector('.ws-dbody').offsetTop-8;g.querySelector('.ws-ghead').focus({preventScroll:true})}
+ else wsReturnFocus?.focus?.({preventScroll:true});
+}
+function toggleFocusMode(){const on=document.body.classList.toggle('ws-focus');$('wsFocus').textContent=on?'Leave focus mode':'Focus mode';$('wsFocus').setAttribute('aria-pressed',String(on))}
+function startFreshStory(){flushWriting();newStory();$('storyTitle').focus()}
+function openShareSheet(){
+ const title=$('storyTitle').value.trim()||'My StoryVerse story',body=$('storyBody').value.trim();
+ if(!body){showToast('Write something first, then share it.');return}
+ document.getElementById('wsShare')?.remove();
+ const text=title+'\n\n'+body,back=document.createElement('div');back.id='wsShare';back.className='story-menu-backdrop';
+ back.innerHTML='<div class="story-menu" role="dialog" aria-modal="true" aria-label="Share this story"><h3>Share a copy</h3><p>This sends the words on this page to the person you choose. It does not publish your story.</p></div>';
+ const menu=back.firstChild,add=(label,run,href)=>{const b=document.createElement(href?'a':'button');b.textContent=label;if(href)b.href=href;else b.type='button';b.addEventListener('click',()=>{run?.();setTimeout(()=>back.remove(),0)});menu.append(b);return b};
+ const long=body.length>4000;
+ if(!long){add('Text message',null,'sms:?body='+encodeURIComponent(text));add('Email',null,'mailto:?subject='+encodeURIComponent(title)+'&body='+encodeURIComponent(body))}
+ if(navigator.share)add(long?'Send as a file or message':'Other apps',()=>{
+  const file=new File([text],title.replace(/[^\p{L}\p{N} ._-]+/gu,'').trim().slice(0,60)+'.txt',{type:'text/plain'});
+  const data=navigator.canShare?.({files:[file]})?{title,files:[file]}:{title,text};
+  navigator.share(data).catch(e=>{if(e.name!=='AbortError')showToast('Sharing did not work. Try Copy the text.')});
+ });
+ add('Copy the text',async()=>{try{await navigator.clipboard.writeText(text);showToast('Copied. Paste it anywhere.')}catch(e){showToast('Copy was blocked by this browser.')}});
+ add('Cancel');back.addEventListener('click',e=>{if(e.target===back)back.remove()});document.body.append(back);menu.querySelector('a,button').focus();
+}
 function setupWritingBoxes(){
  const page=$('write');if(!page||page.dataset.boxesReady)return;page.dataset.boxesReady='1';
- const planner=$('storyPlanBox');
- if(planner)makeHideableBox(planner,'Story planner & plot',false);
- page.querySelector('.ai-box')?.remove();
- page.querySelector('#storyVersions')?.remove();
- const progress=page.querySelector('#draftStats')?.closest('.card');progress?.remove();
- const titleInput=$('storyTitle');
- let detailsCard=$('storyDetailsCard');
- if(titleInput&&!detailsCard){
-  const first=titleInput.previousElementSibling?.tagName==='LABEL'?titleInput.previousElementSibling:titleInput;
-  detailsCard=document.createElement('div');detailsCard.id='storyDetailsCard';detailsCard.className='card sv-box';
-  detailsCard.style.cssText='padding:14px;margin:12px 0;background:var(--panel);border:1px solid var(--line)';
-  page.insertBefore(detailsCard,first);let node=first;
-  while(node&&node!==planner){const next=node.nextSibling;detailsCard.appendChild(node);node=next}
-  makeHideableBox(detailsCard,'Story details',false);
- }
- const setupParts=[detailsCard,planner,$('novelFormatBox')].filter(Boolean);
- if(setupParts.length&&!$('storySetupGroup')){
-  const group=document.createElement('div');group.id='storySetupGroup';group.className='card story-setup-group';
-  group.style.cssText='padding:14px;margin:12px 0;border:1px solid var(--line);background:var(--panel);border-radius:14px';
-  const heading=document.createElement('h3');heading.textContent='Story details, plot & narration settings';heading.style.cssText='margin:0 0 10px;font-size:16px';
-  const intro=document.createElement('p');intro.className='small';intro.textContent='Keep your story idea, characters, plot, point of view, tense and chapter setup together. These details are saved with your draft and supplied to StoryVerse when it helps you write.';
-  group.append(heading,intro);const first=setupParts[0];first.parentNode.insertBefore(group,first);
-  setupParts.forEach(part=>group.appendChild(part));
- }
- const chapter=$('storyBody');
- if(chapter&&!chapter.closest('.sv-box')){const label=Array.from(page.querySelectorAll('label')).find(x=>x.textContent.includes('Chapter 1'));if(label){const card=document.createElement('div');card.className='card';card.style.cssText='padding:14px;margin:12px 0;background:var(--panel);border:1px solid var(--line)';page.insertBefore(card,label);let node=label;while(node&&node!==progress?.parentElement){const next=node.nextSibling;if(node===progress)break;card.appendChild(node);node=next;if(node&&node.id==='publishWrap')break}makeHideableBox(card,'Chapter writing',false)}}
- // The floating chatbot replaces inline AI writing tools.
+ document.querySelectorAll('[data-ws-open]').forEach(b=>b.addEventListener('click',()=>wsDrawer(b.dataset.wsOpen)));
+ document.querySelectorAll('.ws-ghead').forEach(b=>b.addEventListener('click',()=>wsGroup(b.closest('.ws-group').id.slice(8),b.getAttribute('aria-expanded')!=='true')));
+ $('wsClose').addEventListener('click',()=>wsDrawer());$('wsShade').addEventListener('click',()=>wsDrawer());
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'){wsDrawer();toggleWriterMenu(false)}});
+ // Main character and Setting appear in both Plot and Format: one value, two places to type it.
+ document.querySelectorAll('[data-mirror]').forEach(m=>{const src=$(m.dataset.mirror);
+  m.addEventListener('input',()=>{src.value=m.value;src.dispatchEvent(new Event('input',{bubbles:true}))});
+  src.addEventListener('input',()=>{if(m.value!==src.value)m.value=src.value});
+ });
+ $('storyTitle').addEventListener('input',()=>refreshWriteStrip());
+ ['formatFont','formatScreenSize'].forEach(id=>$(id).addEventListener('change',applyManuscriptFormat));
+ // Keep the Assistant above the phone keyboard.
+ const vv=window.visualViewport;
+ if(vv){const place=()=>{const h=Math.max(0,window.innerHeight-vv.height-vv.offsetTop),up=vv.scale<1.05&&h>120;document.documentElement.style.setProperty('--kb',up?Math.round(h)+'px':'0px');document.body.classList.toggle('ws-kb',up)};vv.addEventListener('resize',place);vv.addEventListener('scroll',place)}
+ refreshWriteStrip();
 }
 function assistantTab(name){
  const valid=['write','read','settings'];if(!valid.includes(name))name='write';
@@ -1497,7 +1573,7 @@ async function restoreLibraryStoryVersion(id,index){
  try{
   await saveStoryVersion($('storyBody').value);
   $('storyTitle').value=version.title||story.title||'Untitled';
-  $('storyGenre').value=version.genre||story.genre||'Other';
+  setSelectValue('storyGenre',version.genre||story.genre||'Other');
   $('storyDesc').value=version.desc||'';
   $('storyBody').value=version.body||'';
   writeStoryPlan(version.plan||{});
@@ -1511,7 +1587,7 @@ async function restoreStoryVersion(i){
  if(!confirm('Restore this version? Save the current draft first.'))return;
  try{
   await saveStoryVersion($('storyBody').value);
-  $('storyTitle').value=v.title||'Untitled';$('storyGenre').value=v.genre||'Other';$('storyDesc').value=v.desc||'';
+  $('storyTitle').value=v.title||'Untitled';setSelectValue('storyGenre',v.genre||'Other');$('storyDesc').value=v.desc||'';
   $('storyBody').value=v.body||'';writeStoryPlan(v.plan||{});
   $('storyBody').dispatchEvent(new Event('input',{bubbles:true}));
   await autosaveWorkingText();
@@ -1532,6 +1608,7 @@ function captureEditSelection(){
   $('selectionEditStatus').textContent='No highlighted text yet. Go to your draft, highlight the words, then tap Use highlighted text.';
   showToast('Highlight the words or paragraph in your draft first.');return;
  }
+ if(selected.length>5500||selected.trim().split(/\s+/).length>500){pendingSelectionEdit=null;$('selectionEditStatus').textContent='That is too much at once. Highlight up to about 500 words.';showToast('Highlight up to about 500 words at a time.');return}
  pendingSelectionEdit={start,end,original:selected,fullText:ta.value};
  $('selectionEditStatus').textContent='Ready: '+selected.length+' characters selected. The rest of your chapter will stay unchanged.';
  $('selectionEditOriginal').textContent=selected;
@@ -1564,7 +1641,7 @@ async function runSelectionEdit(){
    mode:'assist',action:'improve',section:'Selected passage',content:sel.original,instruction,
    title:context.title,genre:context.genre,
    description:context.description,story:context.manuscript,plan:context.plan,storyContext:context,
-   words:Math.min(1800,Math.max(150,Math.ceil(sel.original.trim().split(/\s+/).length*1.6))),provider:getAIProvider()
+   words:sel.original.trim().split(/\s+/).length>280?700:350,provider:getAIProvider()
   }});
   if(error){
    let msg='',status=error.context?.status,j=null;
@@ -1607,6 +1684,10 @@ async function runBookAI(action){
  if(!sb){showToast('Log in to use AI writing.');return}
  const isEdit=action==='edit',context=currentStoryContext(),body=context.manuscript,title=context.title;
  if(isEdit&&!body.trim()){showToast('Write or open some book text first.');return}
+ const bodyWords=body.trim()?body.trim().split(/\s+/).length:0;
+ // The AI only reads the first 6,000 characters of an edit and answers with a few hundred words.
+ // Replacing a longer manuscript with that answer would erase the rest of it.
+ if(isEdit&&(bodyWords>500||body.length>5500)){toggleWriterMenu(true);assistantTab('write');showSelectionEditor();showToast('This chapter is too long to edit in one go. Highlight up to a few paragraphs and edit those.');return}
  if(!body.trim()&&!title&&!Object.values(context.plan).some(v=>String(v||'').trim().length>12)){showToast('Add a title or a few plan notes first.');return}
  if(!confirm((isEdit?'Edit my work':'Continue writing')+' will use 1 AI credit. Your current version will be saved first. Continue?'))return;
  const btn=$(isEdit?'editWorkBtn':'takeBtn');if(btn){btn.disabled=true;btn.textContent='Saving…'}
@@ -1616,9 +1697,9 @@ async function runBookAI(action){
   store(aiSnapshotKey(),snapshot);
   if(btn)btn.textContent=isEdit?'Editing…':'Continuing…';
   const {data,error}=await sb.functions.invoke('story-ai',{body:{
-   mode:isEdit?'assist':(body.trim()?'assist':'write'),action:isEdit?'improve':'continue',section:'Entire manuscript',content:body,
+   mode:isEdit?'assist':(body.trim()?'assist':'write'),action:isEdit?'improve':'continue',section:'Entire manuscript',content:isEdit?body:body.slice(-6000),
     title,genre:context.genre,description:context.description,
-     story:body,plan:context.plan,storyContext:context,words:isEdit?Math.min(7500,Math.max(350,Math.ceil(body.trim().split(/\\s+/).length*1.25))):350,provider:getAIProvider()
+     story:body,plan:context.plan,storyContext:context,words:isEdit&&bodyWords>280?700:350,provider:getAIProvider()
   }});
   if(error){
    let msg='',status=error.context?.status,j=null;
@@ -1629,8 +1710,10 @@ async function runBookAI(action){
   }
   const result=String(data?.text||'').trim();if(!result)throw new Error(data?.error||'The AI returned an empty result.');
   setCredits(data?.credits);if(data?.plusMember)setAiStatus('StoryVerse Plus: '+data.plusRemaining+' AI generations left this billing period.');
+  if(isEdit&&result.split(/\s+/).length<bodyWords*.6)throw new Error('The AI sent back much less than you wrote, so nothing was changed.');
+  if(isEdit&&$('storyBody').value!==body)throw new Error('You kept writing while the AI worked, so nothing was changed. Try again.');
   if(isEdit){recordEdit('storyBody',body,result);$('storyBody').value=result}
-  else if(body.trim())addAiText(body,result);
+  else if($('storyBody').value.trim())addAiText($('storyBody').value,result);
   else {$('storyBody').value=result;recordEdit('storyBody',body,result)}
   $('storyBody').dispatchEvent(new Event('input',{bubbles:true}));
   autosaveWorkingText().catch(e=>console.warn('Post-AI autosave:',e));
@@ -1642,7 +1725,7 @@ function undoLastAiChange(){
  const snapshot=load(aiSnapshotKey(),null);
  if(!snapshot||!snapshot.body){showToast('There is no saved AI version to undo on this device.');return}
  if(!confirm('Restore the version saved before the last AI change?'))return;
- $('storyTitle').value=snapshot.title||'Untitled';$('storyGenre').value=snapshot.genre||'Other';
+ $('storyTitle').value=snapshot.title||'Untitled';setSelectValue('storyGenre',snapshot.genre||'Other');
  $('storyDesc').value=snapshot.desc||'';$('storyBody').value=snapshot.body||'';writeStoryPlan(snapshot.plan||{});
  $('storyBody').dispatchEvent(new Event('input',{bubbles:true}));
  autosaveWorkingText().then(()=>showToast('Previous version restored.'));
@@ -1883,7 +1966,7 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 
 try{localStorage.removeItem('sv_ai_key');localStorage.removeItem('sv_ai_on')}catch(e){}
 $('displayName').value=localStorage.getItem('sv_name')||'';$('aboutMe').value=localStorage.getItem('sv_about')||'';
-renderStories();renderIdeas();renderArts();restoreStoryVerseSession();const openCommunityOnLoad=new URLSearchParams(location.search).get('page')==='community'||location.hash==='#suggestions';$('storyBody').addEventListener('input',updateDraftStats);updateDraftStats();installEditorHistory();setupWritingBoxes();addSimpleAutosaveStatus();restoreWorkingBackup();installStoryHoldMenu();go('write',true);openDeepLink();if(openCommunityOnLoad){go('community',true);if(location.hash==='#suggestions')setTimeout(()=>$('suggestions')?.scrollIntoView({behavior:'smooth'}),250)}
+renderStories();renderIdeas();renderArts();restoreStoryVerseSession();const openCommunityOnLoad=new URLSearchParams(location.search).get('page')==='community'||location.hash==='#suggestions';$('storyBody').addEventListener('input',updateDraftStats);updateDraftStats();installEditorHistory();setupWritingBoxes();writeStoryPlan();addSimpleAutosaveStatus();restoreWorkingBackup();installStoryHoldMenu();go('write',true);openDeepLink();if(openCommunityOnLoad){go('community',true);if(location.hash==='#suggestions')setTimeout(()=>$('suggestions')?.scrollIntoView({behavior:'smooth'}),250)}
 else{const pg=new URLSearchParams(location.search).get('page');if(['write','stories','library','profile','account','art','community'].includes(pg))go(pg,true)}
 const membershipResult=new URLSearchParams(location.search).get('membership');
 if(membershipResult==='success'){showToast('Checkout returned successfully. Stripe is confirming your membership.');setTimeout(()=>{if(me)loadMembership()},2500)}
@@ -1941,7 +2024,7 @@ function captureWritingSnapshot(){
 async function autosaveWorkingText(){
  if(editorUnchanged()){if(!autosaveInFlight&&$('autosaveStatus')?.textContent==='Saving…')$('autosaveStatus').textContent='Saved to your account';return}
  const initial=captureWritingSnapshot();
- const hasContent=()=>initial.title||initial.body.trim()||initial.desc.trim()||Object.entries(initial.plan).some(([k,v])=>!['pov','tense','audience','length','chapterTitle','tone','contentLevel','pacing','format'].includes(k)&&String(v||'').trim());
+ const hasContent=()=>initial.title||initial.body.trim()||initial.desc.trim()||Object.entries(initial.plan).some(([k,v])=>!['pov','tense','audience','length','chapterTitle','tone','contentLevel','pacing','format','dialogue','ending','bookFormat'].includes(k)&&String(v||'').trim());
  if(!hasContent())return;
  persistLocalStorySnapshot(initial);
  if(editingId!==null)store('sv_active_story',editingId);
@@ -1962,7 +2045,7 @@ async function autosaveWorkingText(){
    do{
     autosavePending=false;
     const snapshot=captureWritingSnapshot();
-    const meaningful=snapshot.title||snapshot.body.trim()||snapshot.desc.trim()||Object.entries(snapshot.plan).some(([k,v])=>!['pov','tense','audience','length','chapterTitle','tone','contentLevel','pacing','format'].includes(k)&&String(v||'').trim());
+    const meaningful=snapshot.title||snapshot.body.trim()||snapshot.desc.trim()||Object.entries(snapshot.plan).some(([k,v])=>!['pov','tense','audience','length','chapterTitle','tone','contentLevel','pacing','format','dialogue','ending','bookFormat'].includes(k)&&String(v||'').trim());
     if(!meaningful)continue;
     persistLocalStorySnapshot(snapshot);
     const startedFor=editingId;
@@ -2017,14 +2100,14 @@ function restoreWorkingBackup(){
  const b=perStory||(backup&&(active===null||String(backup.id)===String(active))?backup:null);
  if(!b||(!b.title&&!b.body&&!b.desc)){
   const saved=active!==null?findStory(active):null;
-  if(saved&&canEdit(saved)){editingId=saved.id;$('storyTitle').value=saved.title||'';$('storyGenre').value=saved.genre||'Fantasy';$('storyDesc').value=saved.desc||'';$('storyBody').value=saved.editedBody||saved.body||'';writeStoryPlan(storyPlanFor(saved));$('editorTitle').textContent='Continue your story';setSaveLabel();updateDraftStats();markEditorClean();return true}
+  if(saved&&canEdit(saved)){editingId=saved.id;$('storyTitle').value=saved.title||'';setSelectValue('storyGenre',saved.genre||'Fantasy');$('storyDesc').value=saved.desc||'';$('storyBody').value=saved.editedBody||saved.body||'';writeStoryPlan(storyPlanFor(saved));$('editorTitle').textContent='Continue your story';setSaveLabel();updateDraftStats();markEditorClean();return true}
   return false;
  }
  // Always restore the editor snapshot. Cloud data may load after startup;
  // retaining its ID lets the next autosave update the same story instead of duplicating it.
  editingId=(b.id!==undefined&&b.id!==null)?b.id:null;
  $('storyTitle').value=b.title||'';
- $('storyGenre').value=b.genre||'Fantasy';
+ setSelectValue('storyGenre',b.genre||'Fantasy');
  $('storyDesc').value=b.desc||'';
  $('storyBody').value=b.body||'';
  writeStoryPlan(b.plan||{});
@@ -2049,7 +2132,7 @@ function syncWritingContext(){
  // chapter text, AI context and the active-story indicator.
  const snapshot={id:editingId,title:$('storyTitle')?.value||'',genre:$('storyGenre')?.value||'Fantasy',
   desc:$('storyDesc')?.value||'',body:$('storyBody')?.value||'',plan:readStoryPlan(),savedAt:new Date().toISOString()};
- if(!snapshot.title&&!snapshot.desc&&!snapshot.body&&!Object.entries(snapshot.plan).some(([k,v])=>!['pov','tense','audience','length','chapterTitle','tone','contentLevel','pacing','format'].includes(k)&&String(v||'').trim()))return;
+ if(!snapshot.title&&!snapshot.desc&&!snapshot.body&&!Object.entries(snapshot.plan).some(([k,v])=>!['pov','tense','audience','length','chapterTitle','tone','contentLevel','pacing','format','dialogue','ending','bookFormat'].includes(k)&&String(v||'').trim()))return;
  persistLocalStorySnapshot(snapshot);
  if(editingId!==null&&editingId!==undefined)store('sv_active_story',editingId);
  const active=findStory(editingId);
@@ -2063,8 +2146,8 @@ function syncWritingContext(){
 function addSimpleAutosaveStatus(){
  const body=$('storyBody');if(!body)return;
  $('storyTitle').addEventListener('input',updateActiveStoryIndicator);updateActiveStoryIndicator();
- const status=document.createElement('div');status.id='autosaveStatus';status.className='save-status';status.textContent='Your writing saves automatically on this device';body.insertAdjacentElement('beforebegin',status);
- ['storyTitle','storyGenre','storyDesc','storyBody','planIdea','planHero','planConflict','planSetting','planPlot','planCast','planChapters','planPoints','novelTone','novelPOV','novelTense','novelContentLevel','novelPacing','novelAudience','novelLength','chapterTitle','formatLayout','formatFont','formatScreenSize','formatPrintSize','formatPageSize','formatMargins','formatScreenAlignment','formatPrintAlignment','formatScreenParagraphs','formatPrintParagraphs','formatChapterHeading'].forEach(id=>{
+ const status=document.createElement('div');status.id='autosaveStatus';status.className='save-status';status.textContent='Your writing saves automatically on this device';$('wsStatus').prepend(status);
+ [...Object.keys(EXTRA_PLAN),'storyTitle','storyGenre','storyDesc','storyBody','planIdea','planHero','planConflict','planSetting','planPlot','planCast','planChapters','planPoints','novelTone','novelPOV','novelTense','novelContentLevel','novelPacing','novelAudience','novelLength','chapterTitle','formatLayout','formatFont','formatScreenSize','formatPrintSize','formatPageSize','formatMargins','formatScreenAlignment','formatPrintAlignment','formatScreenParagraphs','formatPrintParagraphs','formatChapterHeading'].forEach(id=>{
   const el=$(id);if(el){const sync=()=>{syncWritingContext();if(id.startsWith("format"))applyManuscriptFormat();scheduleStoryAutosave()};el.addEventListener('input',sync);el.addEventListener('change',sync)}
  });
  // Flush the pending debounce when the app is backgrounded or the page is closed.
