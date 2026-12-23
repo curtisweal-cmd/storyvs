@@ -2032,7 +2032,7 @@ async function checkAdmin(){if(!sb||!me){isAdmin=false;$('adminBtn').style.displ
  if($('botApprovalsBox')){$('botApprovalsBox').style.display=isAdmin?'block':'none';if(isAdmin)setTimeout(()=>window.loadBotApprovals?.(),0);else window.clearBotApprovals?.()}
  setTimeout(async()=>{if(isAdmin)await window.loadBotApprovals?.();showBotStatus();if(isAdmin)loadMembership()},50)}
 let botRunning=false,botRunStopped=false;
-const BOT_STAGES={choose_book:'Gemini picked the book',plan:'Planning the story',continuation_plan_generate:'Planning the next chapters',continuation_plan_review:'Checking the plan',continuation_plan_revision:'Improving the plan',write:'Writing',review:'Reviewing a chapter',rewrite:'Rewriting a chapter',finalize:'Checking the chapters fit together',finalize_director:'Final read-through',finalize_improve:'Polishing the chapters',finalize_recheck:'Checking the polish'};
+const BOT_STAGES={plan:'Planning the story',continuation_plan_generate:'Planning the next chapters',continuation_plan_review:'Checking the plan',continuation_plan_revision:'Improving the plan',write:'Writing',review:'Reviewing a chapter',rewrite:'Rewriting a chapter',finalize:'Checking the chapters fit together',finalize_director:'Final read-through',finalize_improve:'Polishing the chapters',finalize_recheck:'Checking the polish'};
 let botRetryWait=15000;
 const botName=bot=>bot==='romance'?'Romance':'Dark Fantasy',botKey=bot=>'sv_bot_run_'+bot;
 async function botCall(body){
@@ -2384,7 +2384,7 @@ function addSimpleAutosaveStatus(){
 
 </script>
 
-<script src="./assets/bot-approvals.js?v=5"></script>
+<script src="./assets/bot-approvals.js?v=6"></script>
 <script>
 // A phone can keep this page open for days. When a newer version is live, offer it.
 async function checkForUpdate() {
