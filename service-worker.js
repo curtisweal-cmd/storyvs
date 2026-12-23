@@ -1,4 +1,4 @@
-const CACHE_NAME = "storyverse-shell-v27";
+const CACHE_NAME = "storyverse-shell-v28";
 const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./app-icon.svg", "./favicon.svg"];
 
 self.addEventListener("install", event => {
@@ -14,7 +14,8 @@ self.addEventListener("fetch", event => {
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
   if (request.mode === "navigate") {
-    event.respondWith(fetch(request).then(response => {
+    // Ask the server every time, so a new version shows on the next open.
+    event.respondWith(fetch(request, { cache: "no-cache" }).then(response => {
       const copy = response.clone();
       caches.open(CACHE_NAME).then(cache => cache.put("./index.html", copy));
       return response;

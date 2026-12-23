@@ -30,7 +30,7 @@ type Kind = "plan" | "chapter" | "continuity" | "creative-director";
 //
 // A transient 503 is retried with backoff inside generate(), so this pin only
 // fails the pass when Gemini is genuinely down rather than briefly busy.
-const GEMINI_KINDS: Kind[] = ["plan", "chapter", "creative-director"];
+const GEMINI_KINDS: Kind[] = ["plan", "chapter", "continuity", "creative-director"];
 
 const REVIEW_SYSTEM =
   "You are a rigorous developmental editor and continuity checker. You return only valid JSON, "

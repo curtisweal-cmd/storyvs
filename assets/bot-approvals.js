@@ -88,6 +88,30 @@ function renderBotApprovalCard(batch) {
   article.append(details);
 
   const reviewSummary = state.review_summary && typeof state.review_summary === "object" ? state.review_summary : null;
+  const attention = Array.isArray(reviewSummary?.needs_attention) ? reviewSummary.needs_attention : [];
+  if (attention.length) {
+    const warn = document.createElement("div");
+    warn.setAttribute("role", "note");
+    warn.style.cssText = "margin:10px 0;padding:11px 12px;border:1px solid #c9973a;border-radius:12px;background:#2a2111;color:#ffe2a0";
+    const head = document.createElement("b");
+    head.textContent = "Read closely before you approve";
+    warn.append(head);
+    attention.forEach((text) => {
+      const line = document.createElement("p");
+      line.style.margin = "6px 0 0";
+      line.textContent = String(text);
+      warn.append(line);
+    });
+    details.before(warn);
+  }
+  const choice = reviewSummary?.book_choice;
+  if (choice?.reason) {
+    const picked = document.createElement("p");
+    picked.className = "small";
+    picked.style.marginTop = "10px";
+    picked.textContent = (choice.chosen_by === "gemini" ? "Why Gemini picked this: " : "Why this book: ") + String(choice.reason);
+    article.append(picked);
+  }
   if (reviewSummary) {
     const reviewDetails = document.createElement("details");
     reviewDetails.style.marginTop = "10px";
