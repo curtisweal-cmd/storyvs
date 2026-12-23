@@ -1,13 +1,13 @@
 name: Deploy the story bot
 
 # Started by hand only. "compare" changes nothing. "deploy" keeps a copy of the live
-# version first and puts story-bot live from main. It never touches the database,
-# secrets, schedules or any other function.
+# version first and puts story-bot and its reviewer, story-review, live from main.
+# It never touches the database, secrets, schedules or any other function.
 on:
   workflow_dispatch:
     inputs:
       action:
-        description: compare changes nothing, deploy puts story-bot live
+        description: compare changes nothing, deploy puts story-bot and story-review live
         type: choice
         options: [compare, deploy]
         default: compare
@@ -48,27 +48,39 @@ jobs:
           cd "$RUNNER_TEMP/live"
           supabase functions list --project-ref "$PROJECT_REF" | grep -E 'NAME|story-(bot|review)' || true
           supabase functions download story-bot --project-ref "$PROJECT_REF" --use-api
+          mkdir -p "$RUNNER_TEMP/live-review/supabase"
+          cp supabase/config.toml "$RUNNER_TEMP/live-review/supabase/config.toml"
+          (cd "$RUNNER_TEMP/live-review" && supabase functions download story-review --project-ref "$PROJECT_REF" --use-api)
+          test -n "$(find "$RUNNER_TEMP/live-review/supabase/functions" -path '*story-review*' -name index.ts -size +0)"
           test -n "$(find supabase/functions -name '*.ts' -size +0 | head -1)"
           find supabase/functions -type f
       - name: Keep the copy
         uses: actions/upload-artifact@v4
         with:
           name: story-bot-live-before
-          path: ${{ runner.temp }}/live/supabase/functions
+          path: |
+            ${{ runner.temp }}/live/supabase/functions
+            ${{ runner.temp }}/live-review/supabase/functions
           if-no-files-found: error
       - name: Show what is different
         run: |
-          live=$(find "$RUNNER_TEMP/live/supabase/functions" -path '*story-bot*' -name index.ts | head -1)
-          saved=supabase/deployed-snapshots/2026-12-22/story-bot-v51/index.ts
-          { echo "## Live story-bot"
-            if diff -q "$live" "$saved" >/dev/null; then echo "Same as the saved v51 copy."; else echo "**Not the same as the saved v51 copy.** Check before deploying."; fi
-            echo; echo '```diff'; diff -u "$live" supabase/functions/story-bot/index.ts | head -400 || true; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          show() {
+            live=$(find "$RUNNER_TEMP/$2/supabase/functions" -path "*$1*" -name index.ts | head -1)
+            echo "## Live $1"; echo; echo '```diff'
+            diff -u "$live" "supabase/functions/$1/index.ts" | head -600 || true
+            echo '```'
+          }
+          { show story-bot live; show story-review live-review; } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Put story-bot live
         if: inputs.action == 'deploy'
-        run: supabase functions deploy story-bot --project-ref "$PROJECT_REF" --use-api --no-verify-jwt --yes
+        run: |
+          supabase functions deploy story-review --project-ref "$PROJECT_REF" --use-api --no-verify-jwt --yes
+          supabase functions deploy story-bot --project-ref "$PROJECT_REF" --use-api --no-verify-jwt --yes
       - name: Check it is up and still locked to strangers
         if: inputs.action == 'deploy'
         run: |
           sleep 5
-          code=$(curl -s -o /tmp/out -w '%{http_code}' -X POST "https://$PROJECT_REF.supabase.co/functions/v1/story-bot" -H 'content-type: application/json' -d '{"bot":"romance"}')
-          cat /tmp/out; echo; echo "status $code"; test "$code" = 401
+          for f in story-bot story-review; do
+            code=$(curl -s -o /tmp/out -w '%{http_code}' -X POST "https://$PROJECT_REF.supabase.co/functions/v1/$f" -H 'content-type: application/json' -d '{"bot":"romance"}')
+            cat /tmp/out; echo; echo "$f status $code"; test "$code" = 401
+          done

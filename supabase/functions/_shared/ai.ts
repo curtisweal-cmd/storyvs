@@ -77,6 +77,18 @@ const BASE_BACKOFF_MS = Number(env("AI_BACKOFF_MS") || 5000);
 /** Ceiling, so a large Retry-After or a long exponential tail cannot stall a run. */
 const MAX_BACKOFF_MS = Number(env("AI_MAX_BACKOFF_MS") || 30000);
 
+/**
+ * Supabase stops a function that has not answered within 150 seconds, and a
+ * stopped function saves nothing. So each generate() call has a total time budget
+ * that covers every provider, model, retry and wait inside it.
+ */
+const DEFAULT_BUDGET_MS = 110000;
+const DEFAULT_ATTEMPT_MS = 75000;
+const MIN_ATTEMPT_MS = 8000;
+
+/** Gemini counts its private reasoning against the output limit, so leave room for both. */
+const GEMINI_THINKING_ROOM = 4000;
+
 /** An error carrying the HTTP status, so the retry loop can classify it. */
 export class ProviderHttpError extends Error {
   status: number;
@@ -97,8 +109,10 @@ function isRetryable(e: unknown): boolean {
     return false;
   }
   if (typeof err?.status === "number") return RETRYABLE_STATUS.has(err.status);
-  // A timeout, a DNS blip or a dropped connection is worth one more try.
-  return /abort|timeout|network|fetch failed|ECONNRESET|ENOTFOUND/i.test(String(err?.message || ""));
+  // An attempt that used all its time is not repeated on the same model: the next one gets the time.
+  if (/abort|timed? ?out/i.test(String(err?.message || ""))) return false;
+  // A DNS blip or a dropped connection is worth one more try.
+  return /network|fetch failed|ECONNRESET|ENOTFOUND/i.test(String(err?.message || ""));
 }
 
 /**
@@ -128,6 +142,7 @@ export async function retryWithBackoff<T>(
   label: string,
   attempt: () => Promise<T>,
   maxAttempts = MAX_PROVIDER_ATTEMPTS,
+  deadline = Infinity,
 ): Promise<T> {
   let lastError: unknown;
   for (let n = 1; n <= maxAttempts; n++) {
@@ -137,6 +152,8 @@ export async function retryWithBackoff<T>(
       lastError = e;
       if (n === maxAttempts || !isRetryable(e)) throw e;
       const delay = backoffDelayMs(e, n);
+      // No point waiting for a turn that could not finish in time.
+      if (Date.now() + delay + MIN_ATTEMPT_MS > deadline) throw e;
       console.warn(`${label}: attempt ${n}/${maxAttempts} failed (${(e as Error).message}); retrying in ${delay}ms`);
       await new Promise((r) => setTimeout(r, delay));
     }
@@ -249,6 +266,10 @@ type CallArgs = {
    * "Gemini approved this" false, which defeats the point of the gate.
    */
   requireProvider?: string;
+  /** Most time this whole call may take, retries and waits included. */
+  budgetMs?: number;
+  /** Most time one attempt may take before the next provider or model gets a turn. */
+  attemptMs?: number;
 };
 
 export class ProviderUnavailable extends Error {
@@ -283,6 +304,7 @@ async function callOpenAiStyle(
   key: string,
   model: string,
   { system, prompt, maxTokens, temperature = 0.9 }: CallArgs,
+  timeoutMs: number,
 ): Promise<{ text: string; usage: { input: number; output: number } }> {
   const reasoning = /gpt-oss/i.test(model);
   const body: Record<string, unknown> = {
@@ -303,7 +325,7 @@ async function callOpenAiStyle(
     headers["HTTP-Referer"] = "https://curtisweal-cmd.github.io/storyvs";
     headers["X-Title"] = "StoryVerse";
   }
-  const r = await fetchWithTimeout(url, { method: "POST", headers, body: JSON.stringify(body) });
+  const r = await fetchWithTimeout(url, { method: "POST", headers, body: JSON.stringify(body) }, timeoutMs);
   const data = await r.json().catch(() => ({}));
   if (!r.ok) {
     throw new ProviderHttpError(
@@ -326,6 +348,7 @@ async function callGemini(
   key: string,
   { system, prompt, maxTokens, temperature = 0.9 }: CallArgs,
   model: string,
+  timeoutMs: number,
 ): Promise<{ text: string; usage: { input: number; output: number } }> {
   const r = await fetchWithTimeout(
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
@@ -335,9 +358,10 @@ async function callGemini(
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: system }] },
         contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { maxOutputTokens: maxTokens, temperature },
+        generationConfig: { maxOutputTokens: maxTokens + GEMINI_THINKING_ROOM, temperature },
       }),
     },
+    timeoutMs,
   );
   const data = await r.json().catch(() => ({}));
   if (!r.ok) {
@@ -363,7 +387,8 @@ async function callGemini(
     text,
     usage: {
       input: Number(data?.usageMetadata?.promptTokenCount || 0),
-      output: Number(data?.usageMetadata?.candidatesTokenCount || 0),
+      // Reasoning is billed as output, so it counts toward the monthly ceiling too.
+      output: Number(data?.usageMetadata?.candidatesTokenCount || 0) + Number(data?.usageMetadata?.thoughtsTokenCount || 0),
     },
   };
 }
@@ -386,6 +411,8 @@ export async function generate(
   minChars = 300,
 ): Promise<AiResult> {
   await reserveBudget();
+  const deadline = Date.now() + (args.budgetMs || DEFAULT_BUDGET_MS);
+  const attemptMs = args.attemptMs || DEFAULT_ATTEMPT_MS;
   try {
     const groq = env("GROQ_API_KEY");
     const or = env("OPENROUTER_API_KEY");
@@ -415,16 +442,16 @@ export async function generate(
           .map((s) => s.trim().toLowerCase())
           .filter((id) => id !== "gemini" && id !== "mistral");
 
-    type Attempt = { id: string; model: string; run: () => Promise<{ text: string; usage: { input: number; output: number } }> };
+    type Attempt = { id: string; model: string; run: (timeoutMs: number) => Promise<{ text: string; usage: { input: number; output: number } }> };
     const attempts: Attempt[] = [];
 
     for (const id of wanted) {
-      if (id === "groq" && groq) attempts.push({ id, model: models.groq, run: () => callOpenAiStyle(id, GROQ_URL, groq, models.groq, args) });
-      if (id === "openrouter" && or) attempts.push({ id, model: models.openrouter, run: () => callOpenAiStyle(id, OPENROUTER_URL, or, models.openrouter, args) });
-      if (id === "mistral" && mis) attempts.push({ id, model: models.mistral, run: () => callOpenAiStyle(id, MISTRAL_URL, mis, models.mistral, args) });
+      if (id === "groq" && groq) attempts.push({ id, model: models.groq, run: (ms) => callOpenAiStyle(id, GROQ_URL, groq, models.groq, args, ms) });
+      if (id === "openrouter" && or) attempts.push({ id, model: models.openrouter, run: (ms) => callOpenAiStyle(id, OPENROUTER_URL, or, models.openrouter, args, ms) });
+      if (id === "mistral" && mis) attempts.push({ id, model: models.mistral, run: (ms) => callOpenAiStyle(id, MISTRAL_URL, mis, models.mistral, args, ms) });
       if (id === "gemini" && gem) {
         for (const model of geminiModels) {
-          attempts.push({ id, model, run: () => callGemini(gem, args, model) });
+          attempts.push({ id, model, run: (ms) => callGemini(gem, args, model, ms) });
         }
       }
     }
@@ -439,13 +466,17 @@ export async function generate(
     let requiredAttemptCount = 0;
     let requiredLastStatus: number | null = null;
     for (const a of attempts) {
+      if (deadline - Date.now() < MIN_ATTEMPT_MS) {
+        errors.push("ran out of time");
+        break;
+      }
       let attemptCount = 0;
       try {
         const { text, usage } = await retryWithBackoff(a.id, async () => {
           attemptCount++;
           if (args.requireProvider) requiredAttemptCount++;
-          return await a.run();
-        });
+          return await a.run(Math.max(1000, Math.min(attemptMs, deadline - Date.now())));
+        }, MAX_PROVIDER_ATTEMPTS, deadline);
         await recordSpend({
           provider: a.id,
           model: a.model,
