@@ -229,6 +229,8 @@ function idempotencyKey(bot: BotId, at = new Date(), suffix = ""): string {
   return `${bot}:${windowKey}${suffix ? `:${suffix}` : ""}`;
 }
 
+// Below the pass mark of 70 but close: kept for the owner to judge when the rewrites run out.
+const NEAR_PASS_SCORE = 60;
 const MAX_BUSY_RETRIES = 6;
 /** True when the AI was overloaded, slow or cut off, which another try can fix. */
 function isAiBusy(message: string): boolean {
@@ -923,7 +925,34 @@ Write approximately ${TARGET_WORDS} words of finished prose. The acceptable rang
       const draft = String(workingState.draft || "");
       if (!draft.trim()) throw new Error(`Cannot revise chapter ${number}: draft is empty.`);
       const notes = String(workingState.review_notes || "Rewrite from scratch with clear forward progression and no repetition.");
-      const revisionPrompt = `${contextText}
+      const bestScore = Number(workingState.best_score || 0);
+      const buildOn = bestScore >= 50 ? String(workingState.best_draft || "") : "";
+      const buildNotes = String(workingState.best_notes || "") || notes;
+      const revisionPrompt = buildOn ? `${contextText}
+
+Revise Chapter ${number}: ${chapterTitle}. The editor scored this draft ${bestScore} out of 100 and it needs 70 to pass.
+Keep what works: the scenes, voice, order of events and strongest lines. Change only what the notes call for, but fix each note fully, rewriting whole passages where needed.
+CHAPTER GOAL: ${goal}
+CHAPTER BEATS (follow in this exact order):
+${beats}
+ESTABLISHED CONTINUITY:
+${continuity}
+HOW THE PREVIOUS CHAPTER ENDS:
+${priorText.slice(-3000)}
+IMPORTANT CHARACTERS:
+${JSON.stringify(cast)}
+EDITOR'S NOTES — every item must be fixed:
+${buildNotes}
+
+DRAFT TO REVISE:
+<draft>
+${buildOn.slice(0, 24000)}
+</draft>
+
+- Preserve canonical names, character roles, point of view, tense, audience and plot facts.
+- No repeated actions, images or descriptions. Do not add characters or subplots that are not in the outline.
+- Between ${MIN_WORDS} and ${MAX_WORDS} meaningful words, no padding.
+Return only the complete revised chapter prose.` : `${contextText}
 
 Create a completely NEW replacement for Chapter ${number}: ${chapterTitle}. Do not patch or paraphrase the rejected draft. Treat it as rejected and do not copy any of its sentences or paragraphs.
 CHAPTER GOAL: ${goal}
@@ -1021,10 +1050,8 @@ Return only the complete chapter prose.`;
       const verdict = String(review.verdict || "revise");
       const blocking = Array.isArray(review.blocking) ? review.blocking : [];
       const approved = score >= 70 && verdict === "approve" && blocking.length === 0;
+      let kept = { text: draft, score, words, provider: String(workingState.draft_provider || "unknown"), trimmed: trimmedWords };
       if (!approved) {
-        if (rewriteCount >= MAX_REWRITES) {
-          throw new Error(`Chapter ${number} failed review after ${MAX_REWRITES} rewrites. Final words: ${words}; score: ${score}.`);
-        }
         const problems = Array.isArray(review.findings?.problems)
           ? review.findings!.problems as Record<string, unknown>[]
           : [];
@@ -1035,21 +1062,41 @@ Return only the complete chapter prose.`;
             `- ${String(problem.issue || "")} Fix: ${String(problem.fix || "")}`
           ),
         ].filter(Boolean).join("\\n");
-        return await saveCheckpoint({ ...workingState, stage: "rewrite", review_notes: notes }, {
-          stage: "rewrite", chapter: number, score, verdict, blocking_count: blocking.length,
-        });
+        // Remember the best draft so far, so a rewrite can improve it instead of starting over.
+        const isBest = score >= Number(workingState.best_score || 0) || !workingState.best_draft;
+        const best = isBest
+          ? { best_draft: draft, best_score: score, best_notes: notes, best_provider: kept.provider, best_trimmed: trimmedWords, best_blocking: blocking.length }
+          : {
+            best_draft: workingState.best_draft, best_score: workingState.best_score, best_notes: workingState.best_notes,
+            best_provider: workingState.best_provider, best_trimmed: workingState.best_trimmed, best_blocking: workingState.best_blocking,
+          };
+        if (rewriteCount < MAX_REWRITES) {
+          return await saveCheckpoint({ ...workingState, ...best, stage: "rewrite", review_notes: notes }, {
+            stage: "rewrite", chapter: number, score, verdict, blocking_count: blocking.length,
+          });
+        }
+        if (Number(best.best_score || 0) < NEAR_PASS_SCORE || Number(best.best_blocking || 0) > 0) {
+          // Not good enough to show. Start the count again so the next tap gives it more tries.
+          await saveCheckpoint({ ...workingState, ...best, stage: "rewrite", review_notes: notes, rewrite_count: 0 }, {});
+          throw new Error(`Gemini turned down chapter ${number} after ${MAX_REWRITES} rewrites. Best score ${Number(best.best_score || 0)}, and it needs 70.`);
+        }
+        const bestText = String(best.best_draft);
+        kept = {
+          text: bestText, score: Number(best.best_score), words: countWords(bestText),
+          provider: String(best.best_provider || "unknown"), trimmed: Number(best.best_trimmed || 0),
+        };
       }
 
       const chapter: WrittenChapter = {
         number,
         title: chapterTitle,
-        body: draft.trim(),
-        words,
-        provider: String(workingState.draft_provider || "unknown"),
-        approved: true,
+        body: kept.text.trim(),
+        words: kept.words,
+        provider: kept.provider,
+        approved, // false means it came close and the owner decides
         rewrites: rewriteCount,
-        reviewScore: score,
-        trimmedWords,
+        reviewScore: kept.score,
+        trimmedWords: kept.trimmed,
       };
       written.push(chapter);
       priorText += `\\n\\n${chapterHeading(context, number)} — ${chapterTitle}\\n\\n${chapter.body}`;
@@ -1064,7 +1111,8 @@ Return only the complete chapter prose.`;
         draft_words: 0,
         rewrite_count: 0,
         review_notes: "",
-      }, { stage: nextStage, chapter: number, chapter_approved: true, review_score: score });
+        best_draft: "", best_score: 0, best_notes: "", best_provider: "", best_trimmed: 0, best_blocking: 0,
+      }, { stage: nextStage, chapter: number, chapter_approved: approved, review_score: kept.score });
     }
 
     // The final checks are several AI calls. Each is saved on its own, so none can time out the rest.
@@ -1089,10 +1137,6 @@ Return only the complete chapter prose.`;
       batch_text: reviewBatchText,
       story_context: contextText,
     });
-    const continuityBlocking = Array.isArray(continuityReview.blocking) ? continuityReview.blocking : [];
-    if (String(continuityReview.verdict || "") !== "approve" || Number(continuityReview.score || 0) < 70 || continuityBlocking.length) {
-      throw new Error("Continuity review blocked the batch: " + JSON.stringify(continuityBlocking));
-    }
     return await saveCheckpoint({ ...workingState, stage: "finalize_director", continuity_review: continuityReview }, { stage: "finalize_director" });
     }
 
@@ -1108,11 +1152,6 @@ Return only the complete chapter prose.`;
       story_context: contextText,
     });
     const directorFindings = directorReview.findings || {};
-    const directorBlocking = Array.isArray(directorReview.blocking) ? directorReview.blocking : [];
-    if (String(directorReview.verdict || "") !== "approve" || Number(directorReview.score || 0) < 70 || directorBlocking.length) {
-      throw new Error("Creative director blocked the batch: " + JSON.stringify(directorBlocking));
-    }
-
     const improvements = Array.isArray(directorFindings.approved_improvements)
       ? directorFindings.approved_improvements as Record<string, unknown>[]
       : [];
@@ -1185,6 +1224,7 @@ Return the complete revised chapter. Preserve everything else and keep between $
       target.words = editWords;
       target.provider = String(workingState.edit_provider || target.provider);
       target.reviewScore = Number(reReview.score || 0);
+      target.approved = true;
       target.trimmedWords = Number(workingState.edit_trimmed || 0);
       return await saveCheckpoint({
         ...workingState, stage: "finalize_improve", written, edits: edits.slice(1), edit_text: "",
@@ -1197,9 +1237,22 @@ Return the complete revised chapter. Preserve everything else and keep between $
     const directorBlocking = Array.isArray(directorReview.blocking) ? directorReview.blocking : [];
     const directorFindings = directorReview.findings || {};
 
-    const approvedCount = written.filter((chapter) => chapter.approved).length;
-    if (written.length !== CHAPTERS_PER_BATCH || approvedCount !== written.length) {
-      throw new Error(`Only ${approvedCount} of ${written.length} chapters passed review; nothing was saved.`);
+    // Three finished chapters always reach the owner. What Gemini was unhappy with goes with them, in plain words.
+    const failed = (review: ReviewResult, blocking: unknown[]) =>
+      String(review.verdict || "") !== "approve" || Number(review.score || 0) < 70 || blocking.length > 0;
+    const say = (blocking: unknown[]) => blocking.slice(0, 4).map((item) =>
+      typeof item === "string" ? item : String((item as Record<string, unknown>)?.problem || (item as Record<string, unknown>)?.issue || JSON.stringify(item))
+    ).join(" ");
+    const needsAttention = [
+      ...written.filter((chapter) => !chapter.approved).map((chapter) =>
+        `Chapter ${chapter.number} scored ${chapter.reviewScore ?? 0} after ${chapter.rewrites} rewrites. The pass mark is 70.`),
+      ...(failed(continuityReview, continuityBlocking)
+        ? [`Gemini found problems with how the chapters fit together (score ${Number(continuityReview.score || 0)}). ${say(continuityBlocking)}`.trim()] : []),
+      ...(failed(directorReview, directorBlocking)
+        ? [`Gemini's final read did not pass this batch (score ${Number(directorReview.score || 0)}). ${say(directorBlocking)}`.trim()] : []),
+    ];
+    if (written.length !== CHAPTERS_PER_BATCH) {
+      throw new Error(`Only ${written.length} of ${CHAPTERS_PER_BATCH} chapters are finished; nothing was saved.`);
     }
 
     // The complete manuscript is persisted only after all writers and reviewers pass.
@@ -1236,6 +1289,7 @@ Return the complete revised chapter. Preserve everything else and keep between $
         versions,
         expected_body: existingBody,
         review_summary: {
+          needs_attention: needsAttention,
           book_choice: workingState.book_choice || null,
           plan: planReviewSummary,
           chapters: written.map((chapter) => ({

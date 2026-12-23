@@ -2370,8 +2370,26 @@ function addSimpleAutosaveStatus(){
 
 </script>
 
-<script src="./assets/bot-approvals.js?v=3"></script>
+<script src="./assets/bot-approvals.js?v=4"></script>
 <script>
+// A phone can keep this page open for days. When a newer version is live, offer it.
+async function checkForUpdate() {
+  if (document.visibilityState !== "visible" || botRunning || $("updateBar")) return;
+  try {
+    const live = Date.parse((await fetch("./index.html", { method: "HEAD", cache: "no-store" })).headers.get("last-modified") || "");
+    const mine = Date.parse(document.lastModified);
+    if (!live || !mine || live <= mine + 2000) return;
+    const bar = document.createElement("button");
+    bar.id = "updateBar"; bar.type = "button"; bar.className = "btn";
+    bar.style.cssText = "position:fixed;left:14px;right:14px;top:78px;z-index:80;margin:auto;max-width:490px";
+    bar.textContent = "New version ready. Tap to update.";
+    bar.onclick = () => { if (botRunning) { showToast("Let the bot finish first."); return; } location.reload(); };
+    document.body.append(bar);
+  } catch (_) { /* offline: try again next time */ }
+}
+document.addEventListener("visibilitychange", checkForUpdate);
+setInterval(checkForUpdate, 300000);
+setTimeout(checkForUpdate, 8000);
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./service-worker.js").catch(error => {
