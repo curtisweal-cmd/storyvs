@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { withRules } from "../_shared/writing-rules.ts";
 import { buildPromptContext, mergeStoryPlan, normalizeStoryContext, randomizeMissingContext } from "../_shared/story-context.ts";
 
 // StoryVerse series bot: adds the next chapter to every active series in story_series,
@@ -19,7 +20,7 @@ const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: 
 // Hard release lock: keep autonomous manuscript writing disabled until all safeguards are proven.
 const AUTONOMOUS_WRITES_RELEASED = false;
 
-const SYSTEM = "You are StoryVerse's dedicated series author: a bestselling writer of fantasy level-up (LitRPG / progression fantasy) audio serials, the kind listeners binge chapter after chapter. You write gripping, emotional, funny chapters with vivid action, sharp dialogue and a cliffhanger at the end. You keep characters, names, levels, skills, powers and past events perfectly consistent.";
+const SYSTEM = withRules("You are StoryVerse's dedicated series author: a bestselling writer of fantasy level-up (LitRPG / progression fantasy) audio serials, the kind listeners binge chapter after chapter. You write gripping, emotional, funny chapters with vivid action, sharp dialogue and a cliffhanger at the end. You keep characters, names, levels, skills, powers and past events perfectly consistent.");
 
 async function fetchWithTimeout(url: string, init: RequestInit, ms = 90000) {
   const c = new AbortController();

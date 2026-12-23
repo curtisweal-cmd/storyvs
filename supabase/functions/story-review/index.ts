@@ -21,6 +21,11 @@
 // Called only by story-bot, with BOT_SCHEDULE_TOKEN. Not a browser endpoint.
 
 import { env, json, generate, ProviderUnavailable } from "../_shared/ai.ts";
+import { withRules } from "../_shared/writing-rules.ts";
+
+// Every review is also a check against the shared 20 core writing rules.
+const RULES_CHECK = " Also check the work against the 20 StoryVerse core writing rules below and the author's Bot Wheel "
+  + "instructions in the story context; name any rule that is broken by its number in your findings.";
 
 type Kind = "plan" | "chapter" | "continuity" | "creative-director";
 
@@ -32,24 +37,24 @@ type Kind = "plan" | "chapter" | "continuity" | "creative-director";
 // fails the pass when Gemini is genuinely down rather than briefly busy.
 const GEMINI_KINDS: Kind[] = ["plan", "chapter", "continuity", "creative-director"];
 
-const REVIEW_SYSTEM =
+const REVIEW_SYSTEM = withRules(
   "You are a rigorous developmental editor and continuity checker. You return only valid JSON, "
   + "with no markdown fences and no commentary. You are honest: when the work is weak you say so "
   + "specifically and constructively, and you never invent praise. You judge the work in front of you, "
-  + "and you flag continuity problems only when the supplied context shows them.";
+  + "and you flag continuity problems only when the supplied context shows them." + RULES_CHECK);
 
-const READER_SYSTEM =
+const READER_SYSTEM = withRules(
   "You are a demanding reader of the genre you are given, and you have read the whole batch. You return "
   + "only valid JSON, with no markdown fences and no commentary. You care about whether a person would "
   + "keep reading: whether the voices are distinct, whether the pacing drags, whether the dialogue does "
-  + "work. You are specific. You never invent praise, and you never pad a list to look thorough.";
+  + "work. You are specific. You never invent praise, and you never pad a list to look thorough." + RULES_CHECK);
 
-const DIRECTOR_SYSTEM =
+const DIRECTOR_SYSTEM = withRules(
   "You are a creative director reviewing a completed batch before it goes to readers. You return only "
   + "valid JSON, with no markdown fences and no commentary. You look for the failures that survive "
   + "line-level editing: plot holes, repetition across chapters, characters who do not change, and "
   + "inconsistencies of fact or tone. Every improvement you propose must be a concrete, applicable edit. "
-  + "You do not propose rewrites of the whole work, and you do not invent problems to seem useful.";
+  + "You do not propose rewrites of the whole work, and you do not invent problems to seem useful." + RULES_CHECK);
 
 function parseJson(text: string): Record<string, unknown> {
   const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);

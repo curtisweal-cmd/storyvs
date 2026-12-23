@@ -276,6 +276,31 @@ h1,h2,h3,h4{font-weight:600}
 #membershipBox summary{cursor:pointer;min-height:30px;font:600 17px var(--serif);color:var(--gold-bright)}
 #adminTabs{flex-wrap:wrap;gap:5px}#adminTabs .tabbtn{flex:1 1 22%;padding:10px 4px;font-size:14px}.admin-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.admin-tile{display:flex;flex-direction:column;align-items:center;gap:5px;min-height:84px;justify-content:center;padding:10px 6px;border-radius:13px;color:inherit}.admin-tile .bignum{font-size:26px;font-family:var(--serif)}
 #admin.active{animation:admin-in .24s ease-out}@keyframes admin-in{from{transform:translateX(-100%)}to{transform:none}}@media(prefers-reduced-motion:reduce){#admin.active{animation:none}}
+/* Bot Wheel: a floating round button beside the Assistant (left by default, or middle), owner only. */
+.bot-wheel-btn{display:none;position:fixed;z-index:10020;left:calc(var(--edge,0px) + 14px);bottom:calc(76px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:1.5px solid #ffd060;background:radial-gradient(circle at 35% 30%,#7b4be0,#32107c 70%);color:#ffe7a6;box-shadow:0 0 0 3px #ffd06022,0 8px 22px #000a;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;touch-action:manipulation}
+.bot-wheel-btn svg{width:24px;height:24px}.bot-wheel-btn span{font-size:10px;font-weight:700;letter-spacing:.3px}
+.bot-wheel-on .bot-wheel-btn{display:flex}
+.bot-wheel-middle .bot-wheel-btn{left:50%;transform:translateX(-50%)}
+.ws-focus .bot-wheel-btn,.ws-kb .bot-wheel-btn{display:none!important}
+.bot-wheel-panel{position:fixed;z-index:10030;left:10px;right:10px;margin:0 auto;max-width:430px;bottom:calc(142px + env(safe-area-inset-bottom));max-height:calc(100dvh - 170px);overflow:auto;padding:14px;background:#211c31;border:1px solid #8d78b8;border-radius:18px;box-shadow:0 14px 40px #000c;overscroll-behavior:contain}
+.bot-wheel-panel[hidden]{display:none}
+.bw-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.bw-head strong{font-size:17px;color:var(--gold)}
+.bw-headbtns{display:flex;gap:6px}.bw-headbtns button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:12px;min-height:34px}
+.bw-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}.bw-seg button{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:12px;padding:10px;font-weight:700;min-height:44px}.bw-seg button.on{background:var(--gold);color:#201a10;border-color:var(--gold)}
+.bot-wheel-panel textarea{min-height:76px;margin-bottom:4px}.bw-note{margin:4px 0 8px}
+.bw-wheel{position:relative;height:276px;margin:6px auto 8px;max-width:300px}
+.bw-node,.bw-center{position:absolute;left:50%;top:50%;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:manipulation}
+.bw-node{width:64px;height:64px;margin:-32px 0 0 -32px;background:var(--panel2);border:1.5px solid #5d4f7d;color:var(--text);padding:0}
+.bw-node b{font-size:21px;font-weight:400;line-height:1}.bw-node span{font-size:10px;margin-top:3px}
+.bw-node.on{border-color:var(--gold);background:#3a2f12;box-shadow:0 0 0 3px #f1c66d33}
+.bw-center{width:88px;height:88px;margin:-44px 0 0 -44px;border:2px solid #ffd060;background:radial-gradient(circle at 35% 30%,#ffe08a,#d49a2a);color:#201a10;box-shadow:0 6px 18px #0009}
+.bw-center b{font-size:17px}.bw-center span{font-size:11px;font-weight:700}.bw-center:disabled{opacity:.5}
+.bw-box,.bw-summary{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:#1a1626;margin:8px 0}
+.bw-box h4,.bw-summary h4{margin:0 0 6px;color:var(--gold);font-size:15px}
+.bw-group+.bw-group{margin-top:10px}.bw-gkey{font-size:13px;font-weight:700;margin-bottom:6px}
+.bw-chips{display:flex;flex-wrap:wrap;gap:6px}.bw-chip{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:99px;padding:7px 11px;font-size:12.5px;min-height:36px}
+.bw-chip.on{background:var(--gold);color:#201a10;border-color:var(--gold);font-weight:700}
+.bw-summary ul{margin:6px 0;padding-left:18px}.bw-hint{text-align:center}
 </style>
 </head>
 <body>
@@ -2040,12 +2065,14 @@ async function botCall(body){
  let msg='';try{msg=(await error.context.json())?.error}catch(_){}
  return {status:error.context?.status||0,msg};
 }
-async function runBotBatch(bot){
+// wheel: the Bot Wheel's direction and options. confirmed: the wheel already showed its own summary.
+async function runBotBatch(bot,wheel,confirmed){
  if(botRunning)return;if(!sb||!me||!isAdmin){showToast('Admins only.');return}
  const name=botName(bot),out=$('botRunStatus');
  let run=load(botKey(bot),null);const resuming=run&&Date.now()-run.at<864e5;
- if(!confirm((resuming?'Carry on with the '+name+' batch you started':'Have the '+name+' bot write three chapters')+'? This uses your AI keys, within the monthly limit.'))return;
- if(!resuming){run={id:crypto.randomUUID(),at:Date.now()};store(botKey(bot),run)}
+ if(resuming&&wheel)showToast('Carrying on the '+name+' batch already started, with the choices it began with.');
+ if(!confirmed&&!confirm((resuming?'Carry on with the '+name+' batch you started':'Have the '+name+' bot write three chapters')+'? This uses your AI keys, within the monthly limit.'))return;
+ if(!resuming){run={id:crypto.randomUUID(),at:Date.now()};if(wheel)run.wheel=wheel;store(botKey(bot),run)}
  out.textContent='Starting the '+name+' bot…';
  await watchBot(bot,true);
 }
@@ -2057,9 +2084,11 @@ async function watchBot(bot,start){
  botRunning=true;botRunStopped=false;buttons.forEach(b=>b.disabled=true);stop.style.display='';stop.textContent='Pause';
  let note='',idle=0,kicks=0,last='';
  const kick=async chained=>{
-  let r=await botCall({...body,background:true,chained});
+  // The Bot Wheel choices go with the first step only; the server keeps them with the batch.
+  const first={...body,background:true,chained,...(!chained&&run.wheel?{wheel:run.wheel}:{})};
+  let r=await botCall(first);
   // The server was busy or the signal dropped: keep trying for about two minutes.
-  for(let n=0;n<14&&!r.data&&(!r.status||r.status>=500)&&!botRunStopped;n++){out.textContent='Starting the '+name+' bot. The server is busy, trying again…';await wait(Math.min(botRetryWait,9000));r=await botCall({...body,background:true,chained})}
+  for(let n=0;n<14&&!r.data&&(!r.status||r.status>=500)&&!botRunStopped;n++){out.textContent='Starting the '+name+' bot. The server is busy, trying again…';await wait(Math.min(botRetryWait,9000));r=await botCall(first)}
   if(!r.data&&(!r.status||r.status>=500)&&!botRunStopped)throw new Error((r.msg||'The server did not answer.')+' Everything finished so far is saved.'+again);
   if(r.status===401)throw new Error('Your sign-in has run out. Log out and back in, then tap '+name+' to carry on. Everything finished so far is saved.');
   if(r.status&&r.status<500)throw new Error((r.msg||'The bot could not start.')+again);
@@ -2388,6 +2417,7 @@ function addSimpleAutosaveStatus(){
 </script>
 
 <script src="./assets/bot-approvals.js?v=6"></script>
+<script src="./assets/bot-wheel.js?v=1"></script>
 <script>
 // A phone can keep this page open for days. When a newer version is live, offer it.
 async function checkForUpdate() {

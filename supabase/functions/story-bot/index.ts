@@ -15,7 +15,7 @@ import {
   workerTimeLeftMs,
 } from "../_shared/ai.ts";
 import {
-  buildPromptContext,
+  buildPromptContext as baseBuildPromptContext,
   mergeStoryPlan,
   DEFAULT_FORMAT,
   normalizeStoryContext,
@@ -23,6 +23,13 @@ import {
   type StoryContext,
 } from "../_shared/story-context.ts";
 import { checkChapterLength } from "./_shared/word-limit.ts";
+import {
+  cleanWheelSettings,
+  rulesReminder,
+  wheelGuidanceBlock,
+  withRules,
+  type WheelSettings,
+} from "../_shared/writing-rules.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -68,17 +75,17 @@ const MAX_REWRITES = Math.max(6, Number(env("BOT_MAX_REWRITES") || 6));
 const NOVEL_LENGTH_CHAPTERS = Number(env("BOT_NOVEL_LENGTH_CHAPTERS") || 12);
 const ABANDON_AFTER_HOURS = Number(env("BOT_ABANDON_AFTER_HOURS") || 72);
 
-const WRITER_SYSTEM =
+const WRITER_SYSTEM = withRules(
   "You are a prize-calibre novelist writing original long-form fiction for StoryVerse. "
   + "Write vivid, well-paced prose with a distinct human voice, grounded sensory detail, subtext in dialogue "
   + "and characters with agency. Never copy or retell an existing work. Avoid interchangeable speeches, "
-  + "filler, repetitive beats and exposition dumps. Output only finished prose.";
-const PLANNER_SYSTEM =
+  + "filler, repetitive beats and exposition dumps. Output only finished prose.");
+const PLANNER_SYSTEM = withRules(
   "You are a story architect. Return only valid JSON, with no markdown fences or commentary. "
-  + "Every field must be specific to the premise rather than generic.";
-const REVISION_SYSTEM =
+  + "Every field must be specific to the premise rather than generic.");
+const REVISION_SYSTEM = withRules(
   "You are a novelist revising a chapter to an editor's notes. Return only revised prose. "
-  + "Preserve everything the editor did not ask you to change and maintain continuity.";
+  + "Preserve everything the editor did not ask you to change and maintain continuity.");
 
 type ReviewResult = {
   findings?: Record<string, unknown>;
@@ -360,6 +367,12 @@ async function runStep(req: Request): Promise<Response> {
       }).select("batch_id,status,chapters_written").single();
       if (error) throw new Error("Could not open a batch record: " + error.message);
       batch = data;
+      // The author's Bot Wheel choices travel with the batch, so every step and resume uses them.
+      const wheel = cleanWheelSettings(request.wheel);
+      if (wheel) {
+        const { error: wheelError } = await admin.from("bot_batches").update({ wheel_settings: wheel }).eq("batch_id", data.batch_id);
+        if (wheelError) console.warn("story-bot: could not save Bot Wheel settings:", wheelError.message);
+      }
     }
     batchId = batch.batch_id;
 
@@ -373,6 +386,14 @@ async function runStep(req: Request): Promise<Response> {
     const { data: batchStateRow, error: stateReadError } = await admin
       .from("bot_batches").select("working_state").eq("batch_id", batch.batch_id).single();
     if (stateReadError) throw new Error("Could not read the batch checkpoint: " + stateReadError.message);
+    // Bot Wheel settings are read on their own so a database without the column still works.
+    const { data: wheelRow } = await admin.from("bot_batches").select("wheel_settings").eq("batch_id", batch.batch_id).maybeSingle();
+    const wheelSettings = (wheelRow?.wheel_settings || null) as WheelSettings | null;
+    const wheelText = wheelGuidanceBlock(wheelSettings);
+    // Every prompt and every review built from the story context carries the author's
+    // wheel instructions and a closing reminder of the 20 core rules.
+    const buildPromptContext = (ctx: StoryContext) =>
+      [baseBuildPromptContext(ctx), wheelText, rulesReminder()].filter(Boolean).join("\n\n");
     const savedState = batchStateRow?.working_state && typeof batchStateRow.working_state === "object"
       ? batchStateRow.working_state as Record<string, unknown>
       : {};
@@ -484,7 +505,8 @@ async function runStep(req: Request): Promise<Response> {
 
 Return ONLY JSON with: title, blurb, premise, setting, hero, conflict, characters (array of named characters with roles and wants), chapters (three objects with number, title, goal and beats), world, continuity, pov, tense and audience.
 The three chapter plans must escalate and have distinct purposes. Avoid recycled plots and titles.
-${usedTitles.length ? "Do not reuse these titles: " + usedTitles.join("; ") : ""}`;
+${usedTitles.length ? "Do not reuse these titles: " + usedTitles.join("; ") : ""}
+${wheelText}`;
         // Each request does one AI job and saves it, so a new plan is never lost to the time limit.
         const savePlanStep = async (step: Record<string, unknown>) => {
           const { error } = await admin.from("bot_batches").update({ working_state: step, locked_until: null }).eq("batch_id", batchId);
@@ -1386,6 +1408,8 @@ Deno.serve(async (req) => {
 
     const work = runAndContinue(req.url, authorization, {
       bot, manual: true, run_id: runId, chained: body.chained === true, link: Number(body.link || 0), background: true,
+      // Only the first step uses this: it saves the author's Bot Wheel choices with the new batch.
+      ...(body.chained !== true && body.wheel ? { wheel: cleanWheelSettings(body.wheel) } : {}),
     });
     (globalThis as unknown as { EdgeRuntime?: { waitUntil(task: Promise<unknown>): void } }).EdgeRuntime?.waitUntil(work);
     return json({ started: true }, 202);
