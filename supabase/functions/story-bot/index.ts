@@ -5,7 +5,7 @@
 import {
   admin,
   env,
-  json,
+  json as plainJson,
   generate,
   countWords,
   BudgetExceeded,
@@ -20,6 +20,18 @@ import {
   randomizeMissingContext,
   type StoryContext,
 } from "../_shared/story-context.ts";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+// The Approvals tab calls this from the browser, so every answer needs these headers.
+const json = (body: unknown, status = 200): Response => {
+  const response = plainJson(body, status);
+  for (const [name, value] of Object.entries(cors)) response.headers.set(name, value);
+  return response;
+};
 
 type BotId = "dark-fantasy" | "romance";
 type ChapterOutline = { number?: number; title?: string; goal?: string; beats?: string };
@@ -240,13 +252,24 @@ function buildVersions(
 }
 
 Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   let batchId: string | null = null;
   try {
     const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     const expected = env("BOT_SCHEDULE_TOKEN");
     if (!expected) return json({ error: "BOT_SCHEDULE_TOKEN is not configured." }, 503);
-    if (token !== expected) return json({ error: "Not authorised." }, 401);
-    if (!AUTONOMOUS_WRITES_RELEASED || env("BOT_AUTONOMOUS_WRITES_ENABLED") !== "true") {
+    // Two callers: the schedule (shared secret), or the story owner pressing the button.
+    // The button runs one batch that is only ever held for approval, so the release
+    // lock below stays on for the schedule and does not apply to it.
+    let manualRun = "";
+    if (token !== expected) {
+      const { data: signedIn } = token ? await admin.auth.getUser(token) : { data: null };
+      if (!signedIn?.user || signedIn.user.id !== await ownerAccount()) return json({ error: "Not authorised." }, 401);
+      const asked = await req.clone().json().catch(() => ({})) as Record<string, unknown>;
+      manualRun = String(asked.run_id || "").replace(/[^a-zA-Z0-9-]/g, "").slice(0, 40);
+      if (asked.manual !== true || manualRun.length < 8) return json({ error: "Start a batch from the Approvals tab." }, 400);
+    }
+    if (!manualRun && (!AUTONOMOUS_WRITES_RELEASED || env("BOT_AUTONOMOUS_WRITES_ENABLED") !== "true")) {
       return json({ error: "Autonomous manuscript writing is disabled until StoryVerse safeguards are verified.", code: "AUTONOMOUS_WRITES_DISABLED" }, 423);
     }
 
@@ -269,7 +292,8 @@ Deno.serve(async (req) => {
 
     const owner = await ownerAccount();
     const testRunId = request.test_story === true ? String(request.test_run_id || "acceptance-test").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 40) : "";
-    const key = idempotencyKey(bot, new Date(), testRunId);
+    // A manual run can outlast a three-hour window, so its own id names the batch.
+    const key = manualRun ? `${bot}:manual:${manualRun}` : idempotencyKey(bot, new Date(), testRunId);
     let batch: { batch_id: string; status: string; chapters_written: number } | null = null;
     const { data: existingBatch, error: batchReadError } = await admin
       .from("bot_batches")
