@@ -445,6 +445,34 @@ let stories=load('sv_stories',[]);
 let ideas=load('sv_ideas',[]);
 let arts=load('sv_arts',[]);
 let editingId=null,currentId=null,readerVersion='edited';
+function setAiStatus(text){const el=$('aiStatus');if(el)el.textContent=text}
+/* ---------- Overwrite protection ----------
+   A phone can be holding an old copy of a story that has since grown somewhere
+   else (another device, or a chapter added on the server). Unedited text is never
+   written to the account, and an edit is only written if the account still holds
+   the text this phone started from. */
+let editorClean=null,editorConflictId=null;
+function isCloudStoryId(id){return /^db\d+$/.test(String(id))}
+function editorFingerprint(x){x=x||{title:$('storyTitle').value,genre:$('storyGenre').value,desc:$('storyDesc').value,body:$('storyBody').value,plan:readStoryPlan()};return JSON.stringify([String(x.title||'').trim(),x.genre,x.desc||'',x.body||'',x.plan])}
+function markEditorClean(){editorClean=editorFingerprint()}
+function editorUnchanged(){return isCloudStoryId(editingId)&&editorClean!==null&&editorClean===editorFingerprint()}
+function keepRecoveryCopy(id,copy){const drafts=load('sv_story_drafts',{});drafts['recovery-'+id+'-'+Date.now()]={...copy,savedAt:new Date().toISOString()};store('sv_story_drafts',drafts)}
+function reconcileRestoredDraft(){
+ if(!isCloudStoryId(editingId))return;
+ const s=cloud.find(x=>x.id===String(editingId));if(!s||!canEdit(s))return;
+ const body=$('storyBody').value;
+ if(body===(s.cloudText||''))return;
+ const local=load('sv_story_drafts',{})[String(editingId)],touched=!editorUnchanged();
+ const cloudIsNewer=Date.parse(s.updatedAt||'')>(Date.parse(restoredDraftSavedAt||local?.savedAt||'')||0)+2000;
+ if(!cloudIsNewer){editorClean=null;scheduleStoryAutosave();return} // Unsynced writing on this phone: send it up.
+ keepRecoveryCopy(editingId,{id:editingId,title:$('storyTitle').value,genre:$('storyGenre').value,desc:$('storyDesc').value,body,plan:readStoryPlan()});
+ if(touched){editorConflictId=String(editingId);showStoryConflict();return}
+ $('storyTitle').value=s.title||'';$('storyGenre').value=s.genre;$('storyDesc').value=s.desc||'';$('storyBody').value=s.editedBody||'';writeStoryPlan(storyPlanFor(s));
+ updateDraftStats();updateActiveStoryIndicator();markEditorClean();
+ const status=$('autosaveStatus');if(status)status.textContent='Loaded the newer version from your account · this phone\u2019s older copy was kept';
+}
+let restoredDraftSavedAt=null;
+function showStoryConflict(){const status=$('autosaveStatus');if(status)status.textContent='Not sent: this story changed somewhere else. Your words are kept on this phone. Copy anything new, then reopen the story from Library.'}
 
 let skipActiveDraftRestore=false;
 function storyPlanFor(s){
@@ -462,7 +490,7 @@ function restoreActiveDraft(){
  if(!source&&active!==null){const saved=findStory(active);if(saved&&canEdit(saved))source={id:saved.id,title:saved.title,genre:saved.genre,desc:saved.desc||'',body:saved.editedBody||saved.body||'',plan:storyPlanFor(saved)}}
  if(!source)return false;
  editingId=source.id??null;$('storyTitle').value=source.title||'';$('storyGenre').value=source.genre||'Fantasy';$('storyDesc').value=source.desc||'';$('storyBody').value=source.body||'';writeStoryPlan(storyPlanFor(source));
- $('editorTitle').textContent=editingId!==null?'Edit story':'Create a story';setSaveLabel();updateDraftStats();updateActiveStoryIndicator();if(typeof renderStoryVersions==='function'){renderStoryVersions();loadStoryVersions()}return true;
+ $('editorTitle').textContent=editingId!==null?'Edit story':'Create a story';setSaveLabel();updateDraftStats();updateActiveStoryIndicator();restoredDraftSavedAt=source.savedAt||null;markEditorClean();if(typeof renderStoryVersions==='function'){renderStoryVersions();loadStoryVersions()}return true;
 }
 function go(page,fromBack=false){
  const aliases={home:'write',profile:'profile',account:'profile',library:'stories',drafts:'stories'};
@@ -817,6 +845,7 @@ function flushWriting(){try{
  // content matches a previous flush. The local snapshot is synchronous;
  // cloud synchronization continues in the background.
  clearTimeout(autosaveTimer);
+ if(editorUnchanged())return;
  syncWritingContext();
  const snapshot={id:editingId,title:$('storyTitle').value||'',genre:$('storyGenre').value,
   desc:$('storyDesc').value||'',body:$('storyBody').value||'',plan:readStoryPlan(),savedAt:new Date().toISOString()};
@@ -827,7 +856,7 @@ function flushWriting(){try{
  autosaveWorkingText();
 }catch(e){console.warn('flush',e)}}
 function editStory(id,fromBack=false){let s=findStory(id);if(!canEdit(s))return;flushWriting();
-editingId=s.id;store('sv_active_story',s.id);$('storyTitle').value=s.title;$('storyGenre').value=s.genre;$('storyDesc').value=s.desc||'';$('storyBody').value=s.editedBody||s.body||'';writeStoryPlan(storyPlanFor(s));$('storyPublish').checked=!!s.published;$('editorTitle').textContent='Edit story';hideUndo();go('write',fromBack);try{history.replaceState({...history.state,storyVersePage:'write',storyId:s.id},'',location.href)}catch(e){}setSaveLabel();updateActiveStoryIndicator();renderStoryVersions()}
+editingId=s.id;store('sv_active_story',s.id);$('storyTitle').value=s.title;$('storyGenre').value=s.genre;$('storyDesc').value=s.desc||'';$('storyBody').value=s.editedBody||s.body||'';writeStoryPlan(storyPlanFor(s));$('storyPublish').checked=!!s.published;$('editorTitle').textContent='Edit story';hideUndo();go('write',fromBack);try{history.replaceState({...history.state,storyVersePage:'write',storyId:s.id},'',location.href)}catch(e){}setSaveLabel();updateActiveStoryIndicator();editorConflictId=null;if(!s.cloud||s.cloudText===(s.editedBody||''))markEditorClean();else editorClean=null;renderStoryVersions()}
 function findStory(id){id=String(id);return stories.find(x=>String(x.id)===id)||cloud.find(x=>x.id===id)||CLASSICS.find(x=>x.id===id)}
 function storyLabel(s){return s.classic?'Classic':s.ai?'✦ AI-written':s.cloud?(s.published?'by '+(s.author||'a creator'):'Private'):'Draft on phone'}
 function storyCard(s){
@@ -1172,7 +1201,7 @@ async function restoreStoryVerseSession(){
   if(error)throw error;
   me=data.session?.user||null;
   renderAcct();
-  if(me)await loadCloud();
+  if(me){await loadCloud();reconcileRestoredDraft()}
  }catch(e){
   console.warn('Could not restore StoryVerse login session:',e);
   showToast('Could not restore your login session. Please log in again.');
@@ -1256,7 +1285,7 @@ async function storiesWithNovelChapterFallback(rows){
  return source.map(r=>{const fallback=byStory.get(String(r.id));if(!fallback||String(r.edited_body||r.body||'').trim())return r;return {...r,body:fallback,edited_body:fallback,original_body:String(r.original_body||'').trim()?r.original_body:fallback}});
 }
 function mapCloudStories(rows){
- return (rows||[]).map(r=>({id:'db'+r.id,dbId:r.id,cloud:true,ai:!!r.ai_generated,user_id:r.user_id,author:r.author_id,title:r.title,genre:r.genre||'Other',desc:r.description||'',body:r.edited_body||r.body||'',editedBody:r.edited_body||r.body||'',originalBody:r.original_body??r.body??'',plan:r.story_plan||{},published:!!r.published}));
+ return (rows||[]).map(r=>({id:'db'+r.id,dbId:r.id,cloud:true,ai:!!r.ai_generated,user_id:r.user_id,author:r.author_id,title:r.title,genre:r.genre||'Other',desc:r.description||'',body:r.edited_body||r.body||'',editedBody:r.edited_body||r.body||'',originalBody:r.original_body??r.body??'',plan:r.story_plan||{},published:!!r.published,updatedAt:r.updated_at,cloudText:r.edited_body||r.body||''}));
 }
 async function refreshLibrary(){
  if(!sb)return false;
@@ -1308,7 +1337,7 @@ async function loadCloud(){
  if(editingId===null&&active!==null&&$('write')?.classList.contains('active'))restoreActiveDraft();
  openDeepLink();
 }
-function updateDraftStats(){const t=$('storyBody').value,words=t.trim()?t.trim().split(/\s+/).length:0;$('draftStats').textContent=words+' words · '+t.length+' characters';$('draftTip').textContent=words<100?'Keep drafting. A rough beginning is a real beginning.':words<500?'Good start. Add a goal, an obstacle and a change in the scene.':'You have material to shape. Try the revision lesson before polishing every sentence.'}
+function updateDraftStats(){const t=$('storyBody').value,words=t.trim()?t.trim().split(/\s+/).length:0;if(!$('draftStats')||!$('draftTip'))return;$('draftStats').textContent=words+' words · '+t.length+' characters';$('draftTip').textContent=words<100?'Keep drafting. A rough beginning is a real beginning.':words<500?'Good start. Add a goal, an obstacle and a change in the scene.':'You have material to shape. Try the revision lesson before polishing every sentence.'}
 function readDraftAloud(){
  if(!canSpeak){showToast('Open StoryVerse in Chrome to use read aloud.');return}
  const readerOpen=$('read')?.classList.contains('active');
@@ -1539,13 +1568,13 @@ async function runSelectionEdit(){
   }});
   if(error){
    let msg='',status=error.context?.status,j=null;
-   try{j=await error.context.json();msg=j?.error;if(Number.isInteger(j?.credits))setCredits(j.credits);if(j?.plusMember&&Number.isInteger(j?.plusRemaining))$('aiStatus').textContent='StoryVerse Plus: '+j.plusRemaining+' AI generations left this billing period.'}catch(_){}
+   try{j=await error.context.json();msg=j?.error;if(Number.isInteger(j?.credits))setCredits(j.credits);if(j?.plusMember&&Number.isInteger(j?.plusRemaining))setAiStatus('StoryVerse Plus: '+j.plusRemaining+' AI generations left this billing period.')}catch(_){}
    if(status===402){showToast(msg||'You are out of AI credits.');openCredits();return}
    if(status===401){showToast(msg||'Please log in to use AI writing.');openCredits();return}
    throw new Error(msg||'The AI could not edit this passage.');
   }
   const suggestion=String(data?.text||'').trim();if(!suggestion)throw new Error(data?.error||'The AI returned an empty suggestion.');
-  setCredits(data?.credits);if(data?.plusMember)$('aiStatus').textContent='StoryVerse Plus: '+data.plusRemaining+' AI generations left this billing period.';
+  setCredits(data?.credits);if(data?.plusMember)setAiStatus('StoryVerse Plus: '+data.plusRemaining+' AI generations left this billing period.');
   pendingSelectionEdit.suggestion=suggestion;
   $('selectionEditOriginal').textContent=sel.original;$('selectionEditSuggested').textContent=suggestion;
   $('selectionEditPreview').style.display='block';
@@ -1593,13 +1622,13 @@ async function runBookAI(action){
   }});
   if(error){
    let msg='',status=error.context?.status,j=null;
-   try{j=await error.context.json();msg=j?.error;if(Number.isInteger(j?.credits))setCredits(j.credits);if(j?.plusMember&&Number.isInteger(j?.plusRemaining))$('aiStatus').textContent='StoryVerse Plus: '+j.plusRemaining+' AI generations left this billing period.'}catch(_){}
+   try{j=await error.context.json();msg=j?.error;if(Number.isInteger(j?.credits))setCredits(j.credits);if(j?.plusMember&&Number.isInteger(j?.plusRemaining))setAiStatus('StoryVerse Plus: '+j.plusRemaining+' AI generations left this billing period.')}catch(_){}
    if(status===402){showToast(msg||'You are out of AI credits.');openCredits();return}
    if(status===401){showToast(msg||'Please log in to use AI writing.');openCredits();return}
    throw new Error(msg||'The AI could not complete this change.');
   }
   const result=String(data?.text||'').trim();if(!result)throw new Error(data?.error||'The AI returned an empty result.');
-  setCredits(data?.credits);if(data?.plusMember)$('aiStatus').textContent='StoryVerse Plus: '+data.plusRemaining+' AI generations left this billing period.';
+  setCredits(data?.credits);if(data?.plusMember)setAiStatus('StoryVerse Plus: '+data.plusRemaining+' AI generations left this billing period.');
   if(isEdit){recordEdit('storyBody',body,result);$('storyBody').value=result}
   else if(body.trim())addAiText(body,result);
   else {$('storyBody').value=result;recordEdit('storyBody',body,result)}
@@ -1630,13 +1659,13 @@ async function takeOver(){
   let {data,error}=await sb.functions.invoke('story-ai',{body:{title,genre,description:desc,story:body,plan,storyContext:context,words}});
   if(error){
    let msg='',status=error.context&&error.context.status,j=null;
-   try{j=await error.context.json();msg=j&&j.error;if(Number.isInteger(j?.credits))setCredits(j.credits);if(j?.plusMember&&Number.isInteger(j?.plusRemaining))$('aiStatus').textContent='StoryVerse Plus: '+j.plusRemaining+' AI generations left this billing period.'}catch(_){}
+   try{j=await error.context.json();msg=j&&j.error;if(Number.isInteger(j?.credits))setCredits(j.credits);if(j?.plusMember&&Number.isInteger(j?.plusRemaining))setAiStatus('StoryVerse Plus: '+j.plusRemaining+' AI generations left this billing period.')}catch(_){}
    if(status===402){if(!j?.plusMember)setCredits(0);showToast(msg||(j?.plusMember?'Your monthly Plus AI allowance is used up.':'You are out of credits.'));openCredits();return}
    if(status===401){showToast(msg||'Log in to use AI writing.');go('profile');return}
    throw new Error(msg||"Couldn't reach the AI writer. Check your connection and try again.");
   }
   let text=(data?.text||'').trim();if(!text)throw new Error(data?.error||'The AI returned an empty response.');
-  setCredits(data?.credits);if(data?.plusMember)$('aiStatus').textContent='StoryVerse Plus: '+data.plusRemaining+' AI generations left this billing period.';addAiText(body,text);showToast('Added. Edit it however you like, or tap Undo.');
+  setCredits(data?.credits);if(data?.plusMember)setAiStatus('StoryVerse Plus: '+data.plusRemaining+' AI generations left this billing period.');addAiText(body,text);showToast('Added. Edit it however you like, or tap Undo.');
  }catch(e){showToast(e.message||'AI writing is unavailable right now. Try again soon.')}
  finally{btn.disabled=false;btn.textContent='✨ AI Assist'}
 }
@@ -1854,7 +1883,7 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 
 try{localStorage.removeItem('sv_ai_key');localStorage.removeItem('sv_ai_on')}catch(e){}
 $('displayName').value=localStorage.getItem('sv_name')||'';$('aboutMe').value=localStorage.getItem('sv_about')||'';
-renderStories();renderIdeas();renderArts();initAcct();restoreStoryVerseSession();const openCommunityOnLoad=new URLSearchParams(location.search).get('page')==='community'||location.hash==='#suggestions';$('storyBody').addEventListener('input',updateDraftStats);updateDraftStats();installEditorHistory();setupWritingBoxes();addSimpleAutosaveStatus();restoreWorkingBackup();installStoryHoldMenu();go('write',true);openDeepLink();if(openCommunityOnLoad){go('community',true);if(location.hash==='#suggestions')setTimeout(()=>$('suggestions')?.scrollIntoView({behavior:'smooth'}),250)}
+renderStories();renderIdeas();renderArts();restoreStoryVerseSession();const openCommunityOnLoad=new URLSearchParams(location.search).get('page')==='community'||location.hash==='#suggestions';$('storyBody').addEventListener('input',updateDraftStats);updateDraftStats();installEditorHistory();setupWritingBoxes();addSimpleAutosaveStatus();restoreWorkingBackup();installStoryHoldMenu();go('write',true);openDeepLink();if(openCommunityOnLoad){go('community',true);if(location.hash==='#suggestions')setTimeout(()=>$('suggestions')?.scrollIntoView({behavior:'smooth'}),250)}
 else{const pg=new URLSearchParams(location.search).get('page');if(['write','stories','library','profile','account','art','community'].includes(pg))go(pg,true)}
 const membershipResult=new URLSearchParams(location.search).get('membership');
 if(membershipResult==='success'){showToast('Checkout returned successfully. Stripe is confirming your membership.');setTimeout(()=>{if(me)loadMembership()},2500)}
@@ -1910,6 +1939,7 @@ function captureWritingSnapshot(){
  return {id:editingId,title,genre:$('storyGenre').value,desc,body,plan,savedAt:new Date().toISOString()};
 }
 async function autosaveWorkingText(){
+ if(editorUnchanged()){if(!autosaveInFlight&&$('autosaveStatus')?.textContent==='Saving…')$('autosaveStatus').textContent='Saved to your account';return}
  const initial=captureWritingSnapshot();
  const hasContent=()=>initial.title||initial.body.trim()||initial.desc.trim()||Object.entries(initial.plan).some(([k,v])=>!['pov','tense','audience','length','chapterTitle','tone','contentLevel','pacing','format'].includes(k)&&String(v||'').trim());
  if(!hasContent())return;
@@ -1922,6 +1952,7 @@ async function autosaveWorkingText(){
   Object.assign(draft,{title:initial.title||'Untitled draft',genre:initial.genre,desc:initial.desc,body:initial.body,editedBody:initial.body,plan:initial.plan,updated:new Date().toLocaleDateString()});
   store('sv_stories',stories);store('sv_active_story',editingId);store('sv_editor_backup',{...initial,id:editingId});renderHome();renderStories();return;
  }
+ if(editorConflictId!==null&&editorConflictId===String(editingId)){showStoryConflict();return}
  // Coalesce overlapping autosaves, but make every caller wait for the cloud write.
  autosavePending=true;
  if(autosaveInFlight)return autosavePromise;
@@ -1935,7 +1966,14 @@ async function autosaveWorkingText(){
     if(!meaningful)continue;
     persistLocalStorySnapshot(snapshot);
     const startedFor=editingId;
-    const existing=findStory(startedFor);
+    let existing=findStory(startedFor);
+    if(!existing&&isCloudStoryId(startedFor)){await loadCloud();existing=findStory(startedFor);if(!existing)throw new Error('your account copy could not be checked yet')}
+    if(existing?.cloud){
+     const {data:remote,error:remoteError}=await sb.from('stories').select('body,edited_body').eq('id',existing.dbId).eq('user_id',me.id).single();
+     if(remoteError)throw remoteError;
+     const remoteText=remote?.edited_body||remote?.body||'';
+     if(remoteText&&remoteText!==(existing.cloudText??'')&&remoteText!==snapshot.body){keepRecoveryCopy(startedFor,snapshot);if(String(editingId)===String(startedFor)){editorConflictId=String(startedFor);showStoryConflict()}break}
+    }
     const row={title:snapshot.title||'Untitled draft',genre:snapshot.genre,description:snapshot.desc,body:snapshot.body,original_body:existing?(existing.originalBody??existing.body??''):snapshot.body,edited_body:snapshot.body,story_plan:snapshot.plan,published:!!existing?.published,author_id:myName(),user_id:me.id,updated_at:new Date().toISOString()};
     const cloudId=existing?.cloud?existing.dbId:(/^db\d+$/.test(String(startedFor))?Number(String(startedFor).slice(2)):null);
     const query=cloudId!==null
@@ -1946,8 +1984,9 @@ async function autosaveWorkingText(){
     const savedId='db'+data.id;
     if(stillHere)editingId=savedId;
     cloud=cloud.filter(x=>String(x.id)!==String(startedFor)&&String(x.id)!==savedId);
-    cloud.unshift({id:savedId,dbId:data.id,cloud:true,ai:!!data.ai_generated,user_id:data.user_id,author:data.author_id,title:data.title,genre:data.genre||'Other',desc:data.description||'',body:data.edited_body||data.body||'',editedBody:data.edited_body||data.body||'',originalBody:data.original_body??data.body??'',plan:data.story_plan||{},published:!!data.published});
+    cloud.unshift({id:savedId,dbId:data.id,cloud:true,ai:!!data.ai_generated,user_id:data.user_id,author:data.author_id,title:data.title,genre:data.genre||'Other',desc:data.description||'',body:data.edited_body||data.body||'',editedBody:data.edited_body||data.body||'',originalBody:data.original_body??data.body??'',plan:data.story_plan||{},published:!!data.published,updatedAt:data.updated_at,cloudText:data.edited_body||data.body||''});
     if(stillHere){
+     editorClean=editorFingerprint(snapshot);
      store('sv_active_story',savedId);
      const drafts=load('sv_story_drafts',{});
      // Keep the on-device recovery copy after cloud sync; migrate its key to
@@ -1978,7 +2017,7 @@ function restoreWorkingBackup(){
  const b=perStory||(backup&&(active===null||String(backup.id)===String(active))?backup:null);
  if(!b||(!b.title&&!b.body&&!b.desc)){
   const saved=active!==null?findStory(active):null;
-  if(saved&&canEdit(saved)){editingId=saved.id;$('storyTitle').value=saved.title||'';$('storyGenre').value=saved.genre||'Fantasy';$('storyDesc').value=saved.desc||'';$('storyBody').value=saved.editedBody||saved.body||'';writeStoryPlan(storyPlanFor(saved));$('editorTitle').textContent='Continue your story';setSaveLabel();updateDraftStats();return true}
+  if(saved&&canEdit(saved)){editingId=saved.id;$('storyTitle').value=saved.title||'';$('storyGenre').value=saved.genre||'Fantasy';$('storyDesc').value=saved.desc||'';$('storyBody').value=saved.editedBody||saved.body||'';writeStoryPlan(storyPlanFor(saved));$('editorTitle').textContent='Continue your story';setSaveLabel();updateDraftStats();markEditorClean();return true}
   return false;
  }
  // Always restore the editor snapshot. Cloud data may load after startup;
@@ -1993,6 +2032,7 @@ function restoreWorkingBackup(){
  if(typeof setSaveLabel==='function')setSaveLabel();updateActiveStoryIndicator();
  const status=$('autosaveStatus');
  if(status)status.textContent='Your last writing session has been restored';
+ restoredDraftSavedAt=b.savedAt||null;markEditorClean();
 }
 function persistLocalStorySnapshot(snapshot){
  // Keep a separate recovery copy for each story so switching stories cannot
@@ -2004,6 +2044,7 @@ function persistLocalStorySnapshot(snapshot){
  store('sv_editor_backup',snapshot);
 }
 function syncWritingContext(){
+ if(editorUnchanged())return;
  // One shared snapshot is the source of truth for story details, plot, format,
  // chapter text, AI context and the active-story indicator.
  const snapshot={id:editingId,title:$('storyTitle')?.value||'',genre:$('storyGenre')?.value||'Fantasy',
