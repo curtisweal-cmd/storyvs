@@ -48,7 +48,7 @@ function renderBotApprovalCard(batch) {
   const date = document.createElement("p");
   date.className = "small";
   date.style.margin = "8px 0";
-  date.textContent = "Started " + (batch.started_at ? new Date(batch.started_at).toLocaleString() : "") +
+  date.textContent = "Started " + (batch.started_at || batch.scheduled_for ? new Date(batch.started_at || batch.scheduled_for).toLocaleString() : "") +
     (Number(batch.cost_cents_actual || 0) > 0 ? " · Recorded AI cost $" + (Number(batch.cost_cents_actual) / 100).toFixed(2) : "") +
     (batch.provider ? " · " + String(batch.provider) : "");
   article.append(date);
@@ -165,20 +165,23 @@ async function loadBotApprovals() {
   status.textContent = "Loading your approval queue…";
   list.replaceChildren();
   const { data, error } = await sb.from("bot_batches")
-    .select("batch_id,bot_id,start_chapter,end_chapter,status,review_state,words_produced,cost_cents_actual,provider,started_at,working_state,gemini_notes,final_verdict")
+    // Everything, so one column missing from the database cannot empty the whole queue.
+    .select("*")
     .in("status", ["reviewed", "blocked"])
     .in("review_state", ["awaiting_approval", "owner_rejected"])
-    .order("started_at", { ascending: false })
-    .limit(30);
+    .limit(100);
   if (error) {
-    status.textContent = "Your approval queue could not load. The owner-only database read policy may need to be applied.";
+    status.textContent = error.code === "42501"
+      ? "Your account does not have permission to read the bot batches yet. Finished chapters are safe and will show here once it does."
+      : "Your approval queue could not load. Finished chapters are safe. Tap Refresh to try again. (" + (error.message || "no details") + ")";
     console.warn("Bot approval queue:", error.message);
     return;
   }
-  const rows = data || [];
+  const when = (row) => Date.parse(row.started_at || row.scheduled_for || row.created_at || "") || 0;
+  const rows = (data || []).sort((a, b) => when(b) - when(a)).slice(0, 30);
   const waiting = rows.filter((row) => row.status === "reviewed" && row.review_state === "awaiting_approval").length;
   count.textContent = waiting ? "(" + waiting + ")" : "";
-  status.textContent = waiting ? waiting + " batch" + (waiting === 1 ? "" : "es") + " waiting for your decision." : "No batches are waiting. When a bot finishes one, it appears here with Approve and Reject buttons. The bots are switched off right now.";
+  status.textContent = waiting ? waiting + " batch" + (waiting === 1 ? "" : "es") + " waiting for your decision." : "No batches are waiting. When a bot finishes one, it appears here with Approve and Reject buttons. The timed schedule is off, so a bot only writes when you start one above.";
   rows.forEach((row) => list.append(renderBotApprovalCard(row)));
   if (!rows.length) {
     const empty = document.createElement("p");

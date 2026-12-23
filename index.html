@@ -232,6 +232,7 @@ body{font-family:'SV Sans',system-ui,sans-serif}
 header{padding:10px 14px!important;background:#0e0b22f5!important;border-bottom:1px solid #6b5620!important}
 .ws-brand{display:flex;align-items:center;gap:7px;min-width:0}.ws-brand img{width:40px;height:40px;object-fit:contain;filter:drop-shadow(0 0 7px #ffae2088)}.ws-tag{font-size:12px;color:var(--muted);white-space:nowrap}
 .logo{font:600 25px/1.05 var(--serif)!important;letter-spacing:-.4px}.logo span{font-style:italic;background:linear-gradient(#ffe9a0 15%,#ffbf2e 50%,#e08a10);-webkit-background-clip:text;background-clip:text;color:transparent!important;padding-right:3px}
+@media(max-width:430px){.coins-word{display:none}}
 .coins{flex:none;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 h1,h2,h3,h4{font-weight:600}
 .btn{font-family:var(--serif);font-weight:600!important;border-radius:13px!important;min-height:44px;background:linear-gradient(#ffe07a,#ffb92e 55%,#e8920e)!important;border-color:#ffe9a8!important;color:#241700!important;box-shadow:0 0 11px #ffb82e55}
@@ -279,7 +280,7 @@ h1,h2,h3,h4{font-weight:600}
 </head>
 <body>
 <div class="app">
-<header><div class="brand"><div class="ws-brand"><img src="./assets/feather.png" alt="" width="40" height="40"><div><div class="logo">Story<span>Verse</span></div><div class="ws-tag">Write • Share • Collaborate</div></div></div><button class="coins" onclick="openCredits()">Account · <span id="coinCount">Log in</span></button></div></header>
+<header><div class="brand"><div class="ws-brand"><img src="./assets/feather.png" alt="" width="40" height="40"><div><div class="logo">Story<span>Verse</span></div><div class="ws-tag">Write • Share • Collaborate</div></div></div><button class="coins" onclick="openCredits()"><span class="coins-word">Account · </span><span id="coinCount">Log in</span></button></div></header>
 
 <main>
 <section id="profile" class="page"><div class="section-head"><h2>Your account</h2></div><h2>Your creator space</h2><div class="profilebox"><div class="profileicon">✦</div><label>Display name</label><input class="field" id="displayName" placeholder="Your creator name"><label>About you</label><textarea class="field" id="aboutMe" placeholder="Tell the community what you love creating…"></textarea><button class="btn" onclick="saveProfile()">Save profile</button></div>
@@ -2032,6 +2033,7 @@ async function checkAdmin(){if(!sb||!me){isAdmin=false;$('adminBtn').style.displ
  setTimeout(async()=>{if(isAdmin)await window.loadBotApprovals?.();showBotStatus();if(isAdmin)loadMembership()},50)}
 let botRunning=false,botRunStopped=false;
 const BOT_STAGES={plan:'Planning the story',continuation_plan_generate:'Planning the next chapters',continuation_plan_review:'Checking the plan',continuation_plan_revision:'Improving the plan',write:'Writing',review:'Reviewing a chapter',rewrite:'Rewriting a chapter',finalize:'Checking the chapters fit together'};
+let botRetryWait=15000;
 async function runBotBatch(bot){
  if(botRunning)return;if(!sb||!me||!isAdmin){showToast('Admins only.');return}
  const name=bot==='romance'?'Romance':'Dark Fantasy',out=$('botRunStatus'),key='sv_bot_run_'+bot,buttons=document.querySelectorAll('[data-bot-run]'),stop=$('botRunStop');
@@ -2039,18 +2041,26 @@ async function runBotBatch(bot){
  if(!confirm((resuming?'Carry on with the '+name+' batch you started':'Have the '+name+' bot write three chapters')+'? This uses your AI keys, within the monthly limit.'))return;
  if(!resuming){run={id:crypto.randomUUID(),at:Date.now()};store(key,run)}
  botRunning=true;botRunStopped=false;buttons.forEach(b=>b.disabled=true);stop.style.display='';stop.textContent='Pause';out.textContent='Starting the '+name+' bot…';
- let locked=0,note='';
+ let locked=0,dropped=0,note='',wake=null;
+ const stayAwake=async()=>{try{if(document.visibilityState==='visible')wake=await navigator.wakeLock?.request('screen')}catch(_){}};
+ document.addEventListener('visibilitychange',stayAwake);stayAwake();
  try{
   for(let step=0;step<60;step++){
    if(botRunStopped){note='Paused. Tap '+name+' to carry on from here.';return}
    const {data,error}=await sb.functions.invoke('story-bot',{body:{bot,manual:true,run_id:run.id}});
    if(error){
     let msg='',status=error.context?.status;try{msg=(await error.context.json())?.error}catch(_){}
-    if(!status||status===401||status===423)throw new Error('The new bot code is not running in Supabase yet, so nothing was written.');
+    // No status means the answer never reached the phone. The bot saves every step, so ask again.
+    if(!status){
+     if(++dropped>8)throw new Error('The connection keeps dropping. Everything finished so far is saved. Wait five minutes, then tap '+name+' to carry on.');
+     out.textContent='Lost the connection. Trying again by itself…';await new Promise(r=>setTimeout(r,botRetryWait));step--;continue;
+    }
+    if(status===401)throw new Error('Your sign-in has run out. Log out and back in, then tap '+name+' to carry on. Everything finished so far is saved.');
+    if(status===423)throw new Error('Bot writing is locked in Supabase, so nothing new was written.');
     throw new Error((msg||'The bot stopped.')+' Tap '+name+' to try again from where it got to.');
    }
-   if(data?.skipped==='batch-locked'){if(++locked>12)throw new Error('The last step is still finishing. Wait a few minutes, then tap '+name+' again.');out.textContent='Waiting for the last step to finish…';await new Promise(r=>setTimeout(r,15000));continue}
-   locked=0;
+   if(data?.skipped==='batch-locked'){if(++locked>40)throw new Error('The last step is still finishing. Wait a few minutes, then tap '+name+' again.');out.textContent='Waiting for the last step to finish…';await new Promise(r=>setTimeout(r,botRetryWait));step--;continue}
+   locked=0;dropped=0;
    if(data?.skipped==='awaiting-approval'||data?.skipped==='already-ran'){localStorage.removeItem(key);note='This bot already has a batch waiting below. Decide on that one first.';return}
    if(data?.skipped==='budget'){note='This month’s AI limit has been reached, so the bot did not run.';return}
    if(data?.status==='awaiting_approval'){localStorage.removeItem(key);note='Done. The '+name+' batch is below for you to read.';return}
@@ -2059,7 +2069,7 @@ async function runBotBatch(bot){
   }
   note='This is taking longer than it should. Tap '+name+' to carry on.';
  }catch(e){note=e?.message||'The bot stopped.'}
- finally{botRunning=false;buttons.forEach(b=>b.disabled=false);stop.style.display='none';await window.loadBotApprovals?.();showBotStatus();out.textContent=note}
+ finally{document.removeEventListener('visibilitychange',stayAwake);wake?.release?.().catch(()=>{});botRunning=false;buttons.forEach(b=>b.disabled=false);stop.style.display='none';await window.loadBotApprovals?.();showBotStatus();out.textContent=note}
 }
 async function refreshBotWork(){
  const out=$('libBotStatus');out.textContent='Checking…';await window.loadBotApprovals?.();await refreshLibrary();showBotStatus();
@@ -2359,7 +2369,7 @@ function addSimpleAutosaveStatus(){
 
 </script>
 
-<script src="./assets/bot-approvals.js"></script>
+<script src="./assets/bot-approvals.js?v=2"></script>
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
