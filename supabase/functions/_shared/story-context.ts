@@ -60,7 +60,7 @@ export const DEFAULT_FORMAT: Pick<
 > = {
   pov: "Third person omniscient",
   tense: "Past",
-  audience: "Adult",
+  audience: "Young Adult", // D-09: a new bot book is Young Adult when nobody chose an audience
   bookLength: "Full-length novel",
   chapterHeading: "Chapter 1",
 };
@@ -91,7 +91,6 @@ const RANDOM_POOLS = {
   ],
   pov: ["First person", "Second person", "Third person limited", "Third person omniscient"] as StoryPOV[],
   tense: ["Past", "Present"] as StoryTense[],
-  audience: ["Middle Grade", "Young Adult", "Adult"] as StoryAudience[],
   bookLength: ["Short story", "Novella", "Full-length novel"] as StoryBookLength[],
   chapterHeading: ["Chapter 1", "Chapter 1 — The Beginning", "1 — The Beginning"],
   characters: [
@@ -316,7 +315,7 @@ export function randomizeMissingContext(
     pov: isMissing(source.pov) ? choose(RANDOM_POOLS.pov) : source.pov!,
     tense: isMissing(source.tense) ? choose(RANDOM_POOLS.tense) : source.tense!,
     audience: isMissing(source.audience)
-      ? choose(RANDOM_POOLS.audience)
+      ? DEFAULT_FORMAT.audience
       : source.audience!,
     bookLength: isMissing(source.bookLength)
       ? choose(RANDOM_POOLS.bookLength)
@@ -342,13 +341,13 @@ export function randomizeMissingContext(
 }
 
 /** Render every shared field into a consistent, explicit AI prompt section. */
-export function buildPromptContext(ctx: StoryContext): string {
+export function buildPromptContext(ctx: StoryContext, boxLimit = STUDIO_BOX_LIMIT): string {
   const value = (v: unknown) => (isMissing(v) ? "Not specified" : String(v).trim());
   const plan = ctx as unknown as Record<string, unknown>;
   const boxes = Object.entries(STUDIO_BOXES).filter(([key]) => !isMissing(plan[key])).map(([key, label]) => {
     const raw = plan[key];
     const words = (typeof raw === "object" ? JSON.stringify(raw) : String(raw)).trim();
-    return `${label.toUpperCase()}: ${words.length > STUDIO_BOX_LIMIT ? words.slice(0, STUDIO_BOX_LIMIT) + "…" : words}`;
+    return `${label.toUpperCase()}: ${words.length > boxLimit ? words.slice(0, boxLimit) + "…" : words}`;
   });
   return [
     "STORYVERSE CANONICAL STORY CONTEXT — follow these choices consistently.",
