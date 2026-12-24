@@ -96,3 +96,30 @@ function autoChapters(){
  back.addEventListener('keydown',e=>{if(e.key==='Escape')back.remove()});
  show();document.body.append(back);back.querySelector('.bw-chip.on').focus({preventScroll:true});
 }
+
+/* ---- The chapter count at the top opens a list; a tap goes to that chapter ---- */
+// How far down the writing box a place in the text sits. A hidden copy of the box, with the same width and font, is measured.
+function textTop(ta,at){
+ const c=getComputedStyle(ta),d=document.createElement('div'),mark=document.createElement('span');
+ for(const k of ['fontFamily','fontSize','fontWeight','fontStyle','lineHeight','letterSpacing','wordSpacing','textAlign','textIndent','textTransform','hyphens','paddingTop','paddingRight','paddingBottom','paddingLeft','overflowWrap','wordBreak','tabSize'])d.style[k]=c[k];
+ d.style.cssText+=';position:absolute;visibility:hidden;left:-9999px;top:0;border:0;box-sizing:border-box;white-space:pre-wrap;width:'+ta.clientWidth+'px';
+ // The heading's own line follows the mark, so the line it sits on is laid out as in the box.
+ d.append(ta.value.slice(0,at),mark,ta.value.slice(at).split('\n',1)[0]||' ');mark.textContent='\u200b';
+ document.body.append(d);const top=mark.offsetTop;d.remove();return top;
+}
+function goToChapter(at){
+ const ta=$('storyBody');ta.setSelectionRange(at,at);ta.scrollTop=at?Math.max(0,textTop(ta,at)-12):0;window.scrollTo(0,0);
+}
+function chapterList(){
+ const text=$('storyBody').value,heads=chapterLines(text),list=[];
+ if(!heads.length||text.slice(0,heads[0].at).trim())list.push({name:$('chapterTitle').value.trim()||'Chapter 1',at:0,from:0});
+ for(const h of heads)list.push({name:h.line.trim(),at:h.at,from:h.at+h.line.length});
+ const back=document.createElement('div');back.className='story-menu-backdrop';
+ back.innerHTML='<div class="story-menu auto-ch" role="dialog" aria-modal="true" aria-label="Chapters"><h3>Chapters</h3><p>'+(list.length>1?'Tap one to go to it.':'One chapter so far. Tap + Chapter on the bar to start the next one.')+'</p><ol class="auto-list ch-list">'+list.map((c,i)=>'<li><button type="button" data-at="'+c.at+'"><b>'+escapeHtml(c.name)+'</b><span>'+countWords(text.slice(c.from,list[i+1]?.at??text.length).split('\n').filter(l=>!SCENE_LINE.test(l)).join('\n')).toLocaleString()+' words</span></button></li>').join('')+'</ol><div class="story-menu-grid"><button type="button" data-act="auto">Auto chapters</button><button type="button" data-act="close">Close</button></div></div>';
+ back.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(e.target!==back&&!b)return;back.remove();
+  if(b?.dataset.at)goToChapter(Number(b.dataset.at));else if(b?.dataset.act==='auto')autoChapters();
+ });
+ back.addEventListener('keydown',e=>{if(e.key==='Escape')back.remove()});
+ document.body.append(back);back.querySelector('button').focus({preventScroll:true});
+}
