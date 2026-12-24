@@ -446,7 +446,7 @@ h1,h2,h3,h4{font-weight:600}
   <select id="settingsVoice" class="field" onchange="saveVoice(this.value)"><option value="">Automatic</option></select>
   <div class="assistant-actions"><button class="btn secondary" type="button" onclick="loadElevenFavorites(true)">↻ Load my ElevenLabs favourites</button><button class="btn secondary" type="button" onclick="testVoice()">▶ Test selected voice</button></div>
   <audio id="narratorTestAudio" controls style="display:none;width:100%;margin-top:10px"></audio>
-  <p id="narratorVoiceStatus" class="small">Phone voices are free. ElevenLabs voices use your own ElevenLabs credits, not Storyvs credits.</p>
+  <p id="narratorVoiceStatus" class="small">Phone voices are free and stop when you leave the app. ElevenLabs voices use your own ElevenLabs credits, not Storyvs credits.</p>
   </div>
 <div class="set"><button type="button" data-ic="pencil" id="setRow_page" aria-expanded="false" aria-controls="setBox_page" onclick="sideSetting('page')">Font &amp; text size</button></div>
 <div class="side-box" id="setBox_page" hidden><div class="ws-two"><div><label for="formatFont">Font</label><select class="field" id="formatFont"><option>Serif</option><option>Sans serif</option><option>Classic book</option><option>Paperback</option><option>Novel</option><option>Baskerville</option><option>E-reader</option><option>Storybook</option><option>Typewriter</option><option>Handwriting</option><option>Notebook</option><option>Easy reading</option><option>Rounded</option></select></div><div><label for="formatScreenSize">Text size</label><select class="field" id="formatScreenSize"><option value="14">14</option><option value="16">16</option><option value="18" selected>18</option><option value="20">20</option><option value="22">22</option><option value="24">24</option><option value="26">26</option></select></div></div><label for="formatLayout">Page style</label><select class="field" id="formatLayout"><option>Printed book</option><option>Plain page</option></select><p class="font-sample" id="fontSample">The gate had been shut for a hundred years, and still the ivy would not touch it.</p><p class="hint">Changes how this story looks when you write and read. Your words stay the same.</p></div>
@@ -1053,8 +1053,18 @@ const SpeechUtterance=window.SpeechSynthesisUtterance||window.webkitSpeechSynthe
  let freeVoiceMode=false;
 /* Free device speech is the default. ElevenLabs is an explicit optional upgrade. */
 const VOICE_LANGUAGES={en:'English',fr:'French',de:'German',es:'Spanish',uk:'Ukrainian'},voiceLanguage=v=>String(v.lang).slice(0,2).toLowerCase();
+// Google voices are real audio, so they keep playing with the app closed or the screen off.
+const GOOGLE_VOICES=[['en-US-Chirp3-HD-Charon','English, deep man'],['en-US-Chirp3-HD-Puck','English, lively man'],['en-US-Chirp3-HD-Kore','English, clear woman'],['en-US-Chirp3-HD-Aoede','English, warm woman'],['en-GB-Chirp3-HD-Charon','British man'],['en-GB-Chirp3-HD-Kore','British woman'],['fr-FR-Chirp3-HD-Kore','French woman'],['de-DE-Chirp3-HD-Kore','German woman'],['es-ES-Chirp3-HD-Kore','Spanish woman'],['uk-UA-Chirp3-HD-Kore','Ukrainian woman']];
+let googleReady=false,googleAsked=false;
 let narrationAudio=null,narrationSegments=[],narrationSegmentIndex=0,narrationRequestId=0;
-function useAppVoice(){return !!(sb&&me)&&String(load('sv_voice','')).startsWith('elevenlabs:')}
+function savedVoice(){return String(load('sv_voice','')||'')}
+function useAppVoice(){return !!(sb&&me)&&/^(elevenlabs|google):/.test(savedVoice())}
+async function askGoogleVoices(){
+ if(googleAsked||!sb||!me)return;googleAsked=true;
+ try{const {data,error}=await sb.functions.invoke('story-narration',{body:{action:'google_status'}});if(error)throw error;googleReady=!!data?.ready;if(googleReady)initReadSettings()}catch(_){googleAsked=false}
+}
+// Who reads each part. One narrator for now; chunkInfo already knows who is speaking, for a voice per character later.
+function voiceParts(segment){return [{voice:savedVoice().slice(7),text:segment.text}]}
 function selectedElevenVoice(){return String(load('sv_voice','')).replace(/^elevenlabs:/,'')}
 let chunks=[],chunkInfo=[],ci=0,speaking=false,readerActive=false,runId=0,narrationSource='story';
 const SAY='said|says|asked|asks|whispered|shouted|replied|called|yelled|laughed|sneered|purred|growled|snapped|murmured|cried|answered|added|hissed|roared|muttered|demanded|breathed|teased|grinned|smiled|sighed|told|warned|begged|admitted|announced|ordered|agreed|read|went on|continued|insisted|gasped|groaned|grumbled|chuckled|joked|explained|declared|screamed|barked|spat|scoffed|drawled|blurted';
@@ -1106,37 +1116,76 @@ function mark(i){
  document.querySelectorAll('.reader-body span.now').forEach(e=>e.classList.remove('now'));
  const el=$('ck'+i);if(el)el.classList.add('now');
 }
-function makeNarrationSegments(fromIndex){
- const out=[];let text='',first=fromIndex;
- for(let i=fromIndex;i<chunks.length;i++){
-  const next=String(chunks[i]||'').trim();if(!next)continue;
-  if(text&&text.length+next.length+1>8500){out.push({text,first,end:i});text='';first=i}
+// The cuts depend on the words, not on where listening starts, so saved audio is found again and an edit only remakes the part around it.
+function makeNarrationSegments(){
+ const out=[];let text='',first=0;const size=t=>new TextEncoder().encode(t).length;
+ const sum=t=>{let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))>>>0;return h};
+ const close=end=>{if(text.trim())out.push({text,first,end});text='';first=end};
+ chunks.forEach((chunk,i)=>{
+  const next=String(chunk||'').trim();if(!/[\p{L}\p{N}]/u.test(next))return;
+  if(text&&size(text+' '+next)>3500)close(i);
   text+=(text?' ':'')+next;
- }
- if(text)out.push({text,first,end:chunks.length});
- return out;
+  if(text.length>=900&&sum(next)%4===0)close(i+1);
+ });
+ close(chunks.length);return out;
+}
+// Where a sentence sits inside its piece of audio, judged by its share of the letters.
+function placeInSegment(segment,index){let before=0,all=0;for(let i=segment.first;i<segment.end;i++){const n=String(chunks[i]).length+1;if(i<index)before+=n;all+=n}return all?before/all:0}
+function sentenceAt(segment,share){let last=segment.first;for(let i=segment.first;i<segment.end;i++){if(placeInSegment(segment,i)>share+0.001)break;last=i}return last}
+// The sound is downloaded whole, so the next piece can start with the screen off and no waiting.
+function fetchSegment(segment){
+ if(!segment.audio)segment.audio=(async()=>{
+  const body=savedVoice().startsWith('google:')?{parts:voiceParts(segment)}:{text:segment.text,voiceId:selectedElevenVoice()};
+  const {data,error}=await sb.functions.invoke('story-narration',{body});
+  if(error){let msg='The app voice could not be made.';try{msg=(await error.context.json())?.error||msg}catch(_){}throw new Error(msg)}
+  if(!data?.audioUrl)throw new Error(data?.error||'No audio was returned.');
+  const sound=await fetch(data.audioUrl);if(!sound.ok)throw new Error('The app voice did not download.');
+  return URL.createObjectURL(await sound.blob());
+ })();
+ segment.audio.catch(()=>{segment.audio=null});
+ return segment.audio;
+}
+function dropSegments(){for(const s of narrationSegments)if(s.audio)s.audio.then(u=>URL.revokeObjectURL(u),()=>{});narrationSegments=[]}
+// One player for the whole reading. Phones let a player that is already going carry on in the background, but may refuse a new one.
+let voicePlayer=null;
+function dropPlayer(){if(!voicePlayer)return;const old=voicePlayer;voicePlayer=null;narrationAudio=null;old.onended=old.onerror=old.ontimeupdate=old.onpause=old.onplay=null;old.pause();old.removeAttribute('src');old.load()}
+function finishReading(){dropPlayer();dropSegments();speaking=false;readerActive=false;ci=0;mark(-1);setPlayLabel()}
+// The lock screen and headphone buttons.
+function lockScreenControls(){
+ const m=navigator.mediaSession;if(!m||!window.MediaMetadata)return;
+ const title=(narrationSource==='draft'?$('storyTitle')?.value:$('readTitle')?.textContent)||'My story';
+ m.metadata=new MediaMetadata({title,artist:'Storyvs',artwork:[{src:new URL('./app-icon.svg',document.baseURI).href,sizes:'any',type:'image/svg+xml'}]});
+ const jump=by=>{if(voicePlayer&&Number.isFinite(voicePlayer.duration))voicePlayer.currentTime=Math.max(0,Math.min(voicePlayer.duration-0.1,voicePlayer.currentTime+by))};
+ for(const [name,act] of [['play',()=>{if(!speaking)playPause()}],['pause',()=>{if(speaking)playPause()}],['stop',stopReading],['seekbackward',()=>jump(-15)],['seekforward',()=>jump(15)]])try{m.setActionHandler(name,act)}catch(_){}
 }
 async function speakNext(id){
  if(id!==runId||!speaking)return;
- if(narrationSegmentIndex>=narrationSegments.length){
-  speaking=false;readerActive=false;ci=0;narrationAudio=null;mark(-1);setPlayLabel();return;
- }
- const segment=narrationSegments[narrationSegmentIndex];
- mark(segment.first);
- if(!useAppVoice()||freeVoiceMode){freeVoiceMode=true;speakFreeFrom(segment.first,id);return}
+ if(!useAppVoice()||freeVoiceMode){dropPlayer();freeVoiceMode=true;speakFreeFrom(ci,id);return}
+ if(narrationSegmentIndex>=narrationSegments.length){finishReading();return}
+ const segment=narrationSegments[narrationSegmentIndex],from=Math.max(ci,segment.first),live=()=>id===runId&&speaking;
+ ci=from;mark(from);phoneSpeech=null;
+ const usePhone=message=>{if(id!==runId)return;dropPlayer();freeVoiceMode=true;showToast((message?message+' ':'')+'Using your phone voice instead.');if(speaking)speakFreeFrom(ci,id)};
  try{
-  showToast('Preparing the Storyvs voice…');
-  const {data,error}=await sb.functions.invoke('story-narration',{body:{text:segment.text,voiceId:selectedElevenVoice()}});
-  if(id!==runId||!speaking)return;
-  if(error){let msg='The Storyvs voice could not be generated.';try{const d=await error.context.json();msg=d?.error||msg}catch(_){}throw new Error(msg)}
-  if(!data?.audioUrl)throw new Error(data?.error||'No audio was returned.');
-  narrationAudio=new Audio(data.audioUrl);narrationAudio.preload='auto';
-   narrationAudio.onended=()=>{if(id!==runId)return;ci=segment.end;narrationAudio=null;narrationSegmentIndex++;speakNext(id)};
-  narrationAudio.onerror=()=>{if(id!==runId||!speaking)return;narrationAudio=null;freeVoiceMode=true;showToast('The app voice could not play. Using your phone voice instead.');speakFreeFrom(segment.first,id)};
-  await narrationAudio.play();
- }catch(e){
+  if(!segment.audio&&!narrationSegments[narrationSegmentIndex-1])showToast('Getting the voice ready…');
+  const url=await fetchSegment(segment);
   if(id!==runId)return;
-  freeVoiceMode=true;showToast((e&&e.message?e.message+' ':'')+'Using your phone voice instead.');speakFreeFrom(segment.first,id);
+  const player=voicePlayer||(voicePlayer=new Audio());narrationAudio=player;
+  player.onplay=()=>{if(id===runId&&!speaking){speaking=true;setPlayLabel()}};
+  // A call, another app or pulled-out headphones can pause the sound without a tap here.
+  player.onpause=()=>{if(live()&&!player.ended&&!player.error){speaking=false;setPlayLabel()}};
+  player.ontimeupdate=()=>{if(id!==runId||!player.duration||player.ended)return;const at=sentenceAt(segment,player.currentTime/player.duration);if(at!==ci){ci=at;mark(at)}};
+  player.onended=()=>{if(id!==runId)return;ci=segment.end;narrationSegmentIndex++;speakNext(id)};
+  player.onerror=()=>usePhone('The app voice could not play.');
+  player.onloadedmetadata=()=>{const share=placeInSegment(segment,from);if(share>0&&Number.isFinite(player.duration))player.currentTime=share*player.duration};
+  player.src=url;
+  if(!speaking)return; // Paused while the voice was being made. Resume plays it.
+  lockScreenControls();
+  await player.play();
+  const next=narrationSegments[narrationSegmentIndex+1];if(next)fetchSegment(next).catch(()=>{});
+ }catch(e){
+  if(id!==runId||e?.name==='AbortError')return;
+  if(e?.name==='NotAllowedError'){speaking=false;setPlayLabel();showToast('Tap Resume to start the voice.');return}
+  usePhone(e?.message);
  }
 }
 // Android silences a phone voice when the app is left or the screen goes off. Keep the place, and carry on when the reader comes back.
@@ -1177,15 +1226,19 @@ function speakFreeFrom(index,id,plain=false){
  utterance.onerror=ev=>{clearTimeout(wait);if(ev.error!=='canceled'&&ev.error!=='interrupted')failed();else if(mine())holdReading()};
  synth.resume();synth.speak(utterance);
 }
+function prepareSegments(){
+ dropPlayer();
+ if(!narrationSegments.length||narrationSegments.of!==chunks||narrationSegments.voice!==savedVoice()){dropSegments();narrationSegments=makeNarrationSegments();narrationSegments.of=chunks;narrationSegments.voice=savedVoice()}
+ narrationSegmentIndex=Math.max(0,narrationSegments.findIndex(s=>ci<s.end));
+}
 function startSpeaking(){
  if(!chunks.length)return;
- if(narrationAudio&&narrationAudio.paused&&readerActive){
-  speaking=true;setPlayLabel();narrationAudio.play().catch(()=>{speaking=false;setPlayLabel();showToast('Tap Resume to restart narration.')});return;
+ if(narrationAudio&&narrationAudio.src&&narrationAudio.paused&&!narrationAudio.ended&&readerActive){
+  speaking=true;setPlayLabel();lockScreenControls();narrationAudio.play().catch(()=>{speaking=false;setPlayLabel();showToast('Tap Resume to carry on.')});const next=narrationSegments[narrationSegmentIndex+1];if(next)fetchSegment(next).catch(()=>{});return;
  }
  const synth=window.speechSynthesis,busy=!!(synth&&(synth.speaking||synth.pending));if(busy)synth.cancel();
  runId++;const id=runId;freeVoiceMode=false;
- if(narrationAudio){narrationAudio.pause();narrationAudio=null}
- narrationSegments=makeNarrationSegments(ci);narrationSegmentIndex=0;
+ prepareSegments();
  if(!narrationSegments.length){readerActive=false;setPlayLabel();showToast('Nothing to read yet.');return}
  speaking=true;readerActive=true;setPlayLabel();
  // Android drops a voice that starts in the same moment another one is cancelled.
@@ -1195,7 +1248,7 @@ function playPause(){
  if(!chunks.length){showToast('Nothing to read yet.');return}
  if(speaking){
   // Android cannot pause a phone voice, so stop it and pick up from the same sentence on Resume.
-  speaking=false;if(narrationAudio)narrationAudio.pause();else{runId++;phoneSpeech=null;window.speechSynthesis?.cancel()}setPlayLabel();return;
+  speaking=false;if(narrationAudio)narrationAudio.pause();else if(useAppVoice()&&!freeVoiceMode){runId++}else{runId++;phoneSpeech=null;window.speechSynthesis?.cancel()}setPlayLabel();return;
  }
  if(ci>=chunks.length)ci=0;
  startSpeaking();
@@ -1203,16 +1256,14 @@ function playPause(){
 function readFrom(i){
  narrationSource='story';
  if(!Number.isInteger(i)||i<0||i>=chunks.length)return;
- if(narrationAudio){narrationAudio.pause();narrationAudio=null}
  if(window.speechSynthesis)window.speechSynthesis.cancel();
  runId++;freeVoiceMode=false;ci=i;readerActive=true;speaking=true;
- narrationSegments=makeNarrationSegments(i);narrationSegmentIndex=0;
+ prepareSegments();
  setPlayLabel();toggleWriterMenu(false);speakNext(runId);
 }
 function stopReading(){
  runId++;narrationRequestId++;speaking=false;readerActive=false;ci=0;freeVoiceMode=false;if(window.speechSynthesis)window.speechSynthesis.cancel();
- if(narrationAudio){narrationAudio.pause();narrationAudio.src='';narrationAudio=null}
- narrationSegments=[];narrationSegmentIndex=0;mark(-1);setPlayLabel();
+ dropPlayer();dropSegments();narrationSegmentIndex=0;mark(-1);setPlayLabel();
 }
 function updateAssistantReadControls(){
  $('readBar').hidden=!readerActive;
@@ -1249,26 +1300,30 @@ function shortVoices(code,saved){
 function initReadSettings(){
  const sel=$('settingsVoice'),small=$('assistantVoice');if(!sel)return;
  const saved=load('sv_voice',''),option=(value,label)=>'<option value="'+escapeHtml(value)+'">'+escapeHtml(label)+'</option>';
- sel.innerHTML=option('','Automatic')+Object.entries(VOICE_LANGUAGES).map(([code,name])=>{const list=shortVoices(code,saved);return list.length?'<optgroup label="'+name+'">'+list.map(v=>option(v.name,voiceLabel(v))).join('')+'</optgroup>':''}).join('');
+ const google=googleReady||saved.startsWith('google:')?'<optgroup label="Keeps playing with the app closed">'+GOOGLE_VOICES.map(([v,label])=>option('google:'+v,label)).join('')+'</optgroup>':'';
+ sel.innerHTML=option('','Automatic')+google+Object.entries(VOICE_LANGUAGES).map(([code,name])=>{const list=shortVoices(code,saved);return list.length?'<optgroup label="'+name+'">'+list.map(v=>option(v.name,voiceLabel(v))).join('')+'</optgroup>':''}).join('');
  // The assistant shows an ElevenLabs voice only when it is the one in use. The full list of favourites is in Settings.
  const eleven=saved.startsWith('elevenlabs:')?option(saved,elevenVoices.find(v=>'elevenlabs:'+v.voice_id===saved)?.name||'My ElevenLabs voice'):'';
  small.innerHTML=sel.innerHTML+eleven;small.value=[...small.options].some(o=>o.value===saved)?saved:'';
  sel.innerHTML+=(elevenVoices.length?'<optgroup label="Your ElevenLabs favourites">'+elevenVoices.map(v=>option('elevenlabs:'+v.voice_id,v.name||'Voice')).join('')+'</optgroup>':'');
  sel.value=[...sel.options].some(o=>o.value===saved)?saved:'';
+ askGoogleVoices();
  if(sb&&me&&!narratorFavoritesLoaded){narratorFavoritesLoaded=true;loadElevenFavorites()}
 }
+const TEST_LINES={fr:'Voici comment Storyvs lira votre histoire.',de:'So liest Storyvs deine Geschichte vor.',es:'Así leerá Storyvs tu historia.',uk:'Так Storyvs читатиме вашу історію.'};
 async function testVoice(){
  const choice=$('settingsVoice')?.value||'',voice=window.speechSynthesis?.getVoices().find(x=>x.name===choice);
- const line={fr:'Voici comment Storyvs lira votre histoire.',de:'So liest Storyvs deine Geschichte vor.',es:'Así leerá Storyvs tu historia.',uk:'Так Storyvs читатиме вашу історію.'}[voice&&voiceLanguage(voice)]||'This is how Storyvs will read your story.';
- if(choice.startsWith('elevenlabs:')){
-  if(!sb||!me){showToast('Log in to use your ElevenLabs favourites.');return}
+ const line=TEST_LINES[voice&&voiceLanguage(voice)]||'This is how Storyvs will read your story.';
+ if(/^(elevenlabs|google):/.test(choice)){
+  if(!sb||!me){showToast('Log in to use this voice.');return}
   try{
    showToast('Preparing your narrator test…');
-   const {data,error}=await sb.functions.invoke('story-narration',{body:{text:line,voiceId:choice.slice(11)}});
+   const sample=TEST_LINES[choice.slice(7,9)]||line;
+   const {data,error}=await sb.functions.invoke('story-narration',{body:choice.startsWith('google:')?{parts:[{voice:choice.slice(7),text:sample}]}:{text:line,voiceId:choice.slice(11)}});
    if(error)throw error;if(!data?.audioUrl)throw new Error(data?.error||'No audio was returned.');
    const player=$('narratorTestAudio');player.src=data.audioUrl;player.style.display='block';
    await player.play();
-  }catch(e){showToast('Narrator test unavailable. Check your ElevenLabs key and account credits.')}
+  }catch(e){showToast('That voice is not available right now.')}
   return;
  }
  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){showToast('Read aloud is not supported by this browser.');return}
@@ -1518,7 +1573,7 @@ async function loadCloud(){
 }
 function updateDraftStats(){const t=$('storyBody').value,words=t.trim()?t.trim().split(/\s+/).length:0;refreshWriteStrip(words);if(!$('draftStats')||!$('draftTip'))return;$('draftStats').textContent=words+' words · '+t.length+' characters';$('draftTip').textContent=words<100?'Keep drafting. A rough beginning is a real beginning.':words<500?'Good start. Add a goal, an obstacle and a change in the scene.':'You have material to shape. Try the revision lesson before polishing every sentence.'}
 function readDraftAloud(){
- if(!canSpeak){showToast('Open Storyvs in Chrome to use read aloud.');return}
+ if(!canSpeak&&!useAppVoice()){showToast('Open Storyvs in Chrome to use read aloud.');return}
  const readerOpen=$('read')?.classList.contains('active');
  const t=readerOpen?String(findStory(currentId)?.[readerVersion==='original'?'originalBody':'editedBody']??findStory(currentId)?.body??'').trim():$('storyBody').value.trim();
  if(!t){showToast('Open a story or write a little first, then tap Read aloud.');return}
