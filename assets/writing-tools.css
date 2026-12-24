@@ -75,3 +75,13 @@ body.ws-ask.ws-top #write{padding-top:var(--ask,235px)!important}.font-sample{ma
 /* Tap to choose in Story tools */
 .ws-drawer .bw-chips{margin:0 0 14px}.ws-drawer .bw-chips+textarea{margin-top:-4px}.ws-drawer textarea[hidden],.ws-drawer select[hidden],.box-count.off{display:none}
 .ws-extra{margin-top:18px}.ws-extra summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}.ws-extra summary::before{content:"›";margin-right:8px}.ws-extra[open] summary::before{transform:rotate(90deg)}
+
+/* Chapter break button, and the Auto chapters list */
+.fmt button.fm-ch{flex:0 0 auto;padding:0 6px;font-size:13px}
+.auto-ch .bw-chips{flex-wrap:nowrap}.auto-ch .bw-chips .bw-chip{flex:1;min-width:0;margin:0;padding:8px 4px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);text-align:center;font-size:16px}
+.auto-ch .bw-chips .bw-chip.on{background:var(--gold);border-color:var(--gold);color:#201a10}.auto-ch .bw-chip small{display:block;font-size:12px;font-weight:500}
+.story-menu.auto-ch p{margin:0 0 10px;font-size:14.5px}.story-menu.auto-ch .auto-sum{margin:12px 0 8px;color:var(--text);font-weight:600}
+.auto-list{max-height:38dvh;margin:0 0 12px;padding:0 12px;overflow-y:auto;overscroll-behavior:contain;list-style:none;border:1px solid var(--line);border-radius:12px}
+.auto-list li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}.auto-list li:last-child{border:0}
+.auto-list span{color:var(--muted);font-size:13.5px}.auto-list em{font-style:normal;grid-column:1/-1;color:var(--muted);font-size:14px;line-height:1.4}.auto-list i{font-style:normal;color:var(--gold-bright);font-size:13px}
+.auto-ch [data-act]:disabled{opacity:.5}

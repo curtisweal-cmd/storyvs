@@ -24,11 +24,12 @@ refreshWriteStrip();savedNow();
 function storyDots(){
  const back=document.createElement('div'),live=$('storyPublish').checked;back.className='story-menu-backdrop';
  const item=(act,label)=>'<button type="button" class="wide" data-act="'+act+'">'+label+'</button>';
- back.innerHTML='<div class="story-menu" role="dialog" aria-modal="true" aria-label="Story menu"><h3>'+escapeHtml($('storyTitle').value.trim()||'New story')+'</h3><p>'+(live?'Published. Anyone can read it in the Library.':'Private. Only you can see it.')+'</p><div class="story-menu-grid">'+item('publish',live?'Make it private again':'Publish to everyone')+item('save',$('saveBtn').textContent)+item('app','Go to another page')+item('close','Close')+'</div></div>';
+ back.innerHTML='<div class="story-menu" role="dialog" aria-modal="true" aria-label="Story menu"><h3>'+escapeHtml($('storyTitle').value.trim()||'New story')+'</h3><p>'+(live?'Published. Anyone can read it in the Library.':'Private. Only you can see it.')+'</p><div class="story-menu-grid">'+item('publish',live?'Make it private again':'Publish to everyone')+item('save',$('saveBtn').textContent)+item('chapters','Auto chapters')+item('app','Go to another page')+item('close','Close')+'</div></div>';
  back.addEventListener('click',async e=>{
   const act=e.target.dataset.act;if(e.target!==back&&!act)return;back.remove();
   if(act==='save')saveStory();
   if(act==='app')sideMenu(true);
+  if(act==='chapters')autoChapters();
   if(act==='publish'){
    if(!sb||!me){showToast(sb?'Log in to publish a story.':'Connect to the internet to publish.');if(sb)openCredits();return}
    if(!live&&!await askYes('Publish to everyone?','Anyone can read this story in the Library. You can make it private again here.','Yes, publish it','Not yet'))return;

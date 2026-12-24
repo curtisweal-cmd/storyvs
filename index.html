@@ -279,7 +279,7 @@ h1,h2,h3,h4{font-weight:600}
 </style>
 <link rel="stylesheet" href="./assets/fantasy.css?v=6">
 <link rel="stylesheet" href="./assets/screens.css?v=13">
-<link rel="stylesheet" href="./assets/writing-tools.css?v=11">
+<link rel="stylesheet" href="./assets/writing-tools.css?v=12">
 <link rel="stylesheet" href="./assets/look.css?v=8">
 </head>
 <body>
@@ -305,7 +305,7 @@ h1,h2,h3,h4{font-weight:600}
 <div class="ws-page"><div class="pg-t"><span id="pageName" aria-hidden="true"></span><input id="chapterTitle" aria-label="Chapter title" value="Chapter 1" placeholder="Chapter 1"></div><textarea class="field" id="storyBody" aria-label="Your chapter" placeholder="Start writing here…"></textarea></div>
 <div class="ws-status" id="wsStatus"><button type="button" class="ws-link" id="wsFocus" aria-pressed="false" onclick="toggleFocusMode()">Focus mode</button></div>
 <div class="dock" id="wsDock"><div class="ai-busy" id="aiBusy" role="status" hidden><span id="aiBusyText"></span><button type="button" id="aiBusyStop" onclick="aiStop=true;this.hidden=true">Stop</button></div><div class="ai-row"><button type="button" class="ai-play" id="barPlay" data-ic="play" aria-label="Play my story" onclick="readDraftAloud()">Play</button><button type="button" data-ic="pencil" onclick="runBookAI('continue')">Continue</button><button type="button" data-ic="wand" onclick="runBookAI('edit')">Improve</button><button type="button" data-ic="quote" onclick="askStoryAI('dialogue')">Dialogue</button><button type="button" data-ic="shield" onclick="askStoryAI('continuity')" >Check Continuity</button><button type="button" aria-label="All assistant tools" onclick="toggleWriterMenu()"><svg class="ic l" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button></div>
-<div class="fmt" role="toolbar" aria-label="Formatting"><button type="button" id="fmUndo" aria-label="Undo" onclick="undoEdit()"><svg class="ic l" viewBox="0 0 24 24"><path d="M8 4L3 9l5 5M3 9h11a6 6 0 0 1 0 11h-3"/></svg></button><button type="button" id="fmRedo" aria-label="Redo" onclick="redoEdit()"><svg class="ic l" viewBox="0 0 24 24"><path d="M16 4l5 5-5 5M21 9H10a6 6 0 0 0 0 11h3"/></svg></button><button type="button" class="fm-ch" aria-label="New chapter" onclick="newChapter()">Ch+</button><button type="button" aria-label="Bold" onclick="formatText('**')">B</button><button type="button" aria-label="Italic" onclick="formatText('*')"><i>I</i></button><button type="button" aria-label="Underline" onclick="formatText('__')"><u>U</u></button><button type="button" id="fmAlign" aria-label="Line up both sides" onclick="alignText()"><svg class="ic l" viewBox="0 0 24 24"><path d="M3 5h18M3 10h18M3 15h18M3 20h18"/></svg></button><button type="button" aria-label="Bullet list" onclick="listText()"><svg class="ic l" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3.500 6h.01M3.500 12h.01M3.500 18h.01"/></svg></button><button type="button" data-ic="gear" aria-label="Font and voice settings" onclick="readingPreferences()"></button></div></div>
+<div class="fmt" role="toolbar" aria-label="Formatting"><button type="button" id="fmUndo" aria-label="Undo" onclick="undoEdit()"><svg class="ic l" viewBox="0 0 24 24"><path d="M8 4L3 9l5 5M3 9h11a6 6 0 0 1 0 11h-3"/></svg></button><button type="button" id="fmRedo" aria-label="Redo" onclick="redoEdit()"><svg class="ic l" viewBox="0 0 24 24"><path d="M16 4l5 5-5 5M21 9H10a6 6 0 0 0 0 11h3"/></svg></button><button type="button" class="fm-ch" aria-label="Add a chapter break here" onclick="newChapter()">+ Chapter</button><button type="button" aria-label="Bold" onclick="formatText('**')">B</button><button type="button" aria-label="Italic" onclick="formatText('*')"><i>I</i></button><button type="button" aria-label="Underline" onclick="formatText('__')"><u>U</u></button><button type="button" id="fmAlign" aria-label="Line up both sides" onclick="alignText()"><svg class="ic l" viewBox="0 0 24 24"><path d="M3 5h18M3 10h18M3 15h18M3 20h18"/></svg></button><button type="button" aria-label="Bullet list" onclick="listText()"><svg class="ic l" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3.500 6h.01M3.500 12h.01M3.500 18h.01"/></svg></button><button type="button" data-ic="gear" aria-label="Font and voice settings" onclick="readingPreferences()"></button></div></div>
 <div class="ws-actions"><button class="btn" id="saveBtn" onclick="saveStory()">Save draft on this phone</button></div>
 <div class="switch ws-publish" id="publishWrap" style="display:none"><label for="storyPublish"><b>Publish to everyone</b><span>Turn on, then save. Anyone can read it in the Library.</span></label><input type="checkbox" id="storyPublish"></div>
 <div class="notice" id="writeNote">Log in from Account to keep stories on all your devices. Without an account, drafts stay on this phone.</div>
@@ -2303,8 +2303,9 @@ function addSimpleAutosaveStatus(){
 </script>
 
 <script src="./assets/screens.js?v=9"></script>
-<script src="./assets/writing-tools.js?v=13"></script>
-<script src="./assets/look.js?v=6"></script>
+<script src="./assets/writing-tools.js?v=14"></script>
+<script src="./assets/chapters.js?v=1"></script>
+<script src="./assets/look.js?v=7"></script>
 <script src="./assets/recovery.js?v=3"></script>
 <script src="./assets/bot-approvals.js?v=7"></script>
 <script src="./assets/bot-wheel.js?v=4"></script>
