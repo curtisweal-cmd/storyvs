@@ -37,11 +37,6 @@ loadMembership=async()=>{
  $('membershipManage').style.display='none';$('membershipBeta').style.display='none';
 };
 loadMembership();loadPacks();
-// Invited accounts need no confirmation email here, so log straight in after signing up.
-if(sb){
- const signUp=sb.auth.signUp.bind(sb.auth);
- sb.auth.signUp=async a=>{const r=await signUp(a);return r.error||r.data?.session?r:sb.auth.signInWithPassword({email:a.email,password:a.password})};
-}
 </script>`, "preview stand-ins");
 cut(/<script src="\.\/assets\/labels\.js[^"]*"><\/script>\n?/, "", "labels");
 for (const left of ["Preview only", "labels.js", "'PASTE'"]) if (html.includes(left)) throw new Error("Still in the page: " + left);
