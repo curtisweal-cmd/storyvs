@@ -426,21 +426,23 @@ async function fillPlanFromStory(group='plot'){
 }
 
 /* ---- Chapters that number themselves ---- */
-const NUMBER_WORDS=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty'];
-const CHAPTER_LINE=new RegExp('^(\\s*chapter\\s+)(\\d{1,3}|'+NUMBER_WORDS.slice(1).sort((a,b)=>b.length-a.length).join('|')+')(\\s*|\\s*[:.|\\-–—].{0,90})$','i');
+const NUMBER_WORDS=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];
+for(const ten of ['twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'])for(let i=0;i<10;i++)NUMBER_WORDS.push(ten+(i?'-'+NUMBER_WORDS[i]:''));
+const CHAPTER_LINE=new RegExp('^(\\s*chapter\\s+)(\\d{1,3}|'+NUMBER_WORDS.slice(1).sort((a,b)=>b.length-a.length).join('|').replace(/-/g,'[- ]')+')(\\s*|\\s*[:.|\\-–—].{0,90})$','i');
 let chaptersSeen=0;
-const chapterNumber=t=>/^\d/.test(t)?Number(t):NUMBER_WORDS.indexOf(t.toLowerCase());
+const chapterNumber=t=>/^\d/.test(t)?Number(t):NUMBER_WORDS.indexOf(t.toLowerCase().replace(' ','-'));
 function chapterLines(text){const out=[];let at=0;for(const line of text.split('\n')){const m=line.match(CHAPTER_LINE);if(m)out.push({at,line,m});at+=line.length+1}return out}
 function firstChapterNumber(text,lines){
  // The first line may be its own heading. If not, the chapter name at the top of the page covers it.
  if(lines.length&&!text.slice(0,lines[0].at).trim())return chapterNumber(lines[0].m[2]);
  const top=$('chapterTitle').value.match(CHAPTER_LINE);return (top?chapterNumber(top[2]):1)+1;
 }
-function numberChapters(text,caret=0){
- const lines=chapterLines(text);let n=firstChapterNumber(text,lines),out='',from=0,move=0;
+function numberChapters(text,caret=0,first){
+ const lines=chapterLines(text);let n=first??firstChapterNumber(text,lines),out='',from=0,move=0;
  for(const {at,line,m} of lines){
-  const asWord=!/^\d/.test(m[2])&&n<=20,word=asWord?NUMBER_WORDS[n]:String(n);
-  const number=!asWord?word:m[2]===m[2].toUpperCase()?word.toUpperCase():/^[A-Z]/.test(m[2])?word[0].toUpperCase()+word.slice(1):word,next=m[1]+number+m[3];
+  if(chapterNumber(m[2])===n){n++;continue}
+  const asWord=!/^\d/.test(m[2])&&n<NUMBER_WORDS.length,word=asWord?NUMBER_WORDS[n]:String(n);
+  const number=!asWord?word:m[2]===m[2].toUpperCase()?word.toUpperCase():/^[A-Z]/.test(m[2])?word.replace(/(^|-)[a-z]/g,c=>c.toUpperCase()):word,next=m[1]+number+m[3];
   out+=text.slice(from,at)+next;from=at+line.length;if(from<=caret)move+=next.length-line.length;n++;
  }
  return {text:out+text.slice(from),caret:caret+move};
@@ -449,9 +451,11 @@ function setBody(text,caret){
  const ta=$('storyBody'),before=ta.value;recordEdit('storyBody',before,text);ta.value=text;chaptersSeen=chapterLines(text).length;
  ta.dispatchEvent(new Event('input',{bubbles:true}));if(caret!==undefined){ta.blur();ta.focus();ta.setSelectionRange(caret,caret)}
 }
+// A new heading is written the way the story already writes them: Chapter 2, Chapter Two or CHAPTER TWO.
+function chapterStyle(text){const m=chapterLines(text)[0]?.m||$('chapterTitle').value.match(CHAPTER_LINE);return m?m[1].trim()+' '+m[2]:'Chapter 1'}
 function chapterBreakAt(from,to){
  const v=$('storyBody').value,before=v.slice(0,from).trimEnd(),after=v.slice(to).trimStart();
- const lead=!before?'':/(?:\*\s*){3}$/.test(before)?before+'\n\n':before+'\n\n* * *\n\n',start=lead+'Chapter 1\n\n';
+ const lead=!before?'':/(?:\*\s*){3}$/.test(before)?before+'\n\n':before+'\n\n* * *\n\n',start=lead+chapterStyle(v)+'\n\n';
  // An empty page starts with whatever number the top of the page says.
  if(!before){const top=$('chapterTitle').value.match(CHAPTER_LINE),n=top?chapterNumber(top[2]):1,r=numberChapters('Chapter '+n+'\n\n'+after,('Chapter '+n+'\n\n').length);setBody(r.text,r.caret);return}
  const r=numberChapters(start+after,start.length);setBody(r.text,r.caret);
@@ -474,6 +478,9 @@ $('storyBody').addEventListener('blur',()=>{
  const ta=$('storyBody'),count=chapterLines(ta.value).length;if(count===chaptersSeen||ta.readOnly)return;
  const next=numberChapters(ta.value).text;chaptersSeen=count;if(next!==ta.value){setBody(next);showToast('Chapter numbers updated.')}
 });
+
+// Undo and redo bring back exactly what was there, chapter numbers included.
+for(const name of ['undoEdit','redoEdit']){const base=window[name];window[name]=()=>{base();chaptersSeen=chapterLines($('storyBody').value).length}}
 
 /* ---- Title and word count on the page ---- */
 const countBase=refreshWriteStrip;refreshWriteStrip=function(w){
