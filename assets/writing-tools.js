@@ -22,8 +22,7 @@ function showResult(title,parts,yes,onYes,no='Close'){
 
 /* ---- One way to ask the AI ---- */
 let storyOpens=0,aiWorking=false,aiStop=false;
-const planRules=[['novelTone','tone','Tone'],['novelPOV','pov','Point of view'],['novelTense','tense','Tense'],['novelPacing','pacing','Pacing'],['novelDialogue','dialogue','How much dialogue'],['novelEnding','ending','Kind of ending']];
-const allRules=[...planRules,['novelAudience','audience','Audience'],['novelContentLevel','contentLevel','Content']];
+const planRules=[['novelPacing','pacing','Pacing']];
 let rulesUnset=[];
 const planOpenBase=writeStoryPlan;writeStoryPlan=function(p){
  storyOpens++;picked=null;planOpenBase(p);
@@ -72,7 +71,7 @@ function toWritingPage(){
 }
 
 /* ---- Assistant choices. Each one closes the menu. ---- */
-const NEXT_PART='Write the next thing that happens as a real scene, not a summary. The author’s story boxes, writing rules, format and structure steps decide where this goes and how it sounds. Work out which plot point or structure step the story has reached, and move toward the next. Someone wants something specific, something gets in the way, and the situation is different by the last line. Use the names, places, tone, point of view and tense of this story only. No recap, no speeches explaining the plot, no neat moral at the end.';
+const NEXT_PART='Write the next thing that happens as a real scene, not a summary. The author’s story boxes, pacing and format decide where this goes and how it sounds. Keep the voice, point of view and tense the manuscript already has. Work out which part of the plot the story has reached, and move toward the next. Someone wants something specific, something gets in the way, and the situation is different by the last line. Use the names and places of this story only. No recap, no speeches explaining the plot, no neat moral at the end.';
 async function runBookAI(action){
  toggleWriterMenu(false);if(!toWritingPage())return;closeAskBar();
  if(action==='edit')return editAllMyWork();
@@ -208,7 +207,7 @@ async function askStoryAI(kind){
  const open=storyOpens;aiBusy(talk?'Writing dialogue…':'Checking your story…');
  try{
   const text=talk?tidyAiText(await askAI({mode:'write',ask:'Write the next short stretch of this scene mostly as dialogue between the characters already in it. Each one wants something different and does not say it outright. Give each a distinct voice. Short action beats, no speeches.'}),body).text
-   :await askAI({mode:'assist',action:'list problems only',section:'Continuity report',words:350,content:'This section is a report, not story text. Replace everything here with a list of problems where the manuscript and the author’s boxes clash, or where two boxes clash with each other: names, places, timeline, injuries, objects, who knows what, and plot, structure steps, format and writing rules that do not fit together. Say which box. One short line each, quoting the words that clash. If there are none, write: No problems found.',ask:'Report problems only. Do not write or rewrite any story text.'});
+   :await askAI({mode:'assist',action:'list problems only',section:'Continuity report',words:350,content:'This section is a report, not story text. Replace everything here with a list of problems where the manuscript and the author’s boxes clash, or where two boxes clash with each other: names, places, timeline, injuries, objects, who knows what, and plot, ending, pacing and format that do not fit together. Say which box. One short line each, quoting the words that clash. If there are none, write: No problems found.',ask:'Report problems only. Do not write or rewrite any story text.'});
   if(!text)throw new Error('The AI mostly repeated itself. Try again.');
   showResult(talk?'Dialogue':'Story check',[['',text]],talk?'Add to my story':'',()=>{if(open!==storyOpens){showToast('You opened another story, so nothing was added.');return}addAiText($('storyBody').value,text);showToast('Added. Tap Undo to take it back.')});
  }catch(e){aiFailed(e)}finally{aiBusy('')}
@@ -322,8 +321,8 @@ async function runPlot(wish){
 
 /* ---- Story boxes: show what this story has, and fill the rest from it ---- */
 // About how many letters fit each box. The AI writes to this. An author may go over: the counter says so and nothing is cut.
-const BOX_LIMITS={planPlot:3000,planChapters:2000,planCast:300,planPoints:300,planContinuity:300,planHistories:300,planTimeline:300,planKeyPoints:300,storyDesc:200,planIdea:200},BOX_LIMIT=150;
-const limitOf=el=>BOX_LIMITS[el.dataset.mirror||el.id]||BOX_LIMIT,fillLimit=el=>Math.min(300,limitOf(el));
+const BOX_LIMITS={planPlot:3000,planChapters:2000,planCast:800,planSetting:400,planPoints:300,storyDesc:200,planIdea:200},BOX_LIMIT=150;
+const limitOf=el=>BOX_LIMITS[el.dataset.mirror||el.id]||BOX_LIMIT,fillLimit=el=>Math.min(el.id==='planCast'?500:300,limitOf(el));
 const boxEmpty=el=>!el.value.trim()||isStockBlurb(el.value);
 function wholeSentences(text,limit){
  // Too long: keep the sentences that fit. The first one always stays whole.
@@ -335,27 +334,26 @@ function wholeSentences(text,limit){
  }
  return keep||text;
 }
-const drawerBoxes=()=>[...document.querySelectorAll('#wsBody_plot textarea,#wsBody_format textarea:not([data-mirror])')];
+const drawerBoxes=()=>[...document.querySelectorAll('#wsBody_plot textarea')];
 const boxName=el=>document.querySelector('label[for="'+el.id+'"]').textContent.replace(/^\d+\.\s*/,'');
 function fillBox(id,text){const el=$(id);recordEdit(id,el.value,text);el.value=text;el.dispatchEvent(new Event('input',{bubbles:true}))}
 function refreshBoxes(){
  // The grey examples read like another story's notes, so they only show on a blank new story.
  const started=wordsIn($('storyBody').value)>0,all=drawerBoxes(),full=all.filter(e=>!boxEmpty(e)).length;
  document.querySelectorAll('.ws-drawer textarea').forEach(e=>{e.dataset.example??=e.placeholder;e.placeholder=started?'Empty. Tap “Fill empty boxes from my story” to fill it.':e.dataset.example});
- $('wsGuide').textContent=full+' of '+all.length+' boxes are filled in for this story. The AI follows all of them, and your writing rules, when it writes.';
+ $('wsGuide').textContent=full+' of '+all.length+' boxes are filled in for this story. The AI follows all of them, and your pacing, when it writes.';
  document.querySelectorAll('.ws-drawer textarea').forEach(e=>{
   let c=e.nextElementSibling;if(!c?.classList.contains('box-count')){c=document.createElement('div');c.className='box-count';e.after(c)}
   const n=e.value.trim().length,max=limitOf(e);c.hidden=!n;c.classList.toggle('over',n>max);c.textContent=n.toLocaleString()+' / '+max.toLocaleString()+(n>max?' · longer than it needs to be':'');
  });
- document.querySelectorAll('[data-fill]').forEach(b=>{if(!b.disabled)b.hidden=!emptyBoxes(b.dataset.fill).length&&!emptyPicks(b.dataset.fill).length});
+ document.querySelectorAll('[data-fill]').forEach(b=>{if(!b.disabled)b.hidden=!emptyBoxes(b.dataset.fill).length&&!emptyPicks().length});
 }
-// Plot, conditions, texture, structure, rules and format describe one book, so each answer has to fit all the others.
-const LINKED='First settle, without writing it down, one clear line for the whole book: who it is about, what they want, what stands in the way and what they could lose. Take it from the chapters. Every answer serves that one line, and together they read as one story, not a list of separate ideas. Each answer holds only its own thing, in plain words, and does not repeat what belongs in another box. A good main character note is “A young baker who wants to win back her father’s shop.” What stands in the way goes in the conflict box, not there. The big idea says what happens in this book, never how it was published. All the sections describe one book, so link them. The plot, conditions, character histories, texture, structure steps, format and writing rules must agree with each other and with every box the author already filled in: same names, same events in the same order, the same secrets, objects and ending. The structure steps are the plot, told step by step. The low point, the turn and the ending say the same thing wherever they appear. Point to the exact people, places and objects named in the other boxes.';
+// The boxes, pacing and format describe one book, so each answer has to fit all the others.
+const LINKED='First settle, without writing it down, one clear line for the whole book: who it is about, what they want, what stands in the way and what they could lose. Take it from the chapters. Every answer serves that one line, and together they read as one story, not a list of separate ideas. Each answer holds only its own thing, in plain words, and does not repeat what belongs in another box. The characters box starts with the main character, one short line for each person, such as “A young baker who wants to win back her father’s shop.” Give the name as well. What stands in the way goes in the conflict box, not there. The big idea says what happens in this book, never how it was published. The boxes, format and pacing describe one book, so they must agree with each other and with every box the author already filled in: same names, same events in the same order and the same ending. Point to the exact people, places and objects named in the other boxes.';
 const emptyBoxes=group=>[...document.querySelectorAll('#wsBody_'+group+' textarea:not([data-mirror])')].filter(boxEmpty);
 const optionsOf=id=>[...$(id).options].map(o=>o.value).filter(Boolean);
-function emptyPicks(group){
- if(group==='format')return $('novelBookFormat').value?[]:[['novelBookFormat','','Format']];
- return [...($('storyGenre').value==='Other'?[['storyGenre','','Genre']]:[]),...planRules.filter(r=>rulesUnset.includes(r[0]))];
+function emptyPicks(){
+ return [...($('storyGenre').value==='Other'?[['storyGenre','','Genre']]:[]),...($('novelBookFormat').value?[]:[['novelBookFormat','','Format']]),...planRules.filter(r=>rulesUnset.includes(r[0]))];
 }
 function markedAnswers(text){const found={};text.split(/(?=\[\[\s*\d+\s*\]\])/).forEach(part=>{const m=part.match(/^\[\[\s*(\d+)\s*\]\]([^]*)$/);if(m)found[m[1]]=m[2].trim()});return found}
 const pickLine=b=>'[['+b.n+']] '+b.name+'. Answer with exactly one of: '+b.options.join(', ');
@@ -365,26 +363,10 @@ function pickedOption(b,answer){
  return b.options.filter(has).sort((a,c)=>c.length-a.length)[0];
 }
 function setPick(id,value){$(id).value=value;$(id).dispatchEvent(new Event('change',{bubbles:true}));rulesUnset=rulesUnset.filter(x=>x!==id)}
-async function setRulesFromStory(){
- if(!aiReady())return;
- if(wordsIn($('storyBody').value)<80){showToast('Write a little more of the story first, so there is something to read.');return}
- if(!await askFirst('Set the rules from my story?','The AI reads this story and suggests all '+allRules.length+' writing rules. You see them before anything changes. This uses 1 credit.','Suggest my rules · 1 credit'))return;
- const picks=allRules.map(([id,,name],i)=>({id,n:i+1,name,options:optionsOf(id)})),btn=$('wsRules'),label=btn.textContent,open=storyOpens;btn.disabled=true;btn.textContent='Reading your story…';aiBusy('Reading your story…');
- try{
-  const found=markedAnswers(await askAI({mode:'assist',action:'choose',section:'Writing rules',words:350,content:'These are the writing rules of this book. For each one, choose the answer that fits the manuscript as it is really written. Judge by the story text, not by the rules listed with the story. Keep every [[number]] marker exactly as it is and write only the answer after it.\n\n'+picks.map(pickLine).join('\n'),ask:'Choose the writing rules that fit this manuscript. Return every marker with its answer.'}));
-  if(open!==storyOpens)throw new Error('You opened another story, so no rules were set.');
-  const next=picks.map(b=>({...b,now:rulesUnset.includes(b.id)?'':$(b.id).value,to:pickedOption(b,found[b.n])})).filter(b=>b.to&&b.to!==b.now);
-  if(!next.length){showToast(Object.keys(found).length?'Your writing rules already fit your story.':'The AI answered in a way the rules could not use. Nothing was changed.');return}
-  showResult('Rules that fit your story',[['',next.map(b=>b.name+': '+b.to+(b.now?' (now '+b.now+')':'')).join('\n')]],'Use these rules',()=>{
-   if(open!==storyOpens){showToast('You opened another story, so no rules were set.');return}
-   next.forEach(b=>setPick(b.id,b.to));refreshBoxes();showToast('Your writing rules are set. You can change any of them.');
-  },'Keep mine');
- }catch(e){aiFailed(e,'Your rules are unchanged.')}finally{aiBusy('');btn.disabled=false;btn.textContent=label}
-}
 async function fillPlanFromStory(group='plot'){
  if(!aiReady())return;
  const empty=emptyBoxes(group).map((e,i)=>({id:e.id,n:i+1,name:boxName(e),hint:e.dataset.example||'',max:fillLimit(e)}));
- const picks=emptyPicks(group).map(([id,,name],i)=>({id,n:90+i,name,options:optionsOf(id)}));
+ const picks=emptyPicks().map(([id,,name],i)=>({id,n:90+i,name,options:optionsOf(id)}));
  if(!empty.length&&!picks.length){showToast('Every box here already has something in it.');return}
  if(wordsIn($('storyBody').value)<80){showToast('Write a little more of the story first, so there is something to read.');return}
  const n=empty.length+picks.length;
