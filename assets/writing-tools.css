@@ -1,0 +1,63 @@
+/* Writing tools: title and word count on the page, bar for highlighted edits, assistant above the keyboard, page fonts. */
+@font-face{font-family:'SV Lora';font-display:swap;src:url(./fonts/lora.woff2) format('woff2')}
+@font-face{font-family:'SV Merriweather';font-display:swap;src:url(./fonts/merriweather.woff2) format('woff2')}
+@font-face{font-family:'SV Garamond';font-display:swap;src:url(./fonts/eb-garamond.woff2) format('woff2')}
+@font-face{font-family:'SV Baskerville';font-display:swap;src:url(./fonts/libre-baskerville.woff2) format('woff2')}
+@font-face{font-family:'SV Literata';font-display:swap;src:url(./fonts/literata.woff2) format('woff2')}
+@font-face{font-family:'SV Typewriter';font-display:swap;src:url(./fonts/courier-prime.woff2) format('woff2')}
+@font-face{font-family:'SV Script';font-display:swap;src:url(./fonts/dancing-script.woff2) format('woff2')}
+@font-face{font-family:'SV Notebook';font-display:swap;src:url(./fonts/caveat.woff2) format('woff2')}
+@font-face{font-family:'SV Easy';font-display:swap;src:url(./fonts/atkinson-hyperlegible.woff2) format('woff2')}
+@font-face{font-family:'SV Rounded';font-display:swap;src:url(./fonts/nunito.woff2) format('woff2')}
+@font-face{font-family:'SV Storybook';font-display:swap;src:url(./fonts/almendra.woff2) format('woff2')}
+.font-sample{margin:12px 0 0;padding:14px 16px;border:1px solid var(--gold);border-radius:10px;background:#fff6e0;color:#120b03;line-height:1.6}
+
+/* Title, chapter and word count sit at the top of the page itself. */
+.pg-t{min-height:44px;padding-bottom:0}
+#write .pg-t input{flex:0 1 auto;width:auto;min-width:40%;max-width:100%;margin:0;padding:2px 4px;border:1px solid transparent!important;border-radius:7px;background:none!important;color:#1d1206!important;font:700 23px/1.2 var(--title);text-align:center;text-overflow:ellipsis;field-sizing:content}
+#write .pg-t input.long{font-size:19px}#write .pg-t input.longer{font-size:16px}
+#write .pg-t input::placeholder,#write .pg-s input::placeholder{color:#6d5530!important;opacity:1}
+.pg-s{display:flex;align-items:center;justify-content:center;gap:4px;padding:0 24px;color:#4a3414;font-size:14px;font-weight:600}
+#write .pg-s input{flex:0 1 auto;width:auto;min-width:78px;max-width:60%;min-height:32px;margin:0;padding:2px 4px;border:1px solid transparent!important;border-radius:7px;background:none!important;color:#4a3414!important;font:600 14px 'SV Sans',system-ui,sans-serif;text-align:right;text-overflow:ellipsis;field-sizing:content}
+.pg-s span{white-space:nowrap}.pg-s span::before{content:"·";margin-right:5px}
+#write .pg-t input:focus,#write .pg-s input:focus{border-color:#a8700f!important;background:#fff6e0!important}
+#write #storyBody{height:calc(100dvh - 520px)}
+.ws-kb .ws-page:has(#storyBody:focus) :is(.pg-t,.pg-s){display:none}
+.ws-focus #write #storyBody{height:calc(100dvh - 190px)!important}
+
+/* Story tools drawer */
+.ws-guide{margin:0 0 12px!important;padding:10px 12px;border:1px solid var(--line);border-radius:11px;font-size:14.5px;color:var(--text)}
+.ws-gbody .btn.wide{width:100%;margin:6px 0 0}
+
+/* Assistant: Undo stays in view at the top, and the whole menu keeps clear of the keyboard. */
+.assistant-top{position:sticky;top:-14px;z-index:2;margin:-14px -14px 10px;padding:14px 14px 4px;background:#161625;border-radius:18px 18px 0 0}
+.assistant-top .ws-undo{margin-bottom:6px}
+.assistant-voice{display:flex;align-items:center;gap:10px;margin:-2px 0 4px;padding:0 4px}
+.assistant-voice label{margin:0!important;flex:none}
+.assistant-voice select{flex:1;min-width:0;width:auto;height:44px;margin:0;padding:0 10px;font-size:16px;color:#fff;background:#171717;border:1px solid #a98d62;border-radius:10px;text-overflow:ellipsis}
+.ws-kb .writer-float-menu{bottom:calc(var(--kb) + 8px)!important;max-height:calc(var(--seen,100dvh) - 16px)!important}
+.ws-top .writer-float-menu{top:8px!important;bottom:auto!important;max-height:46dvh!important}
+.ask-bar{position:fixed;z-index:10022;left:calc(var(--edge) + 8px);right:calc(var(--edge) + 8px);bottom:calc(84px + env(safe-area-inset-bottom));padding:12px;border:1.5px solid var(--gold);border-radius:16px;background:linear-gradient(180deg,#1c1432,#131220);box-shadow:0 12px 34px #000b}
+.ask-bar[hidden]{display:none}
+.ws-kb .ask-bar{bottom:calc(var(--kb) + 6px)}.ws-top .ask-bar{top:8px;bottom:auto}
+.ask-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.ask-head b{font:700 20px/1.2 var(--title);color:var(--gold-bright)}
+.ask-head button{flex:none;min-width:64px;min-height:44px;margin:-6px -4px -6px 0;border:0;background:none;color:var(--gold-bright);font-weight:700}
+.ask-head span{flex:none;display:flex;gap:4px}.ask-head b{font-size:18px;white-space:nowrap}.ask-head span button{min-width:0;padding:0 7px}.ask-bar [hidden]{display:none!important}.ask-bar .btn:disabled{opacity:.5}
+.ask-pick{margin:4px 0 8px;font-size:14.5px;line-height:1.4;color:var(--text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ask-bar .field{width:100%;min-height:48px;margin:0 0 8px;padding:10px;font-size:16px;resize:none}.ask-bar .btn{width:100%;margin:0}
+body.ws-ask #write{padding-bottom:300px}body.ws-pick .dock{visibility:hidden}body.ws-ask.ws-kb .dock{display:none}
+body.ws-ask.ws-kb #write #storyBody{height:calc(var(--seen,100dvh) - 330px);min-height:90px}
+.ai-busy{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-bottom:1px solid var(--rule);color:var(--gold-bright);font-size:14.5px;font-weight:600}.ai-busy[hidden]{display:none}
+.ai-busy button{min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:99px;background:none;color:#fff;font-weight:700}
+.story-menu .field{width:100%;margin:6px 0 10px;font-size:16px}
+.story-menu .ai-out+b{display:block;margin-top:4px}
+/* Printed book page style in the reader: indented paragraphs, no gaps, both edges straight. */
+.reader-body.book-page p{margin:0;text-align:justify;text-indent:1.5em;hyphens:auto}.reader-body.book-page p:first-child{text-indent:0}
+.fmt .fm-ch{font:700 14px 'SV Sans',system-ui,sans-serif;color:var(--gold-bright)}
+.ws-actions{grid-template-columns:1fr}#write .pg-s i{font-style:normal}
+.toast{pointer-events:none}body.ws-ask .toast{top:14px!important;bottom:auto!important}
+body.ws-ask.ws-top #write{padding-top:var(--ask,235px)!important}.font-sample{margin-bottom:10px!important}
+/* Reading aloud: one slim bar at the top, so the page and the AI bar stay in view. */
+.read-bar{position:fixed;z-index:10023;top:calc(8px + env(safe-area-inset-top));left:calc(var(--edge) + 8px);right:calc(var(--edge) + 8px);display:flex;align-items:center;gap:8px;padding:6px 8px 6px 16px;border:1.5px solid var(--gold);border-radius:14px;background:#161625;box-shadow:0 8px 22px #000a}
+.read-bar[hidden]{display:none}.read-bar span{flex:1;min-width:0;color:var(--gold-bright);font-size:15px;font-weight:600}
+.read-bar button{min-width:76px;min-height:44px;border:1px solid #aa4be3;border-radius:11px;background:#4f0db7;color:#fff;font-weight:700}

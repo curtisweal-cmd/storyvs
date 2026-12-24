@@ -1,6 +1,9 @@
 import { readFileSync, readdirSync } from "node:fs";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+// The page's own script files count as the app too: buttons, tables and server calls live there as well.
+const scriptFiles = [...html.matchAll(/<script\b[^>]*\bsrc=["']\.\/(assets\/[^"'?]+)/g)].map((m) => m[1]);
+const app = [html, ...scriptFiles.map((file) => readFileSync(new URL("../" + file, import.meta.url), "utf8"))].join("\n");
 const sqlFiles = [
   "../SUPABASE_SETUP.sql",
   ...readdirSync(new URL("../supabase/migrations/", import.meta.url))
@@ -45,8 +48,8 @@ for (const target of new Set(goTargets)) {
   }
 }
 
-const functions = new Set([...html.matchAll(/(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(/g)].map((m) => m[1]));
-const handlerRoots = [...html.matchAll(/onclick\s*=\s*["']([^"']+)["']/gi)]
+const functions = new Set([...app.matchAll(/(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(|^(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?(?:\([^)]*\)|\w+)\s*=>/gm)].map((m) => m[1] || m[2]));
+const handlerRoots = [...app.matchAll(/onclick\s*=\s*["']([^"']+)["']/gi)]
   .map((m) => (m[1].match(/^\s*([A-Za-z_$][\w$]*)\s*\(/) || [])[1])
   .filter(Boolean);
 const builtins = new Set(["alert", "confirm", "prompt"]);
@@ -55,7 +58,7 @@ for (const name of new Set(handlerRoots)) {
 }
 
 const dbTables = new Set([...sql.matchAll(/create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?([a-zA-Z_][\w]*)/gi)].map((m) => m[1]));
-const appTables = new Set([...html.matchAll(/\.from\(["']([^"']+)["']\)/g)].map((m) => m[1]));
+const appTables = new Set([...app.matchAll(/\.from\(["']([^"']+)["']\)/g)].map((m) => m[1]));
 // Live-only backend tables are explicitly documented until the production migration
 // history has been reconciled into a complete reproducible schema.
 const liveOnlyTables = new Set(["bot_batches", "story_chapter_versions"]);
@@ -98,7 +101,7 @@ const liveOnlyFunctions = new Set([
 //    Function, must resolve to a committed function. This is the class that
 //    fails only at runtime, on a payment or a credit spend.
 const rpcCalls = new Set([
-  ...[...html.matchAll(/\.rpc\(\s*["']([a-zA-Z0-9_]+)["']/g)].map((m) => m[1]),
+  ...[...app.matchAll(/\.rpc\(\s*["']([a-zA-Z0-9_]+)["']/g)].map((m) => m[1]),
   ...[...edgeSource.matchAll(/\.rpc\(\s*["']([a-zA-Z0-9_]+)["']/g)].map((m) => m[1]),
 ]);
 for (const name of rpcCalls) {
@@ -123,7 +126,7 @@ for (const name of sqlCalls) {
   errors.push("SQL references a function not defined in checked-in migrations: " + name);
 }
 
-const edgeCalls = new Set([...html.matchAll(/functions\.invoke\(["']([^"']+)["']/g)].map((m) => m[1]));
+const edgeCalls = new Set([...app.matchAll(/functions\.invoke\(["']([^"']+)["']/g)].map((m) => m[1]));
 const functionDirs = new Set(
   readdirSync(new URL("../supabase/functions/", import.meta.url), { withFileTypes: true })
     .filter((entry) => entry.isDirectory())

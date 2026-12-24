@@ -1,0 +1,365 @@
+// Writing tools: the assistant, plot help, story boxes and chapter numbers.
+// Every AI answer is based on the story that is open, and nothing is replaced without a way back.
+
+/* ---- Questions and results in the page. The browser's own pop-ups are blocked in some places. ---- */
+function askFirst(title,text,yes='Continue'){
+ putHighlightAway();
+ return new Promise(done=>{
+  const back=document.createElement('div');back.className='story-menu-backdrop';
+  back.innerHTML='<div class="story-menu" role="dialog" aria-modal="true" aria-label="'+escapeHtml(title)+'"><h3>'+escapeHtml(title)+'</h3><p>'+escapeHtml(text)+'</p><button type="button" data-ok>'+escapeHtml(yes)+'</button><button type="button" data-no>Cancel</button></div>';
+  const end=v=>{back.remove();removeEventListener('keydown',esc);done(v)},esc=e=>{if(e.key==='Escape')end(false)};
+  back.addEventListener('click',e=>{if(e.target.dataset.ok!==undefined)end(true);else if(e.target===back||e.target.dataset.no!==undefined)end(false)});
+  addEventListener('keydown',esc);document.body.append(back);back.querySelector('[data-ok]').focus();
+ });
+}
+function showResult(title,parts,yes,onYes,no='Close'){
+ // Stays open until a button is tapped, so a paid answer is never lost to a stray tap.
+ const back=document.createElement('div');back.className='story-menu-backdrop';
+ back.innerHTML='<div class="story-menu" role="dialog" aria-modal="true" aria-label="'+escapeHtml(title)+'"><h3>'+escapeHtml(title)+'</h3>'+parts.map(([name,text])=>(name?'<b>'+escapeHtml(name)+'</b>':'')+'<div class="ai-out">'+escapeHtml(text)+'</div>').join('')+(yes?'<button type="button" data-ok>'+escapeHtml(yes)+'</button>':'')+'<button type="button" data-no>'+escapeHtml(no)+'</button></div>';
+ back.addEventListener('click',e=>{if(e.target.dataset.ok!==undefined){back.remove();onYes()}else if(e.target.dataset.no!==undefined)back.remove()});
+ document.body.append(back);
+}
+
+/* ---- One way to ask the AI ---- */
+let storyOpens=0,aiWorking=false,aiStop=false;
+const planRules=[['novelTone','tone','Tone'],['novelPOV','pov','Point of view'],['novelTense','tense','Tense'],['novelPacing','pacing','Pacing']];
+let rulesUnset=[];
+const planOpenBase=writeStoryPlan;writeStoryPlan=function(p){
+ storyOpens++;picked=null;planOpenBase(p);
+ rulesUnset=p===undefined?[]:planRules.filter(([,key])=>!String(p?.[key]||'').trim()).map(x=>x[0]);
+ chaptersSeen=chapterLines($('storyBody').value).length;refreshBoxes();showFontSample();
+};
+function aiReady(){
+ if(!sb){showToast('The AI could not be reached. Check your connection.');return false}
+ if(!me){showToast('Log in to use AI writing.');openCredits();return false}
+ if(aiWorking){showToast('The AI is still working on your last request.');return false}
+ return true;
+}
+function aiBusy(text,canStop){
+ aiWorking=!!text;$('aiBusy').hidden=!text;$('aiBusyText').textContent=text||'';$('aiBusyStop').hidden=!canStop;if(!text)aiStop=false;
+ document.querySelectorAll('.ai-row button,.assistant-action').forEach(b=>{b.disabled=!!text});
+}
+async function askAI({ask,...body}){
+ // The server reads the plan with every request, so what the author asked for travels at the top of it.
+ const c=currentStoryContext(),plan={};
+ if(ask)plan['WHAT THE AUTHOR WANTS FROM YOU NOW (follow this first)']=ask;
+ if(c.manuscript.length>12000)plan['Opening pages of the book']=c.manuscript.slice(0,2900);
+ Object.assign(plan,c.plan);delete plan.format;
+ const {data,error}=await sb.functions.invoke('story-ai',{body:{title:c.title,genre:c.genre,description:c.description,story:c.manuscript,storyContext:c,instruction:ask,words:350,provider:getAIProvider(),...body,plan}});
+ const note=j=>{if(Number.isInteger(j?.credits))setCredits(j.credits);if(j?.plusMember&&Number.isInteger(j?.plusRemaining))setAiStatus('StoryVerse Plus: '+j.plusRemaining+' AI generations left this billing period.')};
+ if(error){
+  let j=null;const status=error.context?.status;try{j=await error.context.json()}catch(_){}note(j);
+  const e=new Error(j?.error||(status===402?'You are out of AI credits.':status===401?'Please log in to use AI writing.':'Could not reach the AI. Check your connection and try again.'));
+  e.signIn=status===402||status===401;throw e;
+ }
+ note(data);const text=String(data?.text||'').trim();if(!text)throw new Error(data?.error||'The AI returned an empty answer.');
+ return text;
+}
+function aiFailed(e,kept='Your story is unchanged.'){showToast((e.message||'AI writing failed.')+' '+kept);if(e.signIn)openCredits()}
+function keepBeforeAI(){
+ const body=$('storyBody').value;queueAiSafetySave(body);
+ store(aiSnapshotKey(),{id:editingId,title:$('storyTitle').value||'Untitled',genre:$('storyGenre').value,desc:$('storyDesc').value,body,plan:readStoryPlan(),savedAt:new Date().toISOString()});
+}
+function toWritingPage(){
+ // The assistant also opens over the reader. Work on the story being read, not on another one.
+ if($('write').classList.contains('active'))return true;
+ if($('read').classList.contains('active')){
+  const s=findStory(currentId);if(!canEdit(s)){showToast('You can only use AI writing on your own stories.');return false}
+  if(String(editingId)!==String(s.id)){editStory(s.id);return true}
+ }
+ go('write');return true;
+}
+
+/* ---- Assistant choices. Each one closes the menu. ---- */
+const NEXT_PART='Write the next thing that happens as a real scene, not a summary. Look at the plot, chapter ideas and plot points here, work out which one the story has reached, and move toward the next. Someone wants something specific, something gets in the way, and the situation is different by the last line. Use the names, places, tone, point of view and tense of this story only. No recap, no speeches explaining the plot, no neat moral at the end.';
+async function runBookAI(action){
+ toggleWriterMenu(false);if(!toWritingPage())return;closeAskBar();
+ if(action==='edit')return editAllMyWork();
+ if(!aiReady())return;
+ const c=currentStoryContext(),body=c.manuscript;
+ if(!body.trim()&&!$('storyTitle').value.trim()&&!PLAN_BOXES.some(([id])=>$(id).value.trim().length>12)){showToast('Add a title or a few plan notes first.');return}
+ if(!await askFirst('Continue writing?','The AI writes the next part of “'+c.title+'”. This uses 1 credit. Your story is saved first, and Undo takes it back out.','Continue writing · 1 credit'))return;
+ const open=storyOpens;keepBeforeAI();aiBusy('Writing the next part…');
+ try{
+  const tidy=tidyAiText(await askAI({mode:'write',ask:NEXT_PART}),body);
+  if(tidy.bad)throw new Error('The AI mostly repeated itself, so nothing was added. Try again.');
+  if(open!==storyOpens){showResult('Your next part is ready',[['You opened another story, so it was not added. Copy it from here.',tidy.text]]);return}
+  addAiText($('storyBody').value,tidy.text);autosaveWorkingText().catch(e=>console.warn('Post-AI autosave:',e));
+  showToast('Added to the end of your story. Tap Undo to take it back out.');
+ }catch(e){aiFailed(e)}finally{aiBusy('')}
+}
+function editParts(body){
+ // Passages small enough for the AI to return whole. Chapter lines and breaks are never sent.
+ const out=[];let text='';
+ const flush=()=>{const m=text.match(/^(\s*)([^]*?)(\s*)$/);if(m[1])out.push({t:m[1]});if(m[2])out.push({t:m[2],edit:/\p{L}/u.test(m[2])});if(m[3])out.push({t:m[3]});text=''};
+ for(const line of body.split(/(\n+)/)){
+  if(CHAPTER_LINE.test(line)||/^\s*(?:[*#~-]\s*){3,}$/.test(line)){flush();out.push({t:line});continue}
+  for(const piece of line.length>4500||wordsIn(line)>420?splitAiSentences(line):[line]){
+   if(text.trim()&&(text.length+piece.length>5000||wordsIn(text)+wordsIn(piece)>430))flush();
+   text+=piece;
+  }
+ }
+ flush();return out;
+}
+async function editAllMyWork(){
+ const ta=$('storyBody'),body=ta.value;if(!body.trim()){showToast('Write or open some story text first.');return}
+ if(!aiReady())return;
+ const parts=editParts(body),todo=parts.filter(p=>p.edit),n=todo.length,cost=n+' credit'+(n===1?'':'s');
+ if(!n){showToast('There is no story text to edit yet.');return}
+ const left=membershipActive?null:lastCreditsFor(me.id);
+ if(left!==null&&left<n){showToast('Editing all of it needs '+cost+' and you have '+left+'. Highlight a part and edit that instead.');return}
+ if(!await askFirst('Edit all my work?',(n===1?'The AI fixes grammar, clarity and flow in the whole story.':'Your story is '+wordsIn(body).toLocaleString()+' words, so the AI edits it in '+n+' parts, one credit each.')+' It keeps your plot, names and voice. One tap on Undo brings everything back.','Edit all · '+cost))return;
+ const open=storyOpens;keepBeforeAI();ta.readOnly=true;let done=0,skipped=0,problem=null;
+ try{
+  for(const p of todo){
+   if(aiStop||open!==storyOpens)break;
+   aiBusy(n===1?'Editing your story…':'Editing part '+(done+skipped+1)+' of '+n+'…',n>1);
+   const words=wordsIn(p.t);
+   const text=tidyAiText(await askAI({mode:'assist',action:'improve',section:'Story passage '+(done+skipped+1)+' of '+n,content:p.t,words:words>230?700:350,ask:'Edit this passage only. Fix grammar, spelling, clumsy sentences, repetition and weak rhythm. Keep every event, name, fact, line of dialogue and the author’s own voice. Keep the same paragraphs and about the same length. Do not add new plot.'}));
+   // A short or repeated answer would lose the author's words, so that passage stays as it was.
+   if(text.bad||wordsIn(text.text)<words*.6){skipped++;continue}
+   p.new=text.text;done++;
+  }
+ }catch(e){problem=e}
+ finally{
+  const stopped=aiStop;ta.readOnly=!!ta.dataset.waiting;aiBusy('');
+  const next=parts.map(p=>p.new??p.t).join('');
+  if(open!==storyOpens){if(done)showResult('Your edit is ready',[['You opened another story, so it was not put in. Copy it from here.',next]])}
+  else{
+   if(done){recordEdit('storyBody',body,next);ta.value=next;ta.dispatchEvent(new Event('input',{bubbles:true}));autosaveWorkingText().catch(e=>console.warn('Post-AI autosave:',e))}
+   if(problem)aiFailed(problem,done?done+' of '+n+' parts were edited. The rest is unchanged.':undefined);
+   else if(!done)showToast(stopped?'Stopped. Your story is unchanged.':'The AI’s edit left too much out, so your story is unchanged.');
+   else showToast((done===n?'Your story is edited.':done+' of '+n+' parts edited. The rest is unchanged.')+' Tap Undo to go back.');
+  }
+ }
+}
+
+/* ---- Edit highlighted text: a small bar, so the page stays in view ----
+   A phone puts its own Copy and Paste menu over a highlight and opens the keyboard with it. So the highlight is
+   remembered here and then put away, which closes both before any of our own controls come up. */
+let picked=null;
+function rememberPick(){
+ const ta=$('storyBody'),v=ta.value;if(document.activeElement!==ta)return;
+ let start=ta.selectionStart,end=ta.selectionEnd;while(start<end&&/\s/.test(v[start]))start++;while(end>start&&/\s/.test(v[end-1]))end--;
+ if(start<end)picked={start,end,text:v.slice(start,end),at:Date.now()};
+}
+function currentPick(){
+ const v=$('storyBody').value;if(!picked||v.slice(picked.start,picked.end)===picked.text)return picked;
+ // The story changed around it. Follow the words if they are still there exactly once.
+ const at=v.indexOf(picked.text);if(at<0||v.indexOf(picked.text,at+1)>=0)return picked=null;
+ picked.start=at;picked.end=at+picked.text.length;return picked;
+}
+function putHighlightAway(){
+ const ta=$('storyBody');if(document.activeElement!==ta||ta.selectionStart===ta.selectionEnd)return;
+ rememberPick();const at=ta.selectionEnd;ta.setSelectionRange(at,at);ta.blur();
+}
+const menuBase=toggleWriterMenu;toggleWriterMenu=function(show){menuBase(show);if($('writerFloatMenu').style.display!=='none')putHighlightAway()};
+const pickTooLong=p=>wordsIn(p.text)>500||p.text.length>5500;
+function askStep(step){
+ // First highlight, with the keyboard kept down. Then say what to change, with the highlight put away.
+ const choosing=step==='pick',ta=$('storyBody');
+ if(choosing){picked=null;ta.blur();ta.inputMode='none'}else{putHighlightAway();ta.inputMode=''}
+ document.body.classList.toggle('ws-pick',choosing);$('askText').hidden=$('askAgain').hidden=choosing;
+ $('askGo').textContent=choosing?'Use highlighted text':'Edit it · 1 credit';refreshPick();
+}
+function showSelectionEditor(){
+ toggleWriterMenu(false);if(!toWritingPage())return;
+ if(document.body.classList.contains('ws-focus'))toggleFocusMode();
+ rememberPick();const p=currentPick(),recent=p&&Date.now()-p.at<60000;
+ $('askBar').hidden=false;document.body.classList.add('ws-ask');askStep(recent&&!pickTooLong(p)?'ask':'pick');
+ if(recent&&pickTooLong(p))showToast('Highlight up to about 500 words at a time.');
+}
+function closeAskBar(){$('askBar').hidden=true;document.body.classList.remove('ws-ask','ws-pick');$('storyBody').inputMode=''}
+function refreshPick(){
+ rememberPick();if($('askBar').hidden)return;
+ const p=currentPick(),text=p?p.text:'',n=wordsIn(text);
+ $('askPick').textContent=n?n.toLocaleString()+(n===1?' word: “':' words: “')+text.slice(0,110)+(text.length>110?'…”':'”'):'Press and hold on your story, then drag to highlight the part you want changed.';
+ $('askGo').disabled=!p;
+}
+function askGo(){
+ if(!document.body.classList.contains('ws-pick')){runSelectionEdit();return}
+ rememberPick();const p=currentPick();if(!p)return;
+ if(pickTooLong(p)){showToast('Highlight up to about 500 words at a time.');return}
+ askStep('ask');
+}
+async function runSelectionEdit(){
+ const ta=$('storyBody'),p=currentPick();
+ if(!p){askStep('pick');showToast('Highlight some words in your story first.');return}
+ if(pickTooLong(p)){showToast('Highlight up to about 500 words at a time.');return}
+ const {start,end,text:original}=p,n=wordsIn(original);
+ if(!aiReady())return;
+ const ask=$('askText').value.trim()||'Improve grammar, spelling, clarity and flow. Keep my meaning, voice and story facts.';
+ const open=storyOpens;$('askText').blur();closeAskBar();keepBeforeAI();aiBusy('Editing your highlighted text…');
+ try{
+  const text=await askAI({mode:'assist',action:'improve',section:'Highlighted passage',content:original,words:n>230?700:350,ask:ask+' Change only this passage. Leave everything the author did not mention as it is.'});
+  showResult('Your edit',[['Before',original],['After',text]],'Use this edit',()=>{
+   if(open!==storyOpens||ta.value.slice(start,end)!==original){showToast('Your story changed since then, so nothing was replaced.');return}
+   replaceRange(start,end,text,start,start);ta.blur();picked=null;$('askText').value='';showToast('Changed. Tap Undo to go back.');
+  },'Keep the original');
+ }catch(e){aiFailed(e)}finally{aiBusy('')}
+}
+
+/* ---- Dialogue and Check: read the answer first ---- */
+async function askStoryAI(kind){
+ if(!aiReady())return;
+ const body=$('storyBody').value,talk=kind==='dialogue';if(!body.trim()){showToast('Write a little first.');return}
+ if(!await askFirst(talk?'Write some dialogue?':'Check my story?',talk?'The AI writes the next few lines as dialogue. You read it before it goes in. This uses 1 credit.':'The AI looks for clashes in names, places and timing. It changes nothing. This uses 1 credit.',(talk?'Write dialogue':'Check it')+' · 1 credit'))return;
+ const open=storyOpens;aiBusy(talk?'Writing dialogue…':'Checking your story…');
+ try{
+  const text=talk?tidyAiText(await askAI({mode:'write',ask:'Write the next short stretch of this scene mostly as dialogue between the characters already in it. Each one wants something different and does not say it outright. Give each a distinct voice. Short action beats, no speeches.'}),body).text
+   :await askAI({mode:'assist',action:'list problems only',section:'Continuity report',words:350,content:'This section is a report, not story text. Replace everything here with a list of continuity problems between the manuscript and the author plan: names, places, timeline, injuries, objects, and who knows what. One short line each, quoting the words that clash. If there are none, write: No problems found.',ask:'Report problems only. Do not write or rewrite any story text.'});
+  if(!text)throw new Error('The AI mostly repeated itself. Try again.');
+  showResult(talk?'Dialogue':'Story check',[['',text]],talk?'Add to my story':'',()=>{if(open!==storyOpens){showToast('You opened another story, so nothing was added.');return}addAiText($('storyBody').value,text);showToast('Added. Tap Undo to take it back.')});
+ }catch(e){aiFailed(e)}finally{aiBusy('')}
+}
+
+/* ---- A better plot ---- */
+const PLOT_BRIEF=`This section is the plot of the whole book. Replace the rough notes at the bottom with a much stronger plot.
+Work it out silently first: what the main character wants, the wrong belief that holds them back, and the worst thing that could happen to that exact person. Then write the plot.
+Rules:
+- 9 to 12 beats, grouped under the plain headings BEGINNING, MIDDLE and ENDING.
+- Each beat is one or two sentences saying who does what, and what it costs them. Name people and places.
+- Each beat happens because of the one before it, or goes wrong because of it. Never "and then".
+- The main character's own choices cause the trouble and the ending. No rescue, prophecy, chosen one or lucky find solves anything.
+- The person against them has a good reason and makes smart moves.
+- One turn in the middle changes what the story is really about, and an early detail sets it up.
+- A low point where they lose something they cannot get back.
+- The ending answers the opening, costs something, and is surprising but fair.
+- Be concrete. Do not write phrases like "faces challenges", "discovers a dark secret", "must confront their past" or "everything changes".
+- Keep everything that already happens in the manuscript, the genre, the names and the author's notes.`;
+function writeBetterPlot(){
+ if(!aiReady())return;
+ const back=document.createElement('div');back.className='story-menu-backdrop';
+ back.innerHTML='<div class="story-menu" role="dialog" aria-modal="true" aria-label="Write a better plot"><h3>Write a better plot</h3><p>The AI reads this story and its boxes, then writes a full plot. You see it before anything changes.</p><textarea class="field" id="plotWish" rows="3" aria-label="What do you want in the plot?" placeholder="What do you want in it? You can leave this blank."></textarea><button type="button" data-ok>Write the plot · 1 credit</button><button type="button" data-no>Cancel</button></div>';
+ back.addEventListener('click',e=>{if(e.target===back||e.target.dataset.no!==undefined)back.remove();if(e.target.dataset.ok!==undefined){const wish=$('plotWish').value.trim();back.remove();runPlot(wish)}});
+ document.body.append(back);$('plotWish').focus();
+}
+async function runPlot(wish){
+ const open=storyOpens,old=$('planPlot').value,btn=$('wsPlot'),label=btn.textContent;btn.textContent='Writing your plot…';btn.disabled=true;aiBusy('Writing your plot…');
+ try{
+  const text=await askAI({mode:'assist',action:'write a stronger plot',section:'Plot: beginning, middle and end',words:700,content:PLOT_BRIEF+(wish?'\n\nThe author asks for: '+wish.slice(0,800):'')+'\n\nROUGH NOTES TO REPLACE:\n'+(old.trim().slice(0,2800)||'(none yet)'),ask:'Write a stronger plot for this book, following the rules in the section.'+(wish?' The author asks for: '+wish:'')});
+  showResult('Your new plot',[['',text]],'Use this plot',()=>{if(open!==storyOpens){showToast('You opened another story, so the plot was not changed.');return}fillBox('planPlot',text);showToast('Your plot is in box 5. Tap Undo to bring the old one back.')},old.trim()?'Keep my old plot':'Close');
+ }catch(e){aiFailed(e,'Your plot is unchanged.')}finally{aiBusy('');btn.disabled=false;btn.textContent=label}
+}
+
+/* ---- Story boxes: show what this story has, and fill the rest from it ---- */
+const drawerBoxes=()=>[...document.querySelectorAll('#wsBody_plot textarea,#wsBody_format textarea:not([data-mirror])')];
+const boxName=el=>document.querySelector('label[for="'+el.id+'"]').textContent.replace(/^\d+\.\s*/,'');
+function fillBox(id,text){const el=$(id);recordEdit(id,el.value,text);el.value=text;el.dispatchEvent(new Event('input',{bubbles:true}))}
+function refreshBoxes(){
+ // The grey examples read like another story's notes, so they only show on a blank new story.
+ const started=wordsIn($('storyBody').value)>0,all=drawerBoxes(),full=all.filter(e=>e.value.trim()).length;
+ document.querySelectorAll('.ws-drawer textarea').forEach(e=>{e.dataset.example??=e.placeholder;e.placeholder=started?'Nothing here yet for this story':e.dataset.example});
+ $('wsGuide').textContent=full+' of '+all.length+' boxes are filled in for this story. The AI follows all of them when it writes.';
+}
+async function fillPlanFromStory(group='plot'){
+ if(!aiReady())return;
+ const empty=[...document.querySelectorAll('#wsBody_'+group+' textarea:not([data-mirror])')].filter(e=>!e.value.trim()).map((e,i)=>({id:e.id,n:i+1,name:boxName(e),hint:e.dataset.example||''}));
+ const picks=group!=='plot'?[]:[...($('storyGenre').value==='Other'?[['storyGenre','','Genre']]:[]),...planRules.filter(r=>rulesUnset.includes(r[0]))].map(([id,,name],i)=>({id,n:90+i,name,options:[...$(id).options].map(o=>o.value).filter(Boolean)}));
+ if(!empty.length&&!picks.length){showToast('Every box here already has something in it.');return}
+ if(wordsIn($('storyBody').value)<80){showToast('Write a little more of the story first, so there is something to read.');return}
+ const n=empty.length+picks.length;
+ if(!await askFirst('Fill in from my story?','The AI reads this story and fills '+n+' empty box'+(n===1?'':'es')+'. It never changes what you wrote. This uses 1 credit.','Fill '+n+' box'+(n===1?'':'es')+' · 1 credit'))return;
+ const btn=document.querySelector('[data-fill="'+group+'"]'),label=btn.textContent,open=storyOpens;btn.disabled=true;btn.textContent='Reading your story…';aiBusy('Reading your story…');
+ try{
+  const content='These are blank story notes. Fill in each one in one or two plain, specific sentences, 30 words at most, using facts from the manuscript. For things that have not happened yet, give the most fitting next step for this exact story. Keep every [[number]] marker exactly as it is and write the answer after it.\n\n'+[...empty.map(b=>'[['+b.n+']] '+b.name+(b.hint?' ('+b.hint+')':'')),...picks.map(b=>'[['+b.n+']] '+b.name+'. Answer with exactly one of: '+b.options.join(', '))].join('\n');
+  const text=await askAI({mode:'assist',action:'fill in',section:'Story notes',content,words:700,ask:'Fill in the numbered story notes for this story. Return every marker with its answer.'});
+  const found={};text.split(/(?=\[\[\s*\d+\s*\]\])/).forEach(part=>{const m=part.match(/^\[\[\s*(\d+)\s*\]\]([^]*)$/);if(m)found[m[1]]=m[2].trim()});
+  if(open!==storyOpens)throw new Error('You opened another story, so nothing was filled in.');
+  let done=0;
+  for(const b of empty){
+   let t=String(found[b.n]||'');for(const lead of [b.name,'('+b.hint+')'])if(t.toLowerCase().startsWith(lead.toLowerCase()))t=t.slice(lead.length).replace(/^[\s:.\-–—]+/,'');
+   if(!t||$(b.id).value.trim())continue;fillBox(b.id,t);done++;
+  }
+  for(const b of picks){
+   const said=String(found[b.n]||'').toLowerCase(),hit=b.options.filter(o=>said.includes(o.toLowerCase())).sort((a,c)=>c.length-a.length)[0];
+   if(!hit)continue;$(b.id).value=hit;$(b.id).dispatchEvent(new Event('change',{bubbles:true}));rulesUnset=rulesUnset.filter(x=>x!==b.id);done++;
+  }
+  refreshBoxes();showToast(done?'Filled '+done+' of '+n+' boxes from your story. Read them over and fix anything that is off.':'The AI answered in a way the boxes could not use. Nothing was changed.');
+ }catch(e){aiFailed(e,'Your boxes are unchanged.')}finally{aiBusy('');btn.disabled=false;btn.textContent=label}
+}
+
+/* ---- Chapters that number themselves ---- */
+const NUMBER_WORDS=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty'];
+const CHAPTER_LINE=new RegExp('^(\\s*chapter\\s+)(\\d{1,3}|'+NUMBER_WORDS.slice(1).sort((a,b)=>b.length-a.length).join('|')+')(\\s*|\\s*[:.|\\-–—].{0,90})$','i');
+let chaptersSeen=0;
+const chapterNumber=t=>/^\d/.test(t)?Number(t):NUMBER_WORDS.indexOf(t.toLowerCase());
+function chapterLines(text){const out=[];let at=0;for(const line of text.split('\n')){const m=line.match(CHAPTER_LINE);if(m)out.push({at,line,m});at+=line.length+1}return out}
+function firstChapterNumber(text,lines){
+ // The first line may be its own heading. If not, the chapter name at the top of the page covers it.
+ if(lines.length&&!text.slice(0,lines[0].at).trim())return chapterNumber(lines[0].m[2]);
+ const top=$('chapterTitle').value.match(CHAPTER_LINE);return (top?chapterNumber(top[2]):1)+1;
+}
+function numberChapters(text,caret=0){
+ const lines=chapterLines(text);let n=firstChapterNumber(text,lines),out='',from=0,move=0;
+ for(const {at,line,m} of lines){
+  const asWord=!/^\d/.test(m[2])&&n<=20,word=asWord?NUMBER_WORDS[n]:String(n);
+  const number=!asWord?word:m[2]===m[2].toUpperCase()?word.toUpperCase():/^[A-Z]/.test(m[2])?word[0].toUpperCase()+word.slice(1):word,next=m[1]+number+m[3];
+  out+=text.slice(from,at)+next;from=at+line.length;if(from<=caret)move+=next.length-line.length;n++;
+ }
+ return {text:out+text.slice(from),caret:caret+move};
+}
+function setBody(text,caret){
+ const ta=$('storyBody'),before=ta.value;recordEdit('storyBody',before,text);ta.value=text;chaptersSeen=chapterLines(text).length;
+ ta.dispatchEvent(new Event('input',{bubbles:true}));if(caret!==undefined){ta.blur();ta.focus();ta.setSelectionRange(caret,caret)}
+}
+function chapterBreakAt(from,to){
+ const v=$('storyBody').value,before=v.slice(0,from).trimEnd(),after=v.slice(to).trimStart();
+ const lead=!before?'':/(?:\*\s*){3}$/.test(before)?before+'\n\n':before+'\n\n* * *\n\n',start=lead+'Chapter 1\n\n';
+ // An empty page starts with whatever number the top of the page says.
+ if(!before){const top=$('chapterTitle').value.match(CHAPTER_LINE),n=top?chapterNumber(top[2]):1,r=numberChapters('Chapter '+n+'\n\n'+after,('Chapter '+n+'\n\n').length);setBody(r.text,r.caret);return}
+ const r=numberChapters(start+after,start.length);setBody(r.text,r.caret);
+ const name=chapterLines(r.text.slice(0,r.caret)).pop();showToast((name?name.line.trim():'New chapter')+' added.');
+}
+function newChapter(){
+ const ta=$('storyBody'),v=ta.value;if(ta.readOnly)return;let at=ta.selectionEnd;
+ if(document.activeElement!==ta&&at===0)at=v.length;
+ // Never cut a sentence in half: go to the end of the paragraph, unless the cursor is at the start of one.
+ if(at>0&&v[at-1]!=='\n'){const end=v.indexOf('\n',at);at=end<0?v.length:end}
+ chapterBreakAt(at,at);
+}
+$('storyBody').addEventListener('input',e=>{
+ if(!/^insert(?:LineBreak|Paragraph)$/.test(e.inputType||''))return;
+ const ta=$('storyBody'),end=ta.selectionStart,from=ta.value.lastIndexOf('\n',end-2)+1;
+ if(/^\s*(?:new chapter|chapter break|chapter)\s*$/i.test(ta.value.slice(from,end)))chapterBreakAt(from,end);
+});
+$('storyBody').addEventListener('blur',()=>{
+ // Only after a chapter was added or taken out, so numbers the writer chose on purpose stay put.
+ const ta=$('storyBody'),count=chapterLines(ta.value).length;if(count===chaptersSeen||ta.readOnly)return;
+ const next=numberChapters(ta.value).text;chaptersSeen=count;if(next!==ta.value){setBody(next);showToast('Chapter numbers updated.')}
+});
+
+/* ---- Title and word count on the page ---- */
+const countBase=refreshWriteStrip;refreshWriteStrip=function(w){
+ countBase(w);const n=chapterLines($('storyBody').value),text=$('storyBody').value,all=n.length+(n.length&&text.slice(0,n[0].at).trim()?1:0);
+ $('wsChapters').textContent=all>1?' · '+all+' chapters':'';
+ const t=$('storyTitle'),len=t.value.length;t.classList.toggle('long',len>20&&len<=30);t.classList.toggle('longer',len>30);
+};
+function showFontSample(){const p=$('fontSample');if(p){p.style.fontFamily=$('storyBody').style.fontFamily;p.style.fontSize=$('storyBody').style.fontSize}}
+['formatFont','formatScreenSize'].forEach(id=>$(id).addEventListener('change',showFontSample));
+
+/* ---- Keep the menu and the bar clear of the phone keyboard ---- */
+{
+ const root=document.documentElement,vv=window.visualViewport,touch=matchMedia('(pointer:coarse)');let tall=innerHeight,wide=innerWidth,timer=null;
+ const typing=()=>{const a=document.activeElement;return !!a&&a.inputMode!=='none'&&(a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&!/^(checkbox|radio|range|button|submit|file)$/.test(a.type)))};
+ function place(late){
+  if(innerWidth!==wide){wide=innerWidth;tall=innerHeight}tall=Math.max(tall,innerHeight);
+  // Some phones shrink the page for the keyboard. Others lay the keyboard over it.
+  const over=vv&&vv.scale<1.05?Math.max(0,innerHeight-vv.height-vv.offsetTop):0,shrunk=typing()&&tall-innerHeight>150,up=over>120||shrunk;
+  root.style.setProperty('--kb',over>120?Math.round(over)+'px':'0px');root.style.setProperty('--seen',Math.round(vv?.height||innerHeight)+'px');
+  document.body.classList.toggle('ws-kb',up);
+  // If a touch screen gives no sign of its keyboard, the top half of the screen is the safe place.
+  // Picking a voice closes the keyboard, but must not move the menu.
+  const choosing=document.body.classList.contains('ws-top')&&document.activeElement===$('assistantVoice');
+  document.body.classList.toggle('ws-top',!up&&touch.matches&&(choosing||(late===true&&typing())));
+ }
+ const soon=()=>{clearTimeout(timer);place();timer=setTimeout(()=>place(true),500)};
+ vv?.addEventListener('resize',soon);vv?.addEventListener('scroll',()=>place(document.body.classList.contains('ws-top')));addEventListener('resize',soon);
+ document.addEventListener('focusin',soon);document.addEventListener('focusout',()=>{clearTimeout(timer);timer=setTimeout(()=>place(true),250)});
+ // Buttons here must not steal the focus: the bar would move with the keyboard before the tap lands.
+ for(const id of ['askBar','writerFloatMenu','wsDock'])$(id).addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault()});
+}
+['select','keyup','pointerup','input','blur'].forEach(ev=>$('storyBody').addEventListener(ev,refreshPick));document.addEventListener('selectionchange',refreshPick);
+document.querySelectorAll('.ws-drawer textarea').forEach(e=>e.addEventListener('input',refreshBoxes));$('storyBody').addEventListener('change',refreshBoxes);
+const goWriteBase=go;go=function(page,back){goWriteBase(page,back);if(!$('write').classList.contains('active'))closeAskBar()};
+chaptersSeen=chapterLines($('storyBody').value).length;refreshWriteStrip();refreshBoxes();showFontSample();

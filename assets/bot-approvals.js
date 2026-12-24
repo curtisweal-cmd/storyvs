@@ -37,8 +37,15 @@ function renderBotApprovalCard(batch) {
   meta.textContent = String(state.genre || "Genre not set") + " · " + (state.story_id ? "Continuation" : "New novel");
   const detail = document.createElement("div");
   detail.className = "small";
-  detail.textContent = "Chapters " + String(batch.start_chapter) + "–" + String(batch.end_chapter) + " · " + totalWords.toLocaleString() + " words · " + String(batch.bot_id || "");
+  detail.textContent = "Chapters " + String(batch.start_chapter) + "–" + String(batch.end_chapter) + " · " + totalWords.toLocaleString() + " words · " + (batch.bot_id === "contemporary_romance" ? "Romance bot" : "Dark Fantasy bot");
   info.append(title, meta, detail);
+  const direction = String(state.owner_pick?.wheel?.direction || "");
+  if (direction) {
+    const asked = document.createElement("div");
+    asked.className = "small";
+    asked.textContent = "You asked for: " + direction;
+    info.append(asked);
+  }
   const badge = document.createElement("span");
   badge.className = "badge";
   badge.textContent = waiting ? "Awaiting your decision" : "Rejected — text retained";
@@ -54,10 +61,10 @@ function renderBotApprovalCard(batch) {
   article.append(date);
 
   const details = document.createElement("details");
-  details.open = true;
+  details.open = false;
   details.id = "botBatchDetails-" + batch.batch_id;
   const summary = document.createElement("summary");
-  summary.textContent = "Read full batch";
+  summary.textContent = "Read the chapters";
   summary.style.cssText = "cursor:pointer;font-weight:700";
   details.append(summary);
 
@@ -132,6 +139,11 @@ function renderBotApprovalCard(batch) {
   }
 
   if (waiting) {
+    const meaning = document.createElement("p");
+    meaning.className = "small";
+    meaning.style.marginTop = "12px";
+    meaning.textContent = "Approve adds these chapters to the story in your Library and does not publish it. Reject keeps them out. Neither one lets the bots write by themselves.";
+    article.append(meaning);
     const actions = document.createElement("div");
     actions.className = "toolbar";
     actions.style.cssText = "margin-top:12px;flex-wrap:wrap";
@@ -199,14 +211,8 @@ async function loadBotApprovals() {
   const rows = (data || []).sort((a, b) => when(b) - when(a)).slice(0, 30);
   const waiting = rows.filter((row) => row.status === "reviewed" && row.review_state === "awaiting_approval").length;
   count.textContent = waiting ? "(" + waiting + ")" : "";
-  status.textContent = waiting ? waiting + " batch" + (waiting === 1 ? "" : "es") + " waiting for your decision." : "No batches are waiting. When a bot finishes one, it appears here with Approve and Reject buttons. The timed schedule is off, so a bot only writes when you start one above.";
+  status.textContent = waiting ? waiting + " batch" + (waiting === 1 ? "" : "es") + " waiting for your decision." : "Nothing to approve yet. The Approve and Reject buttons show up here when a bot has finished all 3 chapters. Bots only write when you start them below.";
   rows.forEach((row) => list.append(renderBotApprovalCard(row)));
-  if (!rows.length) {
-    const empty = document.createElement("p");
-    empty.className = "small";
-    empty.textContent = "Your queue is clear.";
-    list.append(empty);
-  }
 }
 
 function clearBotApprovals() {
@@ -231,6 +237,7 @@ async function decideBotBatch(batchId, action) {
     if (!data?.success) throw new Error(data?.error || "The decision was not confirmed.");
     showToast(action === "approve" ? "Batch approved and saved to your manuscript." : "Batch rejected. Its text remains in your queue.");
     await loadBotApprovals();
+    window.loadBotBooks?.();
     if (action === "approve") await refreshLibrary();
   } catch (error) {
     console.error("Bot batch decision:", error);
@@ -243,6 +250,6 @@ async function decideBotBatch(batchId, action) {
 window.loadBotApprovals = loadBotApprovals;
 window.clearBotApprovals = clearBotApprovals;
 const botApprovalRefresh = $("botApprovalRefresh");
-if (botApprovalRefresh) botApprovalRefresh.addEventListener("click", loadBotApprovals);
+if (botApprovalRefresh) botApprovalRefresh.addEventListener("click", () => { window.loadBotApprovals(); window.loadBotBooks?.(); });
 if (typeof isAdmin !== "undefined" && isAdmin) loadBotApprovals();
 else clearBotApprovals();
