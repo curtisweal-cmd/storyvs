@@ -58,7 +58,6 @@ body:has(#stories.active,#community.active) .app{background:none!important}
 .btn.ghost,.btn.danger{background:none!important;box-shadow:none!important;border-color:transparent!important;color:var(--gold-bright)!important}
 .btn.danger{border-color:#c24a50!important;color:#ffb9b4!important}
 .btn:disabled{background:#161625!important;border-color:var(--edge-l)!important;color:#a9a4bd!important;box-shadow:none!important}
-.go .btn{border-radius:50%!important}.go img{border:1px solid #6b6590!important}
 .set button{background:linear-gradient(180deg,#161625,#131220);border-color:var(--edge-l)}
 /* Account: the same mix as the other pages. Purple and green headings, lilac row icons, gold kept for numbers and main buttons. */
 #settings .set .ic{color:#d0c5f8}#settings .notice{border-color:#363455!important}#settings .pg-h.part{border-top:1.5px solid #8e6cb0}
@@ -143,9 +142,11 @@ body:has(#write.active) .hd-dots{display:grid;place-items:center;width:40px;heig
 .ws-kb .strip{display:none}.ws-kb .dock{border-radius:0;background:#060606}
 .ws-focus .strip{display:none}.ws-focus #write{padding:0!important}
 @media(max-width:374px){.strip{gap:7px;padding:7px 6px}.ai-row{gap:4px;padding:5px}.ai-row button{font-size:11px}.logo b{font-size:23px}}
-@media(min-width:760px){.big4.three{grid-template-columns:repeat(3,1fr)}.bnr{aspect-ratio:3.2}}
+@media(min-width:760px){.bnr{aspect-ratio:3.2}}
 
-.pnl.go,#bioBox,.pnl.go .pnl-h{padding:10px 12px}.pnl.go .pnl-h{margin:0;padding:0;border:0;background:none}
+#bioBox{padding:10px 12px}
+.b-v{background:linear-gradient(180deg,#6713da,#4f0db7);border-color:#aa4be3!important;box-shadow:0 1px 0 #ffffff33 inset,0 0 9px #7c43ff73!important}
+#forumButtons h3{margin:4px 0 10px;font-size:23px;text-shadow:0 2px 3px #000,0 0 10px #000}#forumList{display:contents}#forumList>div{grid-column:1/-1}
 #collabNew summary,#bioBox summary{font:600 19px/1.5 var(--title)}
 .plus{display:flex;align-items:center;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid #363455}.plus>div{flex:1;min-width:0}.plus b{font:600 17px/1.2 var(--title);color:var(--gold-bright)}.plus .small{display:block;margin-top:3px;font-size:13px}.plus .small:empty{display:none}.plus .btn{flex:none}
 #creditsBox:has(#acctOut[style*="block"])>.muted{display:none}
