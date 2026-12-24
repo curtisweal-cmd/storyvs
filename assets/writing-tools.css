@@ -85,3 +85,8 @@ body.ws-ask.ws-top #write{padding-top:var(--ask,235px)!important}.font-sample{ma
 .auto-list li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}.auto-list li:last-child{border:0}
 .auto-list span{color:var(--muted);font-size:13.5px}.auto-list em{font-style:normal;grid-column:1/-1;color:var(--muted);font-size:14px;line-height:1.4}.auto-list i{font-style:normal;color:var(--gold-bright);font-size:13px}
 .auto-ch [data-act]:disabled{opacity:.5}
+/* The chapter count opens the chapter list */
+button.strip-c{min-height:44px;border-width:0 0 0 1px;border-radius:0;background:none;color:inherit;cursor:pointer}button.strip-c em::after{content:" ▾";font-style:normal;color:var(--gold-bright)}
+.story-menu .auto-list.ch-list{max-height:52dvh}.story-menu .ch-list li{display:block;padding:0}
+.story-menu .ch-list button{display:flex;align-items:baseline;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:14px 0;border:0;background:none;color:var(--text);font-size:16px;text-align:left}.ch-list span{flex:none}
+.cut-bar button[data-ok]{min-width:52px;background:none;border-color:var(--line)}
