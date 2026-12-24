@@ -80,7 +80,6 @@ function renderAccount(){
  $('stStories').textContent=mine.length;$('stWords').textContent=tw.toLocaleString();
  $('acStreak').innerHTML=`${ico('flame')}<div><b>${st.n} ${st.n===1?'day':'days'}</b><p>${st.today?'Keep it going!':st.n?'Write today to keep it going.':'Write today to start a streak.'}</p><div class="bar f"><i style="width:${pc}%"></i></div><p class="small">Today: ${st.today} of ${DAILY_GOAL} words · ${pc}%</p></div>`;
 }
-function readingPreferences(){sideMenu(true);sideSetting('page',true)}
 const soon=what=>showToast(what+' is coming soon.');
 const saveProfileBase=saveProfile;saveProfile=async function(){await saveProfileBase();renderHeader()};
 const renderAcctBase=renderAcct;renderAcct=function(){renderAcctBase();renderHeader();renderAccount()};
@@ -91,8 +90,8 @@ const histBase=refreshHistory;refreshHistory=function(){histBase();$('fmUndo').d
 document.querySelector('.dock').addEventListener('pointerdown',e=>{if(e.target.closest('.fmt button'))e.preventDefault()});
 document.querySelector('.dock').addEventListener('mousedown',e=>{if(e.target.closest('.fmt button'))e.preventDefault()});
 function replaceRange(a,b,text,selA,selB){
- const ta=$('storyBody'),before=ta.value;ta.value=before.slice(0,a)+text+before.slice(b);recordEdit('storyBody',before,ta.value);
- ta.dispatchEvent(new Event('input',{bubbles:true}));ta.focus();ta.setSelectionRange(selA,selB);
+ const ta=$('storyBody'),before=ta.value,top=ta.scrollTop;ta.value=before.slice(0,a)+text+before.slice(b);recordEdit('storyBody',before,ta.value);
+ ta.dispatchEvent(new Event('input',{bubbles:true}));ta.focus({preventScroll:true});ta.setSelectionRange(selA,selB);ta.scrollTop=top; // stay where the writer was looking
 }
 // Bold, italic and underline are saved as **, * and __ around each sentence, and drawn properly in the reader.
 function formatText(mark){
@@ -105,14 +104,27 @@ function formatText(mark){
   :mark==='__'?t.replace(/__/g,''):t.replace(/\*+/g,m=>'*'.repeat(Math.max(0,m.length-(mark==='**'?(m.length>1?2:0):m.length%2))));
  replaceRange(a,b,out,a,a+out.length);
 }
+// Is the typing place on the part of the page that shows? A copy of the text in the same box says how far down it is.
+function caretInView(){
+ const ta=$('storyBody');if(document.activeElement!==ta)return false;
+ const css=getComputedStyle(ta),copy=document.createElement('div');
+ for(const k of ['boxSizing','fontFamily','fontSize','fontWeight','fontStyle','lineHeight','letterSpacing','textIndent','textAlign','paddingTop','paddingRight','paddingLeft'])copy.style[k]=css[k];
+ copy.style.cssText+=';position:absolute;visibility:hidden;left:0;top:0;white-space:pre-wrap;overflow-wrap:break-word;width:'+ta.clientWidth+'px';
+ copy.textContent=ta.value.slice(0,ta.selectionStart);const mark=copy.appendChild(document.createElement('span'));mark.textContent='|';
+ document.body.append(copy);const y=mark.offsetTop-ta.scrollTop,line=mark.offsetHeight;copy.remove();
+ return y>-line&&y<ta.clientHeight;
+}
 function listText(){
+ // Never add a dot to a part of the story that can't be seen.
+ if($('storyBody').selectionStart===$('storyBody').selectionEnd&&!caretInView()){showToast('Tap the line you want as a list, then tap this button.');return}
  const ta=$('storyBody'),v=ta.value,a=v.lastIndexOf('\n',ta.selectionStart-1)+1;let b=v.indexOf('\n',ta.selectionEnd);if(b<0)b=v.length;
  const L=v.slice(a,b).split('\n'),on=L.filter(x=>x.trim()).every(x=>x.startsWith('• '))&&L.some(x=>x.trim());
  const out=L.map(x=>on?x.replace(/^• /,''):x.trim()||L.length===1?'• '+x:x).join('\n');replaceRange(a,b,out,a+out.length,a+out.length);
+ showToast(on?'The list dots are off.':'List dots added. Tap again to take them off.');
 }
 const alignBox=()=>$($('formatLayout').value==='Printed book'?'formatPrintAlignment':'formatScreenAlignment');
 function alignText(){const s=alignBox();s.value=s.value==='Justified'?'Left':'Justified';s.dispatchEvent(new Event('change',{bubbles:true}));showAlign();showToast(s.value==='Justified'?'Page lined up on both sides.':'Page lined up on the left.')}
-function showAlign(){const j=alignBox().value==='Justified';$('fmAlign').setAttribute('aria-pressed',String(j));$('storyBody').style.textAlign=j?'justify':'left'}
+function showAlign(){const j=alignBox().value==='Justified';$('fmAlign').setAttribute('aria-pressed',String(j));$('fmAlign').querySelector('path').setAttribute('d',j?'M3 5h18M3 10h18M3 15h18M3 20h18':'M3 5h18M3 10h11M3 15h18M3 20h8');$('storyBody').style.textAlign=j?'justify':'left'}
 $('formatLayout').addEventListener('change',showAlign);
 const planBase=writeStoryPlan;writeStoryPlan=function(p){planBase(p);showAlign()};
 const drawMarks=h=>h.replace(/\*\*([^*]+(?:\*[^*]+\*[^*]*)*)\*\*/g,'<b>$1</b>').replace(/\*([^*\s](?:[^*]*[^*\s])?)\*/g,'<i>$1</i>').replace(/__([^_]+)__/g,'<u>$1</u>');
