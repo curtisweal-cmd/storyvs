@@ -294,6 +294,7 @@ async function chatSend(){
 const PLOT_BRIEF=`This section is the plot of the whole book. Replace the rough notes at the bottom with a much stronger plot.
 Work it out silently first: what the main character wants, the wrong belief that holds them back, and the worst thing that could happen to that exact person. Then write the plot.
 Rules:
+- 400 words at most in all.
 - 9 to 12 beats, grouped under the plain headings BEGINNING, MIDDLE and ENDING.
 - Each beat is one or two sentences saying who does what, and what it costs them. Name people and places.
 - Each beat happens because of the one before it, or goes wrong because of it. Never "and then".
@@ -320,19 +321,37 @@ async function runPlot(wish){
 }
 
 /* ---- Story boxes: show what this story has, and fill the rest from it ---- */
+// About how many letters fit each box. The AI writes to this. An author may go over: the counter says so and nothing is cut.
+const BOX_LIMITS={planPlot:3000,planChapters:2000,planCast:300,planPoints:300,planContinuity:300,planHistories:300,planTimeline:300,planKeyPoints:300,storyDesc:200,planIdea:200},BOX_LIMIT=150;
+const limitOf=el=>BOX_LIMITS[el.dataset.mirror||el.id]||BOX_LIMIT,fillLimit=el=>Math.min(300,limitOf(el));
+const boxEmpty=el=>!el.value.trim()||isStockBlurb(el.value);
+function wholeSentences(text,limit){
+ // Too long: keep the sentences that fit. The first one always stays whole.
+ text=text.trim();if(text.length<=limit)return text;
+ let keep='';for(const m of text.matchAll(/[.!?…]["”’')\]]*(?=\s|$)|\n+/g)){
+  const end=m.index+m[0].length,upTo=text.slice(0,end).trim();
+  if(/(?:^|[\s(])(?:Mr|Mrs|Ms|Dr|St|Prof|Jr|Sr|\p{Lu})\.$/u.test(upTo))continue;
+  if(keep&&upTo.length>limit)break;keep=upTo;if(upTo.length>limit)break;
+ }
+ return keep||text;
+}
 const drawerBoxes=()=>[...document.querySelectorAll('#wsBody_plot textarea,#wsBody_format textarea:not([data-mirror])')];
 const boxName=el=>document.querySelector('label[for="'+el.id+'"]').textContent.replace(/^\d+\.\s*/,'');
 function fillBox(id,text){const el=$(id);recordEdit(id,el.value,text);el.value=text;el.dispatchEvent(new Event('input',{bubbles:true}))}
 function refreshBoxes(){
  // The grey examples read like another story's notes, so they only show on a blank new story.
- const started=wordsIn($('storyBody').value)>0,all=drawerBoxes(),full=all.filter(e=>e.value.trim()).length;
+ const started=wordsIn($('storyBody').value)>0,all=drawerBoxes(),full=all.filter(e=>!boxEmpty(e)).length;
  document.querySelectorAll('.ws-drawer textarea').forEach(e=>{e.dataset.example??=e.placeholder;e.placeholder=started?'Empty. Tap “Fill empty boxes from my story” to fill it.':e.dataset.example});
  $('wsGuide').textContent=full+' of '+all.length+' boxes are filled in for this story. The AI follows all of them, and your writing rules, when it writes.';
+ document.querySelectorAll('.ws-drawer textarea').forEach(e=>{
+  let c=e.nextElementSibling;if(!c?.classList.contains('box-count')){c=document.createElement('div');c.className='box-count';e.after(c)}
+  const n=e.value.trim().length,max=limitOf(e);c.hidden=!n;c.classList.toggle('over',n>max);c.textContent=n.toLocaleString()+' / '+max.toLocaleString()+(n>max?' · longer than it needs to be':'');
+ });
  document.querySelectorAll('[data-fill]').forEach(b=>{if(!b.disabled)b.hidden=!emptyBoxes(b.dataset.fill).length&&!emptyPicks(b.dataset.fill).length});
 }
 // Plot, conditions, texture, structure, rules and format describe one book, so each answer has to fit all the others.
-const LINKED='All the sections describe one book, so link them. The plot, conditions, character histories, texture, structure steps, format and writing rules must agree with each other and with every box the author already filled in: same names, same events in the same order, the same secrets, objects and ending. The structure steps are the plot, told step by step. The low point, the turn and the ending say the same thing wherever they appear. Point to the exact people, places and objects named in the other boxes.';
-const emptyBoxes=group=>[...document.querySelectorAll('#wsBody_'+group+' textarea:not([data-mirror])')].filter(e=>!e.value.trim());
+const LINKED='First settle, without writing it down, one clear line for the whole book: who it is about, what they want, what stands in the way and what they could lose. Take it from the chapters. Every answer serves that one line, and together they read as one story, not a list of separate ideas. Each answer holds only its own thing, in plain words, and does not repeat what belongs in another box. A good main character note is “A young baker who wants to win back her father’s shop.” What stands in the way goes in the conflict box, not there. The big idea says what happens in this book, never how it was published. All the sections describe one book, so link them. The plot, conditions, character histories, texture, structure steps, format and writing rules must agree with each other and with every box the author already filled in: same names, same events in the same order, the same secrets, objects and ending. The structure steps are the plot, told step by step. The low point, the turn and the ending say the same thing wherever they appear. Point to the exact people, places and objects named in the other boxes.';
+const emptyBoxes=group=>[...document.querySelectorAll('#wsBody_'+group+' textarea:not([data-mirror])')].filter(boxEmpty);
 const optionsOf=id=>[...$(id).options].map(o=>o.value).filter(Boolean);
 function emptyPicks(group){
  if(group==='format')return $('novelBookFormat').value?[]:[['novelBookFormat','','Format']];
@@ -364,7 +383,7 @@ async function setRulesFromStory(){
 }
 async function fillPlanFromStory(group='plot'){
  if(!aiReady())return;
- const empty=emptyBoxes(group).map((e,i)=>({id:e.id,n:i+1,name:boxName(e),hint:e.dataset.example||''}));
+ const empty=emptyBoxes(group).map((e,i)=>({id:e.id,n:i+1,name:boxName(e),hint:e.dataset.example||'',max:fillLimit(e)}));
  const picks=emptyPicks(group).map(([id,,name],i)=>({id,n:90+i,name,options:optionsOf(id)}));
  if(!empty.length&&!picks.length){showToast('Every box here already has something in it.');return}
  if(wordsIn($('storyBody').value)<80){showToast('Write a little more of the story first, so there is something to read.');return}
@@ -372,7 +391,7 @@ async function fillPlanFromStory(group='plot'){
  if(!await askFirst('Fill in from my story?','The AI reads this story and fills '+n+' empty box'+(n===1?'':'es')+'. It never changes what you wrote. This uses 1 credit.','Fill '+n+' box'+(n===1?'':'es')+' · 1 credit'))return;
  const btns=[...document.querySelectorAll('[data-fill="'+group+'"]')],label=btns[0].textContent,open=storyOpens;btns.forEach(b=>{b.disabled=true;b.textContent='Reading your story…'});aiBusy('Reading your story…');
  try{
-  const content='These are blank story notes. Fill in each one in one or two plain, specific sentences, 25 words at most, using facts from the manuscript. For things that have not happened yet, give the most fitting next step for this exact story. '+LINKED+' Keep every [[number]] marker exactly as it is and write the answer after it.\n\n'+[...empty.map(b=>'[['+b.n+']] '+b.name+(b.hint?' ('+b.hint+')':'')),...picks.map(pickLine)].join('\n');
+  const content='These are blank story notes. Fill in each one with one plain, specific sentence, or a short list where the note asks for several things, using facts from the manuscript. The number in {curly brackets} is the most words it may have. Fewer is better. Do not copy the curly brackets. For things that have not happened yet, give the most fitting next step for this exact story. '+LINKED+' Keep every [[number]] marker exactly as it is and write the answer after it.\n\n'+[...empty.map(b=>'[['+b.n+']] '+b.name+(b.hint?' ('+b.hint+')':'')+' {'+Math.round(b.max/7.5)+'}'),...picks.map(pickLine)].join('\n');
   const found=markedAnswers(await askAI({mode:'assist',action:'fill in',section:'Story notes',content,words:700,ask:'Fill in the numbered story notes for this story. Return every marker with its answer.'}));
   if(open!==storyOpens)throw new Error('You opened another story, so nothing was filled in.');
   // If the answer was cut off, leave its unfinished last box empty instead of saving half a sentence.
@@ -380,7 +399,8 @@ async function fillPlanFromStory(group='plot'){
   let done=0;
   for(const b of empty){
    let t=String(found[b.n]||'');for(const lead of [b.name,'('+b.hint+')'])if(t.toLowerCase().startsWith(lead.toLowerCase()))t=t.slice(lead.length).replace(/^[\s:.\-–—]+/,'');
-   if(!t||$(b.id).value.trim())continue;fillBox(b.id,t);done++;
+   t=wholeSentences(t.replace(/^\s*\{\d+[^}]*\}[\s:.\-–—]*|\s*\{\d+[^}]*\}\s*$/g,''),b.max);
+   if(!t||isStockBlurb(t)||!boxEmpty($(b.id)))continue;fillBox(b.id,t);done++;
   }
   for(const b of picks){
    const hit=pickedOption(b,found[b.n]);if(hit){setPick(b.id,hit);done++}
