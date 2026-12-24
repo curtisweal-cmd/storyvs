@@ -191,3 +191,5 @@ body:not(.ws-kb,.ws-ask) #write.active #storyBody,body.ws-focus #write.active #s
 @media(max-height:640px){body:not(.ws-focus,:has(#hdSave[data-state=warn])) #wsStatus{display:none}}
 /* The formatting bar sits above the assistant's bar, as Curt asked: page, formatting, Play, bottom bar */
 .dock .fmt{margin:0 3px 5px;border:1px solid #675a4b;border-radius:12px;overflow:hidden}
+/* Sideways moves belong to the app's own swiping, not to the browser's back and forward. Rows that scroll sideways still do. */
+html,body{overscroll-behavior-x:none}main,#storyBody{touch-action:pan-y pinch-zoom}
