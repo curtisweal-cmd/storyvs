@@ -12,7 +12,7 @@ const ago=t=>{const m=Math.max(0,Math.round((Date.now()-new Date(t))/6e4));retur
 function showView(page,view,fromBack){
  const p=$(page);p.dataset.view=view;
  p.querySelectorAll(':scope>[data-v]').forEach(e=>{e.hidden=!e.dataset.v.split(' ').includes(view)});
- if(page==='settings'){if(view==='home')renderAccount();initAIProvider()}
+ if(page==='settings'&&view==='home')renderAccount();
  if(!fromBack)history.pushState({storyVersePage:page,view},'',location.href);
  window.scrollTo(0,0);
 }
@@ -31,7 +31,12 @@ function sideMenu(open){
  const d=$('sideMenu'),was=d.classList.contains('on');open=open===undefined?!was:open;if(open===was)return;
  d.classList.toggle('on',open);d.inert=!open;$('sideShade').hidden=!open;$('sideAdmin').hidden=!isAdmin;
  $('sideTab').setAttribute('aria-expanded',String(open));
- if(open){wsDrawer();toggleWriterMenu(false);d.querySelector('.set button').focus({preventScroll:true})}
+ if(open){initAIProvider();wsDrawer();toggleWriterMenu(false);d.querySelector('.set button').focus({preventScroll:true})}
+}
+// Settings live here and nowhere else. Each one opens in place, one at a time.
+function sideSetting(key,open=$('setBox_'+key).hidden){
+ document.querySelectorAll('.side-box').forEach(b=>{const on=open&&b.id==='setBox_'+key;b.hidden=!on;$(b.id.replace('Box','Row')).setAttribute('aria-expanded',String(on))});
+ if(open)$('setRow_'+key).scrollIntoView({block:'start'});
 }
 $('sideMenu').querySelector('.set').addEventListener('click',()=>sideMenu(false),true);
 {let from=null;
@@ -75,7 +80,7 @@ function renderAccount(){
  $('stStories').textContent=mine.length;$('stWords').textContent=tw.toLocaleString();
  $('acStreak').innerHTML=`${ico('flame')}<div><b>${st.n} ${st.n===1?'day':'days'}</b><p>${st.today?'Keep it going!':st.n?'Write today to keep it going.':'Write today to start a streak.'}</p><div class="bar f"><i style="width:${pc}%"></i></div><p class="small">Today: ${st.today} of ${DAILY_GOAL} words · ${pc}%</p></div>`;
 }
-function readingPreferences(){go('settings');showView('settings','page')}
+function readingPreferences(){sideMenu(true);sideSetting('page',true)}
 const soon=what=>showToast(what+' is coming soon.');
 const saveProfileBase=saveProfile;saveProfile=async function(){await saveProfileBase();renderHeader()};
 const renderAcctBase=renderAcct;renderAcct=function(){renderAcctBase();renderHeader();renderAccount()};

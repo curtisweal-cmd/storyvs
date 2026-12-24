@@ -182,7 +182,7 @@ body:has(#settings.active) .writer-float{display:none!important}
 .bnr.art{--pic:url(./art/banner-pegasus.webp)}
 .pnl,.lib-card{border-color:#6b61a8}
 .pnl-h h3,.lib-card h3{text-shadow:0 1px 0 #000}
-#collaborationForums .hint{margin-bottom:12px}#community,#forumButtons,#settingsTop{scroll-margin-top:12px}
+#collaborationForums .hint{margin-bottom:12px}#community,#forumButtons{scroll-margin-top:12px}
 #bioBox summary{min-height:30px;font:700 22px/1.4 var(--title);color:#fff}#bioBox label{display:block;margin-top:10px}#bioBox .field{width:100%}
 /* Library: the same painted books, a little smaller */
 #storySearch{display:block;width:100%;margin:4px 0 0}
@@ -214,3 +214,8 @@ body:has(#write.active) .side-tab{display:none}
 #acctWho{font-size:14px;font-weight:500!important}
 .set button:has(.live[hidden])::after{margin-left:auto}
 #botApprovalsBox .badge{padding:5px 10px;border-radius:10px;line-height:1.25;text-align:center}
+/* Settings in the menu: each row opens its choices underneath */
+.side-sec{margin:22px 0 10px;padding-top:16px;border-top:1.5px solid var(--gold);font:700 25px/1.1 var(--title);color:#fff}
+.side .set+.set,.side-box+.set{margin-top:8px}.side [id^=setRow_]{scroll-margin-top:10px}
+.side .set button[aria-expanded]::after{transform:rotate(135deg)}.side .set button[aria-expanded=true]::after{transform:rotate(-45deg)}
+.side-box{margin:6px 0 4px;padding:12px;border:1px solid #47416f;border-radius:11px;background:#0d0d16}.side-box .field{width:100%}.side-box label{display:block;margin-top:8px}.side-box label:first-child{margin-top:0}.side-box .btn{width:100%;margin-top:8px}
