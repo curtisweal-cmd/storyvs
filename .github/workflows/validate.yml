@@ -20,5 +20,7 @@ jobs:
         run: node scripts/check-app-contracts.mjs
       - name: Check the bots read and keep every story box
         run: node --experimental-strip-types scripts/check-bot-boxes.mjs
+      - name: Check the writing assistant reads the story and the author's request
+        run: node --experimental-strip-types scripts/check-assistant-prompt.mjs
       - name: Run whole bot batches against a stand-in AI
         run: sh scripts/bot-simulation/run.sh

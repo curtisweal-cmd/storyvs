@@ -3,7 +3,9 @@
 **Date:** 24 December 2026
 **Repo:** curtisweal-cmd/storyvs
 **Inspected by:** Claude (builder)
-**Status of the inspection: PARTIAL. Eight items remain unread; see section 4.**
+**Status: CLOSED. Approved by Curtis on 23 December 2026 (Regina time). See `PHASE0-CLOSED.md` for the approval and the items finished after this report.**
+
+The report below is as first written, when the inspection was still partial.
 
 Nothing in this report is a claim that any feature works. It records what was read and what was not.
 
