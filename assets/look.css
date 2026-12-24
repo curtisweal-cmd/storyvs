@@ -133,8 +133,8 @@ body:has(#write.active) .hd-dots{display:grid;place-items:center;width:40px;heig
 .ai-row button:last-child{align-self:center;width:28px;min-height:44px;border:0;border-radius:99px;background:#171115}
 .fmt{margin:0;border:0;border-top:1px solid #675a4b;border-radius:14px 14px 0 0;background:#0b0b0b;color:#d7d7d9}
 .fmt button{height:48px;font:500 21px var(--title)}.fmt #fmUndo,.fmt button[aria-label=Italic],.fmt #fmAlign,.fmt .fm-ch{color:var(--gold-bright)}.fmt #fmRedo:not(:disabled){color:var(--gold-bright)}
-.fmt #fmRedo{order:0;border-right:1px solid #3a3a3a}.fmt button[aria-label=Underline]{border-right:1px solid #3a3a3a}.fmt button[aria-label="Bullet list"]{border-right:1px solid #3a3a3a}
-.fmt .fm-ch{order:1;font:700 14px 'SV Sans',sans-serif}.fmt button:last-child{order:2}
+.fmt #fmRedo{order:0;border-right:1px solid #3a3a3a}.fmt button[aria-label=Underline]{border-right:1px solid #3a3a3a}.fmt button[aria-label="Bullet list"]{border-right:1px solid #3a3a3a}.fmt svg{pointer-events:none}
+.fmt .fm-ch{order:1;font:700 14px 'SV Sans',sans-serif}
 /* Save, publish and new story live in the three dots menu */
 .ws-actions,#publishWrap,#write>.btn,#writeNote{display:none!important}
 /* One slim pull tab opens the story tools: plot, rules and format */
@@ -158,7 +158,7 @@ body:has(#write.active) .hd-dots{display:grid;place-items:center;width:40px;heig
 .lib-top{display:flex;gap:10px;margin-top:6px}#storySearch{flex:1;min-width:0;width:auto;margin:0}.lib-top .btn{flex:none;padding:0 16px;min-height:48px}
 #write .strip input:is(.long,.longer){font-size:var(--fit,13px)}
 @media(max-width:374px){#pageName.long{font-size:17px}}
-.fmt button:is([aria-label=Bold],[aria-label=Underline],[aria-label="Bullet list"],:last-child){color:#d7d7d9}.fmt button:last-child .ic{fill:#d7d7d9}
+.fmt button:is([aria-label=Bold],[aria-label=Underline],[aria-label="Bullet list"]){color:#d7d7d9}
 .story-menu .story-menu-grid button:not(.danger){background:linear-gradient(180deg,#1c1432,#131220);border-color:#675f86}
 
 /* Top strip stays in view, with the two jump arrows beside the logo */
@@ -172,3 +172,20 @@ body.scrolled:not(:has(#write.active)) header{background:#04050a!important;box-s
 @media(max-width:400px){.logo b{font-size:23px}.hd-jump button{width:30px}body:not(:has(#write.active)):has(.hd-jump:not([hidden])) :is(.logo b){font-size:21px}body:has(.hd-jump:not([hidden])) .coins img{width:32px;height:32px}body:has(.hd-jump:not([hidden])) .hd-state{gap:3px;font-size:12px}body:has(.hd-jump:not([hidden])) .hd-name{max-width:76px!important}body:has(#write.active) .logo{gap:5px}body:has(#write.active) .logo i:first-child .ic{width:30px;height:30px}.hd-save{padding-right:10px!important}}
 /* The reading bar sits under the strip, so the arrows stay reachable while a story is read aloud */
 body:not(.ws-focus) .read-bar{top:calc(66px + env(safe-area-inset-top))}
+/* Messages show above the bars and above the keyboard, so they are never hidden and never cover the button just tapped. */
+body:has(#write.active) .toast{bottom:calc(var(--nav-h,64px) + 140px)}body.ws-kb .toast{bottom:calc(var(--kb,0px) + 14px)}body.ws-kb:has(#write.active) .toast{bottom:calc(var(--kb,0px) + 125px)}
+/* The Writing page fills the space between the top strip and the bottom bar, whatever the phone's height or letter size.
+   The page of text gives way, so the two tool bars always sit above the bottom bar. Very short screens scroll instead. */
+body:not(.ws-kb,.ws-ask,.ws-focus):has(#write.active) .app{min-height:0;padding-bottom:var(--nav-h,64px)}
+body:not(.ws-kb,.ws-ask,.ws-focus) #write.active{display:flex;flex-direction:column;height:calc(100dvh - var(--head-h,50px) - var(--nav-h,64px));min-height:340px;padding:0!important}
+body.ws-focus #write.active{display:flex;flex-direction:column;height:var(--seen,100dvh)}body.ws-focus:has(#write.active) .app{min-height:0;padding-bottom:0}
+body:not(.ws-kb,.ws-ask) #write.active .ws-page,body.ws-focus #write.active .ws-page{flex:1 1 0;min-height:0}
+body:not(.ws-kb,.ws-ask) #write.active .ta-wrap,body.ws-focus #write.active .ta-wrap{flex:1 1 0;min-height:60px}
+body:not(.ws-kb,.ws-ask) #write.active #storyBody,body.ws-focus #write.active #storyBody{height:100%!important;min-height:0}
+#write.active>:is(.strip,.ws-status,.dock){flex:none}
+#wsStatus{min-height:34px}body:not(.ws-focus) #wsFocus{display:none}body.ws-focus #wsStatus{display:flex;min-height:52px}
+#wsFocus{min-height:44px;border-color:var(--gold);color:var(--gold-bright)}
+/* On a short screen the Saved button at the top says it; a warning still shows here */
+@media(max-height:640px){body:not(.ws-focus,:has(#hdSave[data-state=warn])) #wsStatus{display:none}}
+/* The formatting bar sits above the assistant's bar, as Curt asked: page, formatting, Play, bottom bar */
+.dock .fmt{margin:0 3px 5px;border:1px solid #675a4b;border-radius:12px;overflow:hidden}
