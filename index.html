@@ -279,8 +279,8 @@ h1,h2,h3,h4{font-weight:600}
 </style>
 <link rel="stylesheet" href="./assets/fantasy.css?v=7">
 <link rel="stylesheet" href="./assets/screens.css?v=14">
-<link rel="stylesheet" href="./assets/writing-tools.css?v=15">
-<link rel="stylesheet" href="./assets/look.css?v=14">
+<link rel="stylesheet" href="./assets/writing-tools.css?v=16">
+<link rel="stylesheet" href="./assets/look.css?v=15">
 </head>
 <body>
 <div class="app">
@@ -1010,13 +1010,15 @@ function coverArt(genre,id){
  let n=0;for(const c of String(id??''))n=(n*31+c.charCodeAt(0))>>>0;
  return './assets/art/'+set[n%set.length]+'.webp';
 }
+// The Library's books use the blue copies, so they sit well on the castle background. A picture made for the story is used as it is.
+const bookCover=(genre,id)=>coverArt(genre,id).replace('./assets/art/','./assets/art/blue/');
 // Filled in by assets/covers.js, which makes a picture for each story.
 let canMakeCover=()=>false,newCover=()=>{};
 function storyCard(s){
  // Tapping a card does nothing on purpose. Everything is in Options, or press and hold.
  const sid=String(s.id).replace(/[^a-zA-Z0-9_-]/g,''),text=String(s.editedBody||s.body||'').trim(),words=text?text.split(/\s+/).length:0;
  const writing=String(editingId)===String(s.id)?'<span class="lib-now">Writing now</span>':'';
- return `<div class="story lib-card" data-sid="${sid}"><div class="book"><img src="${coverArt(s.genre,s.id)}" alt="" loading="lazy" width="360" height="360"><h3${String(s.title||'').length>34?' class="long"':''}>${escapeHtml(s.title||'Untitled')}</h3></div><div class="story-info"><span class="small"><b>${escapeHtml(s.genre||'Other')}</b>${escapeHtml(storyLabel(s))} · ${words.toLocaleString()} words</span>${writing}</div><button type="button" class="btn secondary" aria-label="Options for ${escapeHtml(s.title||'Untitled')}" onclick="openStoryMenu('${sid}')">Options</button></div>`;
+ return `<div class="story lib-card" data-sid="${sid}"><div class="book"><img src="${bookCover(s.genre,s.id)}" alt="" loading="lazy" width="360" height="360"><h3${String(s.title||'').length>34?' class="long"':''}>${escapeHtml(s.title||'Untitled')}</h3></div><div class="story-info"><span class="small"><b>${escapeHtml(s.genre||'Other')}</b>${escapeHtml(storyLabel(s))} · ${words.toLocaleString()} words</span>${writing}</div><button type="button" class="btn secondary" aria-label="Options for ${escapeHtml(s.title||'Untitled')}" onclick="openStoryMenu('${sid}')">Options</button></div>`;
 }
 function toggleLibrarySaved(id){
  const key=String(id),items=selectedLibraryIds(),next=items.includes(key)?items.filter(x=>x!==key):[...items,key];
@@ -2174,7 +2176,7 @@ function openStoryMenu(id){
  const s=findStory(id);if(!s)return;closeStoryMenu();storyMenuId=String(id);const mine=canEdit(s),kept=selectedLibraryIds().includes(String(id)),item=(act,label,cls)=>'<button type="button"'+(cls?' class="'+cls+'"':'')+' onclick="storyMenuAction(\''+act+'\')">'+label+'</button>';
  const back=document.createElement('div');back.id='storyMenuBackdrop';back.className='story-menu-backdrop';
  const words=String(s.editedBody||s.body||'').trim().split(/\s+/).filter(Boolean).length;
- back.innerHTML='<div class="story-menu" role="dialog" aria-modal="true" aria-label="Story options"><div class="story-menu-top"><img src="'+coverArt(s.genre,id)+'" alt=""><div><h3>'+escapeHtml(s.title||'Untitled story')+'</h3><p>'+words.toLocaleString()+' words</p></div></div><div class="story-menu-grid">'+item('read','Read')+(mine?item('edit','Write'):'')+item('speak','Read aloud')+(mine?item('versions','Saved versions')+(canMakeCover(s)?item('cover','New cover picture','wide'):'')+item('continue','AI continue writing · 1 credit','wide'):'')+(s.published&&!mine?item('keep',kept?'Remove from my Library':'Keep in my Library'):'')+(isAdmin&&mine&&s.dbId&&!s.published?item('bot','Have a bot write the next 3 chapters','wide'):'')+(mine?item('delete','Delete story','danger'):'')+'<button type="button" onclick="closeStoryMenu()">Cancel</button></div></div>';
+ back.innerHTML='<div class="story-menu" role="dialog" aria-modal="true" aria-label="Story options"><div class="story-menu-top"><img src="'+bookCover(s.genre,id)+'" alt=""><div><h3>'+escapeHtml(s.title||'Untitled story')+'</h3><p>'+words.toLocaleString()+' words</p></div></div><div class="story-menu-grid">'+item('read','Read')+(mine?item('edit','Write'):'')+item('speak','Read aloud')+(mine?item('versions','Saved versions')+(canMakeCover(s)?item('cover','New cover picture','wide'):'')+item('continue','AI continue writing · 1 credit','wide'):'')+(s.published&&!mine?item('keep',kept?'Remove from my Library':'Keep in my Library'):'')+(isAdmin&&mine&&s.dbId&&!s.published?item('bot','Have a bot write the next 3 chapters','wide'):'')+(mine?item('delete','Delete story','danger'):'')+'<button type="button" onclick="closeStoryMenu()">Cancel</button></div></div>';
  back.addEventListener('click',e=>{if(e.target===back)closeStoryMenu()});document.body.appendChild(back);
 }
 // A yes or no question on the app's own sheet. Resolves true only when the yes button is tapped.
@@ -2361,10 +2363,10 @@ function addSimpleAutosaveStatus(){
 
 <script src="./assets/screens.js?v=11"></script>
 <script src="./assets/writing-tools.js?v=16"></script>
-<script src="./assets/chapters.js?v=4"></script>
+<script src="./assets/chapters.js?v=5"></script>
 <script src="./assets/look.js?v=8"></script>
 <script src="./assets/recovery.js?v=3"></script>
-<script src="./assets/covers.js?v=1"></script>
+<script src="./assets/covers.js?v=2"></script>
 <script src="./assets/bot-approvals.js?v=9"></script>
 <script src="./assets/bot-wheel.js?v=6"></script>
 <script src="./assets/swipe.js?v=4"></script>

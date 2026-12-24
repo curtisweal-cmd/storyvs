@@ -11,7 +11,7 @@ coverArt=function(genre,id){const c=kept()[nameOf(id)];return c&&Date.now()-c.at
 document.addEventListener('error',e=>{
  const img=e.target;if(img.tagName!=='IMG'||!/\/covers\//.test(img.src))return;
  const all=kept(),id=Object.keys(all).find(k=>all[k].url===img.src);if(!id)return;
- delete all[id];store('sv_covers',all);const s=findStory('db'+id);img.src=genreArt(s?.genre,'db'+id);
+ delete all[id];store('sv_covers',all);const s=findStory('db'+id);img.src=(img.closest('.book,.story-menu-top')?bookCover:coverArt)(s?.genre,'db'+id);
 },true);
 async function ask(body){
  const {data,error}=await sb.functions.invoke('story-cover',{body});
