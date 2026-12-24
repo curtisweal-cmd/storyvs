@@ -19,6 +19,9 @@ const savedNow=()=>{
 };
 new MutationObserver(savedNow).observe($('autosaveStatus'),{childList:true,characterData:true,subtree:true});
 refreshWriteStrip();savedNow();
+// The heights of the top strip and the bottom bar change with the phone's letter size, so the Writing page is told the real ones.
+const bars=()=>{for(const [name,el] of [['--head-h',document.querySelector('header')],['--nav-h',document.querySelector('.nav')]])if(el.offsetHeight)document.documentElement.style.setProperty(name,el.offsetHeight+'px')};
+const barsWatch=new ResizeObserver(bars);barsWatch.observe(document.querySelector('header'));barsWatch.observe(document.querySelector('.nav'));bars();
 }
 // The three dots on the Writing page: things to do with the open story.
 function storyDots(){
