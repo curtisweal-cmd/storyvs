@@ -279,7 +279,7 @@ h1,h2,h3,h4{font-weight:600}
 </style>
 <link rel="stylesheet" href="./assets/fantasy.css?v=4">
 <link rel="stylesheet" href="./assets/screens.css?v=8">
-<link rel="stylesheet" href="./assets/writing-tools.css?v=8">
+<link rel="stylesheet" href="./assets/writing-tools.css?v=9">
 <link rel="stylesheet" href="./assets/look.css?v=4">
 </head>
 <body>
@@ -464,6 +464,7 @@ h1,h2,h3,h4{font-weight:600}
 <div id="toast" class="toast"></div><div id="storyActionMenu" style="display:none;position:fixed;left:14px;right:14px;bottom:90px;z-index:10000;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 12px 40px #0005"></div><div class="read-bar" id="readBar" role="group" aria-label="Reading aloud" hidden><span id="assistantReadStatus" aria-live="polite"></span><button type="button" id="assistantReadToggle" onclick="playPause()">Pause</button><button type="button" id="assistantReadStop" onclick="stopReading()">Stop</button></div><button id="writerFloat" class="writer-float" aria-controls="writerFloatMenu" aria-expanded="false" onclick="toggleWriterMenu()">✦ Assistant</button>
 <div id="writerFloatMenu" class="writer-float-menu" style="display:none" role="dialog" aria-label="StoryVerse assistant">
  <div class="assistant-top"><div class="assistant-head"><div><strong>✦ StoryVerse Assistant</strong><div class="small">Your writing companion</div></div><button class="assistant-close" type="button" onclick="toggleWriterMenu(false)" aria-label="Minimize assistant">−</button></div><div class="ws-undo"><button class="btn secondary" type="button" id="editorUndo" onclick="undoEdit()" disabled>↶ Undo</button><button class="btn secondary" type="button" id="editorRedo" onclick="redoEdit()" disabled>↷ Redo</button></div></div>
+ <div class="assistant-chat"><div class="chat-log" id="chatLog" role="log" aria-label="Your talk with the assistant" hidden></div><div class="chat-ask"><textarea class="field" id="chatText" rows="2" maxlength="1000" aria-label="Talk to the assistant" placeholder="Ask about your story, or ask for a change"></textarea><button type="button" class="btn" id="chatGo" onclick="chatSend()">Send<small>1 credit</small></button></div></div>
  <div class="assistant-page active">
   <button class="assistant-action" type="button" onclick="runBookAI('continue')"><span>Continue writing</span><small>The next part, following your plot</small></button>
   <button class="assistant-action" type="button" onclick="runBookAI('edit')"><span>Edit all my work</span><small>Grammar, clarity and flow, start to finish</small></button>
@@ -2253,7 +2254,7 @@ function addSimpleAutosaveStatus(){
 </script>
 
 <script src="./assets/screens.js?v=5"></script>
-<script src="./assets/writing-tools.js?v=6"></script>
+<script src="./assets/writing-tools.js?v=7"></script>
 <script src="./assets/look.js?v=3"></script>
 <script src="./assets/recovery.js?v=3"></script>
 <script src="./assets/bot-approvals.js?v=7"></script>

@@ -37,7 +37,7 @@ function aiReady(){
 }
 function aiBusy(text,canStop){
  aiWorking=!!text;$('aiBusy').hidden=!text;$('aiBusyText').textContent=text||'';$('aiBusyStop').hidden=!canStop;if(!text)aiStop=false;
- document.querySelectorAll('.ai-row button:not(.ai-play),.assistant-action').forEach(b=>{b.disabled=!!text});
+ document.querySelectorAll('.ai-row button:not(.ai-play),.assistant-action,#chatGo,.chat-log .change .btn:not([data-used])').forEach(b=>{b.disabled=!!text});
 }
 async function askAI({ask,...body}){
  // The server reads the plan with every request, so what the author asked for travels at the top of it.
@@ -153,7 +153,7 @@ function putHighlightAway(){
  const ta=$('storyBody');if(document.activeElement!==ta||ta.selectionStart===ta.selectionEnd)return;
  rememberPick();const at=ta.selectionEnd;ta.setSelectionRange(at,at);ta.blur();
 }
-const menuBase=toggleWriterMenu;toggleWriterMenu=function(show){menuBase(show);if($('writerFloatMenu').style.display!=='none')putHighlightAway()};
+const menuBase=toggleWriterMenu;toggleWriterMenu=function(show){menuBase(show);if($('writerFloatMenu').style.display!=='none'){putHighlightAway();chatFresh()}};
 const pickTooLong=p=>wordsIn(p.text)>500||p.text.length>5500;
 function askStep(step){
  // First highlight, with the keyboard kept down. Then say what to change, with the highlight put away.
@@ -213,6 +213,82 @@ async function askStoryAI(kind){
  }catch(e){aiFailed(e)}finally{aiBusy('')}
 }
 
+/* ---- Talk to the assistant, inside the opened menu ----
+   It answers questions, and it can suggest changes. A suggestion is only text until the author taps its button. */
+const CHAT_RULES=`You are talking with the author of this story in a chat. Write your reply to them. The words "return only the replacement" do not apply here.
+- Answer the author's last message in plain, friendly words, 120 words at most. Use only facts from the manuscript and the notes. If the answer is in pages you were not shown, say so.
+- Only if they ask you to change or add story text, put the text after a one-sentence reply, in exactly this form:
+<<<CHANGE
+the exact words now in the story, copied letter for letter, one paragraph at most
+=====
+the new words
+>>>
+or, for new text at the end of the story:
+<<<ADD
+the new text
+>>>
+- At most 3 of these blocks. Change only what they asked for and keep the author's voice. Never say a change has been made: the author decides.
+- If they only asked a question, use no blocks.`;
+let chat=[],chatFor=null,chatOpens=-1;
+function chatFresh(){
+ // The talk belongs to one story. A new story that was just saved is still the same one.
+ if(chatOpens!==storyOpens&&(editingId===null||String(editingId)!==String(chatFor))){chat=[];$('chatLog').replaceChildren();$('chatLog').hidden=true}
+ chatOpens=storyOpens;chatFor=editingId;
+}
+function chatLine(kind,text){
+ const log=$('chatLog'),el=document.createElement('div');el.className=kind;el.textContent=text;log.append(el);log.hidden=false;
+ log.scrollTop=el.offsetTop-log.offsetTop-4;return el;
+}
+function chatParts(text){
+ const changes=[];
+ let say=text.replace(/<{3}\s*(CHANGE|ADD)[ \t]*\n([^]*?)\n?[ \t]*>{3}/gi,(all,kind,inside)=>{
+  if(/add/i.test(kind)){if(inside.trim())changes.push({add:inside.trim()});return ''}
+  const [was,now,...more]=inside.split(/\n[ \t]*={3,}[ \t]*(?:\n|$)/);
+  if(was?.trim()&&now!==undefined&&!more.length)changes.push({was:was.trim(),now:now.trim()});return '';
+ });
+ // A block that was cut off must never be offered as a whole change.
+ const cut=/<{3}\s*(?:CHANGE|ADD)/i.test(say);say=say.replace(/<{3}\s*(?:CHANGE|ADD)[^]*$/i,'').replace(/\n{3,}/g,'\n\n').trim();
+ return {say,changes,cut};
+}
+function findOnce(body,words){
+ // The AI may straighten quotes or change spaces. The words themselves must match, in one place only.
+ const loose=words.trim().split(/\s+/).map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/["“”]/g,'["“”]').replace(/['‘’]/g,"['‘’]").replace(/…|\\\.\\\.\\\./g,'(?:…|\\.\\.\\.)').replace(/[–—]/g,'[–—]')).join('\\s+');
+ const edge='[\\p{L}\\p{N}]',t=words.trim(),whole=(/^[\p{L}\p{N}]/u.test(t)?'(?<!'+edge+')':'')+loose+(/[\p{L}\p{N}]$/u.test(t)?'(?!'+edge+')':'');
+ const hits=[...body.matchAll(new RegExp(whole,'gu'))];return hits.length===1?{start:hits[0].index,end:hits[0].index+hits[0][0].length}:null;
+}
+function chatChange(c){
+ const card=chatLine('change',''),open=storyOpens,id=editingId,part=(name,text)=>{const b=document.createElement('b'),p=document.createElement('p');b.textContent=name;p.textContent=text;card.append(b,p)};
+ if(c.add)part('New text for the end of your story',c.add);else{part('Now',c.was);part('Change it to',c.now||'(taken out)')}
+ if(!c.add&&!findOnce($('storyBody').value,c.was)){part('','The assistant’s copy of these words does not match one place in your story, so change it by hand or ask again.');card.lastElementChild.previousElementSibling.remove();return}
+ const btn=document.createElement('button');btn.type='button';btn.className='btn';btn.textContent=c.add?'Add to my story':'Use this change';card.append(btn);
+ btn.onclick=()=>{
+  const ta=$('storyBody');
+  if(ta.readOnly||aiWorking){showToast('The AI is still working on your story.');return}
+  if(open!==storyOpens&&String(id)!==String(editingId)){showToast('You opened another story, so nothing was changed.');return}
+  const at=c.add?null:findOnce(ta.value,c.was);
+  if(!c.add&&!at){showToast('Those words have changed since then, so nothing was replaced.');return}
+  keepBeforeAI();
+  if(c.add)addAiText(ta.value,c.add);else{replaceRange(at.start,at.end,c.now,at.start,at.start);ta.blur()}
+  picked=null;activeEditId='storyBody';refreshHistory();autosaveWorkingText().catch(e=>console.warn('Post-AI autosave:',e));
+  btn.disabled=true;btn.dataset.used='1';btn.textContent=c.add?'Added':'Changed';showToast('Done. Tap Undo to take it back.');
+ };
+}
+async function chatSend(){
+ const box=$('chatText'),said=box.value.trim();if(!said){showToast('Type your question or what you want changed.');box.focus();return}
+ if(!aiReady())return;if(!toWritingPage())return;
+ chatFresh();const open=storyOpens,before=chat.slice(-6).map(m=>(m.me?'AUTHOR: ':'YOU: ')+m.text.slice(0,700)).join('\n\n');
+ const mine=chatLine('mine',said);box.value='';box.blur();const wait=chatLine('theirs','Thinking…');aiBusy('The assistant is thinking…');
+ try{
+  const text=await askAI({mode:'assist',action:'reply to the author',section:'Your chat reply',words:700,content:before?'The talk so far:\n\n'+before:'(The talk starts now.)',ask:CHAT_RULES+'\n\nTHE AUTHOR SAYS:\n'+said});
+  const r=chatParts(text);if(!r.say&&!r.changes.length)r.say=r.cut?'':'I have nothing to add to that.';
+  if(open!==storyOpens){wait.remove();showResult('The assistant’s answer',[['You opened another story. This was about the last one.',r.say||text]]);return}
+  chat.push({me:true,text:said},{text});
+  aiBusy('');if(r.say)wait.textContent=r.say;else wait.remove();
+  r.changes.slice(0,3).forEach(chatChange);
+  if(r.cut)chatLine('theirs','One suggestion was too long and got cut off, so it is not shown. Ask for a smaller part.');
+  $('chatLog').scrollTop=mine.offsetTop-$('chatLog').offsetTop-4;
+ }catch(e){wait.remove();mine.remove();if(!$('chatLog').children.length)$('chatLog').hidden=true;if(!box.value)box.value=said;aiFailed(e)}finally{aiBusy('')}
+}
 /* ---- A better plot ---- */
 const PLOT_BRIEF=`This section is the plot of the whole book. Replace the rough notes at the bottom with a much stronger plot.
 Work it out silently first: what the main character wants, the wrong belief that holds them back, and the worst thing that could happen to that exact person. Then write the plot.
