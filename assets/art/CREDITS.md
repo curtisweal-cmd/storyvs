@@ -32,5 +32,3 @@ The fantasy pictures below are not paintings. They were cut from the two referen
 pictures the app's owner supplied and enlarged: camp, dusk-tree, ember-castle, fire-keep,
 hub-castle, hub-pines, hub-tree, lantern, mist-castle, night-keep, star-book, vale-castle,
 vale-lake, violet-castle, and everything in assets/ui.
-
-assets/art/blue holds blue copies of the fantasy pictures, used for the book covers in the Library.

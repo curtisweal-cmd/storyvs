@@ -1,6 +1,6 @@
 // Auto chapters: puts chapter breaks into a long story at natural stopping places.
 // Runs on the phone, uses no AI and no credits, and never changes a word of the story.
-const CHAPTER_SIZES=[['Short',1500],['Medium',2600],['Long',4000]];
+const CHAPTER_SIZES=[['Short',1000],['Medium',2600],['Long',4000]];
 const SCENE_LINE=/^\s*(?:[*#~•⁂-]\s*){3,}$|^\s*⁂\s*$/;
 // Headings the app does not number but the writer put there: they are left alone and start a section too.
 const OTHER_HEADING=/^\s*(?:#{1,3}\s+\S.{0,90}|(?:prologue|epilogue|interlude)\b[^.!?]{0,60}|(?:chapter|part|book)\s+(?:[ivxlc]+|\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b[^.!?]{0,90})$/i;
@@ -75,20 +75,24 @@ function autoChapters(){
  if(ta.readOnly){showToast('Wait until the AI is done.');return}
  if(!text.trim()){showToast('Write or paste your story first.');return}
  let size=CHAPTER_SIZES[1][1],plan=null;
- // A story too short for medium chapters starts on short ones.
- if(!planChapters(text,size).added)size=CHAPTER_SIZES[0][1];
+ // The longest shorter setting that would split something, if there is one.
+ const shorter=from=>CHAPTER_SIZES.map(s=>s[1]).filter(w=>w<from).reverse().find(w=>planChapters(text,w).added);
+ if(!planChapters(text,size).added)size=shorter(size)||CHAPTER_SIZES[0][1];
  const back=document.createElement('div');back.className='story-menu-backdrop';
- back.innerHTML='<div class="story-menu auto-ch" role="dialog" aria-modal="true" aria-label="Auto chapters"><h3>Auto chapters</h3><p>Breaks go where a scene or paragraph ends. Your words stay the same. Free, no credits.</p><div class="bw-chips" role="group" aria-label="Chapter length">'+CHAPTER_SIZES.map(([n,w])=>'<button type="button" class="bw-chip" data-size="'+w+'">'+n+'<small>about '+w.toLocaleString()+' words</small></button>').join('')+'</div><p class="auto-sum" role="status"></p><ol class="auto-list" tabindex="0" aria-label="Chapters"></ol><div class="story-menu-grid"><button type="button" data-act="close">Cancel</button><button type="button" data-act="go"></button></div></div>';
+ back.innerHTML='<div class="story-menu auto-ch" role="dialog" aria-modal="true" aria-label="Auto chapters"><h3>Auto chapters</h3><p>Breaks go where a scene or paragraph ends. Your words stay the same. Free, no credits.</p><div class="bw-chips" role="group" aria-label="Chapter length">'+CHAPTER_SIZES.map(([n,w])=>'<button type="button" class="bw-chip" data-size="'+w+'">'+n+'<small>about '+w.toLocaleString()+' words</small></button>').join('')+'</div><p class="auto-sum" role="status"></p><ol class="auto-list" tabindex="0" aria-label="Chapters"></ol><div class="story-menu-grid"><button type="button" data-act="close">Cancel</button><button type="button" class="auto-go" data-act="go"></button></div></div>';
  const show=()=>{
-  plan=planChapters(text,size);const n=plan.added;
+  plan=planChapters(text,size);const n=plan.added,next=n?0:shorter(size),long=plan.list.map(c=>c.words),most=Math.max(...long),least=Math.min(...long);
+  const now=long.length===1?'This story is one chapter of '+most.toLocaleString()+' words':'Your '+long.length+' chapters are '+(least===most?'':least.toLocaleString()+' to ')+most.toLocaleString()+' words long';
   back.querySelectorAll('[data-size]').forEach(b=>{const on=Number(b.dataset.size)===size;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
-  back.querySelector('.auto-sum').textContent=n?'Adds '+n+(n===1?' chapter break':' chapter breaks')+'. Your story will have '+plan.list.length+' chapters.'+(plan.renumbered?' Later chapters get new numbers to match.':''):size===CHAPTER_SIZES[0][1]?'Your chapters are already short enough. Nothing to add.':'Nothing to add at this length. Try shorter chapters, or keep it as it is.';
+  back.querySelector('.auto-sum').textContent=n?'Adds '+n+(n===1?' chapter break':' chapter breaks')+'. Your story will have '+plan.list.length+' chapters.'+(plan.renumbered?' Later chapters get new numbers to match.':''):now+(next?', so none needs splitting at this length. A shorter length would.':', which is already short. Auto chapters only splits chapters of about '+(CHAPTER_SIZES[0][1]*1.4).toLocaleString()+' words or more. Use + Chapter to add a break yourself.');
   back.querySelector('.auto-list').innerHTML=plan.list.map(c=>'<li'+(c.fresh?' class="new"':'')+'><b>'+escapeHtml(c.name)+(c.fresh?' <i>new</i>':'')+'</b><span>'+c.words.toLocaleString()+' words</span><em>'+escapeHtml(c.start.length>90?c.start.slice(0,88).trimEnd()+'…':c.start)+'</em></li>').join('');
   back.querySelector('.auto-list').scrollTop=0;
-  const go=back.querySelector('[data-act=go]');go.disabled=!n;go.textContent=n?'Add '+n+(n===1?' break':' breaks'):'Nothing to add';
+  const go=back.querySelector('.auto-go');go.hidden=!n&&!next;go.dataset.act=n?'go':'shorter';go.dataset.next=next||'';go.textContent=n?'Add '+n+(n===1?' break':' breaks'):'Use shorter chapters';
+  back.querySelector('[data-act=close]').textContent=n||next?'Cancel':'Close';back.querySelector('[data-act=close]').classList.toggle('wide',go.hidden);
  };
  back.addEventListener('click',e=>{
   const b=e.target.closest('button');if(b?.dataset.size){size=Number(b.dataset.size);show();return}
+  if(b?.dataset.act==='shorter'){size=Number(b.dataset.next);show();return}
   if(e.target!==back&&!b?.dataset.act)return;back.remove();if(b?.dataset.act!=='go')return;
   if(ta.value!==text||ta.readOnly){showToast('The story changed, so nothing was added. Open Auto chapters again.');return}
   setBody(plan.text);showToast(plan.added+(plan.added===1?' chapter break':' chapter breaks')+' added. The Undo arrow takes '+(plan.added===1?'it':'them')+' out.');
