@@ -180,9 +180,12 @@ body:not(.ws-kb,.ws-ask,.ws-focus):has(#write.active) .app{min-height:0;padding-
 body:not(.ws-kb,.ws-ask,.ws-focus) #write.active{display:flex;flex-direction:column;height:calc(100dvh - var(--head-h,50px) - var(--nav-h,64px));min-height:340px;padding:0!important}
 body.ws-focus #write.active{display:flex;flex-direction:column;height:var(--seen,100dvh)}body.ws-focus:has(#write.active) .app{min-height:0;padding-bottom:0}
 body:not(.ws-kb,.ws-ask) #write.active .ws-page,body.ws-focus #write.active .ws-page{flex:1 1 0;min-height:0}
-body:not(.ws-kb,.ws-ask) #write.active #storyBody,body.ws-focus #write.active #storyBody{flex:1 1 0;height:auto!important;min-height:60px}
+body:not(.ws-kb,.ws-ask) #write.active .ta-wrap,body.ws-focus #write.active .ta-wrap{flex:1 1 0;min-height:60px}
+body:not(.ws-kb,.ws-ask) #write.active #storyBody,body.ws-focus #write.active #storyBody{height:100%!important;min-height:0}
 #write.active>:is(.strip,.ws-status,.dock){flex:none}
 #wsStatus{min-height:34px}body:not(.ws-focus) #wsFocus{display:none}body.ws-focus #wsStatus{display:flex;min-height:52px}
 #wsFocus{min-height:44px;border-color:var(--gold);color:var(--gold-bright)}
 /* On a short screen the Saved button at the top says it; a warning still shows here */
 @media(max-height:640px){body:not(.ws-focus,:has(#hdSave[data-state=warn])) #wsStatus{display:none}}
+/* The formatting bar sits above the assistant's bar, as Curt asked: page, formatting, Play, bottom bar */
+.dock .fmt{margin:0 3px 5px;border:1px solid #675a4b;border-radius:12px;overflow:hidden}
