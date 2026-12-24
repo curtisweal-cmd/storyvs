@@ -220,3 +220,10 @@ body:has(#settings.active,#admin.active) .app{background:linear-gradient(180deg,
 /* The page follows the finger. Clipping keeps it from widening the screen while it moves. */
 main{overflow-x:clip}
 #suggestions{padding-top:14px}
+/* Minimize: a labeled button, big enough for a thumb */
+.assistant-close{display:flex!important;align-items:center!important;gap:6px!important;flex:none;width:auto!important;height:44px!important;padding:0 14px 0 10px!important;border:1.5px solid var(--gold)!important;border-radius:12px!important;font:700 15px 'SV Sans',sans-serif!important;color:#fff!important}
+.assistant-close svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:400px){.assistant-head strong{font-size:20px}}
+/* Focus mode sits beside + Chapter */
+.fmt button.fm-focus{order:1;flex:0 0 46px;align-content:center;gap:2px;border-right:1px solid #3a3a3a;color:var(--gold-bright);font:600 11.5px/1 'SV Sans',sans-serif}.fm-focus .ic{width:17px!important;height:17px!important}
+.fmt button.fm-ch{order:2}
