@@ -10,8 +10,11 @@ import { buildPromptContext, normalizeStoryContext, type StoryContext } from "./
 export const CONTENT_LIMIT = 6000;
 const INSTRUCTION_LIMIT = 3000;
 const FIELD_LIMIT = 3000;
-const OPENING_LIMIT = 2900;
-const RECENT_LIMIT = 12000;
+/** Tried in order when a small AI limit is tight. Boxes are only shortened after the manuscript has been. */
+const FIELD_STEPS = [FIELD_LIMIT, 1500, 900, 500];
+const MANUSCRIPT_LIMIT = 14900;
+/** The least story text an answer can be written from, in characters. */
+const LEAST_MANUSCRIPT = { writing: 6000, editing: 2400 };
 /** Older copies of the app put the author's request in the plan, because the server ignored `instruction`. */
 const PLAN_REQUEST = /^WHAT THE AUTHOR WANTS/;
 
@@ -23,14 +26,52 @@ export type AssistantPrompt =
 const record = (value: unknown): Record<string, unknown> =>
   value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
 
-/** The start of the book and its latest pages. A gap in between is named, never hidden. */
-export function manuscriptExcerpt(story: string): string {
-  if (story.length <= OPENING_LIMIT + RECENT_LIMIT) return story;
-  const left = story.length - OPENING_LIMIT - RECENT_LIMIT;
-  return `[OPENING PAGES]\n${story.slice(0, OPENING_LIMIT)}\n[${left} characters in the middle are not shown. Do not guess what happens there.]\n[LATEST PAGES]\n${story.slice(-RECENT_LIMIT)}`;
+/**
+ * What the author's boxes are for. Without this the AI treats them as background,
+ * or writes the low point and the ending as soon as it reads them.
+ */
+const WRITING_GUIDE = `HOW THE AUTHOR'S CHOICES GUIDE THIS STORY:
+- They decide the story. Where a choice above says something, write that, not your own idea.
+- Point of view, tense, tone, pacing, audience and content level hold in every sentence. DIALOGUE is how much of the scene is spoken aloud. ENDING is the kind of ending the whole book is heading for. FORMAT is the kind of text this is: letters, text messages, diary entries and screenplays must look like that.
+- They all describe one book, so read them together: the rules and format shape how each plot point and structure step is told, and the histories, setting, objects and secrets are what it is told with.
+- Plot, chapter ideas and structure steps are the road. Work out which one the manuscript has reached and move toward the next. Do not skip ahead.
+- The turn, the low point, the ending and the secrets belong to later unless the manuscript has got there. Prepare for them quietly. Do not give them away.
+- World rules, continuity notes, character histories, the timeline and the constraints are never broken.
+- If a choice clashes with something that has already happened in the manuscript, what happened stands.
+- Never mention these notes in the story.`;
+const EDITING_GUIDE = `HOW THE AUTHOR'S CHOICES GUIDE THIS PART: keep to the point of view, tense, tone, audience and content level above, and never contradict the author's boxes. They are there to guide you, not to be added to the text.`;
+
+/** A rough count that errs high. Other alphabets take more tokens for each letter than English does. */
+export function estimateTokens(text: string): number {
+  const wide = text.replace(/[\x00-\x7f]/g, "").length;
+  return Math.ceil((text.length - wide) / 3.8 + wide / 1.7);
 }
 
-export function buildAssistantPrompt(b: AssistantRequest): AssistantPrompt {
+/** The start of the book and its latest pages. A gap in between is named, never hidden. */
+export function manuscriptExcerpt(story: string, limit = MANUSCRIPT_LIMIT): string {
+  if (story.length <= limit) return story;
+  const opening = Math.floor(limit / 5), recent = limit - opening;
+  return `[OPENING PAGES]\n${story.slice(0, opening)}\n[${story.length - limit} characters in the middle are not shown. Do not guess what happens there.]\n[LATEST PAGES]\n${story.slice(-recent)}`;
+}
+
+/**
+ * tokenBudget is the most this prompt may take. Some free AI services refuse a longer one outright,
+ * so filling in every box must not stop the AI from answering: story text gives way first, then long boxes.
+ */
+export function buildAssistantPrompt(b: AssistantRequest, tokenBudget = Infinity): AssistantPrompt {
+  const least = b.mode === "assist" && b.action !== "continue" ? LEAST_MANUSCRIPT.editing : LEAST_MANUSCRIPT.writing;
+  let built = composePrompt(b, FIELD_LIMIT, MANUSCRIPT_LIMIT);
+  for (const fieldLimit of FIELD_STEPS) {
+    for (let shown = MANUSCRIPT_LIMIT; ; shown = Math.max(least, shown - 1500)) {
+      built = composePrompt(b, fieldLimit, shown);
+      if (!built.ok || estimateTokens(built.prompt) <= tokenBudget) return built;
+      if (shown === least) break;
+    }
+  }
+  return built;
+}
+
+function composePrompt(b: AssistantRequest, fieldLimit: number, manuscriptLimit: number): AssistantPrompt {
   const words = [150, 350, 700].includes(Number(b.words)) ? Number(b.words) : 350;
   const assisting = b.mode === "assist";
   const section = String(b.section || "writing section").slice(0, 80);
@@ -48,20 +89,25 @@ export function buildAssistantPrompt(b: AssistantRequest): AssistantPrompt {
   const fields = Object.fromEntries(
     Object.entries(plan)
       .filter(([key]) => key !== requestKey && key !== "format")
-      .map(([key, value]) => [key, typeof value === "string" ? value.slice(0, FIELD_LIMIT) : value]),
+      .map(([key, value]) => [key, typeof value === "string" ? value.slice(0, fieldLimit) : value]),
   );
-  const context = buildPromptContext(normalizeStoryContext({
+  const choices = normalizeStoryContext({
     ...fields,
     title: String(b.title || "Untitled").slice(0, 200),
     genre: String(b.genre || "Other").slice(0, 60),
     description: String(b.description || "").slice(0, 1500),
-  }) as StoryContext, FIELD_LIMIT);
+  }) as Record<string, unknown>;
+  // The shared context only knows some of the choices on the screen. "Children" and "Series" must arrive as chosen.
+  for (const [key, chosen] of [["audience", plan.audience], ["bookLength", plan.length]]) {
+    if (typeof chosen === "string" && chosen.trim()) choices[key as string] = chosen.trim().slice(0, 60);
+  }
+  const context = buildPromptContext(choices as unknown as StoryContext, fieldLimit);
 
   const story = String(b.story || "");
   const started = story.trim() !== "";
-  const parts = [context];
+  const parts = [context, assisting && !continuing ? EDITING_GUIDE : WRITING_GUIDE];
   if (started) {
-    parts.push(`THE MANUSCRIPT SO FAR${assisting && !continuing ? " (for continuity only, do not return it)" : ""}:\n<manuscript>\n${manuscriptExcerpt(story)}\n</manuscript>`);
+    parts.push(`THE MANUSCRIPT SO FAR${assisting && !continuing ? " (for continuity only, do not return it)" : ""}:\n<manuscript>\n${manuscriptExcerpt(story, manuscriptLimit)}\n</manuscript>`);
   }
 
   if (assisting && !continuing) {
