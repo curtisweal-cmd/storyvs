@@ -2,16 +2,14 @@
 {
 const stripSync=()=>{
  const text=$('chapterTitle').value.trim()||'Chapter 1',m=text.match(/^(chapter\s+[\w-]+)\s*[:.|\-–—]*\s*(.*)$/i),genre=$('storyGenre').value||'Fantasy';
- $('stripCh').textContent=m?m[1]:text;$('stripName').textContent=m?m[2]:'';
- if(!$('stripName').textContent)$('wsChapters').textContent=$('wsChapters').textContent.replace(/^ · /,'');
- // The strip carries the number, so the page heading shows the name alone. Tapping it edits the whole line.
+ // The page heading shows the chapter's name alone when it has one. Tapping it edits the whole line.
  const name=m&&m[2]||text;$('pageName').textContent=name;$('pageName').className=name.length>34?'longer':name.length>17?'long':'';
  $('stripGenre').textContent=genre;
  const art=coverArt(genre,editingId??'new');if($('stripArt').getAttribute('src')!==art)$('stripArt').src=art;
 };
 // Long titles shrink to fit the strip before they are cut short.
 const fit=(el,size,least)=>{if(!el.clientWidth)return;do el.style.setProperty('--fit',size+'px');while(el.scrollWidth>el.clientWidth&&(size-=.5)>=least)};
-const fitStrip=()=>{fit($('storyTitle'),14.5,11);fit($('stripName').parentElement,12.5,10);fit($('stripCh'),14.5,11)};
+const fitStrip=()=>{fit($('storyTitle'),14.5,11)};
 new ResizeObserver(fitStrip).observe(document.querySelector('.strip'));document.fonts?.ready.then(fitStrip);
 const stripBase=refreshWriteStrip;refreshWriteStrip=function(words){stripBase(words);stripSync();fitStrip()};
 for(const [id,ev] of [['chapterTitle','input'],['storyGenre','change']])$(id).addEventListener(ev,()=>refreshWriteStrip());
