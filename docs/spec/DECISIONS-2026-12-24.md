@@ -43,8 +43,9 @@ training policy is unknown are treated as training, and excluded.
 ## D-04 · When the free bots run out for the day
 
 - **Paid Gemini writes the rest of the batch.**
-- **Monthly cap: $20** for all paid Gemini use, checking and writing together. This replaces the
-  old $30 `BOT_MONTHLY_BUDGET_CENTS` default.
+- **Monthly cap: $30** for all paid Gemini use, checking and writing together. *(Agreed as $20 earlier
+  on 24 Dec. Curtis changed it to $30 later the same day. $30 is the code default of
+  `BOT_MONTHLY_BUDGET_CENTS`, so the live setting already matches and nothing needs setting.)*
 - When the cap is reached, the batch **pauses**, every finished chapter stays saved, Curtis gets
   **one** notification, and the batch carries on with the free bots when their limits reset.
   The cap is never exceeded.
@@ -118,9 +119,9 @@ Decided by Curtis. Nothing here is built yet.
   signed-in user is the one row in `admins`, and refuses outright if there is more than one row
   (`ownerAccount()`). Beta testers cannot start a batch. Batches spend the server's AI keys within
   the bot budget, never a writer's credits.
-- **Bot budget is $20 a month (D-04).** It is **not yet in force:** the live server still uses the old
-  $30 default, because the `BOT_MONTHLY_BUDGET_CENTS` secret is unset. Set it to `2000`. Nobody chose
-  $30.
+- **Bot budget is $30 a month (D-04, as changed by Curtis on 24 Dec).** It is already in force: the
+  `BOT_MONTHLY_BUDGET_CENTS` secret is unset, so the code default of 3000 applies. PR #62, which would
+  have set $20, was closed unmerged.
 - **Beta testers Bela and Jimi:** 100 AI generations per calendar month, free Plus, no Stripe record
   (master handover §11).
 - **Content:** one dial (Clean, Mild or Mature) with no explicit content at any level, locked 22 Dec
