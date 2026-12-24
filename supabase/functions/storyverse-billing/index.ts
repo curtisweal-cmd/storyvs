@@ -17,14 +17,14 @@ const reply = (body: unknown, status = 200) =>
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const stripeKey = env("STRIPE_SECRET_KEY");
+const stripeKey = (env("STRIPE_SECRET_KEY") || "").replace(/[^A-Za-z0-9_]/g, "");
 const priceId = env("STORYVERSE_PLUS_PRICE_ID");
 const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
 // Where Stripe sends people back to (the full app address, including /storyvs).
 const APP_URL = (env("APP_URL") || "https://curtisweal-cmd.github.io/storyvs").replace(/\/+$/, "");
 
 async function stripe(path: string, params: URLSearchParams, idempotencyKey?: string) {
-  if (!stripeKey) throw new Error("Stripe is not configured on the server.");
+  if (!/^sk_(test|live)_[A-Za-z0-9]+$/.test(stripeKey)) throw new Error("Stripe secret key is missing or malformed. Update STRIPE_SECRET_KEY in Supabase Edge Function secrets using the full Stripe secret key (sk_test_… or sk_live_…). No payment was taken.");
   const r = await fetch("https://api.stripe.com/v1/" + path, {
     method: "POST",
     headers: { Authorization: "Bearer " + stripeKey, "Content-Type": "application/x-www-form-urlencoded", ...(idempotencyKey ? {"Idempotency-Key": idempotencyKey} : {}) },
@@ -54,6 +54,21 @@ Deno.serve(async (req) => {
 
     if (action === "checkout") {
       if (!priceId || !stripeKey) return reply({ error: "StoryVerse Plus is not configured yet. No payment was taken." }, 503);
+      // Keep paid checkout in Stripe TEST mode until StoryVerse beta testing is complete.
+      if (!/^sk_test_[A-Za-z0-9]+$/.test(stripeKey)) {
+        return reply({ error: "Paid Plus checkout is paused until Stripe test mode is configured. No payment was taken." }, 503);
+      }
+      // Verify the configured Stripe Price is exactly CAD $6.99 billed monthly.
+      const priceResponse = await fetch("https://api.stripe.com/v1/prices/" + encodeURIComponent(priceId), {
+        headers: { Authorization: "Bearer " + stripeKey },
+      });
+      const configuredPrice = await priceResponse.json().catch(() => ({}));
+      if (!priceResponse.ok || !configuredPrice.active ||
+          configuredPrice.currency !== "cad" || configuredPrice.unit_amount !== 699 ||
+          configuredPrice.recurring?.interval !== "month" ||
+          (configuredPrice.recurring?.interval_count ?? 1) !== 1) {
+        return reply({ error: "StoryVerse Plus test price is missing or does not match CAD $6.99/month. No payment was taken." }, 503);
+      }
       const { data: existing } = await admin.from("storyverse_subscriptions")
         .select("stripe_customer_id,status").eq("user_id", user.id).maybeSingle();
       if (existing?.status === "active" || existing?.status === "trialing") {
@@ -101,7 +116,9 @@ Deno.serve(async (req) => {
 
     return reply({ error: "Unknown billing action." }, 400);
   } catch (e) {
-    console.error("storyverse-billing:", (e as Error).message);
+    const message = (e as Error).message || "Billing request failed.";
+    console.error("storyverse-billing:", message);
+    if (/Stripe secret key is missing or malformed/i.test(message)) return reply({ error: message }, 503);
     return reply({ error: "Billing request failed. No payment was confirmed." }, 500);
   }
 });

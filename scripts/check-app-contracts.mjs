@@ -87,15 +87,7 @@ const sqlBuiltins = new Set([
 // committed. Presence was recorded from the live database in
 // BOT-FIXES-REMAINING.md ("Database facts confirmed during this pass").
 // Remove a name here as soon as its definition lands in supabase/migrations.
-const liveOnlyFunctions = new Set([
-  "admin_adjust_credits",
-  "append_story_with_versions",
-  "approve_story_bot_batch",
-  "claim_story_bot_batch",
-  "reject_story_bot_batch",
-  "save_story_with_versions",
-  "sv_activate_beta_plus",
-]);
+const liveOnlyFunctions = new Set([]);
 
 // 1) RP51 drift from code: every .rpc("name") call, in the frontend or in an Edge
 //    Function, must resolve to a committed function. This is the class that

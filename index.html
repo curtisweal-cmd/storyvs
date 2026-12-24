@@ -384,7 +384,7 @@ h1,h2,h3,h4{font-weight:600}
 </div>
 
 <div class="plus" id="membershipBox"><div><b>Plus for beta testers</b><span class="small">$6.99 CAD a month for 100 AI generations. Opens on launch day.</span><span class="small" id="membershipStatus"></span></div>
-<button class="btn secondary" type="button" id="membershipBuy" onclick="startMembership()">Join Plus</button><button class="btn secondary" type="button" id="membershipBeta" style="display:none" onclick="activateBetaPlus()">Turn on free beta Plus</button></div>
+<button class="btn secondary" type="button" id="membershipBuy" onclick="startMembership()">Join Plus</button></div>
 </div>
 <div class="pnl"><div class="pnl-h"><i data-ic="flame" data-icc="g"></i><h3>Writing Streak</h3></div><div class="strk" id="acStreak"></div></div>
 <div class="sts"><div><b><i data-ic="open"></i><span id="stStories">0</span></b>Stories</div><div><b><i data-ic="pencil"></i><span id="stWords">0</span></b>Words</div></div>
@@ -1343,7 +1343,7 @@ async function loadMembership(){
   const {data,error}=await sb.from('storyverse_subscriptions').select('status,current_period_end,cancel_at_period_end,stripe_customer_id').eq('user_id',me.id).maybeSingle();
   if(error)throw error;
   membershipActive=!!data&&['active','trialing'].includes(data.status);
-  const beta=data?.status==='beta'&&(!data.current_period_end||new Date(data.current_period_end)>new Date());$('membershipBeta').style.display=isAdmin&&!membershipActive&&!beta?'block':'none';
+  const beta=data?.status==='beta'&&(!data.current_period_end||new Date(data.current_period_end)>new Date());
   const status=$('membershipStatus'),buy=$('membershipBuy'),manage=$('membershipManage');
   if(!status)return;
   if(beta){status.textContent='Free beta Plus is on. You get 100 AI generations each calendar month.';buy.style.display='none';manage.style.display='none';return}
@@ -1371,11 +1371,6 @@ async function billingAction(action){
   if(!data?.url)throw new Error('Stripe did not return a checkout link.');
   window.location.href=data.url;
  }catch(e){showToast(e.message||'Billing is not ready yet.');if(btn){btn.disabled=false;btn.textContent=btn.dataset.old||'Try again'}}
-}
-async function activateBetaPlus(){
- const btn=$('membershipBeta');btn.disabled=true;
- try{const {error}=await sb.rpc('sv_activate_beta_plus');if(error)throw error;await loadMembership();showToast('Free beta Plus is on. No payment was taken.')}
- catch(e){showToast('Could not turn on beta Plus: '+(e?.message||'please try again.'))}finally{btn.disabled=false}
 }
 function startMembership(){billingAction('checkout')}
 function manageMembership(){billingAction('portal')}
@@ -1944,9 +1939,10 @@ async function adminLoad(){$('adminBody').innerHTML='<p class="small">Loading…
   sb.from('ideas').select('*').order('created_at',{ascending:false}).limit(300),
   sb.from('art').select('*').order('created_at',{ascending:false}).limit(300),
   sb.from('purchases').select('*').order('created_at',{ascending:false}).limit(300)]);
+ const pl=await sb.from('storyverse_subscriptions').select('user_id,status,current_period_end').limit(500);
  const err=[pr,wa,st,id,ar,pu].find(r=>r.error);
  if(err){$('adminBody').innerHTML='<div class="notice">Could not load admin data: '+escapeHtml(err.error.message)+'</div>';return}
- adminData={profiles:pr.data,wallets:wa.data,stories:st.data,ideas:id.data,art:ar.data,purchases:pu.data,views:{}};
+ adminData={profiles:pr.data,wallets:wa.data,stories:st.data,ideas:id.data,art:ar.data,purchases:pu.data,plus:pl.error?null:pl.data,views:{}};
  try{const vw=await sb.from('story_views').select('story_id,viewed_at').order('viewed_at',{ascending:false}).limit(5000);if(!vw.error)(vw.data||[]).forEach(v=>{const o=adminData.views[v.story_id]||(adminData.views[v.story_id]={n:0,last:v.viewed_at});o.n++})}catch(e){}
  adminRender()}
 function adminTab(t){adminAt=t;document.querySelectorAll('#adminTabs .tabbtn').forEach(b=>b.classList.toggle('on',b.dataset.at===t));adminRender()}
@@ -1963,8 +1959,8 @@ function adminRender(){const approvals=adminAt==='approvals',rewards=adminAt==='
   const tile=(n,l,t)=>`<button type="button" class="card admin-tile" onclick="adminTab('${t}')"><span class="bignum">${n}</span><span class="small">${l} ›</span></button>`;
   b.innerHTML=`<div class="admin-tiles">${tile(d.profiles.length,'People','people')}${tile(d.stories.length,'Stories','stories')}${tile(cr,'Credits people hold','people')}${tile(salesTotal(real),'Sales, real money','sales')}${tile(tests,'Test purchases','sales')}${tile(recoveryCopies().length,'Recovery copies','recovery')}</div>${aBtn('↻ Refresh','adminLoad()')}`;return}
  if(adminAt==='activity'){const rows=activityItems();b.innerHTML=rows.length?rows.slice(0,80).map(x=>aRow(x.what,x.who+' · '+new Date(x.at).toLocaleString(),x.btn)).join(''):'<div class="empty">Nothing has happened yet.</div>';return}
- if(adminAt==='people'){b.innerHTML=d.profiles.length?d.profiles.map(p=>{const w=d.wallets.find(x=>x.user_id===p.id);const bal=w?w.balance:0;
-   return aRow(escapeHtml(p.name||'(no name)'),`${bal} credits · joined ${aDate(p.created_at)} · ${d.stories.filter(s=>s.user_id===p.id).length} stories`,aBtn('Give credits',`adminGiveCredits('${p.id}')`)+aBtn('Set credits',`adminCredits('${p.id}',${bal})`))}).join(''):'<div class="empty">No profiles yet.</div>';return}
+ if(adminAt==='people'){b.innerHTML=d.profiles.length?d.profiles.map(p=>{const w=d.wallets.find(x=>x.user_id===p.id);const bal=w?w.balance:0,plus=plusKind(p.id);
+   return aRow(escapeHtml(p.name||'(no name)'),`${plus==='free'?'<b>Free Plus</b> · ':plus==='paid'?'<b>Paid Plus</b> · ':plus==='unknown'?'Plus could not load · ':''}${bal} credits · joined ${aDate(p.created_at)} · ${d.stories.filter(s=>s.user_id===p.id).length} stories`,aBtn('Give credits',`adminGiveCredits('${p.id}')`)+aBtn('Set credits',`adminCredits('${p.id}',${bal})`)+(plus==='free'?aBtn('Remove Plus',`adminPlus('${p.id}',false)`,1):plus==='none'?aBtn('Give Plus',`adminPlus('${p.id}',true)`):''))}).join(''):'<div class="empty">No profiles yet.</div>';return}
  if(adminAt==='stories'){b.innerHTML=d.stories.length?d.stories.map(s=>aRow(escapeHtml(s.title||'Untitled'),`${s.ai_generated?'✦ AI · ':''}${escapeHtml(s.author||aName(s.user_id))} · ${escapeHtml(s.genre||'')} · ${s.published?'Published':'Draft'} · ${aDate(s.updated_at)}${d.views[s.id]?` · 👁 ${d.views[s.id].n} reads, last ${new Date(d.views[s.id].last).toLocaleString()}`:' · 👁 0 reads'}`,
    aBtn(s.published?'Unpublish':'Publish',`adminPublish(${s.id},${!s.published})`)+aBtn('Delete',`adminDelete('stories',${s.id})`,1))).join(''):'<div class="empty">No stories yet.</div>';return}
  if(adminAt==='sales'){const real=d.purchases.filter(x=>!isTestSale(x));b.innerHTML=`<p class="small">Real money: <b>${salesTotal(real)}</b> from ${real.length} purchase${real.length===1?'':'s'}. Test purchases are marked and not counted.</p>`+(d.purchases.length?d.purchases.map(x=>aRow(`${escapeHtml(x.pack||'Credit pack')} · ${x.credits} credits`,`${isTestSale(x)?'<b>TEST</b> · ':''}${escapeHtml(aName(x.user_id))} · $${((x.amount||0)/100).toFixed(2)} ${escapeHtml((x.currency||'').toUpperCase())} · ${aDate(x.created_at)}`)).join(''):'<div class="empty">No purchases yet.</div>')}}
@@ -2019,6 +2015,21 @@ async function adjustCredits(uid,amount,reason){
   showToast(aName(uid)+' now has '+row.new_balance+' credits.');if(uid===me.id){walletAt=0;loadWallet(true)}await adminLoad();
  }catch(e){console.warn('Credits:',e);showToast('Credits were not changed: '+(e?.message||'please try again.'))}
  finally{creditsBusy=false}
+}
+// Free Plus is given here and nowhere else. The database checks this is an admin and leaves paid memberships alone.
+function plusKind(uid){if(!adminData.plus)return 'unknown';const x=adminData.plus.find(r=>r.user_id===uid);
+ return !x?'none':x.status==='beta'?'free':['active','trialing','past_due','unpaid','incomplete','paused'].includes(x.status)?'paid':'none'}
+let plusBusy=false;
+async function adminPlus(uid,on){
+ if(plusBusy)return;const name=aName(uid);
+ if(!confirm(on?'Give '+name+' free Plus? They get 100 AI generations each month, and nobody is charged.':'Remove free Plus from '+name+'? Their stories and credits stay as they are.'))return;
+ plusBusy=true;
+ try{
+  const {data,error}=await sb.rpc('admin_set_beta_plus',{p_user_id:uid,p_on:on});
+  if(error)throw error;if(data!==(on?'beta':'inactive'))throw new Error('The database did not confirm the change.');
+  showToast(on?name+' now has free Plus.':name+' no longer has free Plus.');if(uid===me.id)loadMembership();await adminLoad();
+ }catch(e){console.warn('Plus:',e);showToast('Plus was not changed: '+(e?.code==='PGRST202'?'the database update for this button has not been run yet.':e?.message||'please try again.'))}
+ finally{plusBusy=false}
 }
 async function adminPublish(id,on){const {error}=await sb.from('stories').update({published:on,updated_at:new Date().toISOString()}).eq('id',id);
  if(error){showToast('Could not change it: '+error.message);return}showToast(on?'Story published.':'Story hidden.');await adminLoad();loadCloud()}
