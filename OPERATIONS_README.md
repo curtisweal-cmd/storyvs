@@ -102,7 +102,7 @@ The 40 live migration-history entries:
 
 - Two bot schedules exist: Dark Fantasy and Romance; both were observed **inactive**.
 - No active series-bot schedule was observed.
-- `story-bot` and `story-series` have hard release locks set to false and require the internal schedule token.
+- `story-bot` has a hard release lock set to false. `story-series` is closed since Phase 3 and only answers 410 (see docs/spec/PHASE3.md).
 - Keep all schedules inactive and locks closed until ownership, append-only persistence, genre locking, review, publication consent, budget, rollback and phone-acceptance gates are proven.
 - Never invoke a bot against production manuscripts as a test.
 
@@ -110,7 +110,7 @@ The 40 live migration-history entries:
 
 ### Genre lock — canonical migration already exists
 
-The canonical migration is already on `main` at `supabase/migrations/202612220002_genre_lock_and_batch_publish_guard.sql`. It contains a read-first Step 1, genre-lock changes, and a guard against published batches with zero chapters. **Do not create or apply a second competing genre-lock patch.** Run its Step 1 first, preserve the output, and follow its staged instructions. Step 4 is commented and must remain so until explicitly reviewed.
+The canonical migration is already on `main` at `supabase/migrations/202612220002_genre_lock_and_batch_publish_guard.sql`. It contains a read-first Step 1, genre-lock changes, and a guard against published batches with zero chapters. **Superseded on 24 December 2026 by `sql/live/3-story-bots.sql`, which holds both guards.** Do not run the older file as well. Before that: Run its Step 1 first, preserve the output, and follow its staged instructions. Step 4 is commented and must remain so until explicitly reviewed.
 
 The migration file being present on `main` does not prove it has been applied to production. The live migration history must be checked separately.
 

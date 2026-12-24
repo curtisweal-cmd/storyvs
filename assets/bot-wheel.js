@@ -1,6 +1,6 @@
 /* Storyvs Bot Wheel
  * Lives in Admin page › Bots. The owner picks a bot and a story, writes an optional
- * direction, sets each writing bot's options, and starts a three-chapter batch.
+ * direction, sets each writing bot's options, and starts a batch of 1, 3 or 5 chapters.
  * The batch runs through the existing story-bot pipeline and always waits in
  * Approvals: nothing is published until the owner approves it.
  *
@@ -91,6 +91,7 @@
     if (Array.isArray(r.data?.books)) { books = r.data.books; unfinished = r.data.unfinished || []; server = "ready"; }
     else server = r.status === 400 ? "old" : r.status === 401 ? "signin" : "down";
     keepDirection(); render();
+    loadTeam();
   };
   window.renderBotWheel = () => { keepDirection(); render(); };
   const mineToWrite = () => books.filter((b) => !b.bot || b.bot === bot);
@@ -121,6 +122,37 @@
       <select id="botStory" class="field"><option value="new"${now ? "" : " selected"}>Start a new book</option>${group("This bot's books", list.filter((b) => b.bot))}${group("Your other stories", list.filter((b) => !b.bot))}</select>
       ${now && !now.bot ? '<p class="small">Only one bot can add to a story, so this one will belong to the bot you picked.</p>' : ""}`;
   }
+
+  /* How much to write. A new book also gets a genre and a reading age; a story already begun keeps its own. */
+  const SIZES = [1, 3, 5], LENGTHS = [2200, 2600, 3000, 3500, 4000, 5000], AGES = ["Young Adult", "Adult", "Middle Grade"];
+  const plural = (n) => n + (n === 1 ? " chapter" : " chapters");
+  function plan() {
+    const saved = read("sv_wheel_plan_" + bot, {}) || {}, has = (list, v, d) => (list.includes(v) ? v : d);
+    return { chapters: has(SIZES, saved.chapters, 3), words: has(LENGTHS, saved.words, 2600), genre: has(genres(), saved.genre, ""), audience: has(AGES, saved.audience, AGES[0]) };
+  }
+  const setPlan = (change) => write("sv_wheel_plan_" + bot, { ...plan(), ...change });
+  const genres = () => [...($("storyGenre")?.options || [])].map((o) => o.value).filter((g) => g && g !== "Other");
+  function planPicker(now) {
+    const p = plan(), pick = (id, label, items, cur) => `<div><label for="${id}">${label}</label><select id="${id}" class="field">${items.map(([v, n]) => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></div>`;
+    return `<div class="bw-gkey" id="bwSizeName">How many chapters?</div>
+      <div class="bw-seg bw-three" role="radiogroup" aria-labelledby="bwSizeName">${SIZES.map((n) => `<button type="button" role="radio" aria-checked="${p.chapters === n}" class="${p.chapters === n ? "on" : ""}" data-size="${n}">${n}</button>`).join("")}</div>
+      <div class="bw-two">${pick("bwWords", "Chapter length", LENGTHS.map((n) => [n, "About " + n.toLocaleString() + " words"]), p.words)}
+      ${now ? "" : pick("bwGenre", "Genre", [["", "This bot's usual"], ...genres().map((g) => [g, g])], p.genre) + pick("bwAge", "Written for", AGES.map((a) => [a, a]), p.audience)}</div>`;
+  }
+  const at = (iso) => new Date(iso).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" });
+  function stoppedCard(u) {
+    const total = u.chapters || 3, why = u.moved || (u.working ? "It is writing now." : u.reason || "It stopped part way.");
+    const next = u.moved ? "You can only set it aside. A copy of its chapters is kept."
+      : u.working ? "" : u.resume_at ? "The free bots are ready again " + at(u.resume_at) + ". Tap Carry on after that." : "Tap Carry on and it starts from where it got to.";
+    return `<div class="bw-summary"><b>${nameOf(u.bot)}: ${esc(u.title)}</b><p class="small">${u.chapters_written} of ${plural(total)} done. ${esc(why)} ${next}</p><div class="toolbar">${u.moved ? "" : `<button type="button" class="btn secondary" data-carry="${esc(u.run_id)}" data-carry-bot="${esc(u.bot)}">${u.working ? "Watch it" : "Carry on"}</button>`}${u.working ? "" : `<button type="button" class="btn ghost" data-aside="${esc(u.run_id)}" data-carry-bot="${esc(u.bot)}">Set aside</button>`}</div></div>`;
+  }
+  async function setAside(id, run) {
+    if (!await askYes("Set this batch aside?", "It stops for good and its chapters are not added to your story. A copy of them is kept.", "Yes, set it aside")) return;
+    const r = await botCall({ action: "set_aside", bot: id, run_id: run });
+    if (!r.data) { showToast(r.msg || "Could not reach the bots. Try again in a minute."); return; }
+    try { if (JSON.parse(localStorage.getItem("sv_bot_run_" + id))?.id === run) localStorage.removeItem("sv_bot_run_" + id); } catch (_) { /* nothing saved */ }
+    showToast("Set aside."); window.loadBotBooks();
+  }
   const leftOver = () => typeof botRunning !== "undefined" && botRunning ? [] : unfinished;
   const nameOf = (id) => id === "romance" ? "Romance" : "Dark Fantasy";
 
@@ -128,12 +160,14 @@
     return Object.entries(choices).map(([k, v]) => k + ": " + (Array.isArray(v) ? v.join(", ") : v));
   }
 
-  function render(view) {
+  let asking = false; // The "Ready to write" box is open. It stays open when the page refreshes itself.
+  function render() {
     const panel = $("botWheelPanel");
     if (!panel) return;
     const direction = read("sv_wheel_direction_" + bot, "");
     useWanted();
     const now = story(), left = leftOver().find((u) => u.bot === bot);
+    const p = plan(), size = p.chapters;
     const running = typeof botRunning !== "undefined" && botRunning;
     const ring = BOTS.map((b, i) => {
       const angle = (i / BOTS.length) * 2 * Math.PI - Math.PI / 2;
@@ -150,23 +184,24 @@
     }).join("")}</div>` : `<p class="small bw-hint">Tap a bot on the wheel to see and change its options. Every list always has one option chosen, so the bots are always guided.</p>`;
 
     panel.innerHTML = `
-      ${leftOver().map((u) => `<div class="bw-summary"><b>${nameOf(u.bot)}: ${esc(u.title)}</b><p class="small">${u.chapters_written} of 3 chapters done. ${u.working ? "It is writing now." : "It stopped part way."} You can approve it when all 3 are done.</p><button type="button" class="btn secondary" data-carry="${esc(u.run_id)}" data-carry-bot="${esc(u.bot)}">${u.working ? "Watch it" : "Carry on"}</button></div>`).join("")}
+      ${leftOver().map(stoppedCard).join("")}
       <div class="bw-seg" role="radiogroup" aria-label="Which bot writes">
         ${[["dark-fantasy", "Dark Fantasy"], ["romance", "Romance"]].map(([id, n]) => `<button type="button" role="radio" aria-checked="${bot === id}" class="${bot === id ? "on" : ""}" data-bot="${id}">${n}</button>`).join("")}
       </div>
       ${storyPicker()}
+      ${planPicker(now)}
       <label for="botWheelDirection">Your direction <span class="small">(optional)</span></label>
       <textarea id="botWheelDirection" class="field" rows="3" maxlength="3000" placeholder="What should happen? e.g. Demi finds out Curtis is secretly rich. Leave empty and the bots follow the options you have selected.">${esc(direction)}</textarea>
       <p class="small bw-note">What you write here steers the chapters and comes first. If it is empty, the bots follow your selected options with only a little freedom.</p>
       <div class="bw-wheel" aria-label="Writing bots">${ring}
-        <button type="button" class="bw-center" ${running || server !== "ready" ? "disabled" : ""} data-go="summary"><b>Write</b><span>3 chapters</span></button>
+        <button type="button" class="bw-center" ${running || server !== "ready" ? "disabled" : ""} data-go="summary"><b>Write</b><span>${plural(size)}</span></button>
       </div>
       ${boxHtml}
-      ${view === "summary" ? `<div class="bw-summary"><h4>Ready to write</h4>
-        <p class="small"><b>Bot:</b> ${bot === "romance" ? "Romance" : "Dark Fantasy"} · 3 chapters, written and checked one at a time, then held for your approval.</p>
-        <p class="small"><b>Story:</b> ${now ? esc(now.title) + ", next 3 chapters" : "A new book"}</p>
-        ${left ? `<p class="small"><b>Heads up:</b> this bot has an unfinished batch for ${esc(left.title)}, ${left.chapters_written} of 3 chapters done. Starting this one leaves those chapters behind. To keep them, tap Back, then ${left.working ? "Watch it" : "Carry on"}.</p>` : ""}
-        <p class="small">This uses your AI keys, within the monthly limit.</p>
+      ${asking && !running && server === "ready" ? `<div class="bw-summary" id="bwReady"><h4>Ready to write</h4>
+        <p class="small"><b>Bot:</b> ${bot === "romance" ? "Romance" : "Dark Fantasy"} · ${plural(size)} of about ${p.words.toLocaleString()} words. Each one is written, then checked by a different bot, then held for your approval.</p>
+        <p class="small"><b>Story:</b> ${now ? esc(now.title) + ", next " + plural(size) : "A new book" + (p.genre ? ", " + esc(p.genre) : "") + ", " + esc(p.audience)}</p>
+        ${left ? `<p class="small"><b>Heads up:</b> this bot has an unfinished batch for ${esc(left.title)}, ${left.chapters_written} of ${plural(left.chapters || 3)} done. Starting this one leaves those chapters behind.${left.moved ? "" : ` To keep them, tap Back, then ${left.working ? "Watch it" : "Carry on"}.`}</p>` : ""}
+        <p class="small">The free bots go first. Paid AI is only the backup, up to $${cap()} a month.</p>
         <p class="small"><b>Your direction:</b> ${direction.trim() ? esc(direction.trim()) : "None – the selected options guide the bots."}</p>
         <details><summary class="small">Your selected options</summary><ul class="small">${summaryLines().map((l) => `<li>${esc(l)}</li>`).join("")}</ul></details>
         <div class="toolbar"><button type="button" class="btn" data-go="start">${left ? "Leave it and start this" : "Start writing"}</button><button type="button" class="btn secondary" data-go="back">Back</button></div></div>` : ""}
@@ -179,6 +214,8 @@
     const t = e.target.closest("button");
     if (!t) return;
     if (t.dataset.carry) { carryOnBot(t.dataset.carryBot, t.dataset.carry); return; }
+    if (t.dataset.aside) { setAside(t.dataset.carryBot, t.dataset.aside); return; }
+    if (t.dataset.size) { keepDirection(); setPlan({ chapters: Number(t.dataset.size) }); return render(); }
     if (t.dataset.bot) { keepDirection(); bot = t.dataset.bot; write("sv_wheel_bot", bot); choices = loadChoices(); return render(); }
     if (t.dataset.box) { keepDirection(); openBox = openBox === t.dataset.box ? null : t.dataset.box; return render(); }
     if (t.dataset.opt !== undefined) {
@@ -192,9 +229,13 @@
       } else choices[label] = opt;
       saveChoices(); return render();
     }
-    if (t.dataset.go === "summary") { keepDirection(); render("summary"); return document.querySelector(".bw-summary")?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
-    if (t.dataset.go === "back") { keepDirection(); return render(); }
+    if (t.dataset.go === "summary") { keepDirection(); asking = true; render(); return $("bwReady")?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+    if (t.dataset.go === "back") { keepDirection(); asking = false; return render(); }
     if (t.dataset.go === "start") return start();
+  });
+  document.addEventListener("change", (e) => {
+    const field = { bwWords: "words", bwGenre: "genre", bwAge: "audience" }[e.target?.id];
+    if (field) { keepDirection(); setPlan({ [field]: field === "words" ? Number(e.target.value) : e.target.value }); render(); }
   });
   document.addEventListener("change", (e) => { if (e.target && e.target.id === "botStory") { keepDirection(); write("sv_wheel_story_" + bot, e.target.value); render(); } });
   document.addEventListener("input", (e) => { if (e.target && e.target.id === "botWheelDirection") keepDirection(); });
@@ -205,14 +246,14 @@
   }
 
   async function start() {
-    keepDirection();
+    keepDirection(); asking = false;
     if (typeof runBotBatch !== "function") return;
     if (!sb) { showToast("The bots could not be reached. Your choices are saved."); return; }
     const flat = {};
     for (const [k, v] of Object.entries(choices)) flat[k] = Array.isArray(v) ? v.join(", ") : v;
     const wheel = { direction: read("sv_wheel_direction_" + bot, "").trim(), choices: flat };
     const now = story(), left = leftOver().find((u) => u.bot === bot);
-    const started = runBotBatch(bot, wheel, now ? { story_id: now.story_id } : { new_book: true }, left?.run_id);
+    const started = runBotBatch(bot, wheel, { ...plan(), ...(now ? { story_id: now.story_id } : { new_book: true }) }, left?.run_id);
     // The direction was for this batch; options stay selected for next time.
     write("sv_wheel_direction_" + bot, "");
     const box = $("botWheelDirection"); if (box) box.value = "";
@@ -220,9 +261,75 @@
     await started;
   }
 
+  /* The writing bots: who is writing, trying one out, dropping one, and what the checkers said in the last 30 days. */
+  let crew = null, tried = {}, busyBot = "";
+  const cap = () => Math.round((crew?.cap_cents ?? 3000) / 100);
+  const KEYS = { cloudflare: "Needs the two Cloudflare keys", groq: "Needs the Groq key", openrouter: "Needs the OpenRouter key" };
+  const KINDS = { plan: "Plan", chapter: "Chapter", continuity: "Fit between chapters", "creative-director": "Final read" };
+  async function loadTeam() {
+    const r = await botCall({ action: "bots" });
+    if (Array.isArray(r.data?.writers)) { crew = r.data; renderTeam(); }
+  }
+  // Findings come back in several shapes. Show the sentences in them, whatever the shape.
+  function sentences(value, out = []) {
+    if (typeof value === "string") { if (value.trim().length > 3) out.push(value.trim()); }
+    else if (Array.isArray(value)) value.forEach((v) => sentences(v, out));
+    else if (value && typeof value === "object") Object.values(value).forEach((v) => sentences(v, out));
+    return out;
+  }
+  function writerRow(w) {
+    const say = tried[w.id], can = crew.records_ready;
+    const state = w.dropped ? "Dropped" : !w.has_key ? KEYS[w.service] || "Needs a key" : w.on_team ? "Ready" : "Reserve, steps in if you drop one";
+    return `<li class="bw-writer"><div class="bw-wrow"><div><b>${esc(w.name)}</b><span class="small">${esc(state)}</span></div>
+      <div class="bw-wbtns">${w.has_key && !w.dropped ? `<button type="button" class="btn ghost" data-try="${esc(w.id)}" aria-label="Try ${esc(w.name)}"${busyBot ? " disabled" : ""}>${busyBot === w.id ? "Writing…" : "Try"}</button>` : ""}${can ? `<button type="button" class="btn ghost" data-${w.dropped ? "keep" : "drop"}="${esc(w.id)}" aria-label="${w.dropped ? "Bring back" : "Drop"} ${esc(w.name)}">${w.dropped ? "Bring back" : "Drop"}</button>` : ""}</div></div>
+      ${say ? `<p class="small" role="status">${esc(say)}</p>` : ""}</li>`;
+  }
+  function checkRow(c) {
+    const lines = sentences(c.findings).slice(0, 12), name = (KINDS[c.kind] || c.kind) + (c.kind === "chapter" && c.chapter ? " " + c.chapter : "");
+    return `<details class="bw-check"><summary><b>${esc(name)}</b> · ${esc(c.story_title || "New book")} · ${Number(c.score || 0)} of 100<span class="small">${esc(at(c.created_at))}. Written by ${esc(c.writer)}, checked by ${esc(c.checker)}.</span></summary>
+      ${lines.length ? `<ul class="small">${lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` : '<p class="small">Nothing to fix.</p>'}
+      <button type="button" class="btn ghost" data-delcheck="${Number(c.id)}">Delete this record</button></details>`;
+  }
+  function renderTeam() {
+    const host = $("botTeamBox");
+    if (!host || !crew) return;
+    const open = [...host.querySelectorAll("details[id][open]")].map((d) => d.id), ready = crew.writers.filter((w) => w.on_team && w.has_key).length;
+    const money = "$" + (Number(crew.spent_cents || 0) / 100).toFixed(2);
+    host.innerHTML = `<h3>The writing bots</h3>
+      <p class="small">${ready} of ${crew.writers.filter((w) => w.on_team).length} are ready. They are free, and their services do not train on your writing. A different bot checks each chapter. Paid Gemini is the backup: ${money} of $${cap()} used this month.</p>
+      ${crew.records_ready ? "" : '<p class="small">Dropping a bot and keeping check records start after the database update.</p>'}
+      <details id="bwCrew"><summary>See the bots</summary><ul class="bw-crew">${crew.writers.map(writerRow).join("")}</ul></details>
+      ${crew.records_ready ? `<details id="bwChecks"><summary>What the checkers said (${crew.checks.length})</summary><p class="small">Kept for 30 days, then deleted by itself.</p>${crew.checks.length ? crew.checks.map(checkRow).join("") : '<p class="small">Nothing yet.</p>'}</details>` : ""}`;
+    host.hidden = false;
+    open.forEach((id) => { if ($(id)) $(id).open = true; });
+  }
+  document.addEventListener("click", async (e) => {
+    const t = e.target.closest?.("#botTeamBox button");
+    if (!t) return;
+    const { try: tryId, drop, keep, delcheck } = t.dataset, failed = "Could not reach the bots. Try again in a minute.";
+    if (tryId) {
+      if (busyBot) return;
+      busyBot = tryId; delete tried[tryId]; renderTeam();
+      const r = await botCall({ action: "try_bot", id: tryId });
+      busyBot = ""; tried[tryId] = r.data?.ok ? r.data.text : r.data?.reason || r.msg || failed; return renderTeam();
+    }
+    if (drop || keep) {
+      const name = crew.writers.find((w) => w.id === (drop || keep))?.name;
+      if (drop && !await askYes("Drop " + name + "?", "It stops writing and checking, and the next reserve steps in. You can bring it back any time.", "Yes, drop it")) return;
+      const r = await botCall({ action: drop ? "drop_bot" : "keep_bot", id: drop || keep });
+      if (r.data?.writers) crew = r.data; else showToast(r.msg || failed);
+      return renderTeam();
+    }
+    if (delcheck) {
+      const r = await botCall({ action: "delete_check", id: Number(delcheck) });
+      if (!r.data) return showToast(r.msg || failed);
+      crew.checks = crew.checks.filter((c) => c.id !== Number(delcheck)); renderTeam();
+    }
+  });
+
   function sync() {
     const admin = typeof isAdmin !== "undefined" && isAdmin === true;
-    if (admin) build(); else $("botWheelPanel")?.remove();
+    if (admin) build(); else { $("botWheelPanel")?.remove(); crew = null; if ($("botTeamBox")) { $("botTeamBox").hidden = true; $("botTeamBox").replaceChildren(); } }
     if ($("rowBots")) $("rowBots").hidden = !admin;
   }
   if (typeof checkAdmin === "function") {

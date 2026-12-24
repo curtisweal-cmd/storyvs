@@ -170,6 +170,8 @@ header{position:relative!important;top:auto!important;padding:6px 14px!important
  .pair{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-items:start}
 }
 .bot-wheel-panel label{margin-top:0!important}
+.bw-three{grid-template-columns:1fr 1fr 1fr}.bw-two{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;margin-bottom:10px}.bw-two>div:only-child,.bw-two>div:first-child{grid-column:1/-1}
+#botTeamBox h3{margin:0 0 4px}#botTeamBox summary{cursor:pointer;font-weight:700;min-height:44px;padding:11px 0}.bw-crew{list-style:none;margin:0;padding:0}.bw-writer{border-top:1px solid var(--line);padding:8px 0}.bw-wrow{display:flex;justify-content:space-between;align-items:center;gap:8px}.bw-wrow .small{display:block}.bw-wbtns{display:flex;gap:6px;flex-shrink:0}.bw-wbtns .btn{padding:8px 10px;min-height:44px}.bw-check{border-top:1px solid var(--line)}.bw-check summary .small{display:block;font-weight:400}.bw-check ul{padding-left:18px}
 .bw-node{background:linear-gradient(#4f0db7,#2a0868);border-color:#aa4be3}.bw-node span{font-size:12px}.bw-node{width:72px;height:72px;margin:-36px 0 0 -36px}.bw-node b{line-height:0}.bw-wheel{height:290px}
 .bw-center b{font:700 19px var(--title)}.bw-center span{font-size:13px}.bw-chip{min-height:44px;font-size:14px;padding:7px 14px}.bw-gkey{font-size:15px}.bw-box h4,.bw-summary h4{font:700 21px var(--title)}
 #adminTabs .tabbtn{flex-basis:30%}

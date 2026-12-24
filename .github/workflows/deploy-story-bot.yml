@@ -1,13 +1,13 @@
 name: Deploy the story bot
 
 # Started by hand only. "compare" changes nothing. "deploy" keeps a copy of the live
-# version first and puts story-bot and its reviewer, story-review, live from main.
+# version first and puts story-bot, its reviewer story-review, and the closed story-series live from main.
 # It never touches the database, secrets, schedules or any other function.
 on:
   workflow_dispatch:
     inputs:
       action:
-        description: compare changes nothing, deploy puts story-bot and story-review live
+        description: compare changes nothing, deploy puts story-bot, story-review and story-series live
         type: choice
         options: [compare, deploy]
         default: compare
@@ -46,11 +46,14 @@ jobs:
           mkdir -p "$RUNNER_TEMP/live/supabase"
           printf 'project_id = "live"\n' > "$RUNNER_TEMP/live/supabase/config.toml"
           cd "$RUNNER_TEMP/live"
-          supabase functions list --project-ref "$PROJECT_REF" | grep -E 'NAME|story-(bot|review)' || true
+          supabase functions list --project-ref "$PROJECT_REF" | grep -E 'NAME|story-(bot|review|series)' || true
           supabase functions download story-bot --project-ref "$PROJECT_REF" --use-api
           mkdir -p "$RUNNER_TEMP/live-review/supabase"
           cp supabase/config.toml "$RUNNER_TEMP/live-review/supabase/config.toml"
           (cd "$RUNNER_TEMP/live-review" && supabase functions download story-review --project-ref "$PROJECT_REF" --use-api)
+          mkdir -p "$RUNNER_TEMP/live-series/supabase"
+          cp supabase/config.toml "$RUNNER_TEMP/live-series/supabase/config.toml"
+          (cd "$RUNNER_TEMP/live-series" && supabase functions download story-series --project-ref "$PROJECT_REF" --use-api)
           test -n "$(find "$RUNNER_TEMP/live-review/supabase/functions" -path '*story-review*' -name index.ts -size +0)"
           test -n "$(find supabase/functions -name '*.ts' -size +0 | head -1)"
           find supabase/functions -type f
@@ -61,6 +64,7 @@ jobs:
           path: |
             ${{ runner.temp }}/live/supabase/functions
             ${{ runner.temp }}/live-review/supabase/functions
+            ${{ runner.temp }}/live-series/supabase/functions
           if-no-files-found: error
       - name: Show what is different
         run: |
@@ -76,6 +80,7 @@ jobs:
         run: |
           supabase functions deploy story-review --project-ref "$PROJECT_REF" --use-api --no-verify-jwt --yes
           supabase functions deploy story-bot --project-ref "$PROJECT_REF" --use-api --no-verify-jwt --yes
+          supabase functions deploy story-series --project-ref "$PROJECT_REF" --use-api --no-verify-jwt --yes
       - name: Check it is up and still locked to strangers
         if: inputs.action == 'deploy'
         run: |
@@ -84,3 +89,5 @@ jobs:
             code=$(curl -s -o /tmp/out -w '%{http_code}' -X POST "https://$PROJECT_REF.supabase.co/functions/v1/$f" -H 'content-type: application/json' -d '{"bot":"romance"}')
             cat /tmp/out; echo; echo "$f status $code"; test "$code" = 401
           done
+          code=$(curl -s -o /tmp/out -w '%{http_code}' -X POST "https://$PROJECT_REF.supabase.co/functions/v1/story-series" -d '{}')
+          cat /tmp/out; echo; echo "story-series status $code"; test "$code" = 410

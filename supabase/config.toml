@@ -15,8 +15,6 @@ verify_jwt = false
 [functions.story-review]
 verify_jwt = false
 
-# Series worker remains hard-locked. Its handler checks the dedicated
-# schedule token itself; platform JWT verification is disabled to match the
-# live function setting. No series cron job is active.
+# Closed. It only answers that series chapters are bot batches now.
 [functions.story-series]
 verify_jwt = false
