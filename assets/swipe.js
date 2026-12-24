@@ -8,7 +8,7 @@ let from=null;
 const scrollsSideways=el=>{for(;el&&el!==document.body;el=el.parentElement)if(el.scrollWidth>el.clientWidth+1&&/auto|scroll/.test(getComputedStyle(el).overflowX))return true;return false};
 const highlighted=()=>{const el=document.activeElement;return String(getSelection())!==''||el?.id==='storyBody'&&el.selectionStart!==el.selectionEnd};
 // Nothing moves while the keyboard, focus mode, a menu or the assistant is open, or while words are highlighted.
-const busy=()=>$('writerFloatMenu').style.display!=='none'||document.body.matches('.ws-kb,.ws-focus')||!!document.querySelector('.ws-drawer.on,.story-menu-backdrop')||(window.visualViewport?.scale||1)>1.05||highlighted();
+const busy=()=>$('writerFloatMenu').style.display!=='none'||document.body.matches('.ws-kb,.ws-focus')||!!document.querySelector('.ws-drawer.on,.side.on,.story-menu-backdrop')||(window.visualViewport?.scale||1)>1.05||highlighted();
 function slideIn(dir){
  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
  // Parts pinned to the screen stay still: moving the page around them would make them jump.
