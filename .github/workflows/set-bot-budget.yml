@@ -1,0 +1,38 @@
+name: Set the bot budget
+
+# Started by hand only. Sets ONE Edge Function secret, BOT_MONTHLY_BUDGET_CENTS, to the owner's
+# decided monthly cap for paid AI use by the bots (D-04, 24 Dec 2026: $20 = 2000 cents).
+# It changes no code, no database, no schedule and no other secret.
+on:
+  workflow_dispatch:
+    inputs:
+      cents:
+        description: Monthly cap in cents (owner decision D-04 is 2000 = $20)
+        type: choice
+        options: ["2000"]
+        default: "2000"
+
+permissions:
+  contents: read
+
+jobs:
+  set-budget:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: zneearpfdxhtongxzynd
+    steps:
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Check the key is there
+        run: |
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then echo "::error::Add the SUPABASE_ACCESS_TOKEN secret first."; exit 1; fi
+      - name: Before (names only, values are never shown)
+        run: supabase secrets list --project-ref "$PROJECT_REF" | grep -E 'NAME|BOT_MONTHLY_BUDGET_CENTS' || echo "BOT_MONTHLY_BUDGET_CENTS is not set (the code default of 3000 applies)"
+      - name: Set the budget
+        run: supabase secrets set "BOT_MONTHLY_BUDGET_CENTS=${{ inputs.cents }}" --project-ref "$PROJECT_REF"
+      - name: After
+        run: supabase secrets list --project-ref "$PROJECT_REF" | grep -E 'NAME|BOT_MONTHLY_BUDGET_CENTS'
