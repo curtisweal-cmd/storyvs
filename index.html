@@ -280,11 +280,11 @@ h1,h2,h3,h4{font-weight:600}
 <link rel="stylesheet" href="./assets/fantasy.css?v=6">
 <link rel="stylesheet" href="./assets/screens.css?v=13">
 <link rel="stylesheet" href="./assets/writing-tools.css?v=12">
-<link rel="stylesheet" href="./assets/look.css?v=9">
+<link rel="stylesheet" href="./assets/look.css?v=10">
 </head>
 <body>
 <div class="app">
-<header><div class="brand"><div class="logo" role="img" aria-label="StoryVerse"><i data-ic="open"></i><i data-ic="feather"></i><b>Story<em>Verse</em></b></div><div class="hd-jump" id="hdJump" role="group" aria-label="Jump" hidden><button type="button" id="jumpTop" aria-label="Go to the top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14M12 21V9M6.500 14L12 8.500 17.500 14"/></svg></button><button type="button" id="jumpEnd" aria-label="Go to the bottom"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14M12 3v12M6.500 10l5.500 5.500L17.500 10"/></svg></button></div><div class="hd-right"><button type="button" class="hd-save" id="hdSave" aria-label="Save this story" onclick="saveStory()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.500 12.500l4 4 7-8.500"/></svg><span>Saved</span></button><button type="button" class="hd-dots" aria-label="Story menu" aria-haspopup="dialog" onclick="storyDots()"><i></i></button><button class="coins" aria-label="Your account" onclick="go('settings')"><img src="./assets/ui/avatar.webp" alt=""><span><b class="hd-name" id="hdName"></b><span class="hd-state" id="coinCount">Log in</span></span></button></div></div></header>
+<header><div class="brand"><div class="logo" role="img" aria-label="StoryVerse"><i data-ic="open"></i><i data-ic="feather"></i><b>Story<em>Verse</em></b></div><div class="hd-jump" id="hdJump" role="group" aria-label="Jump"><button type="button" id="jumpTop" aria-label="Go to the top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14M12 21V9M6.500 14L12 8.500 17.500 14"/></svg></button><button type="button" id="jumpEnd" aria-label="Go to the bottom"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14M12 3v12M6.500 10l5.500 5.500L17.500 10"/></svg></button></div><div class="hd-right"><button type="button" class="hd-save" id="hdSave" aria-label="Save this story" onclick="saveStory()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.500 12.500l4 4 7-8.500"/></svg><span>Saved</span></button><button type="button" class="hd-dots" aria-label="Story menu" aria-haspopup="dialog" onclick="storyDots()"><i></i></button><button class="coins" aria-label="Your account" onclick="go('settings')"><img src="./assets/ui/avatar.webp" alt=""><span><b class="hd-name" id="hdName"></b><span class="hd-state" id="coinCount">Log in</span></span></button></div></div></header>
 
 <main>
 <section id="stories" class="page"><div class="lib-top"><input class="field" id="storySearch" type="search" aria-label="Search your library" placeholder="Search titles, genres or authors…" oninput="renderStories()"><button class="btn" onclick="newStory()">New story</button></div><div class="ttl"><h2>Library</h2></div><div id="storyList"></div><section id="libraryVersionPanel" class="card" style="display:none;padding:14px;margin-top:14px"><div class="row" style="justify-content:space-between;align-items:center"><h3 id="libraryVersionTitle" style="margin:0">Saved versions</h3><button class="btn ghost" onclick="closeLibraryVersions()">Close</button></div><p class="small">Choose a previous saved version to restore it in the editor. Your current draft is preserved first.</p><div id="libraryVersionList" class="toolbar"></div></section></section>
@@ -2310,25 +2310,43 @@ function addSimpleAutosaveStatus(){
 <script src="./assets/bot-approvals.js?v=7"></script>
 <script src="./assets/bot-wheel.js?v=4"></script>
 <script src="./assets/swipe.js?v=3"></script>
-<script src="./assets/jump.js?v=2"></script>
+<script src="./assets/jump.js?v=3"></script>
 <script>
-// A phone can keep this page open for days. When a newer version is live, offer it.
+// A phone can keep this page open for days, or open a saved older copy. When a newer version is live,
+// load it by itself if nothing has been touched since the app opened, and otherwise offer it.
+let appTouched = false;
+["pointerdown", "keydown", "input"].forEach(type =>
+  addEventListener(type, () => { appTouched = true; }, { capture: true, once: true, passive: true }));
+function loadNewVersion(live) {
+  // Never in the middle of a sign-in, and once for each new version, so a copy that stays old can't reload over and over.
+  if (/[?#&](code|access_token|refresh_token|token_hash)=/.test(location.href)) return false;
+  try {
+    if (appTouched || sessionStorage.getItem("sv_auto_update") === String(live)) return false;
+    sessionStorage.setItem("sv_auto_update", String(live));
+  } catch (_) { return false; }
+  flushWriting();
+  location.reload();
+  return true;
+}
 async function checkForUpdate() {
   if (document.visibilityState !== "visible" || botRunning || $("updateBar")) return;
   try {
     const live = Date.parse((await fetch("./index.html", { method: "HEAD", cache: "no-store" })).headers.get("last-modified") || "");
     const mine = Date.parse(document.lastModified);
     if (!live || !mine || live <= mine + 2000) return;
+    if (botRunning || $("updateBar") || loadNewVersion(live)) return;
     const bar = document.createElement("button");
     bar.id = "updateBar"; bar.type = "button"; bar.className = "btn";
     bar.style.cssText = "position:fixed;left:14px;right:14px;top:78px;z-index:80;margin:auto;max-width:490px";
     bar.textContent = "New version ready. Tap to update.";
-    bar.onclick = () => { if (botRunning) { showToast("Let the bot finish first."); return; } location.reload(); };
+    bar.onclick = () => { if (botRunning) { showToast("Let the bot finish first."); return; } flushWriting(); location.reload(); };
     document.body.append(bar);
   } catch (_) { /* offline: try again next time */ }
 }
 document.addEventListener("visibilitychange", checkForUpdate);
+window.addEventListener("online", checkForUpdate);
 setInterval(checkForUpdate, 300000);
+setTimeout(checkForUpdate, 1000);
 setTimeout(checkForUpdate, 8000);
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {

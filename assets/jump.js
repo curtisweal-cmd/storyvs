@@ -1,3 +1,4 @@
+// Always shown, and dimmed when there is nowhere to go.
 // Two arrows beside the StoryVerse logo: straight to the top, straight to the bottom.
 // The Writing page's words scroll inside their own box, so there the arrows move the box. Everywhere else they move the page.
 {
@@ -6,7 +7,6 @@ const jumps=$('hdJump'),up=$('jumpTop'),down=$('jumpEnd');
 let waiting=0;
 function sync(){
  waiting=0;const b=box(),room=b.scrollHeight-b.clientHeight,at=b.scrollTop;
- jumps.hidden=room<200;
  up.setAttribute('aria-disabled',String(at<8));down.setAttribute('aria-disabled',String(at>room-8));
  document.body.classList.toggle('scrolled',scrollY>8);
 }
