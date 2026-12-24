@@ -33,7 +33,7 @@
 .bnr h2{margin:0!important;font:700 33px/1.02 var(--title)!important;color:#fff!important;text-shadow:0 2px 6px #000}
 .bnr p{margin:8px 0 0;max-width:23ch;font-size:15px;line-height:1.35;color:#fff;text-shadow:0 1px 4px #000,0 0 2px #000}
 .bnr em{margin-top:8px;font:600 italic 17px/1.2 var(--serif);color:#f5db82;text-shadow:0 1px 4px #000,0 0 2px #000}
-.bnr.hub{--pic:url(./ui/hub.webp)}.bnr.acc{--pic:url(./ui/account.webp);border-color:#c79a3a}
+.bnr.acc{--pic:url(./ui/account.webp);border-color:#c79a3a}
 @media(min-width:760px){.bnr{min-height:190px;padding:20px 40px;align-items:center;text-align:center;padding-left:38%}.bnr h2{font-size:46px!important}.bnr p{max-width:none;font-size:18px}.bnr em{font-size:23px}}
 .pnl{margin:0 0 14px;padding:14px;border:1px solid #4a4478;border-radius:16px;background:linear-gradient(180deg,#161625,#0d0d16);box-shadow:var(--lift)}
 .pnl-h{display:flex;align-items:center;gap:10px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--rule)}
@@ -186,7 +186,6 @@ header{position:relative!important;top:auto!important;padding:6px 14px!important
 #lblBtn{min-height:40px;padding:0 12px;border:1.5px solid #00e5ff;border-radius:99px;background:#04222a;color:#7df2ff;font-size:13px;font-weight:700}
 body:has(#settings.active) .writer-float{display:none!important}
 /* Every page in the Collaboration style: banner on top, crisp panels, one accent line */
-.bnr.lib{--pic:url(./ui/castle.webp);min-height:150px;margin:12px 0 14px}.bnr.lib .btn{margin-top:10px;min-height:44px}
 .bnr.art{--pic:url(./art/banner-pegasus.webp)}
 .pnl,.lib-card{border-color:#6b61a8}
 .pnl-h h3,.lib-card h3{text-shadow:0 1px 0 #000}
