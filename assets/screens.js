@@ -44,8 +44,11 @@ function streak(){
  return {n,today:d[dayKey()]||0};
 }
 /* ---- Collaboration Hub ---- */
-// The forums sit on the hub itself. Join goes to the posts, where people say what help they need.
-function openForums(posts){if($('community').dataset.view!=='home')showView('community','home');$(posts?'forumPosts':'collaborationForums').scrollIntoView({block:'start'})}
+// The forum buttons sit on the hub itself. Join opens the co-writing forum, where people say what help they need.
+function openForums(join){
+ const f=join&&collaborationForums.find(x=>x.slug==='co-writing');if(f){openForum(f.id);return}
+ if($('community').dataset.view!=='home')showView('community','home');$('forumButtons').scrollIntoView({block:'start'});
+}
 function openSuggestion(){
  const back=document.createElement('div');back.className='story-menu-backdrop';
  back.innerHTML='<div class="story-menu" role="dialog" aria-modal="true" aria-label="Add a suggestion"><h3>Improve StoryVerse</h3><p>What should we add or fix?</p><textarea class="field" id="appSuggestion" rows="4" aria-label="Your suggestion"></textarea><p>Saved on this phone for now. Sending it to the StoryVerse team is coming soon.</p><button type="button" data-ok>Save suggestion</button><button type="button" data-no>Cancel</button></div>';
