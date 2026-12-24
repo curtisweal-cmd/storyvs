@@ -1,0 +1,391 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "chapter-length.config.schema.json",
+  "title": "Chapter Length & Form Config",
+  "type": "object",
+  "required": [
+    "meta",
+    "forms",
+    "chapter",
+    "genres",
+    "signals",
+    "placeholders",
+    "hard_gates",
+    "counting",
+    "display"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "meta": {
+      "type": "object",
+      "required": [
+        "version",
+        "manuscript_page_words",
+        "store_unit"
+      ],
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "manuscript_page_words": {
+          "type": "integer",
+          "const": 250
+        },
+        "store_unit": {
+          "const": "words"
+        }
+      }
+    },
+    "forms": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "$ref": "#/$defs/form"
+      }
+    },
+    "form_gap": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "low",
+          "high",
+          "behaviour"
+        ],
+        "properties": {
+          "low": {
+            "type": "integer"
+          },
+          "high": {
+            "type": "integer"
+          },
+          "behaviour": {
+            "enum": [
+              "warn_not_block",
+              "block",
+              "ignore"
+            ]
+          }
+        }
+      }
+    },
+    "chapter": {
+      "type": "object",
+      "required": [
+        "floor_words",
+        "class"
+      ],
+      "properties": {
+        "floor_words": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "class": {
+          "enum": [
+            "soft_signal",
+            "display"
+          ]
+        }
+      }
+    },
+    "genres": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/genre"
+      }
+    },
+    "signals": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/signal"
+      }
+    },
+    "placeholders": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/placeholder"
+      }
+    },
+    "hard_gates": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "counting": {
+      "type": "object",
+      "required": [
+        "include",
+        "exclude",
+        "record_method"
+      ],
+      "properties": {
+        "include": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "exclude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "hyphenated": {
+          "enum": [
+            "single_word",
+            "two_words"
+          ]
+        },
+        "numerals": {
+          "enum": [
+            "as_written",
+            "normalised"
+          ]
+        },
+        "brackets": {
+          "enum": [
+            "as_written",
+            "excluded",
+            "inner_only"
+          ]
+        },
+        "record_method": {
+          "type": "boolean"
+        }
+      }
+    },
+    "display": {
+      "type": "object",
+      "required": [
+        "manuscript_page",
+        "ebook"
+      ],
+      "properties": {
+        "manuscript_page": {
+          "type": "integer",
+          "const": 250
+        },
+        "ebook": {
+          "type": "object",
+          "required": [
+            "unit",
+            "page_count"
+          ],
+          "properties": {
+            "unit": {
+              "const": "location"
+            },
+            "page_count": {
+              "const": "forbidden"
+            }
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "bot_production": {
+      "type": "object",
+      "properties": {
+        "target_words": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "accept_min": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "accept_max": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_rewrite_attempts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "on_short": {
+          "enum": [
+            "rewrite_then_warn",
+            "warn",
+            "fail"
+          ]
+        },
+        "on_long": {
+          "enum": [
+            "warn",
+            "trim",
+            "fail"
+          ]
+        },
+        "source": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "ruleClass": {
+      "enum": [
+        "hard_gate",
+        "soft_signal",
+        "display",
+        "hard_gate_on_complete"
+      ]
+    },
+    "range": {
+      "type": "object",
+      "required": [
+        "min",
+        "max"
+      ],
+      "properties": {
+        "min": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "form": {
+      "type": "object",
+      "required": [
+        "total",
+        "chapters",
+        "chapter",
+        "source"
+      ],
+      "properties": {
+        "total": {
+          "$ref": "#/$defs/range"
+        },
+        "chapters": {
+          "type": "object",
+          "required": [
+            "allowed"
+          ],
+          "properties": {
+            "allowed": {
+              "type": "boolean"
+            },
+            "usually": {
+              "type": "boolean"
+            },
+            "optional": {
+              "type": "boolean"
+            }
+          }
+        },
+        "chapter": {
+          "$ref": "#/$defs/range"
+        },
+        "target": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "source": {
+          "type": "string"
+        }
+      }
+    },
+    "genre": {
+      "type": "object",
+      "required": [
+        "chapter_min",
+        "chapter_max",
+        "chapters_min",
+        "chapters_max",
+        "source"
+      ],
+      "properties": {
+        "chapter_min": {
+          "type": "integer"
+        },
+        "chapter_max": {
+          "type": "integer"
+        },
+        "chapters_min": {
+          "type": "integer"
+        },
+        "chapters_max": {
+          "type": "integer"
+        },
+        "source": {
+          "type": "string"
+        },
+        "seed_words": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "seed_chapters": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "signal": {
+      "type": "object",
+      "required": [
+        "class"
+      ],
+      "properties": {
+        "class": {
+          "$ref": "#/$defs/ruleClass"
+        },
+        "rule": {
+          "type": "string"
+        },
+        "factor": {
+          "type": "number"
+        },
+        "count": {
+          "type": "integer"
+        },
+        "threshold": {
+          "type": "number"
+        },
+        "source": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "placeholder": {
+      "type": "object",
+      "required": [
+        "pattern"
+      ],
+      "properties": {
+        "pattern": {
+          "type": "string"
+        },
+        "warn_ratio": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "unit": {
+          "type": "string"
+        },
+        "blocks_complete": {
+          "type": "boolean"
+        },
+        "count_separately": {
+          "type": "boolean"
+        },
+        "count": {
+          "type": "boolean"
+        },
+        "class": {
+          "$ref": "#/$defs/ruleClass"
+        }
+      }
+    }
+  }
+}
