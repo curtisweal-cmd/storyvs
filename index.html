@@ -990,7 +990,7 @@ function closeStoryMenu(){const m=$('storyActionMenu');if(m)m.style.display='non
 function openStoryFromMenu(){const id=contextStoryId;closeStoryMenu();if(id)openStory(id)}
 function editStoryFromMenu(){const id=contextStoryId;closeStoryMenu();if(id)editStory(id)}
 // Deleting, and the Recovery bin, live in assets/recovery.js.
-let deleteStoryFromMenu=()=>{};
+function deleteStoryFromMenu(){}
 function draftCard(s){let sid=String(s.id).replace(/[^a-zA-Z0-9_-]/g,'');return `<div class="story" role="button" tabindex="0" onclick="editStory('${sid}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();editStory('${sid}')}"><div class="cover">✍️</div><div class="story-info"><h3>${escapeHtml(s.title||'Untitled draft')}</h3><p>${escapeHtml(s.desc||'Continue writing where you left off.')}</p><span class="tag">${escapeHtml(s.genre||'Other')} · Draft — tap to continue</span></div></div>`}
 function selectedLibraryIds(){return load('sv_library_selected',[]).map(String)}
 function renderStories(){
