@@ -37,7 +37,7 @@ function aiReady(){
 }
 function aiBusy(text,canStop){
  aiWorking=!!text;$('aiBusy').hidden=!text;$('aiBusyText').textContent=text||'';$('aiBusyStop').hidden=!canStop;if(!text)aiStop=false;
- document.querySelectorAll('.ai-row button,.assistant-action').forEach(b=>{b.disabled=!!text});
+ document.querySelectorAll('.ai-row button:not(.ai-play),.assistant-action').forEach(b=>{b.disabled=!!text});
 }
 async function askAI({ask,...body}){
  // The server reads the plan with every request, so what the author asked for travels at the top of it.
