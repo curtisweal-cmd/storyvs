@@ -279,7 +279,7 @@ h1,h2,h3,h4{font-weight:600}
 </style>
 <link rel="stylesheet" href="./assets/fantasy.css?v=7">
 <link rel="stylesheet" href="./assets/screens.css?v=13">
-<link rel="stylesheet" href="./assets/writing-tools.css?v=12">
+<link rel="stylesheet" href="./assets/writing-tools.css?v=13">
 <link rel="stylesheet" href="./assets/look.css?v=12">
 </head>
 <body>
@@ -301,7 +301,7 @@ h1,h2,h3,h4{font-weight:600}
 </section>
 
 <section id="write" class="page"><h2 id="editorTitle" class="ws-sr">Create a story</h2><div id="activeStoryIndicator" class="ws-sr" role="status"><span id="activeStoryName">No active story selected</span></div>
-<div class="strip"><img id="stripArt" alt="" width="50" height="50"><div class="strip-s"><small>Active story</small><input id="storyTitle" aria-label="Story title" placeholder="Name your story"><em id="stripGenre"></em></div><div class="strip-c"><b id="wsChapters">1</b><em id="wsChapterWord">chapter</em></div><div class="strip-w" data-ic="feather"><span><b id="wsWords">0</b> words</span></div></div>
+<div class="strip"><img id="stripArt" alt="" width="50" height="50"><div class="strip-s"><small>Active story</small><input id="storyTitle" aria-label="Story title" placeholder="Name your story"><em id="stripGenre"></em></div><button type="button" class="strip-c" aria-haspopup="dialog" onclick="chapterList()"><b id="wsChapters">1</b><em id="wsChapterWord">chapter</em></button><div class="strip-w" data-ic="feather"><span><b id="wsWords">0</b> words</span></div></div>
 <div class="ws-page"><div class="pg-t"><span id="pageName" aria-hidden="true"></span><input id="chapterTitle" aria-label="Chapter title" value="Chapter 1" placeholder="Chapter 1"></div><textarea class="field" id="storyBody" aria-label="Your chapter" placeholder="Start writing here…"></textarea></div>
 <div class="ws-status" id="wsStatus"><button type="button" class="ws-link" id="wsFocus" aria-pressed="false" onclick="toggleFocusMode()">Focus mode</button></div>
 <div class="dock" id="wsDock"><div class="ai-busy" id="aiBusy" role="status" hidden><span id="aiBusyText"></span><button type="button" id="aiBusyStop" onclick="aiStop=true;this.hidden=true">Stop</button></div><div class="ai-row"><button type="button" class="ai-play" id="barPlay" data-ic="play" aria-label="Play my story" onclick="readDraftAloud()">Play</button><button type="button" data-ic="pencil" onclick="runBookAI('continue')">Continue</button><button type="button" data-ic="wand" onclick="runBookAI('edit')">Improve</button><button type="button" data-ic="quote" onclick="askStoryAI('dialogue')">Dialogue</button><button type="button" data-ic="shield" onclick="askStoryAI('continuity')" >Check Continuity</button><button type="button" aria-label="All assistant tools" onclick="toggleWriterMenu()"><svg class="ic l" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button></div>
@@ -2304,13 +2304,14 @@ function addSimpleAutosaveStatus(){
 
 <script src="./assets/screens.js?v=11"></script>
 <script src="./assets/writing-tools.js?v=15"></script>
-<script src="./assets/chapters.js?v=1"></script>
+<script src="./assets/chapters.js?v=2"></script>
 <script src="./assets/look.js?v=7"></script>
 <script src="./assets/recovery.js?v=3"></script>
 <script src="./assets/bot-approvals.js?v=8"></script>
 <script src="./assets/bot-wheel.js?v=5"></script>
 <script src="./assets/swipe.js?v=3"></script>
 <script src="./assets/jump.js?v=4"></script>
+<script src="./assets/text-guard.js?v=1"></script>
 <script>
 // A phone can keep this page open for days, or open a saved older copy. When a newer version is live,
 // load it by itself if nothing has been touched since the app opened, and otherwise offer it.
