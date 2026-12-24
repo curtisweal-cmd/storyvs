@@ -28,9 +28,9 @@ body,.small,.hint,.muted{color:#f4f1fb}.small,.hint,.muted{color:#cbc6db}
 
 /* Library and Collaboration: the picture fills the screen behind the page and stays still while the page scrolls.
    It is its own layer, sized to the tallest screen, so scrolling never redraws or resizes it. */
-body:has(#stories.active){--back:url(./ui/castle.webp);--at:62%}
-body:has(#community.active){--back:url(./ui/hub.webp);--at:42%}
-body:has(#stories.active,#community.active)::before{content:"";position:fixed;z-index:-1;top:0;left:0;width:100%;height:100vh;height:100lvh;background:linear-gradient(180deg,#04050acc,#04050a59 130px,#04050a59 45%,#04050ab3),var(--back) var(--at) 50%/cover no-repeat;will-change:transform;pointer-events:none}
+body:has(#stories.active){--back:url(./ui/castle-tall.webp);--at:50%}
+body:has(#community.active){--back:url(./ui/hub-tall.webp);--at:50%}
+body:has(#stories.active,#community.active)::before{content:"";position:fixed;z-index:-1;top:0;left:0;width:100%;height:100vh;height:100lvh;background:linear-gradient(180deg,#04050ae6,#04050a99 130px,#04050a8c 45%,#04050acc),var(--back) var(--at) 50%/cover no-repeat;will-change:transform;pointer-events:none}
 body:has(#stories.active,#community.active) .app{background:none!important}
 :is(#stories,#community) .ttl h2{text-shadow:0 2px 3px #000,0 0 10px #000}
 :is(#stories,#community)>.back{background:#04050acc!important}
@@ -59,8 +59,6 @@ body:has(#stories.active,#community.active) .app{background:none!important}
 .btn.danger{border-color:#c24a50!important;color:#ffb9b4!important}
 .btn:disabled{background:#161625!important;border-color:var(--edge-l)!important;color:#a9a4bd!important;box-shadow:none!important}
 .set button{background:linear-gradient(180deg,#161625,#131220);border-color:var(--edge-l)}
-/* Account: the same mix as the other pages. Purple and green headings, lilac row icons, gold kept for numbers and main buttons. */
-#settings .set .ic{color:#d0c5f8}#settings .notice{border-color:#363455!important}#settings .pg-h.part{border-top:1.5px solid #8e6cb0}
 .pack .badge{color:#211300!important;-webkit-text-fill-color:#211300}
 .sts b{font-weight:700}.pg-h.part{border-top:2px solid var(--gold);background:linear-gradient(180deg,#1c1432,#1c143200)}
 .tabs{background:#0d0d16!important;border-color:var(--edge-l)!important}.tabbtn.on{background:linear-gradient(180deg,#5f16be,#380b8b)!important;color:#fff!important}
@@ -191,3 +189,32 @@ body:not(.ws-focus) #wsFocus{display:none}body.ws-focus #wsStatus{display:flex;m
 .dock .fmt{margin:0 0 5px}
 /* Sideways moves belong to the app's own swiping, not to the browser's back and forward. Rows that scroll sideways still do. */
 html,body{overscroll-behavior-x:none}main,#storyBody{touch-action:pan-y pinch-zoom}
+
+/* Sharper look, on every page but Writing, which keeps its own colors.
+   Panels are a clear blue-violet with a gold edge, so they stand apart from the picture or the dark page behind them.
+   Shadows are short and dark instead of wide and glowing, which is what made edges look soft. */
+body:not(:has(#write.active)){--edge-l:#b98a2c;--rule:#5a5296}
+body:not(:has(#write.active)) :is(.pnl,.sts div,.profilebox,.card,.collab-post,.balance,.tile,.pack){background:linear-gradient(180deg,#2a2660,#1e1b47)!important;border:1.5px solid var(--edge-l)!important;box-shadow:0 0 0 1px #04050a,0 3px 0 #04050a99!important}
+body:not(:has(#write.active)) :is(.profilebox .profilebox,.card .card,.pnl .card,.pnl .collab-post,.collab-comment){background:#14122f!important;border-color:#5a5296!important}
+body:not(:has(#write.active)) .pnl-h{border-bottom-color:var(--edge-l);background:linear-gradient(90deg,#44309a,#2f2a72 70%)}
+body:not(:has(#write.active)) .pnl-h .ic{color:#fbb522}
+body:not(:has(#write.active)) :is(.field,input.field,select.field,textarea.field){background:#0b0a1e!important;border:1.5px solid #8f84cf!important}
+body:not(:has(#write.active)) :is(.btn,.big4 button,.set button,.forum-chip){box-shadow:0 0 0 1px #04050a,0 1px 0 #ffffff40 inset!important}
+body:not(:has(#write.active)) .btn.ghost{box-shadow:none!important}
+body:not(:has(#write.active)) .btn:is(.secondary,.vio){border-color:#c78bff!important}
+body:not(:has(#write.active)) .set button{background:linear-gradient(180deg,#322d70,#262259);border-color:#7d72c4}
+body:not(:has(#write.active)) .set .ic{color:#fbb522}
+/* Gold buttons were lost against the golden tree, so on Collaboration they are violet */
+#community .b-o{background:linear-gradient(180deg,#7a1fe8,#5410bd);border-color:#c78bff!important}
+/* Words that sat straight on the picture get a dark plate */
+#forumButtons{margin-bottom:14px;padding:12px;border:1.5px solid var(--edge-l);border-radius:14px;background:#0d0b24e6}#forumButtons h3{margin-top:0;text-shadow:none}
+:is(#stories,#community) .ttl h2{text-shadow:0 2px 0 #04050a,0 0 3px #04050a}
+#stories .lib-card .small{background:#0d0b24f2}
+/* Account: the same night colors as the other pages. No picture, as Curt decided. */
+body:has(#settings.active),body:has(#admin.active){background:#0b0a1e!important}
+body:has(#settings.active,#admin.active) .app{background:linear-gradient(180deg,#0b0a1e,#171440 40%,#0b0a1e)!important}
+#settings .notice{border-color:#5a5296!important}#settings .pg-h.part{border-top:1.5px solid var(--edge-l)}
+
+/* The page follows the finger. Clipping keeps it from widening the screen while it moves. */
+main{overflow-x:clip}
+#suggestions{padding-top:14px}
