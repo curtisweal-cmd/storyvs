@@ -1,4 +1,4 @@
-/* StoryVerse owner-only bot approval queue.
+/* Storyvs owner-only bot approval queue.
    Loaded only by index.html on the Account page. Database RLS and the decision
    Edge Function independently enforce ownership; this UI check is not security. */
 function botApprovalChapterList(batch) {

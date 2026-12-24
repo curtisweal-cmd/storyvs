@@ -1,4 +1,4 @@
-/* StoryVerse fantasy look. Loaded after every inline style block, so it has the last word.
+/* Storyvs fantasy look. Loaded after every inline style block, so it has the last word.
    Midnight navy, deep purple and gold, real paintings (credits in assets/art/CREDITS.md).
    !important is used only where the older inline rules already use it. */
 @font-face{font-family:'SV Title';font-weight:700;font-display:swap;src:url(./fonts/almendra-700.woff2) format('woff2')}

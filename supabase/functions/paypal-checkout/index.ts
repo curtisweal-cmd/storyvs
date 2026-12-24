@@ -87,7 +87,7 @@ Deno.serve(async (req) => {
           purchase_units: [{
             amount: { currency_code: CURRENCY, value: (pack.price / 100).toFixed(2) },
             custom_id: user.id,
-            description: "StoryVerse " + pack.name + " credits",
+            description: "Storyvs " + pack.name + " credits",
           }],
           payment_source: {
             paypal: {

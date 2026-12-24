@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#080713">
-<meta name="description" content="StoryVerse — create, write, read and share your stories." />
+<meta name="description" content="Storyvs — create, write, read and share your stories." />
 <meta name="color-scheme" content="dark">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -12,7 +12,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="./app-icon.svg">
 <link rel="apple-touch-icon" href="./app-icon.svg">
-<title>StoryVerse</title>
+<title>Storyvs</title>
 <style>
 :root{--bg:#100e19;--panel:#1b1828;--panel2:#242036;--text:#f7f3ff;--muted:#b9b1ca;--gold:#f1c66d;--purple:#a88bff;--line:#39334b;--green:#8fe0b0}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer}.app{max-width:520px;margin:auto;min-height:100vh;padding-bottom:84px;background:linear-gradient(180deg,#171326 0,#100e19 38%)}header{padding:20px 18px 14px;position:sticky;top:0;background:#171326ed;backdrop-filter:blur(12px);z-index:5;border-bottom:1px solid var(--line)}.brand{display:flex;align-items:center;justify-content:space-between}.logo{font-weight:850;letter-spacing:.3px;font-size:23px}.logo span{color:var(--gold)}.coins{border:1px solid #665337;background:#2a241b;color:var(--gold);border-radius:99px;padding:7px 11px;font-weight:700;font-size:13px}.sub{color:var(--muted);font-size:13px;margin-top:4px}.hero{margin:16px 16px 20px;padding:20px;border-radius:20px;background:radial-gradient(circle at 90% 10%,#604a88 0,transparent 40%),linear-gradient(135deg,#30264a,#1d1930 70%);border:1px solid #514366}.hero h1{font-size:25px;line-height:1.15;margin:0 0 8px}.hero p{margin:0;color:#ddd5ed;font-size:14px}.hero .cta{margin-top:16px}.section{padding:0 16px;margin:22px 0}.section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.section h2{font-size:18px;margin:0}.muted{color:var(--muted);font-size:13px}.btn{border:0;border-radius:12px;padding:11px 15px;background:var(--gold);color:#201a10;font-weight:800}.btn.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}.btn.ghost{background:transparent;color:var(--gold);padding:6px}.btn:disabled{opacity:.55;cursor:wait}.grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}.tile,.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}.tile-art{height:116px;display:flex;align-items:center;justify-content:center;font-size:42px;background:linear-gradient(135deg,#3b2c58,#1e3445)}.tile:nth-child(2) .tile-art{background:linear-gradient(135deg,#69415b,#30264a)}.tile:nth-child(3) .tile-art{background:linear-gradient(135deg,#31544c,#252d43)}.tile:nth-child(4) .tile-art{background:linear-gradient(135deg,#66502c,#392c4a)}.tile-body{padding:11px}.tile h3,.card h3{font-size:15px;margin:0 0 4px}.tile p,.card p{font-size:12px;color:var(--muted);margin:0}.row{display:flex;gap:10px;align-items:center}.story{display:flex;gap:12px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:15px;margin-bottom:10px;cursor:pointer}.story:active{border-color:var(--gold)}.cover{width:66px;height:82px;flex:none;border-radius:10px;background:linear-gradient(145deg,#6c4b83,#263c54);display:grid;place-items:center;font-size:27px}.story-info{min-width:0;flex:1}.story-info h3{margin:2px 0 4px;font-size:15px}.tag{display:inline-block;color:var(--gold);font-size:11px;border:1px solid #655438;border-radius:99px;padding:2px 7px;margin-top:7px}.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(520px,100%);display:grid;grid-template-columns:repeat(2,1fr);background:#191627f5;border-top:1px solid var(--line);padding:8px 4px max(8px,env(safe-area-inset-bottom));z-index:10}.nav button{background:none;border:0;color:var(--muted);font-size:10px;padding:5px 0}.nav button b{display:block;font-size:20px;font-weight:500;margin-bottom:2px}.nav button.active{color:var(--gold)}.page{display:none;padding:16px}.page.active{display:block}.field{width:100%;background:#13111d;border:1px solid var(--line);border-radius:11px;padding:12px;color:var(--text);margin:6px 0 13px}.field::placeholder{color:#827a92}label{font-size:13px;color:var(--muted)}textarea.field{min-height:130px;resize:vertical}#storyBody{min-height:240px}.empty{padding:24px;text-align:center;border:1px dashed #514966;border-radius:15px;color:var(--muted)}.notice{font-size:12px;color:var(--muted);padding:12px;background:#201d2d;border-radius:12px;margin-top:14px}.profilebox{padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}.profileicon{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#3c3154;font-size:25px;margin-bottom:10px}.pillrow{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.pill{border:1px solid var(--line);padding:7px 10px;border-radius:99px;color:var(--muted);font-size:12px}.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#eee5ff;color:#211a2e;padding:10px 15px;border-radius:12px;display:none;z-index:20;font-size:13px;box-shadow:0 6px 25px #0008;max-width:90vw;text-align:center}.small{font-size:11px;color:var(--muted)}
@@ -65,7 +65,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 #write #storyPlanBox,#write #novelFormatBox,#write .sv-box{display:block!important}
 #write #storyPlanBox .sv-box-content{display:block}
 
-/* StoryVerse workspace correction: keep the planner, manuscript settings and writing panels visible.
+/* Storyvs workspace correction: keep the planner, manuscript settings and writing panels visible.
    These final rules intentionally override older temporary hide rules above. */
 #write #storyPlanBox,
 #write #novelFormatBox,
@@ -116,7 +116,7 @@ header{padding:14px 16px 12px;background:#17151d;border-bottom:1px solid var(--l
 </style>
 <style id="storyverse-reader-float-fix">
 /* NEW-LOOK.css — appended last so it overrides earlier declarations */
-/* ===== StoryVerse — the new look =====
+/* ===== Storyvs — the new look =====
    Append to the end of the <style> block in index.html, after every existing rule.
    index.html already re-declares :root twice and restates visibility rules under
    "Final override" comments — a restyle that lands anywhere but last is beaten by those. */
@@ -277,14 +277,14 @@ h1,h2,h3,h4{font-weight:600}
 #adminTabs{flex-wrap:wrap;gap:5px}#adminTabs .tabbtn{flex:1 1 22%;padding:10px 4px;font-size:14px}.admin-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.admin-tile{display:flex;flex-direction:column;align-items:center;gap:5px;min-height:84px;justify-content:center;padding:10px 6px;border-radius:13px;color:inherit}.admin-tile .bignum{font-size:26px;font-family:var(--serif)}
 #admin.active{animation:admin-in .24s ease-out}@keyframes admin-in{from{transform:translateX(-100%)}to{transform:none}}@media(prefers-reduced-motion:reduce){#admin.active{animation:none}}
 </style>
-<link rel="stylesheet" href="./assets/fantasy.css?v=6">
+<link rel="stylesheet" href="./assets/fantasy.css?v=7">
 <link rel="stylesheet" href="./assets/screens.css?v=13">
 <link rel="stylesheet" href="./assets/writing-tools.css?v=12">
 <link rel="stylesheet" href="./assets/look.css?v=10">
 </head>
 <body>
 <div class="app">
-<header><div class="brand"><div class="logo" role="img" aria-label="StoryVerse"><i data-ic="open"></i><i data-ic="feather"></i><b>Story<em>Verse</em></b></div><div class="hd-jump" id="hdJump" role="group" aria-label="Jump"><button type="button" id="jumpTop" aria-label="Go to the top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14M12 21V9M6.500 14L12 8.500 17.500 14"/></svg></button><button type="button" id="jumpEnd" aria-label="Go to the bottom"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14M12 3v12M6.500 10l5.500 5.500L17.500 10"/></svg></button></div><div class="hd-right"><button type="button" class="hd-save" id="hdSave" aria-label="Save this story" onclick="saveStory()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.500 12.500l4 4 7-8.500"/></svg><span>Saved</span></button><button type="button" class="hd-dots" aria-label="Story menu" aria-haspopup="dialog" onclick="storyDots()"><i></i></button><button class="coins" aria-label="Your account" onclick="go('settings')"><img src="./assets/ui/avatar.webp" alt=""><span><b class="hd-name" id="hdName"></b><span class="hd-state" id="coinCount">Log in</span></span></button></div></div></header>
+<header><div class="brand"><div class="logo" role="img" aria-label="Storyvs"><i data-ic="open"></i><i data-ic="feather"></i><b>Story<em>vs</em></b></div><div class="hd-jump" id="hdJump" role="group" aria-label="Jump"><button type="button" id="jumpTop" aria-label="Go to the top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14M12 21V9M6.500 14L12 8.500 17.500 14"/></svg></button><button type="button" id="jumpEnd" aria-label="Go to the bottom"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14M12 3v12M6.500 10l5.500 5.500L17.500 10"/></svg></button></div><div class="hd-right"><button type="button" class="hd-save" id="hdSave" aria-label="Save this story" onclick="saveStory()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.500 12.500l4 4 7-8.500"/></svg><span>Saved</span></button><button type="button" class="hd-dots" aria-label="Story menu" aria-haspopup="dialog" onclick="storyDots()"><i></i></button><button class="coins" aria-label="Your account" onclick="go('settings')"><img src="./assets/ui/avatar.webp" alt=""><span><b class="hd-name" id="hdName"></b><span class="hd-state" id="coinCount">Log in</span></span></button></div></div></header>
 
 <main>
 <section id="stories" class="page"><div class="lib-top"><input class="field" id="storySearch" type="search" aria-label="Search your library" placeholder="Search titles, genres or authors…" oninput="renderStories()"><button class="btn" onclick="newStory()">New story</button></div><div class="ttl"><h2>Library</h2></div><div id="storyList"></div><section id="libraryVersionPanel" class="card" style="display:none;padding:14px;margin-top:14px"><div class="row" style="justify-content:space-between;align-items:center"><h3 id="libraryVersionTitle" style="margin:0">Saved versions</h3><button class="btn ghost" onclick="closeLibraryVersions()">Close</button></div><p class="small">Choose a previous saved version to restore it in the editor. Your current draft is preserved first.</p><div id="libraryVersionList" class="toolbar"></div></section></section>
@@ -297,7 +297,7 @@ h1,h2,h3,h4{font-weight:600}
 <button type="button" class="btn vio listen" data-ic="play" onclick="readFrom(0)">Listen to this story</button>
 <div id="readBody" class="reader-body"></div>
 <button class="btn secondary" id="editBtn" style="margin-top:8px" onclick="editStory(currentId)">✎ Edit this story</button>
-<p class="small" id="classicNote" style="display:none">A public-domain classic, retold for StoryVerse.</p>
+<p class="small" id="classicNote" style="display:none">A public-domain classic, retold for Storyvs.</p>
 </section>
 
 <section id="write" class="page"><h2 id="editorTitle" class="ws-sr">Create a story</h2><div id="activeStoryIndicator" class="ws-sr" role="status"><span id="activeStoryName">No active story selected</span></div>
@@ -352,7 +352,7 @@ h1,h2,h3,h4{font-weight:600}
  </details>
 </div>
 <div data-v="home">
-<div class="pnl" id="hubSuggest"><div class="pnl-h"><i data-ic="bulb" data-icc="g"></i><h3>Suggestions</h3></div><div class="sug" data-ic="sprout"><div><p>Share your ideas to help improve StoryVerse.</p><button type="button" class="btn" onclick="openSuggestion()">Add suggestion</button></div></div></div>
+<div class="pnl" id="hubSuggest"><div class="pnl-h"><i data-ic="bulb" data-icc="g"></i><h3>Suggestions</h3></div><div class="sug" data-ic="sprout"><div><p>Share your ideas to help improve Storyvs.</p><button type="button" class="btn" onclick="openSuggestion()">Add suggestion</button></div></div></div>
 </div>
 </section>
 
@@ -371,7 +371,7 @@ h1,h2,h3,h4{font-weight:600}
 <button class="btn" id="acctBtn" type="submit" style="width:100%">Log in</button>
 </form>
 <div id="confirmHelp" class="notice" style="display:none" role="status" aria-live="polite">
- <p id="confirmHelpText" style="margin:0 0 10px">Check your email to confirm your StoryVerse account.</p>
+ <p id="confirmHelpText" style="margin:0 0 10px">Check your email to confirm your Storyvs account.</p>
  <button class="btn secondary" id="resendConfirmBtn" type="button" style="width:100%" onclick="resendSignupConfirmation()">Resend confirmation email</button>
 </div>
 <div id="acctIn" style="display:none">
@@ -400,7 +400,7 @@ h1,h2,h3,h4{font-weight:600}
  <div class="profilebox"><div class="small">Published story views</div><div class="bignum" id="creatorStoryViews">—</div></div>
 </div>
 <div class="profilebox" style="margin-top:10px"><div class="row" style="justify-content:space-between"><div class="small">Reward activity</div><button class="btn ghost" type="button" onclick="loadCreatorEarnings()">Refresh</button></div><div id="creatorRewardActivity" class="small">Sign in to load your creator activity.</div></div>
-<div class="notice" style="margin-top:10px">Beta rewards are in-app credits only. They are not cash, cannot be withdrawn, and are not a payment owed to creators. Cash payouts and reader-to-creator subscriptions are not enabled. StoryVerse Plus is a separate platform membership.</div>
+<div class="notice" style="margin-top:10px">Beta rewards are in-app credits only. They are not cash, cannot be withdrawn, and are not a payment owed to creators. Cash payouts and reader-to-creator subscriptions are not enabled. Storyvs Plus is a separate platform membership.</div>
 </div></section>
 
 <section id="admin" class="page"><div class="section-head"><h2>Admin page</h2><button class="btn ghost" onclick="go('settings')">← Account</button></div>
@@ -430,7 +430,7 @@ h1,h2,h3,h4{font-weight:600}
 
 <button type="button" class="side-tab" id="sideTab" aria-label="Open the menu" aria-controls="sideMenu" aria-expanded="false"><i></i></button>
 <div class="ws-shade" id="sideShade" hidden onclick="sideMenu(false)"></div>
-<aside class="side" id="sideMenu" role="dialog" aria-label="Menu" inert><div class="side-h"><b>Story<em>Verse</em></b><button type="button" class="ws-link" onclick="sideMenu(false)">Close</button></div>
+<aside class="side" id="sideMenu" role="dialog" aria-label="Menu" inert><div class="side-h"><b>Story<em>vs</em></b><button type="button" class="ws-link" onclick="sideMenu(false)">Close</button></div>
 <div class="set"><button type="button" data-ic="pencil" onclick="go('write')">Writing</button>
 <button type="button" data-ic="open" onclick="go('stories')">Library</button>
 <button type="button" data-ic="people" onclick="go('community')">Collaboration</button>
@@ -446,7 +446,7 @@ h1,h2,h3,h4{font-weight:600}
   <select id="settingsVoice" class="field" onchange="saveVoice(this.value)"><option value="">Automatic</option></select>
   <div class="assistant-actions"><button class="btn secondary" type="button" onclick="loadElevenFavorites(true)">↻ Load my ElevenLabs favourites</button><button class="btn secondary" type="button" onclick="testVoice()">▶ Test selected voice</button></div>
   <audio id="narratorTestAudio" controls style="display:none;width:100%;margin-top:10px"></audio>
-  <p id="narratorVoiceStatus" class="small">Phone voices are free. ElevenLabs voices use your own ElevenLabs credits, not StoryVerse credits.</p>
+  <p id="narratorVoiceStatus" class="small">Phone voices are free. ElevenLabs voices use your own ElevenLabs credits, not Storyvs credits.</p>
   </div>
 <div class="set"><button type="button" data-ic="pencil" id="setRow_page" aria-expanded="false" aria-controls="setBox_page" onclick="sideSetting('page')">Font &amp; text size</button></div>
 <div class="side-box" id="setBox_page" hidden><div class="ws-two"><div><label for="formatFont">Font</label><select class="field" id="formatFont"><option>Serif</option><option>Sans serif</option><option>Classic book</option><option>Paperback</option><option>Novel</option><option>Baskerville</option><option>E-reader</option><option>Storybook</option><option>Typewriter</option><option>Handwriting</option><option>Notebook</option><option>Easy reading</option><option>Rounded</option></select></div><div><label for="formatScreenSize">Text size</label><select class="field" id="formatScreenSize"><option value="14">14</option><option value="16">16</option><option value="18" selected>18</option><option value="20">20</option><option value="22">22</option><option value="24">24</option><option value="26">26</option></select></div></div><label for="formatLayout">Page style</label><select class="field" id="formatLayout"><option>Printed book</option><option>Plain page</option></select><p class="font-sample" id="fontSample">The gate had been shut for a hundred years, and still the ivy would not touch it.</p><p class="hint">Changes how this story looks when you write and read. Your words stay the same.</p></div>
@@ -462,8 +462,8 @@ h1,h2,h3,h4{font-weight:600}
 <button type="button" data-ic="help" onclick="sideMenu(false);openSuggestion()">Help &amp; suggestions</button></div>
 </aside>
 <div id="toast" class="toast"></div><div id="storyActionMenu" style="display:none;position:fixed;left:14px;right:14px;bottom:90px;z-index:10000;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 12px 40px #0005"></div><div class="read-bar" id="readBar" role="group" aria-label="Reading aloud" hidden><span id="assistantReadStatus" aria-live="polite"></span><button type="button" id="assistantReadToggle" onclick="playPause()">Pause</button><button type="button" id="assistantReadStop" onclick="stopReading()">Stop</button></div><button id="writerFloat" class="writer-float" aria-controls="writerFloatMenu" aria-expanded="false" onclick="toggleWriterMenu()">✦ Assistant</button>
-<div id="writerFloatMenu" class="writer-float-menu" style="display:none" role="dialog" aria-label="StoryVerse assistant">
- <div class="assistant-top"><div class="assistant-head"><div><strong>✦ StoryVerse Assistant</strong><div class="small">Your writing companion</div></div><button class="assistant-close" type="button" onclick="toggleWriterMenu(false)" aria-label="Minimize assistant">−</button></div><div class="ws-undo"><button class="btn secondary" type="button" id="editorUndo" onclick="undoEdit()" disabled>↶ Undo</button><button class="btn secondary" type="button" id="editorRedo" onclick="redoEdit()" disabled>↷ Redo</button></div></div>
+<div id="writerFloatMenu" class="writer-float-menu" style="display:none" role="dialog" aria-label="Storyvs assistant">
+ <div class="assistant-top"><div class="assistant-head"><div><strong>✦ Storyvs Assistant</strong><div class="small">Your writing companion</div></div><button class="assistant-close" type="button" onclick="toggleWriterMenu(false)" aria-label="Minimize assistant">−</button></div><div class="ws-undo"><button class="btn secondary" type="button" id="editorUndo" onclick="undoEdit()" disabled>↶ Undo</button><button class="btn secondary" type="button" id="editorRedo" onclick="redoEdit()" disabled>↷ Redo</button></div></div>
  <div class="assistant-chat"><div class="chat-log" id="chatLog" role="log" aria-label="Your talk with the assistant" hidden></div><div class="chat-ask"><textarea class="field" id="chatText" rows="2" maxlength="1000" aria-label="Talk to the assistant" placeholder="Ask about your story, or ask for a change"></textarea><button type="button" class="btn" id="chatGo" onclick="chatSend()">Send<small>1 credit</small></button></div></div>
  <div class="assistant-page active">
   <button class="assistant-action" type="button" onclick="runBookAI('continue')"><span>Continue writing</span><small>The next part, following your plot</small></button>
@@ -494,7 +494,7 @@ let stories=load('sv_stories',[]);
 let ideas=load('sv_ideas',[]);
 let arts=load('sv_arts',[]);
 let editingId=null,currentId=null,readerVersion='edited';
-function setAiStatus(text){const el=$('aiStatus');if(el)el.textContent=text;if(me&&/^StoryVerse Plus:/.test(text)){store('sv_plus_seen',{user:me.id,at:Date.now(),text});loadMembership()}}
+function setAiStatus(text){const el=$('aiStatus');if(el)el.textContent=text;if(me&&/^Storyvs Plus:/.test(text)){store('sv_plus_seen',{user:me.id,at:Date.now(),text});loadMembership()}}
 /* ---------- Overwrite protection ----------
    A phone can be holding an old copy of a story that has since grown somewhere
    else (another device, or a chapter added on the server). Unedited text is never
@@ -573,7 +573,7 @@ function go(page,fromBack=false){
  if(document.querySelector('.page.active')?.id==='write'&&page!=='write'){flushWriting()}
  wsDrawer();if(document.body.classList.contains('ws-focus'))toggleFocusMode();
  const story=page==='read'?findStory(currentId):null;
- document.title=story?.title?story.title+' · StoryVerse':'StoryVerse';
+ document.title=story?.title?story.title+' · Storyvs':'Storyvs';
  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
  target.classList.add('active');
  const tabFor={art:'community',admin:'settings',read:'stories'}[page]||page;
@@ -601,7 +601,7 @@ window.addEventListener('popstate',event=>{
   if(now-storyVerseBackArmedAt<2000){storyVerseBackArmedAt=0;history.back();return}
   storyVerseBackArmedAt=now;
   history.pushState({storyVersePage:document.querySelector('.page.active')?.id||'write'},'',location.href);
-  showToast('Press back again to exit StoryVerse');
+  showToast('Press back again to exit Storyvs');
   return;
  }
  go('write',true);
@@ -644,7 +644,7 @@ function toggleQuickAI(force){
  toggleWriterMenu(true);
 }
 
-/* ---------- Classic tales (public domain, retold for StoryVerse) ---------- */
+/* ---------- Classic tales (public domain, retold for Storyvs) ---------- */
 const CLASSICS=[
 {id:'c1',classic:true,icon:'🐢',genre:'Fable',title:'The Tortoise and the Hare',desc:'Aesop’s fable about a boastful hare and a tortoise who never stops.',body:
 `There was once a Hare who never tired of telling the other animals how fast he was. "No one in this whole forest can beat me," he said, every chance he got. "I'm the quickest thing on four legs."
@@ -826,7 +826,7 @@ let planPassthrough={},planLoaded={};
 const PLAN_BOXES=[['planIdea','idea',['premise']],['planConflict','conflict',[]],['planSetting','setting',['world'],{after:['world','worldRules']}],['planLowPoint','lowPoint',[],{after:['structure09_betrayal_or_setback','structure10_lowest_point']}],['planPlot','plot',['plotOutline']],['planCast','cast',['characters','characterList'],{before:['hero','mainCharacter']}],['planChapters','chapters',['chapterIdeas','chapterOutline']],['planPoints','points',['plotPoints','continuity']]];
 const SERVER_PLAN_NAMES=['plotOutline','characters','chapterIdeas','plotPoints'];
 /* The line put on books the bots wrote. It says nothing about the story, so it never counts as a story note. */
-function isStockBlurb(v){return typeof v==='string'&&/^\s*A seriali[sz]ed novel written by StoryVerse\.\s*New chapters are added regularly\.?\s*$/i.test(v)}
+function isStockBlurb(v){return typeof v==='string'&&/^\s*A seriali[sz]ed novel written by (?:StoryVerse|Storyvs)\.\s*New chapters are added regularly\.?\s*$/i.test(v)}
 function planText(v){
  if(v===undefined||v===null)return '';
  if(Array.isArray(v))return v.map((x,i)=>{
@@ -932,7 +932,7 @@ async function saveStory(){
  offerStoryTextCopy(savedCopy)}
 /* ---------- Send a saved story by text message ---------- */
 function offerStoryTextCopy(story){
- const title=String(story?.title||'My StoryVerse story').trim();
+ const title=String(story?.title||'My Storyvs story').trim();
  const body=String(story?.body||'').trim();
  if(!body)return;
  // Preserve the exact saved manuscript locally before opening another app.
@@ -940,7 +940,7 @@ function offerStoryTextCopy(story){
  const recovery={id:activeId,title,genre:story?.genre||'Fantasy',desc:story?.desc||'',body,plan:story?.plan||{},savedAt:new Date().toISOString()};
  persistLocalStorySnapshot(recovery);
  if(activeId!==null&&activeId!==undefined)store('sv_active_story',activeId);
- const message=title+' — StoryVerse\n\n'+body;
+ const message=title+' — Storyvs\n\n'+body;
  const smsUrl='sms:?body='+encodeURIComponent(message);
  // Use a visible, user-tappable SMS link: hidden programmatic links are
  // unreliable on Android and can silently fail to open the messaging app.
@@ -952,7 +952,7 @@ function offerStoryTextCopy(story){
  const panel=document.createElement('div');
  panel.style.cssText='width:min(100%,440px);max-height:85vh;overflow:auto;background:var(--card,#fff);color:var(--text,#111);border-radius:16px;padding:20px;box-shadow:0 12px 40px rgba(0,0,0,.35)';
  const heading=document.createElement('h2');heading.textContent='Keep a text backup';heading.style.marginTop='0';
- const note=document.createElement('p');note.textContent='Your story is still saved in StoryVerse. Open your text messages to send yourself a copy, or copy the full story.';
+ const note=document.createElement('p');note.textContent='Your story is still saved in Storyvs. Open your text messages to send yourself a copy, or copy the full story.';
  const link=document.createElement('a');link.href=smsUrl;link.textContent='Open text messages';link.style.cssText='display:block;text-align:center;padding:13px 16px;margin:14px 0;border-radius:10px;background:var(--accent,#246b45);color:white;font-weight:700;text-decoration:none';
  const copy=document.createElement('button');copy.type='button';copy.textContent='Copy full story';copy.style.cssText='display:block;width:100%;padding:12px;margin:8px 0;border-radius:10px;font:inherit;font-weight:700';
  copy.addEventListener('click',async()=>{
@@ -1072,7 +1072,7 @@ function segmentsOf(par){const out=[];const re=/["“][^"“”]*["”]?/g;let l
  while((m=re.exec(par))){if(m.index>last)out.push({t:par.slice(last,m.index),q:false});out.push({t:m[0],q:true});last=m.index+m[0].length;if(!m[0].length)break}
  if(last<par.length)out.push({t:par.slice(last),q:false});return out.filter(x=>x.t.trim())}
 function openStory(id,fromBack=false){let s=findStory(id);if(!s)return;narrationSource='story';currentId=s.id;readerVersion='edited';$('readTitle').textContent=s.title;$('readScene').style.setProperty('--scene','url('+new URL(coverArt(s.genre,s.id),document.baseURI)+')');$('readGenre').textContent=(s.genre||'Other')+' · '+storyLabel(s);$('editBtn').style.display=canEdit(s)?'':'none';$('classicNote').style.display=s.classic?'':'none';$('readDesc').textContent=s.desc||'';const original=String(s.originalBody??s.body??''),edited=String(s.editedBody??s.body??'');const tabs=$('readerVersionTabs');tabs.style.display=!s.classic&&original!==edited?'flex':'none';$('readEditedTab').classList.add('on');$('readOriginalTab').classList.remove('on');buildReader({...s,body:edited});go('read',fromBack);
- try{const u=new URL(location.href);u.searchParams.set('story',String(s.dbId||s.id));history.replaceState({...history.state,storyVersePage:'read',storyId:s.id},'',u);document.title=s.title+' · StoryVerse'}catch(e){}
+ try{const u=new URL(location.href);u.searchParams.set('story',String(s.dbId||s.id));history.replaceState({...history.state,storyVersePage:'read',storyId:s.id},'',u);document.title=s.title+' · Storyvs'}catch(e){}
  logView(s)}
 // Opening a story or having it read aloud counts as one view. The database skips repeats within 30 minutes.
 function logView(s){if(s.dbId&&sb)sb.rpc('sv_log_view',{p_story:s.dbId}).then(()=>{},()=>{})}
@@ -1124,10 +1124,10 @@ async function speakNext(id){
  mark(segment.first);
  if(!useAppVoice()||freeVoiceMode){freeVoiceMode=true;speakFreeFrom(segment.first,id);return}
  try{
-  showToast('Preparing the StoryVerse voice…');
+  showToast('Preparing the Storyvs voice…');
   const {data,error}=await sb.functions.invoke('story-narration',{body:{text:segment.text,voiceId:selectedElevenVoice()}});
   if(id!==runId||!speaking)return;
-  if(error){let msg='The StoryVerse voice could not be generated.';try{const d=await error.context.json();msg=d?.error||msg}catch(_){}throw new Error(msg)}
+  if(error){let msg='The Storyvs voice could not be generated.';try{const d=await error.context.json();msg=d?.error||msg}catch(_){}throw new Error(msg)}
   if(!data?.audioUrl)throw new Error(data?.error||'No audio was returned.');
   narrationAudio=new Audio(data.audioUrl);narrationAudio.preload='auto';
    narrationAudio.onended=()=>{if(id!==runId)return;ci=segment.end;narrationAudio=null;narrationSegmentIndex++;speakNext(id)};
@@ -1158,7 +1158,7 @@ function speakFreeFrom(index,id,plain=false){
  while(index<chunks.length&&!/[\p{L}\p{N}]/u.test(chunks[index]))index++; // A line of stars has nothing to say and can stall the phone's voice.
  if(index>=chunks.length){speaking=false;readerActive=false;ci=0;mark(-1);setPlayLabel();return}
  const Utterance=window.SpeechSynthesisUtterance||window.webkitSpeechSynthesisUtterance,synth=window.speechSynthesis;
- if(!synth||!Utterance){speaking=false;readerActive=false;setPlayLabel();showToast('Read aloud is not available in this browser. Open StoryVerse in Chrome, or turn on a speech voice in your phone settings.');return}
+ if(!synth||!Utterance){speaking=false;readerActive=false;setPlayLabel();showToast('Read aloud is not available in this browser. Open Storyvs in Chrome, or turn on a speech voice in your phone settings.');return}
  ci=index;mark(index);
  const utterance=phoneSpeech=new Utterance(String(chunks[index])),voice=plain?null:pickPhoneVoice();
  if(voice)utterance.voice=voice;utterance.lang=voice?voice.lang.replace('_','-'):'en-US';
@@ -1258,7 +1258,7 @@ function initReadSettings(){
 }
 async function testVoice(){
  const choice=$('settingsVoice')?.value||'',voice=window.speechSynthesis?.getVoices().find(x=>x.name===choice);
- const line={fr:'Voici comment StoryVerse lira votre histoire.',de:'So liest StoryVerse deine Geschichte vor.',es:'Así leerá StoryVerse tu historia.',uk:'Так StoryVerse читатиме вашу історію.'}[voice&&voiceLanguage(voice)]||'This is how StoryVerse will read your story.';
+ const line={fr:'Voici comment Storyvs lira votre histoire.',de:'So liest Storyvs deine Geschichte vor.',es:'Así leerá Storyvs tu historia.',uk:'Так Storyvs читатиме вашу історію.'}[voice&&voiceLanguage(voice)]||'This is how Storyvs will read your story.';
  if(choice.startsWith('elevenlabs:')){
   if(!sb||!me){showToast('Log in to use your ElevenLabs favourites.');return}
   try{
@@ -1325,13 +1325,13 @@ async function acctSubmit(){if(!sb){showToast('Supabase is not connected.');retu
    if(result.error)throw result.error;
    data=result.data;
   }
-  // Supabase returns the authenticated user; keep StoryVerse's account UI in sync.
+  // Supabase returns the authenticated user; keep Storyvs's account UI in sync.
   me=data.user||data.session?.user||null;
   if(!me)throw new Error('Authentication returned no user. Please try again.');
   $('acctPass').value='';
   renderAcct();
   await loadCloud();
-  showToast(acctMode==='signup'?'Welcome to StoryVerse!':'Logged in. Your Library is loading.');
+  showToast(acctMode==='signup'?'Welcome to Storyvs!':'Logged in. Your Library is loading.');
  }catch(e){
   const code=String(e?.code||'').toLowerCase(),message=String(e?.message||'');
   if(code==='email_not_confirmed'||/email not confirmed/i.test(message)){
@@ -1348,7 +1348,7 @@ function renderAcct(){let on=!!sb;
  $('acctOut').style.display=on&&!me&&authChecked?'block':'none';$('acctPending').style.display=on&&!me&&!authChecked?'block':'none';$('acctIn').style.display=on&&me?'block':'none';
  if(me){$('acctWho').textContent=me.email||myName();loadWallet();loadPacks();loadMembership();loadCreatorEarnings();checkAdmin()}else{$('creditHistory').open=false;$('creditHistoryList').innerHTML='';loadCreatorEarnings();isAdmin=false;$('adminBtn').style.display='none';if($('botApprovalsBox'))$('botApprovalsBox').style.display='none';if($('botApprovalList'))$('botApprovalList').innerHTML='';if($('botApprovalCount'))$('botApprovalCount').textContent=''}
  $('coinCount').textContent=me?(lastCreditsFor(me.id)??'…')+' coins':authChecked||!on?'Log in':'…';setSaveLabel()}
-// Keep StoryVerse's account UI synchronized with Supabase session changes.
+// Keep Storyvs's account UI synchronized with Supabase session changes.
 if(sb){
  sb.auth.onAuthStateChange((_event,session)=>{
   me=session?.user||null;
@@ -1367,7 +1367,7 @@ async function restoreStoryVerseSession(){
   if(me){await loadCloud();waitForStory(false);reconcileRestoredDraft();if(isCloudStoryId(editingId)&&!editorUnchanged()&&editorConflictId===null)scheduleStoryAutosave()}
  }catch(e){
   authChecked=true;waitForStory(false);renderAcct();
-  console.warn('Could not restore StoryVerse login session:',e);
+  console.warn('Could not restore Storyvs login session:',e);
   showToast('Could not restore your login session. Please log in again.');
  }
 }
@@ -1394,7 +1394,7 @@ async function loadMembership(){
    buy.style.display='none';manage.style.display='block';
   }else{
    const seen=load('sv_plus_seen',null),plusSeen=seen?.user===me.id&&Date.now()-seen.at<7*864e5;
-   status.textContent=!data&&plusSeen?'Plus is working on this account. '+seen.text.replace('StoryVerse Plus: ',''):data?.status==='past_due'?'Your last membership payment needs attention. Manage billing to update it.':'';
+   status.textContent=!data&&plusSeen?'Plus is working on this account. '+seen.text.replace(/^(?:StoryVerse|Storyvs) Plus: /,''):data?.status==='past_due'?'Your last membership payment needs attention. Manage billing to update it.':'';
    buy.style.display=!data&&plusSeen?'none':'block';buy.textContent=data?.status==='past_due'?'Update payment':'Join Plus';
    manage.style.display=data?.stripe_customer_id?'block':'none';
   }
@@ -1407,8 +1407,8 @@ async function billingAction(action){
  if(btn){btn.disabled=true;btn.dataset.old=btn.textContent;btn.textContent='Connecting securely…'}
  try{
   const {data,error}=await sb.functions.invoke('storyverse-billing',{body:{action}});
-  if(error){let msg='';try{msg=(await error.context.json())?.error}catch(_){}throw new Error(msg||'Membership checkout is not working right now. No payment was taken.')}
-  if(data?.error)throw new Error(data.error);
+  if(error){let msg='';try{msg=(await error.context.json())?.error}catch(_){}throw new Error(msg?.replace(/StoryVerse/g,'Storyvs')||'Membership checkout is not working right now. No payment was taken.')}
+  if(data?.error)throw new Error(String(data.error).replace(/StoryVerse/g,'Storyvs'));
   if(!data?.url)throw new Error('Stripe did not return a checkout link.');
   window.location.href=data.url;
  }catch(e){showToast(e.message||'Billing is not ready yet.');if(btn){btn.disabled=false;btn.textContent=btn.dataset.old||'Try again'}}
@@ -1463,7 +1463,7 @@ async function storiesWithNovelChapterFallback(rows){
  return source.map(r=>{const fallback=byStory.get(String(r.id));if(!fallback||String(r.edited_body||r.body||'').trim())return r;return {...r,body:fallback,edited_body:fallback,original_body:String(r.original_body||'').trim()?r.original_body:fallback}});
 }
 function mapCloudStories(rows){
- return (rows||[]).map(r=>({id:'db'+r.id,dbId:r.id,cloud:true,ai:!!r.ai_generated,user_id:r.user_id,author:r.author_id,title:r.title,genre:r.genre||'Other',desc:r.description||'',body:r.edited_body||r.body||'',editedBody:r.edited_body||r.body||'',originalBody:r.original_body??r.body??'',plan:r.story_plan||{},published:!!r.published,updatedAt:r.updated_at,cloudText:r.edited_body||r.body||''}));
+ return (rows||[]).map(r=>({id:'db'+r.id,dbId:r.id,cloud:true,ai:!!r.ai_generated,user_id:r.user_id,author:r.author_id,title:r.title,genre:r.genre||'Other',desc:isStockBlurb(r.description)?r.description.replace(/StoryVerse/g,'Storyvs'):r.description||'',body:r.edited_body||r.body||'',editedBody:r.edited_body||r.body||'',originalBody:r.original_body??r.body??'',plan:r.story_plan||{},published:!!r.published,updatedAt:r.updated_at,cloudText:r.edited_body||r.body||''}));
 }
 async function refreshLibrary(){
  if(!sb)return false;
@@ -1517,7 +1517,7 @@ async function loadCloud(){
 }
 function updateDraftStats(){const t=$('storyBody').value,words=t.trim()?t.trim().split(/\s+/).length:0;refreshWriteStrip(words);if(!$('draftStats')||!$('draftTip'))return;$('draftStats').textContent=words+' words · '+t.length+' characters';$('draftTip').textContent=words<100?'Keep drafting. A rough beginning is a real beginning.':words<500?'Good start. Add a goal, an obstacle and a change in the scene.':'You have material to shape. Try the revision lesson before polishing every sentence.'}
 function readDraftAloud(){
- if(!canSpeak){showToast('Open StoryVerse in Chrome to use read aloud.');return}
+ if(!canSpeak){showToast('Open Storyvs in Chrome to use read aloud.');return}
  const readerOpen=$('read')?.classList.contains('active');
  const t=readerOpen?String(findStory(currentId)?.[readerVersion==='original'?'originalBody':'editedBody']??findStory(currentId)?.body??'').trim():$('storyBody').value.trim();
  if(!t){showToast('Open a story or write a little first, then tap Read aloud.');return}
@@ -1753,7 +1753,7 @@ async function openForum(id){
  showView('community','forum');await loadCollaborationPosts();
 }
 async function loadCollaborationPosts(){
- if(!sb){$('forumPosts').innerHTML='<div class="notice">Sign in to StoryVerse and reconnect to load collaboration posts.</div>';return}
+ if(!sb){$('forumPosts').innerHTML='<div class="notice">Sign in to Storyvs and reconnect to load collaboration posts.</div>';return}
  const forum=activeForumId;if(!forum)return;
  $('forumPosts').innerHTML='<div class="empty">Loading posts…</div>';
  try{
@@ -1776,7 +1776,7 @@ function renderCollaborationPosts(){
  }).join('');
 }
 async function createCollaborationPost(){
- if(!sb){showToast('The secure community connection is unavailable. Refresh StoryVerse and try again.');return}
+ if(!sb){showToast('The secure community connection is unavailable. Refresh Storyvs and try again.');return}
  if(!me){showToast('Log in to post in collaboration forums.');openCredits();return}
  if(!activeForumId){showToast('Choose a collaboration forum first.');return}
  const title=$('collabPostTitle').value.trim(),body=$('collabPostBody').value.trim(),post_type=$('collabPostType').value;
@@ -1792,7 +1792,7 @@ async function createCollaborationPost(){
  finally{if(btn){btn.disabled=false;btn.textContent='Post to this forum'}}
 }
 async function addCollaborationComment(postId){
- if(!sb){showToast('The secure community connection is unavailable. Refresh StoryVerse and try again.');return}
+ if(!sb){showToast('The secure community connection is unavailable. Refresh Storyvs and try again.');return}
  if(!me){showToast('Log in to comment.');openCredits();return}
  const field=$('collabComment_'+postId),body=field?.value.trim();if(!body){showToast('Write a comment first.');return}
  try{
@@ -1802,7 +1802,7 @@ async function addCollaborationComment(postId){
  }catch(e){showToast('Could not save your comment: '+(e?.message||'Check your connection and try again.'))}
 }
 async function deleteCollaborationPost(postId){
- if(!sb){showToast('The secure community connection is unavailable. Refresh StoryVerse and try again.');return}
+ if(!sb){showToast('The secure community connection is unavailable. Refresh Storyvs and try again.');return}
  if(!me||!await askYes('Delete your post?','Its comments go too.','Yes, delete it'))return;
  try{
   const {error}=await sb.from('collaboration_posts').delete().eq('id',postId).eq('user_id',me.id);
@@ -1819,11 +1819,11 @@ async function refreshCommunity(){
 }
 async function shareSuggestionsBoard(){
  const u=new URL(location.href);u.searchParams.set('page','community');u.hash='suggestions';const link=u.toString();
- try{if(navigator.share)await navigator.share({title:'StoryVerse story suggestion board',url:link});else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(link);showToast('Suggestions board link copied.')}else{prompt('Copy this suggestions board link:',link)}}catch(e){if(e.name!=='AbortError')showToast('Could not share the link.')}
+ try{if(navigator.share)await navigator.share({title:'Storyvs story suggestion board',url:link});else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(link);showToast('Suggestions board link copied.')}else{prompt('Copy this suggestions board link:',link)}}catch(e){if(e.name!=='AbortError')showToast('Could not share the link.')}
 }
 async function postIdea(){
  const field=$('ideaText'),v=field.value.trim();if(!v){showToast('Write your suggestion first.');return}
- if(!sb){showToast('The secure community connection is unavailable. Refresh StoryVerse before sharing publicly.');return}
+ if(!sb){showToast('The secure community connection is unavailable. Refresh Storyvs before sharing publicly.');return}
  if(!me){showToast('Log in to share suggestions with everyone.');openCredits();return}
  const btn=field.parentElement?.querySelector('button[onclick="postIdea()"]');
  if(btn){btn.disabled=true;btn.textContent='Sharing…'}
@@ -1901,7 +1901,7 @@ async function downloadBackup(readable=false){
   const day=new Date().toLocaleDateString('en-CA');
   const text=readable?list.map(x=>(x.title||'Untitled')+'\n'+'='.repeat(40)+'\n\n'+String(x.edited_body||x.body||'')).join('\n\n\n'):JSON.stringify({app:'StoryVerse',made_at:new Date().toISOString(),stories:list,story_versions:versions,phone_copies:load('sv_story_drafts',{})},null,1);
   const url=URL.createObjectURL(new Blob([text],{type:readable?'text/plain':'application/json'})),a=document.createElement('a');
-  a.href=url;a.download='StoryVerse '+(readable?'stories ':'backup ')+day+(readable?'.txt':'.json');document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  a.href=url;a.download='Storyvs '+(readable?'stories ':'backup ')+day+(readable?'.txt':'.json');document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
   showToast('Backup made: '+list.length+' stor'+(list.length===1?'y':'ies')+(readable?'.':' and '+versions.length+' saved versions.')+' Check your Downloads.');
  }catch(e){showToast('Backup did not finish: '+(e?.message||'please try again.'))}
  finally{btn.disabled=false}
@@ -2025,7 +2025,7 @@ function isTestSale(x){return /^cs_test_/.test(String(x.stripe_session_id||''))}
 function salesTotal(rows){const by={};rows.forEach(x=>{const c=(x.currency||'cad').toUpperCase();by[c]=(by[c]||0)+(x.amount||0)});const t=Object.entries(by).map(([c,n])=>'$'+(n/100).toFixed(2)+(Object.keys(by).length>1?' '+c:''));return t.join(' + ')||'$0.00'}
 function activityItems(){
  const d=adminData;if(!d)return[];const e=escapeHtml,out=[];
- d.profiles.forEach(p=>out.push({at:p.created_at,what:'Joined StoryVerse',who:e(p.name||'(no name)')}));
+ d.profiles.forEach(p=>out.push({at:p.created_at,what:'Joined Storyvs',who:e(p.name||'(no name)')}));
  d.stories.forEach(x=>out.push({at:x.updated_at,what:(x.published?'Published story changed: ':'Draft changed: ')+e(x.title||'Untitled'),who:e(aName(x.user_id))}));
  d.log.forEach(x=>out.push({at:x.created_at,what:({published:'Published: ',hidden:'Unpublished: ',deleted:'Deleted: '}[x.action]||'Changed: ')+e(x.title||'Untitled'),who:'By '+(x.actor_id?e(aName(x.actor_id)):'the server')+(x.actor_id===x.owner_id?'':' · story by '+e(aName(x.owner_id)))}));
  d.purchases.forEach(x=>out.push({at:x.created_at,what:(isTestSale(x)?'Test purchase: ':'Bought ')+Number(x.credits||0)+' credits',who:e(aName(x.user_id))}));
@@ -2109,7 +2109,7 @@ const membershipResult=new URLSearchParams(location.search).get('membership');
 if(membershipResult==='success'){showToast('Checkout returned successfully. Stripe is confirming your membership.');setTimeout(()=>{if(me)loadMembership()},2500)}
 else if(membershipResult==='cancelled')showToast('Checkout cancelled. Nothing was charged.');
 if(membershipResult)history.replaceState(history.state,'',location.pathname);
-window.addEventListener('unhandledrejection',e=>{console.error('StoryVerse error:',e.reason);showToast('Something went wrong. Please refresh and try again.')});
+window.addEventListener('unhandledrejection',e=>{console.error('Storyvs error:',e.reason);showToast('Something went wrong. Please refresh and try again.')});
 
 /* Simple story-first actions and autosave */
 let storyMenuTimer=null,storyMenuId=null,suppressStoryClickTarget=null,storyMenuClickReset=null,autosaveTimer=null;
@@ -2302,15 +2302,15 @@ function addSimpleAutosaveStatus(){
 
 </script>
 
-<script src="./assets/screens.js?v=9"></script>
-<script src="./assets/writing-tools.js?v=14"></script>
+<script src="./assets/screens.js?v=10"></script>
+<script src="./assets/writing-tools.js?v=15"></script>
 <script src="./assets/chapters.js?v=1"></script>
 <script src="./assets/look.js?v=7"></script>
 <script src="./assets/recovery.js?v=3"></script>
-<script src="./assets/bot-approvals.js?v=7"></script>
-<script src="./assets/bot-wheel.js?v=4"></script>
+<script src="./assets/bot-approvals.js?v=8"></script>
+<script src="./assets/bot-wheel.js?v=5"></script>
 <script src="./assets/swipe.js?v=3"></script>
-<script src="./assets/jump.js?v=3"></script>
+<script src="./assets/jump.js?v=4"></script>
 <script>
 // A phone can keep this page open for days, or open a saved older copy. When a newer version is live,
 // load it by itself if nothing has been touched since the app opened, and otherwise offer it.
@@ -2351,7 +2351,7 @@ setTimeout(checkForUpdate, 8000);
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./service-worker.js").catch(error => {
-      console.warn("StoryVerse offline support could not start:", error);
+      console.warn("Storyvs offline support could not start:", error);
     });
   });
 }

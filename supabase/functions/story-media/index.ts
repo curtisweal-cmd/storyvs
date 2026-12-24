@@ -12,7 +12,7 @@ const heygenKey = Deno.env.get("HEYGEN_API_KEY");
 const heygenTtsModel = Deno.env.get("HEYGEN_TTS_MODEL") || "heygen-voice-1";
 
 async function heygen(path: string, init: RequestInit = {}) {
-  if (!heygenKey) throw new Error("HeyGen is not connected yet. Add HEYGEN_API_KEY to the StoryVerse Supabase Edge Function secrets.");
+  if (!heygenKey) throw new Error("HeyGen is not connected yet. Add HEYGEN_API_KEY to the Storyvs Supabase Edge Function secrets.");
   const response = await fetch("https://api.heygen.com" + path, {
     ...init,
     headers: { "X-Api-Key": heygenKey, ...(init.body instanceof FormData ? {} : { "Content-Type": "application/json" }), ...(init.headers || {}) },
@@ -47,7 +47,7 @@ Deno.serve(async (req) => {
     if (action === "clone_voice") {
       if (!form) return json({ error: "Upload a WAV or MP3 voice recording." }, 400);
       const recording = form.get("recording");
-      const name = String(form.get("name") || "My StoryVerse voice").trim().slice(0, 64);
+      const name = String(form.get("name") || "My Storyvs voice").trim().slice(0, 64);
       if (!(recording instanceof File)) return json({ error: "Choose a voice recording first." }, 400);
       const fileName = recording.name || "voice-recording";
       const isMp3 = /\.mp3$/i.test(fileName) || ["audio/mpeg", "audio/mp3"].includes(recording.type);
@@ -87,7 +87,7 @@ Deno.serve(async (req) => {
       if (!voiceId) return json({ error: "Choose an available HeyGen voice first." }, 400);
       const voice = await heygen("/v3/models/audio/voices/" + encodeURIComponent(voiceId));
       if (voice?.status !== "ACTIVE") return json({ error: "That voice is not ready yet. Choose an ACTIVE voice or wait for your clone to finish." }, 409);
-      if (voice?.mode === "professional") return json({ error: "Professional voice clones are not enabled in StoryVerse's free test narration. Choose an instant voice or instant clone." }, 402);
+      if (voice?.mode === "professional") return json({ error: "Professional voice clones are not enabled in Storyvs's free test narration. Choose an instant voice or instant clone." }, 402);
       const result = await heygen("/v3/models/audio/tts", { method: "POST", body: JSON.stringify({
         model: heygenTtsModel, voice_id: voiceId, text, language: "en", expressiveness_boost: 0.8,
       }) });
