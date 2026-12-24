@@ -44,3 +44,21 @@ assert.ok(get({ title: "T", plan: {}, mode: "write" }).includes("POINT OF VIEW: 
 assert.equal(randomizeMissingContext({}, false).audience, "Young Adult");
 assert.equal(randomizeMissingContext({ audience: "Adult" }, false).audience, "Adult");
 console.log(`Writing assistant gets all ${keys.length} boxes, the author's request and the story: OK`);
+
+// Filling in every box must not make the request too long for the free AI. Story text gives way, no box does.
+const { estimateTokens } = await import("../supabase/functions/_shared/assistant-prompt.ts");
+const words = (n, tag) => tag + " " + "word ".repeat(n) + "END" + tag;
+const fullPlan = { ...plan, ...Object.fromEntries(keys.map((k) => [k, words(24, k)])) };
+const book = "The road went on. ".repeat(5000) + "LAST LINE";
+for (const request of [{ ...requests.write, words: 350 }, { ...requests.edit, words: 700, content: "x ".repeat(2200) }]) {
+  const roomy = get({ ...request, plan: fullPlan, story: book }), budget = request.words === 700 ? 4600 : 5000;
+  assert.ok(estimateTokens(roomy) > budget, "The test book is too short to test anything");
+  const tight = buildAssistantPrompt({ ...request, plan: fullPlan, story: book }, budget);
+  assert.ok(tight.ok && estimateTokens(tight.prompt) <= budget, "A full plan does not fit the free AI: " + estimateTokens(tight.prompt));
+  for (const key of keys) assert.ok(tight.prompt.includes("END" + key), "Cut short to fit: " + key);
+  assert.ok(tight.prompt.includes("LAST LINE"));
+}
+// Choices the shared context has no name for still arrive as the author chose them.
+const odd = get({ ...requests.write, plan: { ...plan, audience: "Children", length: "Series / multiple books" } });
+assert.ok(odd.includes("INTENDED AUDIENCE: Children") && odd.includes("BOOK LENGTH: Series / multiple books"));
+console.log("A plan with every box filled in still fits the free AI: OK");
