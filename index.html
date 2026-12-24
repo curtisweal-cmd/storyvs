@@ -989,23 +989,8 @@ function showStoryMenu(id){
 function closeStoryMenu(){const m=$('storyActionMenu');if(m)m.style.display='none';const n=$('storyMenuBackdrop');if(n)n.remove();contextStoryId=null;storyMenuId=null}
 function openStoryFromMenu(){const id=contextStoryId;closeStoryMenu();if(id)openStory(id)}
 function editStoryFromMenu(){const id=contextStoryId;closeStoryMenu();if(id)editStory(id)}
-async function deleteStoryFromMenu(){
- const s=findStory(contextStoryId);if(!s||!canEdit(s)){closeStoryMenu();return}
- if(!confirm('Delete "'+(s.title||'this story')+'"? This also deletes its saved version history.'))return;
- try{
-  if(s.cloud){
-   if(!sb||!me||s.user_id!==me.id)throw new Error('Only the story owner can delete this story.');
-   const {error}=await sb.from('stories').delete().eq('id',s.dbId).eq('user_id',me.id);if(error)throw error;
-   cloud=cloud.filter(x=>String(x.id)!==String(s.id));
-  }else{
-   stories=stories.filter(x=>String(x.id)!==String(s.id));store('sv_stories',stories);
-  }
-  store('sv_library_selected',selectedLibraryIds().filter(x=>x!==String(s.id)));
-  if(String(editingId)===String(s.id))clearEditor();
-  if(String(currentId)===String(s.id)){stopReading();go('stories')}
-  closeStoryMenu();renderStories();showToast('Story deleted.');
- }catch(e){showToast('Could not delete story: '+e.message)}
-}
+// Deleting, and the Recovery bin, live in assets/recovery.js.
+let deleteStoryFromMenu=()=>{};
 function draftCard(s){let sid=String(s.id).replace(/[^a-zA-Z0-9_-]/g,'');return `<div class="story" role="button" tabindex="0" onclick="editStory('${sid}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();editStory('${sid}')}"><div class="cover">✍️</div><div class="story-info"><h3>${escapeHtml(s.title||'Untitled draft')}</h3><p>${escapeHtml(s.desc||'Continue writing where you left off.')}</p><span class="tag">${escapeHtml(s.genre||'Other')} · Draft — tap to continue</span></div></div>`}
 function selectedLibraryIds(){return load('sv_library_selected',[]).map(String)}
 function renderStories(){
@@ -1683,7 +1668,10 @@ async function restoreStoryVersion(i){
 function aiSnapshotKey(){return 'sv_ai_snapshot_'+String(editingId??'new')}
 
 let pendingSelectionEdit=null;
-function showSelectionEditor(){const panel=$('selectionEditPanel');if(panel)panel.style.display='block';captureEditSelection()}
+function showSelectionEditor(){const panel=$('selectionEditPanel');if(panel)panel.style.display='block';captureEditSelection();
+ // The request box opens below the edge of the menu on a phone, so bring it into view.
+ $('selectionEditRun').scrollIntoView({block:'nearest'});
+}
 function captureEditSelection(){
  const ta=$('storyBody');if(!ta)return;
  const start=ta.selectionStart,end=ta.selectionEnd,selected=ta.value.slice(start,end);
@@ -2222,14 +2210,7 @@ async function storyMenuAction(action){
   toggleQuickAI(true);return;
  }
  if(action==='takeover'){if(!canEdit(s)){showToast('Open your own draft to use AI take over.');return}editStory(id);setTimeout(()=>takeOver(),180);return}
- if(action==='delete'){
-  if(!confirm('Delete "'+(s.title||'Untitled story')+'"? This cannot be undone.'))return;
-  if(s.cloud&&sb&&me){const {error}=await sb.from('stories').delete().eq('id',s.dbId).eq('user_id',me.id);if(error){showToast('Could not delete: '+error.message);return}cloud=cloud.filter(x=>String(x.id)!==String(id))}
-  else{stories=stories.filter(x=>String(x.id)!==String(id));store('sv_stories',stories)}
-  if(String(editingId)===String(id))clearEditor();
-  store('sv_library_selected',selectedLibraryIds().filter(x=>x!==String(id)));
-  if(String(editingId)===String(id))clearEditor();renderHome();renderStories();showToast('Story deleted.');
- }
+
 }
 function installStoryHoldMenu(){
  document.addEventListener('pointerdown',e=>{
@@ -2387,6 +2368,7 @@ function addSimpleAutosaveStatus(){
 
 </script>
 
+<script src="./assets/recovery.js?v=1"></script>
 <script src="./assets/bot-approvals.js?v=6"></script>
 <script>
 // A phone can keep this page open for days. When a newer version is live, offer it.
