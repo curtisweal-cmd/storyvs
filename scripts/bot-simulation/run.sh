@@ -4,4 +4,7 @@ here=$(cd "$(dirname "$0")" && pwd); tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 cp -r "$here/../../supabase/functions" "$tmp/fn"; cp "$here/run.ts" "$tmp/run.ts"; echo '{"type":"module"}' > "$tmp/package.json"
 sed -i 's#^import { createClient } from "npm:.*#const createClient = (..._a: any[]): any => (globalThis as any).DB;#' "$tmp/fn/_shared/ai.ts"
 sed -i 's#Date.now() - WORKER_STARTED#Date.now() - (globalThis as any).WORKER#' "$tmp/fn/_shared/ai.ts"
+# Ajv is not installed offline: a stand-in that accepts the config. The schema itself is checked by
+# chapterLengthConfig.test.ts (Deno) and the semantic checks still run for real.
+sed -i 's#^import Ajv2020 from "npm:.*#class Ajv2020 { constructor(_o: unknown) {} compile(_s: unknown) { return Object.assign((_r: unknown) => true, { errors: null }); } }#' "$tmp/fn/_shared/config/chapterLengthConfig.ts"
 cd "$tmp" && node --experimental-strip-types --no-warnings run.ts 2>"$tmp/err" || { cat "$tmp/err"; exit 1; }
