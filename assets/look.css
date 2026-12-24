@@ -166,7 +166,7 @@ html{scroll-padding-top:70px}header{position:sticky!important;top:0!important;z-
 body.scrolled:not(:has(#write.active)) header{background:#04050a!important;box-shadow:0 1px 0 #363455}
 .brand{gap:6px}.hd-jump{display:flex;margin-right:auto;border-radius:12px;background:#05060ccc}.hd-jump[hidden]{display:none}
 .hd-jump button{display:grid;place-items:center;width:32px;height:44px;padding:0;border:0;background:none}
-.hd-jump svg{width:23px;height:23px;fill:none;stroke:#ffd45e;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.hd-jump svg{width:28px;height:28px;fill:none;stroke:#ffd45e;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
 .hd-jump [aria-disabled=true] svg{opacity:.8}
 .hd-jump button{-webkit-tap-highlight-color:transparent}.hd-jump+.hd-right{min-width:0}.coins{min-width:0}
 @media(max-width:400px){.logo b{font-size:23px}.hd-jump button{width:30px}body:not(:has(#write.active)):has(.hd-jump:not([hidden])) :is(.logo b){font-size:21px}body:has(.hd-jump:not([hidden])) .coins img{width:32px;height:32px}body:has(.hd-jump:not([hidden])) .hd-state{gap:3px;font-size:12px}body:has(.hd-jump:not([hidden])) .hd-name{max-width:76px!important}body:has(#write.active) .logo{gap:5px}body:has(#write.active) .logo i:first-child .ic{width:30px;height:30px}.hd-save{padding-right:10px!important}}
