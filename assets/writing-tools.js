@@ -22,11 +22,8 @@ function showResult(title,parts,yes,onYes,no='Close'){
 
 /* ---- One way to ask the AI ---- */
 let storyOpens=0,aiWorking=false,aiStop=false;
-const planRules=[['novelPacing','pacing','Pacing']];
-let rulesUnset=[];
 const planOpenBase=writeStoryPlan;writeStoryPlan=function(p){
- storyOpens++;picked=null;planOpenBase(p);
- rulesUnset=p===undefined?[]:planRules.filter(([,key])=>!String(p?.[key]||'').trim()).map(x=>x[0]);
+ storyOpens++;picked=null;writingOwn.clear();planOpenBase(p);$('wsExtra').open=['planIdea','planChapters'].some(id=>$(id).value.trim());
  chaptersSeen=chapterLines($('storyBody').value).length;refreshBoxes();showFontSample();
 };
 function aiReady(){
@@ -321,7 +318,7 @@ async function runPlot(wish){
 
 /* ---- Story boxes: show what this story has, and fill the rest from it ---- */
 // About how many letters fit each box. The AI writes to this. An author may go over: the counter says so and nothing is cut.
-const BOX_LIMITS={planPlot:3000,planChapters:2000,planCast:800,planSetting:400,planPoints:300,storyDesc:200,planIdea:200},BOX_LIMIT=150;
+const BOX_LIMITS={planPlot:3000,planChapters:2000,planCast:800,planSetting:400,planLowPoint:300,planPoints:300,planContinuity:300,planHistories:300,storyDesc:200,planIdea:200},BOX_LIMIT=150;
 const limitOf=el=>BOX_LIMITS[el.dataset.mirror||el.id]||BOX_LIMIT,fillLimit=el=>Math.min(el.id==='planCast'?500:300,limitOf(el));
 const boxEmpty=el=>!el.value.trim()||isStockBlurb(el.value);
 function wholeSentences(text,limit){
@@ -334,26 +331,61 @@ function wholeSentences(text,limit){
  }
  return keep||text;
 }
-const drawerBoxes=()=>[...document.querySelectorAll('#wsBody_plot textarea')];
+const drawerBoxes=()=>[...document.querySelectorAll('#wsBody_plot textarea:not([data-optional])')];
 const boxName=el=>document.querySelector('label[for="'+el.id+'"]').textContent.replace(/^\d+\.\s*/,'');
 function fillBox(id,text){const el=$(id);recordEdit(id,el.value,text);el.value=text;el.dispatchEvent(new Event('input',{bubbles:true}))}
+/* ---- Tap to choose, like the bots' wheel. The choice is kept in the same box the author can type in. ---- */
+const PICKS={
+ planConflict:['A villain or rival stands in the way','A betrayal by someone close','A secret that could ruin everything','Love against duty','A fight to survive','A power with a price','A crime to solve','Someone must be saved','A war or feud','Their own fear or past'],
+ planSetting:['A kingdom of magic','A small town','A big modern city','A school or academy','A dungeon or ruin','A forest or wild land','At sea or on an island','A hidden world inside ours','A real time in history','The near future','Out in space'],
+ planStakes:['Someone they love','Their own life','Their home or people','Their freedom','Their name and honour','Love itself','The truth stays buried','The whole world'],
+ planLowPoint:['Betrayed by someone they trusted','The plan falls apart','Someone they love is lost','Captured or trapped','Their power or gift is gone','Their secret comes out','Left completely alone','The enemy wins for now','They stop believing in themselves'],
+ planEnding:['Happy ending','They win but lose something','Sad ending','Open ending','Big cliffhanger','Shock twist','The villain wins','Love wins','Justice is done','A new beginning'],
+ novelPacing:['Slow burn','Steady','Fast','Drifting','Relentless']
+};
+const PLAN_KEY={planConflict:'conflict',planSetting:'setting',planStakes:'stakes',planLowPoint:'lowPoint',planEnding:'endingPlan',novelPacing:'pacing'};
+const writingOwn=new Set();
+const isOwn=id=>{const v=$(id).value.trim();return v?!PICKS[id].includes(v):writingOwn.has(id)};
+function showPicks(){
+ document.querySelectorAll('[data-pick]').forEach(host=>{
+  const id=host.dataset.pick,el=$(id),now=el.value.trim(),own=isOwn(id);
+  const want=JSON.stringify([now,own]);
+  el.hidden=!own;el.nextElementSibling.classList.toggle('off',!own);
+  if(host.dataset.shown===want)return;host.dataset.shown=want;
+  const chip=(text,on,mine)=>{const b=document.createElement('button');b.type='button';b.className='bw-chip'+(on?' on':'');b.setAttribute('aria-pressed',String(on));b.textContent=text;b.onclick=()=>mine?writeOwn(id):choosePick(id,on?'':text);return b};
+  const focused=host.contains(document.activeElement)?[...host.children].indexOf(document.activeElement):-1;
+  host.replaceChildren(...PICKS[id].map(o=>chip(o,!own&&o===now)),chip('Write my own',own,true));
+  if(focused>=0)host.children[focused]?.focus({preventScroll:true});
+ });
+}
+function putPick(id,value){const el=$(id);el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));refreshBoxes()}
+function choosePick(id,value){
+ // The author's own words are put aside with the story, and "Write my own" brings them back.
+ if(isOwn(id)&&$(id).value.trim())planPassthrough['myOwn_'+PLAN_KEY[id]]=$(id).value;
+ writingOwn.delete(id);putPick(id,value);
+}
+function writeOwn(id){
+ if(!isOwn(id)){const key='myOwn_'+PLAN_KEY[id],kept=planPassthrough[key]||'';if(kept)planPassthrough[key]='';writingOwn.add(id);putPick(id,kept)}
+ $(id).focus();
+}
 function refreshBoxes(){
  // The grey examples read like another story's notes, so they only show on a blank new story.
  const started=wordsIn($('storyBody').value)>0,all=drawerBoxes(),full=all.filter(e=>!boxEmpty(e)).length;
  document.querySelectorAll('.ws-drawer textarea').forEach(e=>{e.dataset.example??=e.placeholder;e.placeholder=started?'Empty. Tap “Fill empty boxes from my story” to fill it.':e.dataset.example});
- $('wsGuide').textContent=full+' of '+all.length+' boxes are filled in for this story. The AI follows all of them, and your pacing, when it writes.';
+ $('wsGuide').textContent=full+' of '+all.length+' parts are set for this story. The AI follows all of them when it writes.';
  document.querySelectorAll('.ws-drawer textarea').forEach(e=>{
   let c=e.nextElementSibling;if(!c?.classList.contains('box-count')){c=document.createElement('div');c.className='box-count';e.after(c)}
   const n=e.value.trim().length,max=limitOf(e);c.hidden=!n;c.classList.toggle('over',n>max);c.textContent=n.toLocaleString()+' / '+max.toLocaleString()+(n>max?' · longer than it needs to be':'');
  });
+ showPicks();
  document.querySelectorAll('[data-fill]').forEach(b=>{if(!b.disabled)b.hidden=!emptyBoxes(b.dataset.fill).length&&!emptyPicks().length});
 }
 // The boxes, pacing and format describe one book, so each answer has to fit all the others.
-const LINKED='First settle, without writing it down, one clear line for the whole book: who it is about, what they want, what stands in the way and what they could lose. Take it from the chapters. Every answer serves that one line, and together they read as one story, not a list of separate ideas. Each answer holds only its own thing, in plain words, and does not repeat what belongs in another box. The characters box starts with the main character, one short line for each person, such as “A young baker who wants to win back her father’s shop.” Give the name as well. What stands in the way goes in the conflict box, not there. The big idea says what happens in this book, never how it was published. The boxes, format and pacing describe one book, so they must agree with each other and with every box the author already filled in: same names, same events in the same order and the same ending. Point to the exact people, places and objects named in the other boxes.';
-const emptyBoxes=group=>[...document.querySelectorAll('#wsBody_'+group+' textarea:not([data-mirror])')].filter(boxEmpty);
+const LINKED='First settle, without writing it down, one clear line for the whole book: who it is about, what they want, what stands in the way and what they could lose. Take it from the chapters. Every answer serves that one line, and together they read as one story, not a list of separate ideas. Each answer holds only its own thing, in plain words, and does not repeat what belongs in another box. The characters box starts with the main character, one short line for each person, such as “A young baker who wants to win back her father’s shop.” Give the name as well. What stands in the way goes under the problem, not there. The big idea says what happens in this book, never how it was published. The boxes, format and pacing describe one book, so they must agree with each other and with every box the author already filled in: same names, same events in the same order and the same ending. Point to the exact people, places and objects named in the other boxes.';
+const emptyBoxes=group=>[...document.querySelectorAll('#wsBody_'+group+' textarea:not([data-optional])')].filter(boxEmpty);
 const optionsOf=id=>[...$(id).options].map(o=>o.value).filter(Boolean);
 function emptyPicks(){
- return [...($('storyGenre').value==='Other'?[['storyGenre','','Genre']]:[]),...($('novelBookFormat').value?[]:[['novelBookFormat','','Format']]),...planRules.filter(r=>rulesUnset.includes(r[0]))];
+ return [...($('storyGenre').value==='Other'?[['storyGenre','','Genre']]:[]),...($('novelBookFormat').value?[]:[['novelBookFormat','','Format']])];
 }
 function markedAnswers(text){const found={};text.split(/(?=\[\[\s*\d+\s*\]\])/).forEach(part=>{const m=part.match(/^\[\[\s*(\d+)\s*\]\]([^]*)$/);if(m)found[m[1]]=m[2].trim()});return found}
 const pickLine=b=>'[['+b.n+']] '+b.name+'. Answer with exactly one of: '+b.options.join(', ');
@@ -362,18 +394,18 @@ function pickedOption(b,answer){
  const said=String(answer||'').toLowerCase(),has=o=>(' '+said.replace(/[^\p{L}\p{N}]+/gu,' ')+' ').includes(' '+o.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()+' ');
  return b.options.filter(has).sort((a,c)=>c.length-a.length)[0];
 }
-function setPick(id,value){$(id).value=value;$(id).dispatchEvent(new Event('change',{bubbles:true}));rulesUnset=rulesUnset.filter(x=>x!==id)}
+function setPick(id,value){$(id).value=value;$(id).dispatchEvent(new Event('change',{bubbles:true}))}
 async function fillPlanFromStory(group='plot'){
  if(!aiReady())return;
- const empty=emptyBoxes(group).map((e,i)=>({id:e.id,n:i+1,name:boxName(e),hint:e.dataset.example||'',max:fillLimit(e)}));
+ const empty=emptyBoxes(group).map((e,i)=>({id:e.id,n:i+1,name:boxName(e),hint:e.dataset.example||'',max:fillLimit(e),options:PICKS[e.id]}));
  const picks=emptyPicks().map(([id,,name],i)=>({id,n:90+i,name,options:optionsOf(id)}));
- if(!empty.length&&!picks.length){showToast('Every box here already has something in it.');return}
+ if(!empty.length&&!picks.length){showToast('Everything here is already set.');return}
  if(wordsIn($('storyBody').value)<80){showToast('Write a little more of the story first, so there is something to read.');return}
  const n=empty.length+picks.length;
- if(!await askFirst('Fill in from my story?','The AI reads this story and fills '+n+' empty box'+(n===1?'':'es')+'. It never changes what you wrote. This uses 1 credit.','Fill '+n+' box'+(n===1?'':'es')+' · 1 credit'))return;
+ if(!await askFirst('Fill in from my story?','The AI reads this story and fills or chooses '+n+' empty part'+(n===1?'':'s')+'. It never changes what you set. This uses 1 credit.','Fill '+n+' part'+(n===1?'':'s')+' · 1 credit'))return;
  const btns=[...document.querySelectorAll('[data-fill="'+group+'"]')],label=btns[0].textContent,open=storyOpens;btns.forEach(b=>{b.disabled=true;b.textContent='Reading your story…'});aiBusy('Reading your story…');
  try{
-  const content='These are blank story notes. Fill in each one with one plain, specific sentence, or a short list where the note asks for several things, using facts from the manuscript. The number in {curly brackets} is the most words it may have. Fewer is better. Do not copy the curly brackets. For things that have not happened yet, give the most fitting next step for this exact story. '+LINKED+' Keep every [[number]] marker exactly as it is and write the answer after it.\n\n'+[...empty.map(b=>'[['+b.n+']] '+b.name+(b.hint?' ('+b.hint+')':'')+' {'+Math.round(b.max/7.5)+'}'),...picks.map(pickLine)].join('\n');
+  const content='These are blank story notes. Fill in each one with one plain, specific sentence, or a short list where the note asks for several things, using facts from the manuscript. The number in {curly brackets} is the most words it may have. Fewer is better. Do not copy the curly brackets. For things that have not happened yet, give the most fitting next step for this exact story. '+LINKED+' Keep every [[number]] marker exactly as it is and write the answer after it.\n\n'+[...empty.map(b=>b.options?pickLine(b)+'. If none of them fits, answer with one short sentence instead':'[['+b.n+']] '+b.name+(b.hint?' ('+b.hint+')':'')+' {'+Math.round(b.max/7.5)+'}'),...picks.map(pickLine)].join('\n');
   const found=markedAnswers(await askAI({mode:'assist',action:'fill in',section:'Story notes',content,words:700,ask:'Fill in the numbered story notes for this story. Return every marker with its answer.'}));
   if(open!==storyOpens)throw new Error('You opened another story, so nothing was filled in.');
   // If the answer was cut off, leave its unfinished last box empty instead of saving half a sentence.
@@ -382,12 +414,14 @@ async function fillPlanFromStory(group='plot'){
   for(const b of empty){
    let t=String(found[b.n]||'');for(const lead of [b.name,'('+b.hint+')'])if(t.toLowerCase().startsWith(lead.toLowerCase()))t=t.slice(lead.length).replace(/^[\s:.\-–—]+/,'');
    t=wholeSentences(t.replace(/^\s*\{\d+[^}]*\}[\s:.\-–—]*|\s*\{\d+[^}]*\}\s*$/g,''),b.max);
+   // A longer answer is the AI's own sentence, even when it holds the words of an option.
+   if(b.options){const hit=pickedOption(b,t);if(hit&&t.length<=hit.length+12)t=hit}
    if(!t||isStockBlurb(t)||!boxEmpty($(b.id)))continue;fillBox(b.id,t);done++;
   }
   for(const b of picks){
    const hit=pickedOption(b,found[b.n]);if(hit){setPick(b.id,hit);done++}
   }
-  showToast(done?'Filled '+done+' of '+n+' boxes from your story. Read them over and fix anything that is off.':'The AI answered in a way the boxes could not use. Nothing was changed.');
+  showToast(done?'Filled '+done+' of '+n+' parts from your story. Read them over and fix anything that is off.':'The AI answered in a way the boxes could not use. Nothing was changed.');
  }catch(e){aiFailed(e,'Your boxes are unchanged.')}finally{aiBusy('');btns.forEach(b=>{b.disabled=false;b.textContent=label});refreshBoxes()}
 }
 

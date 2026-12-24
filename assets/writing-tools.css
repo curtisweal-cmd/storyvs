@@ -71,3 +71,7 @@ body.ws-ask.ws-top #write{padding-top:var(--ask,235px)!important}.font-sample{ma
 .read-bar button{min-width:76px;min-height:44px;border:1px solid #aa4be3;border-radius:11px;background:#4f0db7;color:#fff;font-weight:700}
 /* How long each story box is */
 .box-count{margin:3px 4px 0;text-align:right;font-size:13px;color:#b9b2d0}.box-count[hidden]{display:none}.box-count.over{color:var(--gold-bright)}
+
+/* Tap to choose in Story tools */
+.ws-drawer .bw-chips{margin:0 0 14px}.ws-drawer .bw-chips+textarea{margin-top:-4px}.ws-drawer textarea[hidden],.ws-drawer select[hidden],.box-count.off{display:none}
+.ws-extra{margin-top:18px}.ws-extra summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}.ws-extra summary::before{content:"›";margin-right:8px}.ws-extra[open] summary::before{transform:rotate(90deg)}

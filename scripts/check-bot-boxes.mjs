@@ -8,14 +8,14 @@ const extra = [...html.match(/const EXTRA_PLAN=\{(.*?)\};/)[1].matchAll(/\w+:'(\
 assert.ok(extra.length >= 5, "Could not read the box list from index.html");
 // No longer on the Writing screen, but still saved in older stories, where the bots go on reading them.
 const retired = [...html.match(/const RETIRED_PLAN=\[(.*?)\];/)[1].matchAll(/'(\w+)'/g)].map((m) => m[1]);
-assert.equal(retired.length, 21, "Could not read the retired boxes from index.html");
+assert.equal(retired.length, 16, "Could not read the retired boxes from index.html");
 const steps = Object.keys(STUDIO_BOXES).filter((key) => /^structure\d\d_/.test(key));
 assert.equal(steps.length, 14);
 extra.push(...retired.filter((key) => !["tone", "pov", "tense", "dialogue", "ending"].includes(key)), ...steps, "world", "worldRules");
 extra.push("poolGenre", "poolPlot", "poolFormat");
 const named = [...html.match(/const PLAN_BOXES=(\[.*\]);/)[1].matchAll(/\['plan\w+','(\w+)'/g)].map((m) => m[1]);
 named.push("hero"); // Joined into Characters on the screen.
-assert.ok(named.length === 8, "Could not read the box lists from index.html");
+assert.ok(named.length === 9, "Could not read the box lists from index.html");
 
 // Pools are for choosing a new book, so they stay out of a story already under way.
 const missing = extra.filter((key) => !key.startsWith("pool") && !STUDIO_BOXES[key]);
