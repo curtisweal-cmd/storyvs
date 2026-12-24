@@ -281,13 +281,14 @@ h1,h2,h3,h4{font-weight:600}
 <link rel="stylesheet" href="./assets/screens.css?v=14">
 <link rel="stylesheet" href="./assets/writing-tools.css?v=16">
 <link rel="stylesheet" href="./assets/look.css?v=20">
+<link rel="stylesheet" href="./assets/hub.css?v=1">
 </head>
 <body>
 <div class="app">
-<header><div class="brand"><div class="logo" role="img" aria-label="Storyvs"><i data-ic="open"></i><i data-ic="feather"></i><b>Story<em>vs</em></b></div><div class="hd-jump" id="hdJump" role="group" aria-label="Jump"><button type="button" id="jumpTop" aria-label="Go to the top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15.500L12 8.500l7 7"/></svg></button><button type="button" id="jumpEnd" aria-label="Go to the bottom"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8.500l7 7 7-7"/></svg></button></div><div class="hd-right"><button type="button" class="hd-save" id="hdSave" aria-label="Save this story" onclick="saveStory()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.500 12.500l4 4 7-8.500"/></svg><span>Saved</span></button><button type="button" class="hd-dots" aria-label="Story menu" aria-haspopup="dialog" onclick="storyDots()"><i></i></button><button class="coins" aria-label="Your account" onclick="go('settings')"><img src="./assets/ui/avatar.webp" alt=""><span><b class="hd-name" id="hdName"></b><span class="hd-state" id="coinCount">Log in</span></span></button></div></div></header>
+<header><div class="brand"><div class="logo" role="img" aria-label="Storyvs"><i data-ic="open"></i><i data-ic="feather"></i><b>Story<em>vs</em></b><small class="logo-t">Write • Share • Collaborate</small></div><div class="hd-jump" id="hdJump" role="group" aria-label="Jump"><button type="button" id="jumpTop" aria-label="Go to the top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15.500L12 8.500l7 7"/></svg></button><button type="button" id="jumpEnd" aria-label="Go to the bottom"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8.500l7 7 7-7"/></svg></button></div><div class="hd-right"><button type="button" class="hd-save" id="hdSave" aria-label="Save this story" onclick="saveStory()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.500 12.500l4 4 7-8.500"/></svg><span>Saved</span></button><button type="button" class="hd-dots" aria-label="Story menu" aria-haspopup="dialog" onclick="storyDots()"><i></i></button><button class="coins" aria-label="Your account" onclick="go('settings')"><img src="./assets/ui/avatar.webp" alt=""><span><b class="hd-name" id="hdName"></b><span class="hd-state" id="coinCount">Log in</span></span></button></div></div></header>
 
 <main>
-<section id="stories" class="page"><div class="lib-top"><input class="field" id="storySearch" type="search" aria-label="Search your library" placeholder="Search titles, genres or authors…" oninput="renderStories()"><button class="btn" onclick="newStory()">New story</button></div><div class="ttl"><h2>Library</h2></div><div id="storyList"></div><section id="libraryVersionPanel" class="card" style="display:none;padding:14px;margin-top:14px"><div class="row" style="justify-content:space-between;align-items:center"><h3 id="libraryVersionTitle" style="margin:0">Saved versions</h3><button class="btn ghost" onclick="closeLibraryVersions()">Close</button></div><p class="small">Choose a previous saved version to restore it in the editor. Your current draft is preserved first.</p><div id="libraryVersionList" class="toolbar"></div></section></section>
+<section id="stories" class="page"><div class="hero2 lib"><h2>Library</h2><p>Every story you write, and every story you can read.</p></div><div class="lib-top"><input class="field" id="storySearch" type="search" aria-label="Search your library" placeholder="Search titles, genres or authors…" oninput="renderStories()"><button class="btn" onclick="newStory()">New story</button></div><div id="storyList"></div><section id="libraryVersionPanel" class="card" style="display:none;padding:14px;margin-top:14px"><div class="row" style="justify-content:space-between;align-items:center"><h3 id="libraryVersionTitle" style="margin:0">Saved versions</h3><button class="btn ghost" onclick="closeLibraryVersions()">Close</button></div><p class="small">Choose a previous saved version to restore it in the editor. Your current draft is preserved first.</p><div id="libraryVersionList" class="toolbar"></div></section></section>
 
 <section id="read" class="page">
 <button class="btn ghost" onclick="go('stories')">← Back to stories</button>
@@ -324,12 +325,11 @@ h1,h2,h3,h4{font-weight:600}
 <label for="formatChapterHeading">Chapter heading style</label><select class="field" id="formatChapterHeading"><option>Number and title, centred</option><option>Number only, centred</option><option>Title only, centred</option><option>Number and title, left</option><option>Title only, left</option></select>
 </div></section>
 
-<section id="art" class="page"><button class="btn ghost back" onclick="go('community')">← Collaboration</button><div class="bnr art"></div><div class="ttl"><h2>Artist’s Corner</h2></div><div class="pnl"><div class="pnl-h"><i data-ic="palette"></i><h3>Add your art</h3></div><label>Artwork title</label><input class="field" id="artTitle" placeholder="Name your artwork"><label>What kind of art?</label><select class="field" id="artType"><option>Digital art</option><option>Drawing / painting</option><option>Photography</option><option>Comic / manga</option><option>Character design</option><option>Animation</option><option>Other</option></select><label>Choose an image from your phone</label><input class="field" type="file" id="artFile" accept="image/*"><button class="btn" onclick="saveArt()">Add to my gallery</button></div><div id="artGallery" class="section" style="padding:0;margin-top:20px"></div><div class="notice">Logged in? Your art goes into the public gallery (pictures up to 5 MB). Not logged in? It stays on this phone only.</div></section>
+<section id="art" class="page"><button class="btn ghost back" onclick="go('community')">← Collaboration</button><div class="hero2 artc"><h2>Artist’s Corner</h2><p>Show your art to the people who write.</p></div><div class="pnl"><div class="pnl-h"><i data-ic="palette"></i><h3>Add your art</h3></div><label>Artwork title</label><input class="field" id="artTitle" placeholder="Name your artwork"><label>What kind of art?</label><select class="field" id="artType"><option>Digital art</option><option>Drawing / painting</option><option>Photography</option><option>Comic / manga</option><option>Character design</option><option>Animation</option><option>Other</option></select><label>Choose an image from your phone</label><input class="field" type="file" id="artFile" accept="image/*"><button class="btn" onclick="saveArt()">Add to my gallery</button></div><div id="artGallery" class="section" style="padding:0;margin-top:20px"></div><div class="notice">Logged in? Your art goes into the public gallery (pictures up to 5 MB). Not logged in? It stays on this phone only.</div></section>
 
 <section id="community" class="page">
-<div data-v="home"><div class="ttl"><h2>Collaboration Hub</h2></div>
-<details class="pnl" id="bioBox"><summary>Your bio</summary><p class="hint">Other writers see your name on your posts. Changes save by themselves.</p><label for="displayName">Name</label><input class="field" id="displayName" placeholder="Your creator name" onchange="saveProfile()"><label for="aboutMe">About you</label><textarea class="field" id="aboutMe" rows="3" placeholder="What do you love writing?" onchange="saveProfile()"></textarea></details>
-<div class="big4"><button type="button" class="b-b" data-ic="people" onclick="openForums(true)">Join a project or group</button><button type="button" class="b-o" data-ic="bulb" onclick="showView('community','ideas')">Share an idea</button></div></div>
+<div data-v="home"><div class="hero2 hub"><h2>Collaboration Hub</h2><p>Work together, find partners, and bring your stories to life!</p><em>Great stories are better together!</em></div>
+<div class="big4 four"><button type="button" class="b-v" data-ic="plus" onclick="newStory()">Create new project</button><button type="button" class="b-b" data-ic="people" onclick="openForums(true)">Join a project or group</button><button type="button" class="b-g" data-ic="chat" onclick="openForums()">Open forums</button><button type="button" class="b-gold" data-ic="bulb" onclick="showView('community','ideas')">Share an idea</button></div></div>
 <button type="button" class="btn ghost back" data-v="ideas forum" hidden onclick="showView('community','home')">← Collaboration Hub</button>
 <div class="pnl" id="suggestions" data-v="ideas" hidden>
  <div class="toolbar" style="justify-content:space-between;align-items:center;flex-wrap:wrap"><h3 style="margin:0">Story idea board</h3><div class="toolbar"><button class="btn secondary" type="button" onclick="refreshCommunity()">Refresh</button><button class="btn secondary" type="button" onclick="shareSuggestionsBoard()">Share board link</button></div></div>
@@ -337,9 +337,16 @@ h1,h2,h3,h4{font-weight:600}
  <textarea class="field" id="ideaText" placeholder="I have an idea for a story…"></textarea>
  <button class="btn" onclick="postIdea()">Share suggestion</button><div id="ideaList" style="margin-top:14px"></div>
 </div>
-<div id="forumButtons" data-v="home"><h3>Forums</h3>
- <div class="big4"><div id="forumList"><div class="empty">Loading collaboration forums…</div></div><button type="button" class="b-o" data-ic="palette" onclick="go('art')">Artist’s Corner</button></div>
-</div>
+<div class="hub-grid" data-v="home"><div>
+<div class="pnl" id="hubProjects"><div class="pnl-h"><i data-ic="folder" data-icc="g"></i><h3>My Projects</h3><button type="button" class="lnk" onclick="go('stories')">View all →</button></div><div id="hubProject"></div></div>
+<div class="pnl"><div class="pnl-h"><i data-ic="people" data-icc="p"></i><h3>Join a Project</h3></div><div class="jn2"><img src="./assets/ui/book.webp" alt="" loading="lazy"><p>Find projects looking for writers, editors or ideas.</p><button type="button" class="btn vio" onclick="openForums(true)">Browse projects →</button></div></div>
+<div class="pnl" id="forumButtons"><div class="pnl-h"><i data-ic="chat" data-icc="n"></i><h3>Collaboration Forums</h3></div><div class="jn2 flat"><img src="./assets/ui/shelves.webp" alt="" loading="lazy"><p>Discuss ideas, get feedback, and share your knowledge.</p></div><div class="fr" id="forumList"><div class="empty">Loading collaboration forums…</div></div></div>
+<div class="pnl"><div class="pnl-h"><i data-ic="palette" data-icc="p"></i><h3>Artist’s Corner</h3></div><div class="jn2"><img src="./assets/ui/keep.webp" alt="" loading="lazy"><p>Show your art and see what others have made.</p><button type="button" class="btn vio" onclick="go('art')">Open gallery →</button></div></div>
+</div><div>
+<div class="pnl" id="hubActivity"><div class="pnl-h"><i data-ic="bolt" data-icc="g"></i><h3>Live Activity</h3></div><div id="activityList"><p class="hint">Loading…</p></div></div>
+<div class="pnl" id="hubSuggest"><div class="pnl-h"><i data-ic="bulb" data-icc="g"></i><h3>Suggestions</h3></div><div class="sug" data-ic="sprout"><div><p>Share your ideas to help improve Storyvs.</p><button type="button" class="btn" onclick="openSuggestion()">Add suggestion</button></div></div></div>
+<details class="pnl" id="bioBox"><summary>Your bio</summary><p class="hint">Other writers see your name on your posts. Changes save by themselves.</p><label for="displayName">Name</label><input class="field" id="displayName" placeholder="Your creator name" onchange="saveProfile()"><label for="aboutMe">About you</label><textarea class="field" id="aboutMe" rows="3" placeholder="What do you love writing?" onchange="saveProfile()"></textarea></details>
+</div></div>
 <div class="pnl" id="collaborationForums" data-v="forum" hidden>
  <div class="pnl-h"><i data-ic="chat" data-icc="n"></i><h3 id="forumTitle"></h3></div>
  <p class="hint" id="forumAbout"></p>
@@ -350,9 +357,6 @@ h1,h2,h3,h4{font-weight:600}
   <label for="collabPostBody">Details</label><textarea class="field" id="collabPostBody" rows="4" maxlength="12000" placeholder="Describe your idea, what help you need, or the latest project notes…"></textarea>
   <button class="btn" type="button" onclick="createCollaborationPost()">Post to this forum</button>
  </details>
-</div>
-<div data-v="home">
-<div class="pnl" id="hubSuggest"><div class="pnl-h"><i data-ic="bulb" data-icc="g"></i><h3>Suggestions</h3></div><div class="sug" data-ic="sprout"><div><p>Share your ideas to help improve Storyvs.</p><button type="button" class="btn" onclick="openSuggestion()">Add suggestion</button></div></div></div>
 </div>
 </section>
 
@@ -1012,8 +1016,8 @@ function coverArt(genre,id){
  let n=0;for(const c of String(id??''))n=(n*31+c.charCodeAt(0))>>>0;
  return './assets/art/'+set[n%set.length]+'.webp';
 }
-// The Library's books use the blue copies, so they sit well on the castle background. A picture made for the story is used as it is.
-const bookCover=(genre,id)=>coverArt(genre,id).replace('./assets/art/','./assets/art/blue/');
+// The Library sits on black now, so its books use the full-color paintings.
+const bookCover=(genre,id)=>coverArt(genre,id);
 // Filled in by assets/covers.js, which makes a picture for each story.
 let canMakeCover=()=>false,newCover=()=>{};
 function storyCard(s){
@@ -2373,7 +2377,8 @@ function addSimpleAutosaveStatus(){
 <script src="./assets/covers.js?v=2"></script>
 <script src="./assets/bot-approvals.js?v=9"></script>
 <script src="./assets/bot-wheel.js?v=6"></script>
-<script src="./assets/swipe.js?v=5"></script>
+<script src="./assets/hub.js?v=1"></script>
+<script src="./assets/swipe.js?v=6"></script>
 <script src="./assets/jump.js?v=4"></script>
 <script src="./assets/text-guard.js?v=1"></script>
 <script>

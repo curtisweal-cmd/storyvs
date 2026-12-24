@@ -1,0 +1,98 @@
+/* Collaboration, Library, Account, Artist's Corner, reader and Admin, matched to Curt's Collaboration Hub picture:
+   black screen, near-black panels with a violet edge, lit buttons, painted banners with the title on them.
+   Every rule is held off the Writing page. Loaded last. */
+@font-face{font-family:'SV Script';font-weight:400 700;font-display:swap;src:url(./fonts/dancing-script.woff2) format('woff2')}
+.logo-t{display:none}
+body:not(:has(#write.active)){--edge-l:#544c7c;--rule:#363455;background:#04050a!important}
+body:not(:has(#write.active))::before{display:none!important}
+body:not(:has(#write.active)) .app{background:#04050a!important}
+body:not(:has(#write.active)) .logo b{font-size:27px!important}
+
+/* Panels */
+body:not(:has(#write.active)) :is(.pnl,.sts div,.profilebox,.card,.collab-post,.balance,.tile,.pack){background:linear-gradient(180deg,#171629,#0e0d19)!important;border:1.5px solid var(--edge-l)!important;box-shadow:0 0 0 1px #000,0 1px 0 #ffffff1f inset!important}
+body:not(:has(#write.active)) :is(.profilebox .profilebox,.card .card,.pnl .card,.pnl .collab-post,.collab-comment){background:#0b0a14!important;border-color:#3f3a60!important}
+body:not(:has(#write.active)) .pnl-h{border-bottom:1px solid #363455;background:linear-gradient(90deg,#24183f,#15152a 65%)}
+body:not(:has(#write.active)) .pnl-h .ic{color:#c98bff;filter:drop-shadow(0 0 5px currentColor)}
+body:not(:has(#write.active)) .pnl-h .g{color:#fbb522}body:not(:has(#write.active)) .pnl-h .n{color:#5df08c}
+body:not(:has(#write.active)) .pnl-h h3{font-size:20px}
+body:not(:has(#write.active)) :is(.field,input.field,select.field,textarea.field){background:#0a0912!important;border:1.5px solid #675f86!important}
+.pnl-h .lnk{margin:-10px -4px -10px 0;font-size:15px}
+#forumButtons{padding:0 14px 14px;border-radius:16px}#forumButtons h3{margin:0}
+
+/* Lit buttons: a bright edge and a small glow in the same color */
+body:not(:has(#write.active)) .big4 button{min-height:62px;padding:8px 10px;justify-content:flex-start;border-width:1.5px;border-radius:13px;font-size:16px;color:#fff}
+body:not(:has(#write.active)) .big4 .b-v{background:linear-gradient(180deg,#5a1cb4,#2c0d6b)!important;border-color:#a95cff!important;box-shadow:0 1px 0 #ffffff40 inset,0 0 9px #8f3dff8c!important}
+body:not(:has(#write.active)) .big4 .b-b{background:linear-gradient(180deg,#16409f,#0a1f59)!important;border-color:#4f9bff!important;box-shadow:0 1px 0 #ffffff40 inset,0 0 9px #2e7bff8c!important}
+body:not(:has(#write.active)) .big4 .b-g{background:linear-gradient(180deg,#128236,#06491c)!important;border-color:#45e676!important;box-shadow:0 1px 0 #ffffff40 inset,0 0 9px #1fd35f80!important}
+body:not(:has(#write.active)) .big4 .b-gold{background:linear-gradient(180deg,#a86a08,#653f02)!important;border-color:#ffc43d!important;box-shadow:0 1px 0 #ffffff40 inset,0 0 9px #ffa51f80!important}
+body:not(:has(#write.active)) .btn:is(.secondary,.vio),body:not(:has(#write.active)) .listen{background:linear-gradient(180deg,#5f1cc4,#390e8a)!important;border:1.5px solid #a95cff!important;box-shadow:0 1px 0 #ffffff33 inset,0 0 7px #8f3dff73!important}
+body:not(:has(#write.active)) .set button{background:linear-gradient(180deg,#1b1930,#100f1c);border-color:#544c7c}
+
+/* Banners: the painting on the left, the title on the night side */
+.hero2{position:relative;display:flex;flex-direction:column;justify-content:center;min-height:158px;margin:6px 0 14px;padding:14px 14px 14px 45%;overflow:hidden;border:1.5px solid #9a5cf0;border-radius:16px;background:linear-gradient(90deg,#0a0b2a00 24%,#0a0b2ad9 50%,#0a0b2a 78%),var(--pic) var(--at,0) 50%/var(--fit,auto 100%) no-repeat #0a0b2a;box-shadow:0 0 0 1px #000,0 0 9px #8f3dff73}
+.hero2 h2,.page .hero2 h2{margin:0!important;font:700 27px/1.05 var(--title)!important;letter-spacing:-.3px;color:#fff!important;text-shadow:0 2px 3px #000!important}
+.hero2 p{margin:7px 0 0;font-size:14.5px;line-height:1.3;color:#fff;text-shadow:0 1px 2px #000}
+.hero2 em{margin-top:8px;font:700 19px/1.05 'SV Script',cursive;color:#ffd45e;transform:rotate(-4deg);transform-origin:0 50%;text-shadow:0 1px 2px #000}
+.hero2.hub{--pic:url(./ui/hub.webp);--at:18%}
+.hero2.lib{--pic:url(./ui/castle.webp);--fit:62% auto;min-height:140px}
+.hero2.artc{--pic:url(./ui/keep.webp);--fit:58% auto;min-height:140px}
+
+/* My project */
+.mp{display:grid;grid-template-columns:112px minmax(0,1fr);gap:4px 13px}
+.mp>img{width:112px;height:126px;object-fit:cover;border:1.5px solid #6d6596;border-radius:10px}
+.mp h4{margin:0 0 5px;font:600 20px/1.12 var(--title)!important;color:#fff;overflow-wrap:anywhere}
+.mp .live{margin:0 0 5px;border:1px solid #45e676;background:linear-gradient(180deg,#17a043,#0b6a29)}.mp .live.off{border-color:#8f84cf;background:#2b2650}
+.mp p{margin:0;font-size:14px;line-height:1.35;color:#dcd7ea}
+.mp .bar{height:10px;margin:8px 0 4px;border-color:#5c567f;background:#0a0912}.mp .bar i{background:linear-gradient(180deg,#4bef7c,#17a043)}
+.mp .acts{margin-top:8px}.mp .acts button{font-size:15px}.mp .acts .ic{color:#b9d0ff}
+
+/* Picture, words, button */
+.jn2{display:grid;grid-template-columns:128px minmax(0,1fr);gap:11px 13px;align-items:center}
+.jn2 img{width:128px;height:74px;object-fit:cover;object-position:50% 40%;border:1.5px solid #6d6596;border-radius:10px}
+.jn2 p{margin:0;font-size:15px;line-height:1.35;color:#f4f1fb}.jn2 .btn{grid-column:1/-1;margin:0;font-family:var(--title);font-size:17px}
+/* Forums: one row each, in the forum's own color */
+.fr#forumList{display:grid;gap:8px;margin-top:12px}
+body:not(:has(#write.active)) .fr button{display:flex;align-items:center;gap:11px;min-height:48px;padding:6px 14px 6px 12px;border:1.5px solid #45e676!important;border-radius:11px;background:linear-gradient(180deg,#0f3d1f,#082612)!important;color:#fff;font:600 16.5px/1.15 var(--title);text-align:left}
+.fr button::after{content:"→";margin-left:auto;font-family:'SV Sans',sans-serif}
+body:not(:has(#write.active)) .fr .b-b{border-color:#4f9bff!important;background:linear-gradient(180deg,#132c66,#0a1839)!important}
+body:not(:has(#write.active)) .fr .b-v{border-color:#a95cff!important;background:linear-gradient(180deg,#361468,#1c0a3a)!important}
+body:not(:has(#write.active)) .fr .b-o{border-color:#ffc43d!important;background:linear-gradient(180deg,#51350a,#2c1c04)!important}
+
+/* Live activity */
+.act{display:grid;grid-template-columns:46px minmax(0,1fr);gap:11px;width:100%;padding:11px 0;border:0;border-bottom:1px solid #363455;background:none;color:#f4f1fb;font-size:15px;line-height:1.32;text-align:left}
+.act:first-child{padding-top:0}.act:last-child{padding-bottom:0;border-bottom:0}
+.act i{display:grid;place-items:center;width:46px;height:46px;border:2px solid var(--c,#a95cff);border-radius:50%;background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--c) 55%,#0a0912),#0a0912);font:700 21px/1 var(--title);color:#fff}
+.act b{color:#fff}.act span{overflow-wrap:anywhere}.act small{display:block;font-size:13px;color:#cbc6db}
+.smp{margin:0 0 10px;font-size:13px;color:#cbc6db}
+
+/* Library */
+body:not(:has(#write.active)) .book{border-radius:12px}
+.book::after{background:linear-gradient(180deg,#0000 40%,#04050a99 64%,#04050af2);box-shadow:inset 0 0 0 1.5px #8a6ad0}
+#stories .lib-card .small{padding:2px 4px;background:none;color:#e9e4f7}
+.lib-top{margin-bottom:14px}
+/* Account keeps no picture, as Curt decided */
+body:has(#settings.active,#admin.active) .app{background:#04050a!important}
+.pg-h h2{text-shadow:none}
+
+@media(max-width:374px){.hero2{padding-left:42%}.hero2 h2,.page .hero2 h2{font-size:23px!important}.hero2 p{font-size:13.5px}body:not(:has(#write.active)) .big4 button{font-size:14.5px!important}.mp{grid-template-columns:92px minmax(0,1fr)}.mp>img{width:92px}.jn2{grid-template-columns:100px minmax(0,1fr)}.jn2 img{width:100px}}
+@media(max-width:430px){body:not(:has(#write.active)):has(.hd-jump:not([hidden])) .logo b{font-size:23px!important}}
+@media(min-width:760px){
+ .logo{position:relative}body:not(:has(#write.active)) .logo-t{display:block;position:absolute;left:41px;top:100%;margin-top:-1px;font-size:12px;font-weight:500;color:#cbc6db;white-space:nowrap}body:not(:has(#write.active)) .logo{margin-bottom:14px}
+ body:has(#stories.active) :is(.app){max-width:1040px}body:has(#stories.active) .nav{width:min(1040px,100%)!important}
+ .hero2,.hero2.lib,.hero2.artc{min-height:200px;padding-left:44%}.hero2.lib,.hero2.artc{--fit:46% auto}.hero2 h2,.page .hero2 h2{font-size:42px!important}.hero2 p{font-size:18px}.hero2 em{font-size:27px}
+ .big4.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .hub-grid{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:14px;align-items:start}
+ .mp{grid-template-columns:180px minmax(0,1fr) 190px}.mp>img{width:180px;height:140px}.mp .acts{grid-column:3;grid-row:1;grid-template-columns:1fr;margin:0;padding:0 0 0 14px;border-top:0;border-left:1px solid #363455}.mp .acts button{min-height:35px}
+ .jn2{grid-template-columns:150px minmax(0,1fr) auto}.jn2 img{width:150px}.jn2 .btn{grid-column:auto}
+ .fr#forumList{grid-template-columns:1fr 1fr}
+}
+
+/* Where each painting sits in its banner */
+.hero2.hub{--at:-92px}
+.hero2:is(.lib,.artc){background:linear-gradient(90deg,#0a0b2a00 20%,#0a0b2a 50%),var(--pic) var(--at) 45%/var(--fit) no-repeat #0a0b2a}
+.hero2.lib{--fit:80% auto;--at:-105px}.hero2.artc{--at:-22px}
+.hero2 em{align-self:flex-start;margin-top:13px}
+@media(min-width:760px){
+ .hero2.hub{--at:0px}.hero2.hub em{margin-top:26px}.hero2.lib{--fit:58% auto;--at:-120px}.hero2.artc{--fit:46% auto;--at:-20px}
+ body:has(#community.active,#stories.active) .side-tab{left:max(0px,calc(50vw - 520px))!important}
+}
