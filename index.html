@@ -1056,7 +1056,9 @@ function segmentsOf(par){const out=[];const re=/["“][^"“”]*["”]?/g;let l
  if(last<par.length)out.push({t:par.slice(last),q:false});return out.filter(x=>x.t.trim())}
 function openStory(id,fromBack=false){let s=findStory(id);if(!s)return;narrationSource='story';currentId=s.id;readerVersion='edited';$('readTitle').textContent=s.title;$('readScene').style.setProperty('--scene','url('+new URL(coverArt(s.genre,s.id),document.baseURI)+')');$('readGenre').textContent=(s.genre||'Other')+' · '+storyLabel(s);$('editBtn').style.display=canEdit(s)?'':'none';$('classicNote').style.display=s.classic?'':'none';$('readDesc').textContent=s.desc||'';const original=String(s.originalBody??s.body??''),edited=String(s.editedBody??s.body??'');const tabs=$('readerVersionTabs');tabs.style.display=!s.classic&&original!==edited?'flex':'none';$('readEditedTab').classList.add('on');$('readOriginalTab').classList.remove('on');buildReader({...s,body:edited});go('read',fromBack);
  try{const u=new URL(location.href);u.searchParams.set('story',String(s.dbId||s.id));history.replaceState({...history.state,storyVersePage:'read',storyId:s.id},'',u);document.title=s.title+' · StoryVerse'}catch(e){}
- if(s.dbId&&sb){sb.rpc('sv_log_view',{p_story:s.dbId}).then(()=>{},()=>{})}}
+ logView(s)}
+// Opening a story or having it read aloud counts as one view. The database skips repeats within 30 minutes.
+function logView(s){if(s.dbId&&sb)sb.rpc('sv_log_view',{p_story:s.dbId}).then(()=>{},()=>{})}
 function showStoryVersion(which){const s=findStory(currentId);if(!s)return;readerVersion=which==='original'?'original':'edited';const original=String(s.originalBody??s.body??''),edited=String(s.editedBody??s.body??'');$('readOriginalTab').classList.toggle('on',readerVersion==='original');$('readEditedTab').classList.toggle('on',readerVersion==='edited');stopReading();buildReader({...s,body:readerVersion==='original'?original:edited});}
 let deepLinkDone=false;
 function openDeepLink(){if(deepLinkDone)return;let q='';try{q=new URLSearchParams(location.search).get('story')||''}catch(e){}if(!q)return;
@@ -2096,7 +2098,7 @@ async function storyMenuAction(action){
  const id=storyMenuId,s=findStory(id);if(!s)return;closeStoryMenu();
  if(action==='read'){openStory(id);return}
  if(action==='bot'){openBots(s.dbId);return}
- if(action==='speak'){if(canEdit(s))editStory(id);else openStory(id);setTimeout(()=>readDraftAloud(),150);return}
+ if(action==='speak'){if(canEdit(s)){logView(s);editStory(id)}else openStory(id);setTimeout(()=>readDraftAloud(),150);return}
  if(action==='versions'){await openLibraryVersions(id);$('libraryVersionPanel').scrollIntoView({behavior:'smooth',block:'start'});return}
  if(action==='undo'){editStory(id);undoLastAiChange();return}
  if(action==='edit'){if(!canEdit(s)){showToast('You can only edit your own stories.');return}editStory(id);return}
