@@ -1,7 +1,14 @@
 # Handoff — Chapter Length & Form config
 
 **Status (2026-12-24), branch `config/chapter-length`:** the config, schema, loader and tests are in
-place. `story-bot` now takes its chapter-length numbers from the config. Not merged, not deployed.
+place. `story-bot` now takes its chapter-length numbers from the config.
+
+**Live since 24 Dec 2026:** merged as PR #60 (`b976a76`) and deployed by the "Deploy the story bot"
+workflow (run 51485946993). `story-bot` was v57 before (the copy is kept as the run artifact
+`story-bot-live-before`) and `story-review` is unchanged. After the deploy, both answer strangers with
+401. Because the config is loaded and checked by real Ajv when the bot starts, this also shows the
+shipped config passes the schema in the live Deno runtime. **Not yet tested:** a real batch from
+Approvals, which needs Curtis's sign-in and uses AI budget.
 
 **Workbook reconciliation: done**, against the extract in `docs/spec/CHAPTER-LENGTH-NUMBERS.md` on
 `spec-handover` (`64d2fb4`). The workbook itself stays outside the repo.
