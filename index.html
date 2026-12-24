@@ -280,7 +280,7 @@ h1,h2,h3,h4{font-weight:600}
 <link rel="stylesheet" href="./assets/fantasy.css?v=6">
 <link rel="stylesheet" href="./assets/screens.css?v=13">
 <link rel="stylesheet" href="./assets/writing-tools.css?v=11">
-<link rel="stylesheet" href="./assets/look.css?v=7">
+<link rel="stylesheet" href="./assets/look.css?v=8">
 </head>
 <body>
 <div class="app">
@@ -405,7 +405,7 @@ h1,h2,h3,h4{font-weight:600}
 
 <section id="admin" class="page"><div class="section-head"><h2>Admin page</h2><button class="btn ghost" onclick="go('settings')">← Account</button></div>
 <p class="small">Only admins can see this. Changes here are live for everyone.</p>
-<div class="tabs" id="adminTabs"><button class="tabbtn on" data-at="overview" onclick="adminTab('overview')">Overview</button><button class="tabbtn" data-at="people" onclick="adminTab('people')">People</button><button class="tabbtn" data-at="rewards" onclick="adminTab('rewards')">Rewards</button><button class="tabbtn" data-at="activity" onclick="adminTab('activity')">Activity</button><button class="tabbtn" data-at="approvals" onclick="adminTab('approvals')">Bots<span id="botTabCount"></span></button><button class="tabbtn" data-at="stories" onclick="adminTab('stories')">Stories</button><button class="tabbtn" data-at="sales" onclick="adminTab('sales')">Sales</button><button class="tabbtn" data-at="recovery" onclick="adminTab('recovery')">Recovery</button></div>
+<div class="tabs" id="adminTabs"><button class="tabbtn on" data-at="overview" onclick="adminTab('overview')">Overview</button><button class="tabbtn" data-at="people" onclick="adminTab('people')">People</button><button class="tabbtn" data-at="rewards" hidden onclick="adminTab('rewards')">Rewards</button><button class="tabbtn" data-at="activity" onclick="adminTab('activity')">Activity</button><button class="tabbtn" data-at="approvals" onclick="adminTab('approvals')">Bots<span id="botTabCount"></span></button><button class="tabbtn" data-at="stories" onclick="adminTab('stories')">Stories</button><button class="tabbtn" data-at="sales" onclick="adminTab('sales')">Sales</button><button class="tabbtn" data-at="recovery" onclick="adminTab('recovery')">Recovery</button></div>
 <div id="adminBody"><p class="small">Loading…</p></div><div id="adminRewards" hidden></div><div id="adminApprovals" hidden><section class="profilebox" id="botApprovalsBox" style="display:none;margin-top:14px">
   <div class="row" style="justify-content:space-between;align-items:center;gap:10px">
     <h3 style="margin:0">Waiting for you <span class="small" id="botApprovalCount" style="margin-left:5px"></span></h3>
@@ -1008,11 +1008,13 @@ function coverArt(genre,id){
  let n=0;for(const c of String(id??''))n=(n*31+c.charCodeAt(0))>>>0;
  return './assets/art/'+set[n%set.length]+'.webp';
 }
+// The Library's books use the blue copies, so they sit well on the castle background.
+const bookCover=(genre,id)=>coverArt(genre,id).replace('/art/','/art/blue/');
 function storyCard(s){
  // Tapping a card does nothing on purpose. Everything is in Options, or press and hold.
  const sid=String(s.id).replace(/[^a-zA-Z0-9_-]/g,''),text=String(s.editedBody||s.body||'').trim(),words=text?text.split(/\s+/).length:0;
  const writing=String(editingId)===String(s.id)?'<span class="lib-now">Writing now</span>':'';
- return `<div class="story lib-card" data-sid="${sid}"><div class="book"><img src="${coverArt(s.genre,s.id)}" alt="" loading="lazy" width="360" height="360"><h3${String(s.title||'').length>34?' class="long"':''}>${escapeHtml(s.title||'Untitled')}</h3></div><div class="story-info"><span class="small"><b>${escapeHtml(s.genre||'Other')}</b>${escapeHtml(storyLabel(s))} · ${words.toLocaleString()} words</span>${writing}</div><button type="button" class="btn secondary" aria-label="Options for ${escapeHtml(s.title||'Untitled')}" onclick="openStoryMenu('${sid}')">Options</button></div>`;
+ return `<div class="story lib-card" data-sid="${sid}"><div class="book"><img src="${bookCover(s.genre,s.id)}" alt="" loading="lazy" width="360" height="360"><h3${String(s.title||'').length>34?' class="long"':''}>${escapeHtml(s.title||'Untitled')}</h3></div><div class="story-info"><span class="small"><b>${escapeHtml(s.genre||'Other')}</b>${escapeHtml(storyLabel(s))} · ${words.toLocaleString()} words</span>${writing}</div><button type="button" class="btn secondary" aria-label="Options for ${escapeHtml(s.title||'Untitled')}" onclick="openStoryMenu('${sid}')">Options</button></div>`;
 }
 function toggleLibrarySaved(id){
  const key=String(id),items=selectedLibraryIds(),next=items.includes(key)?items.filter(x=>x!==key):[...items,key];
@@ -1846,7 +1848,12 @@ async function saveArt(){let file=$('artFile').files[0],title=$('artTitle').valu
  let reader=new FileReader();reader.onload=()=>{arts.unshift({title,type,data:reader.result});store('sv_arts',arts);$('artTitle').value='';$('artFile').value='';renderArts();showToast('Artwork added to this phone.')};reader.readAsDataURL(file)}
 function renderArts(){let all=[...cloudArts.map(a=>({title:a.title,type:(a.type||'Art')+' · by '+(a.author||'a creator'),src:/^https:\/\//i.test(a.image_url||'')?a.image_url:''})),...arts.map(a=>({title:a.title,type:a.type+' · on this phone',src:a.data}))].filter(a=>a.src);
  $('artGallery').innerHTML=all.length?'<h3>Gallery</h3><div class="grid">'+all.map(a=>`<div class="tile"><img src="${escapeHtml(a.src)}" alt="" loading="lazy" style="width:100%;height:130px;object-fit:cover"><div class="tile-body"><h3>${escapeHtml(a.title)}</h3><p>${escapeHtml(a.type)}</p></div></div>`).join('')+'</div>':'<div class="empty">The gallery is waiting for its first creation.</div>'}
+// Creator rewards are out of sight for now. Set this to true to bring back the Rewards tab on the Admin page.
+// This only hides them: rewards already recorded are kept, and the server still records new ones.
+const REWARDS_SHOWN=false;
+document.querySelector('#adminTabs [data-at=rewards]').hidden=!REWARDS_SHOWN;
 async function loadCreatorEarnings(){
+ if(!REWARDS_SHOWN)return;
  const credits=$('creatorRewardCredits'),views=$('creatorStoryViews'),activity=$('creatorRewardActivity');
  if(!credits||!views||!activity)return;
  if(!me||!sb){credits.textContent='—';views.textContent='—';activity.textContent='Sign in to load your creator activity.';return}
@@ -2111,7 +2118,7 @@ function openStoryMenu(id){
  const s=findStory(id);if(!s)return;closeStoryMenu();storyMenuId=String(id);const mine=canEdit(s),kept=selectedLibraryIds().includes(String(id)),item=(act,label,cls)=>'<button type="button"'+(cls?' class="'+cls+'"':'')+' onclick="storyMenuAction(\''+act+'\')">'+label+'</button>';
  const back=document.createElement('div');back.id='storyMenuBackdrop';back.className='story-menu-backdrop';
  const words=String(s.editedBody||s.body||'').trim().split(/\s+/).filter(Boolean).length;
- back.innerHTML='<div class="story-menu" role="dialog" aria-modal="true" aria-label="Story options"><div class="story-menu-top"><img src="'+coverArt(s.genre,id)+'" alt=""><div><h3>'+escapeHtml(s.title||'Untitled story')+'</h3><p>'+words.toLocaleString()+' words</p></div></div><div class="story-menu-grid">'+item('read','Read')+(mine?item('edit','Write'):'')+item('speak','Read aloud')+(mine?item('versions','Saved versions')+item('continue','AI continue writing · 1 credit','wide'):'')+(s.published&&!mine?item('keep',kept?'Remove from my Library':'Keep in my Library'):'')+(isAdmin&&mine&&s.dbId&&!s.published?item('bot','Have a bot write the next 3 chapters','wide'):'')+(mine?item('delete','Delete story','danger'):'')+'<button type="button" onclick="closeStoryMenu()">Cancel</button></div></div>';
+ back.innerHTML='<div class="story-menu" role="dialog" aria-modal="true" aria-label="Story options"><div class="story-menu-top"><img src="'+bookCover(s.genre,id)+'" alt=""><div><h3>'+escapeHtml(s.title||'Untitled story')+'</h3><p>'+words.toLocaleString()+' words</p></div></div><div class="story-menu-grid">'+item('read','Read')+(mine?item('edit','Write'):'')+item('speak','Read aloud')+(mine?item('versions','Saved versions')+item('continue','AI continue writing · 1 credit','wide'):'')+(s.published&&!mine?item('keep',kept?'Remove from my Library':'Keep in my Library'):'')+(isAdmin&&mine&&s.dbId&&!s.published?item('bot','Have a bot write the next 3 chapters','wide'):'')+(mine?item('delete','Delete story','danger'):'')+'<button type="button" onclick="closeStoryMenu()">Cancel</button></div></div>';
  back.addEventListener('click',e=>{if(e.target===back)closeStoryMenu()});document.body.appendChild(back);
 }
 // A yes or no question on the app's own sheet. Resolves true only when the yes button is tapped.
