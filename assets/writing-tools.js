@@ -198,6 +198,7 @@ async function runSelectionEdit(){
 
 /* ---- Dialogue and Check: read the answer first ---- */
 async function askStoryAI(kind){
+ toggleWriterMenu(false);if(!toWritingPage())return;
  if(!aiReady())return;
  const body=$('storyBody').value,talk=kind==='dialogue';if(!body.trim()){showToast('Write a little first.');return}
  if(!await askFirst(talk?'Write some dialogue?':'Check my story?',talk?'The AI writes the next few lines as dialogue. You read it before it goes in. This uses 1 credit.':'The AI looks for clashes in names, places and timing, and for story boxes that do not fit together. It changes nothing. This uses 1 credit.',(talk?'Write dialogue':'Check it')+' · 1 credit'))return;

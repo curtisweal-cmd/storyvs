@@ -28,9 +28,9 @@ body,.small,.hint,.muted{color:#f4f1fb}.small,.hint,.muted{color:#cbc6db}
 
 /* Library and Collaboration: the picture fills the screen behind the page and stays still while the page scrolls.
    It is its own layer, sized to the tallest screen, so scrolling never redraws or resizes it. */
-body:has(#stories.active){--back:url(./ui/castle.webp);--at:62%}
-body:has(#community.active){--back:url(./ui/hub.webp);--at:42%}
-body:has(#stories.active,#community.active)::before{content:"";position:fixed;z-index:-1;top:0;left:0;width:100%;height:100vh;height:100lvh;background:linear-gradient(180deg,#04050acc,#04050a59 130px,#04050a59 45%,#04050ab3),var(--back) var(--at) 50%/cover no-repeat;will-change:transform;pointer-events:none}
+body:has(#stories.active){--back:url(./ui/castle-tall.webp);--at:50%}
+body:has(#community.active){--back:url(./ui/hub-tall.webp);--at:50%}
+body:has(#stories.active,#community.active)::before{content:"";position:fixed;z-index:-1;top:0;left:0;width:100%;height:100vh;height:100lvh;background:linear-gradient(180deg,#04050ae6,#04050a99 130px,#04050a8c 45%,#04050acc),var(--back) var(--at) 50%/cover no-repeat;will-change:transform;pointer-events:none}
 body:has(#stories.active,#community.active) .app{background:none!important}
 :is(#stories,#community) .ttl h2{text-shadow:0 2px 3px #000,0 0 10px #000}
 :is(#stories,#community)>.back{background:#04050acc!important}
@@ -59,8 +59,6 @@ body:has(#stories.active,#community.active) .app{background:none!important}
 .btn.danger{border-color:#c24a50!important;color:#ffb9b4!important}
 .btn:disabled{background:#161625!important;border-color:var(--edge-l)!important;color:#a9a4bd!important;box-shadow:none!important}
 .set button{background:linear-gradient(180deg,#161625,#131220);border-color:var(--edge-l)}
-/* Account: the same mix as the other pages. Purple and green headings, lilac row icons, gold kept for numbers and main buttons. */
-#settings .set .ic{color:#d0c5f8}#settings .notice{border-color:#363455!important}#settings .pg-h.part{border-top:1.5px solid #8e6cb0}
 .pack .badge{color:#211300!important;-webkit-text-fill-color:#211300}
 .sts b{font-weight:700}.pg-h.part{border-top:2px solid var(--gold);background:linear-gradient(180deg,#1c1432,#1c143200)}
 .tabs{background:#0d0d16!important;border-color:var(--edge-l)!important}.tabbtn.on{background:linear-gradient(180deg,#5f16be,#380b8b)!important;color:#fff!important}
@@ -128,14 +126,16 @@ body:has(#write.active) .hd-dots{display:grid;place-items:center;width:40px;heig
 #wsFocus{display:flex;align-items:center;gap:8px;min-height:36px;border:1px solid #4d454b;background:#0f0f0e;font-weight:500}
 #wsFocus::before{content:"";width:16px;height:16px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='1.800'%3E%3Cpath d='M1 5V1h4M11 1h4v4M15 11v4h-4M5 15H1v-4'/%3E%3C/svg%3E")}
 .dock{border:0;border-radius:0;background:none;overflow:visible}
-.ai-row{grid-template-columns:minmax(0,1.62fr) repeat(4,minmax(0,1fr)) 28px;gap:5px;margin:0 3px 5px;padding:6px;border:1.5px solid;border-image:none;border-radius:14px;background:linear-gradient(100deg,#0c0112,#171115 30%,#09080d) padding-box,linear-gradient(110deg,#8c58a8,#c4a179 45%,#8c58a8 75%,#c4a179) border-box;border-color:transparent;box-shadow:0 0 8px #8646cb40}
-.ai-row button{min-height:56px;padding:2px 0;border:1px solid #a98d62;background:linear-gradient(180deg,#262026,#171717);font-size:11.5px;font-weight:500}
+.ai-row{grid-template-columns:minmax(0,1.15fr) minmax(0,.95fr) minmax(0,1.25fr) minmax(0,.95fr);gap:5px;margin:0 3px 5px;padding:6px;border:1.5px solid;border-image:none;border-radius:14px;background:linear-gradient(100deg,#0c0112,#171115 30%,#09080d) padding-box,linear-gradient(110deg,#8c58a8,#c4a179 45%,#8c58a8 75%,#c4a179) border-box;border-color:transparent;box-shadow:0 0 8px #8646cb40}
+.ai-row button{min-height:56px;padding:2px 0;border:1px solid #a98d62;background:linear-gradient(180deg,#262026,#171717);font-size:12.5px;font-weight:500}
 .ai-row button .ic{width:22px;height:22px;color:var(--gold)}
 .ai-row .ai-play{flex-direction:row;gap:7px;border-color:var(--gold);background:linear-gradient(180deg,#6713da,#4f0db7);font-size:16px;font-weight:700}.ai-row .ai-play .ic{color:#fff}
-.ai-row button:last-child{align-self:center;width:28px;min-height:44px;border:0;border-radius:99px;background:#171115}
+.ai-row button:last-child{border-color:var(--gold)}
+/* Continue and Improve are in the row, so on Writing the assistant menu leaves them out */
+body:has(#write.active) .assistant-action.in-row{display:none!important}
 .fmt{margin:0;border:0;border-top:1px solid #675a4b;border-radius:14px 14px 0 0;background:#0b0b0b;color:#d7d7d9}
 .fmt button{height:48px;font:500 21px var(--title)}.fmt #fmUndo,.fmt button[aria-label=Italic],.fmt #fmAlign,.fmt .fm-ch{color:var(--gold-bright)}.fmt #fmRedo:not(:disabled){color:var(--gold-bright)}
-.fmt #fmRedo{order:0;border-right:1px solid #3a3a3a}.fmt button[aria-label=Underline]{border-right:1px solid #3a3a3a}.fmt button[aria-label="Bullet list"]{border-right:1px solid #3a3a3a}.fmt svg{pointer-events:none}
+.fmt #fmRedo{order:0;border-right:1px solid #3a3a3a}.fmt button[aria-label=Underline]{border-right:1px solid #3a3a3a}.fmt #fmAlign{border-right:1px solid #3a3a3a}.fmt svg{pointer-events:none}
 .fmt .fm-ch{order:1;font:700 14px 'SV Sans',sans-serif}
 /* Save, publish and new story live in the three dots menu */
 .ws-actions,#publishWrap,#write>.btn,#writeNote{display:none!important}
@@ -160,7 +160,7 @@ body:has(#write.active) .hd-dots{display:grid;place-items:center;width:40px;heig
 .lib-top{display:flex;gap:10px;margin-top:6px}#storySearch{flex:1;min-width:0;width:auto;margin:0}.lib-top .btn{flex:none;padding:0 16px;min-height:48px}
 #write .strip input:is(.long,.longer){font-size:var(--fit,13px)}
 @media(max-width:374px){#pageName.long{font-size:17px}}
-.fmt button:is([aria-label=Bold],[aria-label=Underline],[aria-label="Bullet list"]){color:#d7d7d9}
+.fmt button:is([aria-label=Bold],[aria-label=Underline]){color:#d7d7d9}
 .story-menu .story-menu-grid button:not(.danger){background:linear-gradient(180deg,#1c1432,#131220);border-color:#675f86}
 
 /* Top strip stays in view, with the two jump arrows beside the logo */
@@ -191,3 +191,39 @@ body:not(.ws-focus) #wsFocus{display:none}body.ws-focus #wsStatus{display:flex;m
 .dock .fmt{margin:0 0 5px}
 /* Sideways moves belong to the app's own swiping, not to the browser's back and forward. Rows that scroll sideways still do. */
 html,body{overscroll-behavior-x:none}main,#storyBody{touch-action:pan-y pinch-zoom}
+
+/* Sharper look, on every page but Writing, which keeps its own colors.
+   Panels are a clear blue-violet with a gold edge, so they stand apart from the picture or the dark page behind them.
+   Shadows are short and dark instead of wide and glowing, which is what made edges look soft. */
+body:not(:has(#write.active)){--edge-l:#b98a2c;--rule:#5a5296}
+body:not(:has(#write.active)) :is(.pnl,.sts div,.profilebox,.card,.collab-post,.balance,.tile,.pack){background:linear-gradient(180deg,#2a2660,#1e1b47)!important;border:1.5px solid var(--edge-l)!important;box-shadow:0 0 0 1px #04050a,0 3px 0 #04050a99!important}
+body:not(:has(#write.active)) :is(.profilebox .profilebox,.card .card,.pnl .card,.pnl .collab-post,.collab-comment){background:#14122f!important;border-color:#5a5296!important}
+body:not(:has(#write.active)) .pnl-h{border-bottom-color:var(--edge-l);background:linear-gradient(90deg,#44309a,#2f2a72 70%)}
+body:not(:has(#write.active)) .pnl-h .ic{color:#fbb522}
+body:not(:has(#write.active)) :is(.field,input.field,select.field,textarea.field){background:#0b0a1e!important;border:1.5px solid #8f84cf!important}
+body:not(:has(#write.active)) :is(.btn,.big4 button,.set button,.forum-chip){box-shadow:0 0 0 1px #04050a,0 1px 0 #ffffff40 inset!important}
+body:not(:has(#write.active)) .btn.ghost{box-shadow:none!important}
+body:not(:has(#write.active)) .btn:is(.secondary,.vio){border-color:#c78bff!important}
+body:not(:has(#write.active)) .set button{background:linear-gradient(180deg,#322d70,#262259);border-color:#7d72c4}
+body:not(:has(#write.active)) .set .ic{color:#fbb522}
+/* Gold buttons were lost against the golden tree, so on Collaboration they are violet */
+#community .b-o{background:linear-gradient(180deg,#7a1fe8,#5410bd);border-color:#c78bff!important}
+/* Words that sat straight on the picture get a dark plate */
+#forumButtons{margin-bottom:14px;padding:12px;border:1.5px solid var(--edge-l);border-radius:14px;background:#0d0b24e6}#forumButtons h3{margin-top:0;text-shadow:none}
+:is(#stories,#community) .ttl h2{text-shadow:0 2px 0 #04050a,0 0 3px #04050a}
+#stories .lib-card .small{background:#0d0b24f2}
+/* Account: the same night colors as the other pages. No picture, as Curt decided. */
+body:has(#settings.active),body:has(#admin.active){background:#0b0a1e!important}
+body:has(#settings.active,#admin.active) .app{background:linear-gradient(180deg,#0b0a1e,#171440 40%,#0b0a1e)!important}
+#settings .notice{border-color:#5a5296!important}#settings .pg-h.part{border-top:1.5px solid var(--edge-l)}
+
+/* The page follows the finger. Clipping keeps it from widening the screen while it moves. */
+main{overflow-x:clip}
+#suggestions{padding-top:14px}
+/* Minimize: a labeled button, big enough for a thumb */
+.assistant-close{display:flex!important;align-items:center!important;gap:6px!important;flex:none;width:auto!important;height:44px!important;padding:0 14px 0 10px!important;border:1.5px solid var(--gold)!important;border-radius:12px!important;font:700 15px 'SV Sans',sans-serif!important;color:#fff!important}
+.assistant-close svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:400px){.assistant-head strong{font-size:20px}}
+/* Focus mode sits beside + Chapter */
+.fmt button.fm-focus{order:1;flex:0 0 46px;align-content:center;gap:2px;border-right:1px solid #3a3a3a;color:var(--gold-bright);font:600 11.5px/1 'SV Sans',sans-serif}.fm-focus .ic{width:17px!important;height:17px!important}
+.fmt button.fm-ch{order:2}

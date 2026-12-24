@@ -280,7 +280,7 @@ h1,h2,h3,h4{font-weight:600}
 <link rel="stylesheet" href="./assets/fantasy.css?v=7">
 <link rel="stylesheet" href="./assets/screens.css?v=14">
 <link rel="stylesheet" href="./assets/writing-tools.css?v=16">
-<link rel="stylesheet" href="./assets/look.css?v=15">
+<link rel="stylesheet" href="./assets/look.css?v=20">
 </head>
 <body>
 <div class="app">
@@ -304,8 +304,8 @@ h1,h2,h3,h4{font-weight:600}
 <div class="strip"><img id="stripArt" alt="" width="50" height="50"><div class="strip-s"><small>Active story</small><input id="storyTitle" aria-label="Story title" placeholder="Name your story"><em id="stripGenre"></em></div><button type="button" class="strip-c" aria-haspopup="dialog" onclick="chapterList()"><b id="wsChapters">1</b><em id="wsChapterWord">chapter</em></button><div class="strip-w" data-ic="feather"><span><b id="wsWords">0</b> words</span></div></div>
 <div class="ws-page"><div class="pg-t"><span id="pageName" aria-hidden="true"></span><input id="chapterTitle" aria-label="Chapter title" value="Chapter 1" placeholder="Chapter 1"></div><textarea class="field" id="storyBody" aria-label="Your chapter" placeholder="Start writing here…"></textarea></div>
 <div class="ws-status" id="wsStatus"><button type="button" class="ws-link" id="wsFocus" aria-pressed="false" onclick="toggleFocusMode()">Focus mode</button></div>
-<div class="dock" id="wsDock"><div class="ai-busy" id="aiBusy" role="status" hidden><span id="aiBusyText"></span><button type="button" id="aiBusyStop" onclick="aiStop=true;this.hidden=true">Stop</button></div><div class="fmt" role="toolbar" aria-label="Formatting"><button type="button" id="fmUndo" aria-label="Undo" onclick="undoEdit()"><svg class="ic l" viewBox="0 0 24 24"><path d="M8 4L3 9l5 5M3 9h11a6 6 0 0 1 0 11h-3"/></svg></button><button type="button" id="fmRedo" aria-label="Redo" onclick="redoEdit()"><svg class="ic l" viewBox="0 0 24 24"><path d="M16 4l5 5-5 5M21 9H10a6 6 0 0 0 0 11h3"/></svg></button><button type="button" class="fm-ch" aria-label="Add a chapter break here" onclick="newChapter()">+ Chapter</button><button type="button" aria-label="Bold" onclick="formatText('**')">B</button><button type="button" aria-label="Italic" onclick="formatText('*')"><i>I</i></button><button type="button" aria-label="Underline" onclick="formatText('__')"><u>U</u></button><button type="button" id="fmAlign" aria-label="Line up both sides" onclick="alignText()"><svg class="ic l" viewBox="0 0 24 24"><path d="M3 5h18M3 10h18M3 15h18M3 20h18"/></svg></button><button type="button" aria-label="Bullet list" onclick="listText()"><svg class="ic l" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3.500 6h.01M3.500 12h.01M3.500 18h.01"/></svg></button></div>
-<div class="ai-row"><button type="button" class="ai-play" id="barPlay" data-ic="play" aria-label="Play my story" onclick="readDraftAloud()">Play</button><button type="button" data-ic="pencil" onclick="runBookAI('continue')">Continue</button><button type="button" data-ic="wand" onclick="runBookAI('edit')">Improve</button><button type="button" data-ic="quote" onclick="askStoryAI('dialogue')">Dialogue</button><button type="button" data-ic="shield" onclick="askStoryAI('continuity')" >Check Continuity</button><button type="button" aria-label="All assistant tools" onclick="toggleWriterMenu()"><svg class="ic l" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button></div></div>
+<div class="dock" id="wsDock"><div class="ai-busy" id="aiBusy" role="status" hidden><span id="aiBusyText"></span><button type="button" id="aiBusyStop" onclick="aiStop=true;this.hidden=true">Stop</button></div><div class="fmt" role="toolbar" aria-label="Formatting"><button type="button" id="fmUndo" aria-label="Undo" onclick="undoEdit()"><svg class="ic l" viewBox="0 0 24 24"><path d="M8 4L3 9l5 5M3 9h11a6 6 0 0 1 0 11h-3"/></svg></button><button type="button" id="fmRedo" aria-label="Redo" onclick="redoEdit()"><svg class="ic l" viewBox="0 0 24 24"><path d="M16 4l5 5-5 5M21 9H10a6 6 0 0 0 0 11h3"/></svg></button><button type="button" class="fm-ch" aria-label="Add a chapter break here" onclick="newChapter()">+ Chapter</button><button type="button" class="fm-focus" aria-label="Focus mode" onclick="toggleFocusMode()"><svg class="ic l" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/></svg>Focus</button><button type="button" aria-label="Bold" onclick="formatText('**')">B</button><button type="button" aria-label="Italic" onclick="formatText('*')"><i>I</i></button><button type="button" aria-label="Underline" onclick="formatText('__')"><u>U</u></button><button type="button" id="fmAlign" aria-label="Line up both sides" onclick="alignText()"><svg class="ic l" viewBox="0 0 24 24"><path d="M3 5h18M3 10h18M3 15h18M3 20h18"/></svg></button></div>
+<div class="ai-row"><button type="button" class="ai-play" id="barPlay" data-ic="play" aria-label="Play my story" onclick="readDraftAloud()">Play</button><button type="button" data-ic="pencil" onclick="runBookAI('continue')">Continue</button><button type="button" data-ic="wand" onclick="runBookAI('edit')">Improve all text</button><button type="button" onclick="toggleWriterMenu()"><svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 3l1.900 5.600L17.500 10.500l-5.600 1.900L10 18l-1.900-5.600L2.500 10.500l5.600-1.900zM18.500 13.500l1 2.500 2.500 1-2.500 1-1 2.500-1-2.500-2.500-1 2.500-1z"/></svg>Storyvs Assistant</button></div></div>
 <div class="ws-actions"><button class="btn" id="saveBtn" onclick="saveStory()">Save draft on this phone</button></div>
 <div class="switch ws-publish" id="publishWrap" style="display:none"><label for="storyPublish"><b>Publish to everyone</b><span>Turn on, then save. Anyone can read it in the Library.</span></label><input type="checkbox" id="storyPublish"></div>
 <div class="notice" id="writeNote">Log in from Account to keep stories on all your devices. Without an account, drafts stay on this phone.</div>
@@ -464,11 +464,13 @@ h1,h2,h3,h4{font-weight:600}
 </aside>
 <div id="toast" class="toast"></div><div id="storyActionMenu" style="display:none;position:fixed;left:14px;right:14px;bottom:90px;z-index:10000;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 12px 40px #0005"></div><div class="read-bar" id="readBar" role="group" aria-label="Reading aloud" hidden><span id="assistantReadStatus" aria-live="polite"></span><button type="button" id="assistantReadToggle" onclick="playPause()">Pause</button><button type="button" id="assistantReadStop" onclick="stopReading()">Stop</button></div><button id="writerFloat" class="writer-float" aria-controls="writerFloatMenu" aria-expanded="false" onclick="toggleWriterMenu()">✦ Assistant</button>
 <div id="writerFloatMenu" class="writer-float-menu" style="display:none" role="dialog" aria-label="Storyvs assistant">
- <div class="assistant-top"><div class="assistant-head"><div><strong>✦ Storyvs Assistant</strong><div class="small">Your writing companion</div></div><button class="assistant-close" type="button" onclick="toggleWriterMenu(false)" aria-label="Minimize assistant">−</button></div><div class="ws-undo"><button class="btn secondary" type="button" id="editorUndo" onclick="undoEdit()" disabled>↶ Undo</button><button class="btn secondary" type="button" id="editorRedo" onclick="redoEdit()" disabled>↷ Redo</button></div></div>
+ <div class="assistant-top"><div class="assistant-head"><div><strong>✦ Storyvs Assistant</strong><div class="small">Your writing companion</div></div><button class="assistant-close" type="button" onclick="toggleWriterMenu(false)" aria-label="Minimize assistant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>Minimize</button></div><div class="ws-undo"><button class="btn secondary" type="button" id="editorUndo" onclick="undoEdit()" disabled>↶ Undo</button><button class="btn secondary" type="button" id="editorRedo" onclick="redoEdit()" disabled>↷ Redo</button></div></div>
  <div class="assistant-chat"><div class="chat-log" id="chatLog" role="log" aria-label="Your talk with the assistant" hidden></div><div class="chat-ask"><textarea class="field" id="chatText" rows="2" maxlength="1000" aria-label="Talk to the assistant" placeholder="Ask about your story, or ask for a change"></textarea><button type="button" class="btn" id="chatGo" onclick="chatSend()">Send<small>1 credit</small></button></div></div>
  <div class="assistant-page active">
-  <button class="assistant-action" type="button" onclick="runBookAI('continue')"><span>Continue writing</span><small>The next part, following your plot</small></button>
-  <button class="assistant-action" type="button" onclick="runBookAI('edit')"><span>Edit all my work</span><small>Grammar, clarity and flow, start to finish</small></button>
+  <button class="assistant-action in-row" type="button" onclick="runBookAI('continue')"><span>Continue writing</span><small>The next part, following your plot</small></button>
+  <button class="assistant-action" type="button" onclick="askStoryAI('dialogue')"><span>Dialogue</span><small>The next few lines, with your characters talking</small></button>
+  <button class="assistant-action" type="button" onclick="askStoryAI('continuity')"><span>Check Continuity</span><small>Finds names, places and facts that don’t match</small></button>
+  <button class="assistant-action in-row" type="button" onclick="runBookAI('edit')"><span>Edit all my work</span><small>Grammar, clarity and flow, start to finish</small></button>
   <button class="assistant-action" type="button" onclick="showSelectionEditor()"><span>Edit highlighted text</span><small>Tell the AI what to change in one part</small></button>
   <button class="assistant-action" type="button" id="menuFocus" onclick="toggleWriterMenu(false);toggleFocusMode()"><span>Focus mode</span><small>Only your page, with the bars and menus put away</small></button>
   <div class="assistant-voice"><label for="assistantVoice">Reading voice</label><select id="assistantVoice" onchange="saveVoice(this.value)"><option value="">Automatic</option></select></div>
@@ -1653,7 +1655,9 @@ function setupWritingBoxes(){
  ['formatFont','formatScreenSize','formatLayout'].forEach(id=>$(id).addEventListener('change',applyManuscriptFormat));
  refreshWriteStrip();
 }
-function toggleWriterMenu(show){const m=$('writerFloatMenu'),b=$('writerFloat');if(!m)return;const opening=show===true||(show!==false&&m.style.display==='none');m.style.display=opening?'block':'none';if(opening)m.scrollTop=0;else if(m.contains(document.activeElement))document.activeElement.blur();if(b)b.setAttribute('aria-expanded',String(opening));}
+// Minimizing only hides the assistant. The talk, and the place in it, are there when it opens again.
+let menuAt=[0,0];
+function toggleWriterMenu(show){const m=$('writerFloatMenu'),b=$('writerFloat');if(!m)return;const opening=show===true||(show!==false&&m.style.display==='none');const log=$('chatLog');if(!opening&&m.style.display!=='none')menuAt=[m.scrollTop,log?.scrollTop||0];m.style.display=opening?'block':'none';if(opening){m.scrollTop=log?.hidden===false?menuAt[0]:0;if(log)log.scrollTop=menuAt[1]}else if(m.contains(document.activeElement))document.activeElement.blur();if(b)b.setAttribute('aria-expanded',String(opening));}
 function versionsKey(){return 'sv_story_versions_'+String(editingId??'new')}
 function versionStoryDbId(){
  const s=findStory(editingId);
@@ -2362,14 +2366,14 @@ function addSimpleAutosaveStatus(){
 </script>
 
 <script src="./assets/screens.js?v=11"></script>
-<script src="./assets/writing-tools.js?v=16"></script>
+<script src="./assets/writing-tools.js?v=17"></script>
 <script src="./assets/chapters.js?v=5"></script>
 <script src="./assets/look.js?v=8"></script>
 <script src="./assets/recovery.js?v=3"></script>
 <script src="./assets/covers.js?v=2"></script>
 <script src="./assets/bot-approvals.js?v=9"></script>
 <script src="./assets/bot-wheel.js?v=6"></script>
-<script src="./assets/swipe.js?v=4"></script>
+<script src="./assets/swipe.js?v=5"></script>
 <script src="./assets/jump.js?v=4"></script>
 <script src="./assets/text-guard.js?v=1"></script>
 <script>
