@@ -27,12 +27,12 @@ To put the old look back, revert the merge of the pull request that brought this
 
 A deleted story, its saved versions, chapters and settings stay for 30 days. The database makes the copy itself whenever a story is deleted, so it also covers the admin page and older copies of the app. A story that comes back is always private, and publishing it again pays no second reward. Deleting an account keeps nothing.
 
-- Database: `supabase/migrations/20261224060000_story_recovery_bin.sql`. **Not applied to the live database yet.** Test: `sql/tests/recovery_bin.sql`, run on a throwaway copy of the schema.
-- App: `assets/recovery.js`, a Recovery bin button at the bottom of the Library. Stories saved only on the phone go into a bin on that phone. Without the database change it says that deleting is final.
+- Database: `supabase/migrations/20261224060000_story_recovery_bin.sql`. **Live since 24 Dec 2026, 06:48 UTC**, started by Curtis with the "Update the live database" workflow. Test: `sql/tests/recovery_bin.sql`, run on a throwaway copy of the schema.
+- App: `assets/recovery.js`, a Recovery bin button at the bottom of the Library. Stories saved only on the phone go into a bin on that phone. Stories deleted from an account before the database change went live are not in the bin.
 
 ## Left to do
 
-1. Run the Recovery bin's database change on the live database. Supabase asks Curtis to confirm it.
+1. ~~Run the Recovery bin's database change on the live database.~~ Done 24 Dec. Checked after: the table, trigger, daily clean-up job and four functions are in, and all 9 stories are unchanged. Deleting and bringing back a signed-in story has not been seen on a real phone yet.
 2. Curtis tries one typed request with the real AI, such as "Make this funnier", and types and saves on the phone.
 
 Done on 24 December: a first saved version for stories 10, 19, 29 and 30. No story text changed.
