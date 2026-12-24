@@ -1,0 +1,27 @@
+name: Update the live database
+
+# Pressing Run is the owner's yes to changing the live database. Never start this from a push, a merge,
+# a schedule or another tool.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-database-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Recovery bin, credit history and free Plus
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: github.ref == 'refs/heads/main'
+    env:
+      PROJECT_REF: zneearpfdxhtongxzynd
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the two updates and check the stories
+        run: bash scripts/live-database-update.sh
