@@ -93,7 +93,7 @@ async function forGood(from,id,title){
  refresh();
 }
 const box=document.createElement('section');box.id='recoveryBin';box.className='card';box.style.cssText='padding:14px;margin-top:16px';
-box.innerHTML='<button type="button" class="btn secondary" id="recoveryToggle" aria-expanded="false" aria-controls="recoveryBody" style="width:100%"></button><div id="recoveryBody" hidden><p class="small" style="margin:12px 0">Deleted stories stay here for '+DAYS+' days with their saved versions.</p><div id="recoveryList"></div></div>';
+box.innerHTML='<button type="button" class="btn secondary" id="recoveryToggle" aria-expanded="false" aria-controls="recoveryBody" style="width:100%"></button><div id="recoveryBody" hidden><p class="small" id="recoveryNote" style="margin:12px 0"></p><div id="recoveryList"></div></div>';
 $('storyList').after(box);
 $('recoveryToggle').onclick=()=>{open=!open;draw();if(open)refresh()};
 function row(from,id,title,genre,words,versions,expires){
@@ -112,6 +112,7 @@ function draw(){
  const rows=[...serverItems.map(x=>({at:x.deleted_at,el:row('account',String(x.story_id),x.title||'Untitled story',x.genre,x.words,x.versions,x.expires_at)})),
   ...phone.map(x=>({at:x.deletedAt,el:row('phone',String(x.story.id),x.story.title||'Untitled story',x.story.genre,wordsOf(x.story.editedBody||x.story.body),(x.versions||[]).length,x.expiresAt)}))]
   .sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)).map(x=>x.el);
+ $('recoveryNote').textContent=me&&serverBin===false?'Only stories saved on this phone come here, for '+DAYS+' days. Deleting a story from your account is still final.':'Deleted stories stay here for '+DAYS+' days with their saved versions.';
  const say=t=>{const p=document.createElement('p');p.className='small';p.textContent=t;return p};
  if(serverError)rows.unshift(say(serverError));else if(!rows.length)rows.push(say('Nothing here.'));
  $('recoveryList').replaceChildren(...rows);
