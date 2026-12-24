@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>StoryVerse · Manuscript Backup</title>
+<title>Storyvs · Manuscript Backup</title>
 <style>
 :root{color-scheme:dark;--bg:#101810;--panel:#1a261b;--line:#344a35;--text:#edf4e9;--muted:#b8c8b5;--accent:#9ed36a;--danger:#ffb0a7}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif;padding:24px 16px}
@@ -21,12 +21,12 @@ small{color:var(--muted)}[hidden]{display:none!important}
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 </head>
 <body><main>
-<div class="brand">StoryVerse · Private tools</div>
+<div class="brand">Storyvs · Private tools</div>
 <h1>Manuscript backup</h1>
-<p>Make a copy of your complete StoryVerse manuscripts, saved versions and chapters. The export is read-only: it never edits or deletes anything in your Library.</p>
+<p>Make a copy of your complete Storyvs manuscripts, saved versions and chapters. The export is read-only: it never edits or deletes anything in your Library.</p>
 <section class="panel" id="loginPanel">
 <h2>Sign in securely</h2>
-<p>Use the same StoryVerse account you use in the app. Your password is sent only to Supabase Auth.</p>
+<p>Use the same Storyvs account you use in the app. Your password is sent only to Supabase Auth.</p>
 <label for="email">Email</label><input id="email" type="email" autocomplete="username">
 <label for="password">Password</label><input id="password" type="password" autocomplete="current-password">
 <button id="loginBtn">Sign in</button>
@@ -46,7 +46,7 @@ small{color:var(--muted)}[hidden]{display:none!important}
 <p><small>The ZIP contains one .eml email file per story, saved version and chapter. Open each .eml in your mail app and send it to an email account you control. Nothing is emailed automatically.</small></p>
 </div>
 </section>
-<p><a class="link" href="./">Return to StoryVerse</a></p>
+<p><a class="link" href="./">Return to Storyvs</a></p>
 </main>
 <script>
 (() => {
@@ -73,7 +73,7 @@ async function digest(value){const bytes=new TextEncoder().encode(value);const h
 function eml(subject,body){return 'To: \r\nSubject: '+subject.replace(/[\r\n]/g,' ')+'\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n'+body.replace(/\r?\n/g,'\r\n')}
 $('backupBtn').onclick=async()=>{
  const btn=$('backupBtn');btn.disabled=true;$('downloads').hidden=true;backup=null;zipBlob=null;
- say('result','Reading your private StoryVerse data…');
+ say('result','Reading your private Storyvs data…');
  try{
   const {data:{user},error:userError}=await sb.auth.getUser();if(userError||!user)throw new Error('Session expired. Sign in again.');
   const {data,error}=await sb.functions.invoke('manuscript-backup',{body:{}});
@@ -92,10 +92,10 @@ $('backupBtn').onclick=async()=>{
   backup=data;
   const zip=new JSZip();zip.file('storyverse-backup.json',JSON.stringify(data,null,2));zip.file('storyverse-manuscripts.txt',txt);
   const mailFolder=zip.folder('email-backups');
-  for(const s of data.stories)mailFolder.file('story-'+s.id+'-'+clean(s.title)+'.eml',eml('StoryVerse manuscript - '+s.title,'Title: '+s.title+'\nGenre: '+(s.genre||'')+'\nUpdated: '+(s.updated_at||'')+'\n\n'+(s.body||'')));
-  for(const v of data.story_versions)mailFolder.file('version-'+v.id+'-'+clean(v.title)+'.eml',eml('StoryVerse saved version - '+v.title,'Title: '+v.title+'\nStory ID: '+v.story_id+'\nSaved: '+(v.created_at||'')+'\n\n'+(v.body||'')));
-  for(const c of data.novel_chapters)mailFolder.file('chapter-'+c.chapter_id+'-'+clean(c.title)+'.eml',eml('StoryVerse chapter - '+c.title,'Title: '+c.title+'\nChapter: '+c.chapter_index+'\nNovel ID: '+c.novel_id+'\n\n'+(c.content||'')));
-  zip.file('README.txt','Private StoryVerse backup. Keep this ZIP somewhere you control. The email-backups folder contains one .eml per manuscript, saved version and chapter. Open an .eml in your email app and send it to an address you control. No email was sent automatically. SHA-256: '+hash);
+  for(const s of data.stories)mailFolder.file('story-'+s.id+'-'+clean(s.title)+'.eml',eml('Storyvs manuscript - '+s.title,'Title: '+s.title+'\nGenre: '+(s.genre||'')+'\nUpdated: '+(s.updated_at||'')+'\n\n'+(s.body||'')));
+  for(const v of data.story_versions)mailFolder.file('version-'+v.id+'-'+clean(v.title)+'.eml',eml('Storyvs saved version - '+v.title,'Title: '+v.title+'\nStory ID: '+v.story_id+'\nSaved: '+(v.created_at||'')+'\n\n'+(v.body||'')));
+  for(const c of data.novel_chapters)mailFolder.file('chapter-'+c.chapter_id+'-'+clean(c.title)+'.eml',eml('Storyvs chapter - '+c.title,'Title: '+c.title+'\nChapter: '+c.chapter_index+'\nNovel ID: '+c.novel_id+'\n\n'+(c.content||'')));
+  zip.file('README.txt','Private Storyvs backup. Keep this ZIP somewhere you control. The email-backups folder contains one .eml per manuscript, saved version and chapter. Open an .eml in your email app and send it to an address you control. No email was sent automatically. SHA-256: '+hash);
   zipBlob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6}});
   say('result','BACKUP VERIFIED\nStories: '+counts.stories+' ('+storyBodyChars.toLocaleString()+' body characters)\nSaved versions: '+counts.story_versions+' ('+versionBodyChars.toLocaleString()+' body characters)\nChapters: '+counts.novel_chapters+' ('+chapterBodyChars.toLocaleString()+' body characters)\nTotal manuscript characters: '+bodyTotal.toLocaleString()+'\nSHA-256: '+hash+'\n\nDownload all three files below. Keep the JSON and ZIP outside GitHub.','good');
   $('downloads').hidden=false;

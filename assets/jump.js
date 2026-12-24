@@ -1,5 +1,5 @@
 // Always shown, and dimmed when there is nowhere to go.
-// Two arrows beside the StoryVerse logo: straight to the top, straight to the bottom.
+// Two arrows beside the Storyvs logo: straight to the top, straight to the bottom.
 // The Writing page's words scroll inside their own box, so there the arrows move the box. Everywhere else they move the page.
 {
 const box=()=>$('write').classList.contains('active')?$('storyBody'):document.documentElement;

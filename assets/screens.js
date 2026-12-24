@@ -68,7 +68,7 @@ function openForums(join){
 }
 function openSuggestion(){
  const back=document.createElement('div');back.className='story-menu-backdrop';
- back.innerHTML='<div class="story-menu" role="dialog" aria-modal="true" aria-label="Add a suggestion"><h3>Improve StoryVerse</h3><p>What should we add or fix?</p><textarea class="field" id="appSuggestion" rows="4" aria-label="Your suggestion"></textarea><p>Saved on this phone for now. Sending it to the StoryVerse team is coming soon.</p><button type="button" data-ok>Save suggestion</button><button type="button" data-no>Cancel</button></div>';
+ back.innerHTML='<div class="story-menu" role="dialog" aria-modal="true" aria-label="Add a suggestion"><h3>Improve Storyvs</h3><p>What should we add or fix?</p><textarea class="field" id="appSuggestion" rows="4" aria-label="Your suggestion"></textarea><p>Saved on this phone for now. Sending it to the Storyvs team is coming soon.</p><button type="button" data-ok>Save suggestion</button><button type="button" data-no>Cancel</button></div>';
  back.addEventListener('click',e=>{if(e.target===back||e.target.dataset.no!==undefined)back.remove();if(e.target.dataset.ok!==undefined){const v=$('appSuggestion').value.trim();if(!v){showToast('Write your suggestion first.');return}store('sv_app_suggestions',[{text:v,at:Date.now()},...load('sv_app_suggestions',[])]);back.remove();showToast('Suggestion saved on this phone.')}});
  document.body.append(back);$('appSuggestion').focus();
 }

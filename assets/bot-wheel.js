@@ -1,4 +1,4 @@
-/* StoryVerse Bot Wheel
+/* Storyvs Bot Wheel
  * Lives in Admin page › Bots. The owner picks a bot and a story, writes an optional
  * direction, sets each writing bot's options, and starts a three-chapter batch.
  * The batch runs through the existing story-bot pipeline and always waits in

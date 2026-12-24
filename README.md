@@ -3,9 +3,9 @@
 <img width="960" height="1025" alt="619" src="https://github.com/user-attachments/assets/4d9a1c05-1fe1-4bf0-a007-ca84d4889675" />
 <img width="960" height="1025" alt="617" src="https://github.com/user-attachments/assets/76e2f43a-f2a9-4bca-a3a6-7d99cd3bf94d" />
 <img width="1080" height="1620" alt="616" src="https://github.com/user-attachments/assets/a457397b-5e2c-4878-8f0a-faa5bd70ac8f" />
-# StoryVerse
+# Storyvs
 
-StoryVerse is a mobile-first writing and reading community. The current frontend is a single-page `index.html` backed by Supabase.
+Storyvs is a mobile-first writing and reading community. The current frontend is a single-page `index.html` backed by Supabase.
 
 ## Current app features
 
@@ -16,7 +16,7 @@ StoryVerse is a mobile-first writing and reading community. The current frontend
 - Public artwork gallery backed by Supabase Storage
 - Browser read-aloud controls
 - AI story continuation through the authenticated `story-ai` Edge Function
-- Free AI credit wallet and StoryVerse Plus billing foundation
+- Free AI credit wallet and Storyvs Plus billing foundation
 
 ## Backend setup
 

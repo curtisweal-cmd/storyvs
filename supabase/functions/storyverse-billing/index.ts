@@ -53,8 +53,8 @@ Deno.serve(async (req) => {
     const action = body?.action;
 
     if (action === "checkout") {
-      if (!priceId || !stripeKey) return reply({ error: "StoryVerse Plus is not configured yet. No payment was taken." }, 503);
-      // Keep paid checkout in Stripe TEST mode until StoryVerse beta testing is complete.
+      if (!priceId || !stripeKey) return reply({ error: "Storyvs Plus is not configured yet. No payment was taken." }, 503);
+      // Keep paid checkout in Stripe TEST mode until Storyvs beta testing is complete.
       if (!/^sk_test_[A-Za-z0-9]+$/.test(stripeKey)) {
         return reply({ error: "Paid Plus checkout is paused until Stripe test mode is configured. No payment was taken." }, 503);
       }
@@ -67,12 +67,12 @@ Deno.serve(async (req) => {
           configuredPrice.currency !== "cad" || configuredPrice.unit_amount !== 699 ||
           configuredPrice.recurring?.interval !== "month" ||
           (configuredPrice.recurring?.interval_count ?? 1) !== 1) {
-        return reply({ error: "StoryVerse Plus test price is missing or does not match CAD $6.99/month. No payment was taken." }, 503);
+        return reply({ error: "Storyvs Plus test price is missing or does not match CAD $6.99/month. No payment was taken." }, 503);
       }
       const { data: existing } = await admin.from("storyverse_subscriptions")
         .select("stripe_customer_id,status").eq("user_id", user.id).maybeSingle();
       if (existing?.status === "active" || existing?.status === "trialing") {
-        return reply({ error: "You already have an active StoryVerse Plus membership. Use Manage membership instead." }, 409);
+        return reply({ error: "You already have an active Storyvs Plus membership. Use Manage membership instead." }, 409);
       }
       let customerId = existing?.stripe_customer_id;
       if (!customerId) {

@@ -43,7 +43,7 @@ async function askAI({ask,...body}){
  if(c.manuscript.length>12000)plan['Opening pages of the book']=c.manuscript.slice(0,2900);
  Object.assign(plan,c.plan);delete plan.format;
  const {data,error}=await sb.functions.invoke('story-ai',{body:{title:c.title,genre:c.genre,description:c.description,story:c.manuscript,storyContext:c,instruction:ask,words:350,provider:getAIProvider(),...body,plan}});
- const note=j=>{if(Number.isInteger(j?.credits))setCredits(j.credits);if(j?.plusMember&&Number.isInteger(j?.plusRemaining))setAiStatus('StoryVerse Plus: '+j.plusRemaining+' AI generations left this billing period.')};
+ const note=j=>{if(Number.isInteger(j?.credits))setCredits(j.credits);if(j?.plusMember&&Number.isInteger(j?.plusRemaining))setAiStatus('Storyvs Plus: '+j.plusRemaining+' AI generations left this billing period.')};
  if(error){
   let j=null;const status=error.context?.status;try{j=await error.context.json()}catch(_){}note(j);
   const e=new Error(j?.error||(status===402?'You are out of AI credits.':status===401?'Please log in to use AI writing.':'Could not reach the AI. Check your connection and try again.'));
