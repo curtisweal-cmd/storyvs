@@ -5,8 +5,10 @@ import { STUDIO_BOXES, buildPromptContext, mergeStoryPlan, normalizeStoryContext
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const extra = [...html.match(/const EXTRA_PLAN=\{(.*?)\};/)[1].matchAll(/\w+:'(\w+)'/g)].map((m) => m[1]);
+assert.ok(extra.length >= 37, "Could not read the box list from index.html");
+extra.push("poolGenre", "poolPlot", "poolFormat"); // No longer on the screen, but still saved in older stories.
 const named = [...html.match(/const PLAN_BOXES=(\[.*\]);/)[1].matchAll(/\['plan\w+','(\w+)'/g)].map((m) => m[1]);
-assert.ok(extra.length >= 40 && named.length === 8, "Could not read the box lists from index.html");
+assert.ok(named.length === 8, "Could not read the box lists from index.html");
 
 // Pools are for choosing a new book, so they stay out of a story already under way.
 const missing = extra.filter((key) => !key.startsWith("pool") && !STUDIO_BOXES[key]);

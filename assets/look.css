@@ -123,7 +123,7 @@ body:has(#write.active) .hd-dots{display:grid;place-items:center;width:40px;heig
 .fmt .fm-ch{order:1;font:700 14px 'SV Sans',sans-serif}.fmt button:last-child{order:2}
 /* Save, publish and new story live in the three dots menu */
 .ws-actions,#publishWrap,#write>.btn,#writeNote{display:none!important}
-/* One slim pull tab opens the story tools: plot, rules, format and pools */
+/* One slim pull tab opens the story tools: plot, rules and format */
 .ws-tabs{display:block;top:40%;bottom:auto;width:17px;height:84px}
 .ws-tabs button{display:none}.ws-tabs button:first-child{display:grid;place-items:center;width:17px;height:84px;border:1.5px solid;border-left:0;border-radius:0 11px 11px 0}
 .ws-tabs span{display:none}.ws-tabs button::after{content:"";width:8px;height:8px;border:solid var(--gold-bright);border-width:2.500px 2.500px 0 0;transform:translateX(-2px) rotate(45deg)}

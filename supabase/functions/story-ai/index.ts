@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { buildAssistantPrompt } from "../_shared/assistant-prompt.ts";
+import { buildAssistantPrompt, estimateTokens } from "../_shared/assistant-prompt.ts";
 
 // StoryVerse "Take over writing".
 // Tries free AI services in order and only falls back to Gemini (billed) last.
@@ -29,6 +29,14 @@ function env(name: string) {
 
 const SYSTEM = "You are a prize-calibre novelist, developmental editor and thoughtful co-writer. The goal is an emotionally compelling, coherent, memorable story that feels written by a human with a distinct voice—not generic AI filler. First silently diagnose the scene: whose point of view, what they want right now, what stands in the way, what changes by the end, the emotional undercurrent, genre promise, tense, style and continuity facts. Every scene needs a dramatic purpose, a character with agency, cause-and-effect action, specific grounded sensory details, subtext and a meaningful shift. Use precise, fresh language rather than adjective piles; vary syntax and paragraph rhythm; let dialogue reveal conflicting wants and distinct voices. Characters must not explain shared knowledge or speak in interchangeable polished speeches. Let emotion show through decisions, physical behaviour, omissions and consequences. Respect pacing: linger on pivotal moments, compress routine movement, and make tension escalate naturally. Avoid clichés, melodrama, repetitive beats, empty transitions, generic metaphors, exposition dumps, fake cliffhangers, convenient coincidences and premature resolutions. Maintain continuity of names, relationships, chronology, locations, injuries, objects, promises, mysteries and established rules. Never contradict established facts, invent major twists without setup, change the author's premise, or overwrite their voice. When continuing, start at the exact final moment of the supplied draft; do not recap or repeat its last paragraphs. When editing, improve clarity, rhythm, plausibility and emotional impact while preserving intent and approximate length unless asked otherwise. Output only requested finished prose, no notes or filler.";
 
+/** Extra room for AIs that think before they answer. Without it the thinking uses up the reply and it comes back empty. */
+const THINKING_TOKENS = 1500;
+/** Groq refuses a request when the prompt plus the room for the reply is over this many tokens a minute. */
+const GROQ_TOKENS_PER_MINUTE = Number(env("GROQ_TPM")) || 8000;
+class BusyError extends Error {
+  constructor(message: string, readonly retryAt: number) { super(message); }
+}
+
 type Provider = { id: string; key?: string; run: (prompt: string, maxTokens: number, systemPrompt?: string) => Promise<string> };
 
 function openAiStyle(id: string, url: string, keyName: string, modelName: string, defModel: string): Provider {
@@ -38,19 +46,25 @@ function openAiStyle(id: string, url: string, keyName: string, modelName: string
     key,
     run: async (prompt, maxTokens, systemPrompt = SYSTEM) => {
       const model = env(modelName) || defModel;
-      const reasoning = /gpt-oss/i.test(model);
+      const reasoning = id === "openrouter" || /gpt-oss/i.test(model); // OpenRouter's free pick is often a thinking model.
       const body: Record<string, unknown> = {
         model,
         messages: [{ role: "system", content: systemPrompt }, { role: "user", content: prompt }],
-        max_tokens: reasoning ? maxTokens + 1500 : maxTokens,
+        max_tokens: reasoning ? maxTokens + THINKING_TOKENS : maxTokens,
         temperature: 0.78,
       };
-      if (reasoning) body.reasoning_effort = "low";
+      if (id === "openrouter") body.reasoning = { effort: "low" };
+      else if (reasoning) body.reasoning_effort = "low";
       const headers: Record<string, string> = { "content-type": "application/json", authorization: `Bearer ${key}` };
       if (id === "openrouter") { headers["HTTP-Referer"] = "https://curtisweal-cmd.github.io/storyvs"; headers["X-Title"] = "StoryVerse"; }
       const r = await fetchWithTimeout(url, { method: "POST", headers, body: JSON.stringify(body) });
       const data = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(`${id} ${r.status}: ${data?.error?.message || JSON.stringify(data).slice(0, 200)}`);
+      if (!r.ok) {
+        const message = `${id} ${r.status}: ${data?.error?.message || JSON.stringify(data).slice(0, 200)}`;
+        const wait = Number(r.headers.get("retry-after"));
+        if (r.status === 429 && wait > 0) throw new BusyError(message, Date.now() + wait * 1000);
+        throw new Error(message);
+      }
       return String(data?.choices?.[0]?.message?.content || "");
     },
   };
@@ -145,9 +159,15 @@ Deno.serve(async (req) => {
   const maxTokens = Math.ceil(words * 2.2) + (editing ? 250 : 200);
   const systemPrompt = editing ? "You are a supportive story editor. Return only the requested section text, preserving the writer intent and voice." : SYSTEM;
   const errors: string[] = [];
-  for (const p of list) {
+  const small = buildAssistantPrompt(b, GROQ_TOKENS_PER_MINUTE - maxTokens - THINKING_TOKENS - estimateTokens(systemPrompt) - 100);
+  const started = Date.now();
+  // The free AI is often only busy for a few seconds. Go back to it once, when it said to, before giving up.
+  const queue = list.map((p) => ({ p, startAt: 0 }));
+  for (let job = queue.shift(); job; job = queue.shift()) {
+    const { p, startAt } = job;
     try {
-      const text = clean(await p.run(prompt, maxTokens, systemPrompt));
+      if (startAt > Date.now()) await new Promise((r) => setTimeout(r, startAt - Date.now()));
+      const text = clean(await p.run(p.id === "groq" && small.ok ? small.prompt : prompt, maxTokens, systemPrompt));
       if (!text) throw new Error(`${p.id}: empty reply`);
       console.log("story-ai ok via", p.id);
       return json({ text, credits: memberUse ? null : bal, plusMember: memberUse, plusRemaining: memberUse ? bal : null, provider: p.id });
@@ -155,6 +175,8 @@ Deno.serve(async (req) => {
       const msg = (e as Error).message;
       errors.push(msg);
       console.error("story-ai provider failed:", msg);
+      // The whole answer has to be back within 150 seconds, and one try can take 45.
+      if (e instanceof BusyError && !startAt && e.retryAt - Date.now() < 35000 && e.retryAt - started < 95000) queue.push({ p, startAt: e.retryAt + 500 });
     }
   }
 

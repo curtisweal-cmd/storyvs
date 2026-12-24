@@ -5,6 +5,9 @@ Four groups on a full-height collapsible drawer at the left edge of the Writing 
 
 **Status: specification only. Not applied.**
 
+**Changed by Curtis on 24 December 2026:** the Pools group is taken out of the drawer. Pools already typed
+stay saved with their story, and the writing assistant never reads them. Section 4 below is no longer shown.
+
 ---
 
 ## The drawer
