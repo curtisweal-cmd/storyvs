@@ -135,7 +135,7 @@ body:has(#write.active) .hd-dots{display:grid;place-items:center;width:40px;heig
 body:has(#write.active) .assistant-action.in-row{display:none!important}
 .fmt{margin:0;border:0;border-top:1px solid #675a4b;border-radius:14px 14px 0 0;background:#0b0b0b;color:#d7d7d9}
 .fmt button{height:48px;font:500 21px var(--title)}.fmt #fmUndo,.fmt button[aria-label=Italic],.fmt #fmAlign,.fmt .fm-ch{color:var(--gold-bright)}.fmt #fmRedo:not(:disabled){color:var(--gold-bright)}
-.fmt #fmRedo{order:0;border-right:1px solid #3a3a3a}.fmt button[aria-label=Underline]{border-right:1px solid #3a3a3a}.fmt button[aria-label="Bullet list"]{border-right:1px solid #3a3a3a}.fmt svg{pointer-events:none}
+.fmt #fmRedo{order:0;border-right:1px solid #3a3a3a}.fmt button[aria-label=Underline]{border-right:1px solid #3a3a3a}.fmt #fmAlign{border-right:1px solid #3a3a3a}.fmt svg{pointer-events:none}
 .fmt .fm-ch{order:1;font:700 14px 'SV Sans',sans-serif}
 /* Save, publish and new story live in the three dots menu */
 .ws-actions,#publishWrap,#write>.btn,#writeNote{display:none!important}
@@ -160,7 +160,7 @@ body:has(#write.active) .assistant-action.in-row{display:none!important}
 .lib-top{display:flex;gap:10px;margin-top:6px}#storySearch{flex:1;min-width:0;width:auto;margin:0}.lib-top .btn{flex:none;padding:0 16px;min-height:48px}
 #write .strip input:is(.long,.longer){font-size:var(--fit,13px)}
 @media(max-width:374px){#pageName.long{font-size:17px}}
-.fmt button:is([aria-label=Bold],[aria-label=Underline],[aria-label="Bullet list"]){color:#d7d7d9}
+.fmt button:is([aria-label=Bold],[aria-label=Underline]){color:#d7d7d9}
 .story-menu .story-menu-grid button:not(.danger){background:linear-gradient(180deg,#1c1432,#131220);border-color:#675f86}
 
 /* Top strip stays in view, with the two jump arrows beside the logo */
