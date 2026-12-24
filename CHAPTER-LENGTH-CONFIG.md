@@ -1,9 +1,28 @@
 # Handoff — Chapter Length & Form config
 
 **Status (2026-12-24), branch `config/chapter-length`:** the config, schema, loader and tests are in
-place. `story-bot` now takes its chapter-length numbers from the config. Not merged, not deployed. The
-workbook reconciliation is still blocked: the `chapter-length-spec.xlsx` Inputs sheet is not
-available, so every form and genre row is `source: guide`.
+place. `story-bot` now takes its chapter-length numbers from the config. Not merged, not deployed.
+
+**Workbook reconciliation: done**, against the extract in `docs/spec/CHAPTER-LENGTH-NUMBERS.md` on
+`spec-handover` (`64d2fb4`). The workbook itself stays outside the repo.
+- **No existing row changed.** The guide and the workbook agree on every total and per-chapter band.
+  Novel is 2,000–5,000 in both. Epic fantasy's total is capped at 200,000, the workbook's figure, not
+  the guide's "200,000+".
+- **Added from the workbook** (`source` says so on each row):
+  - a `target` for each chaptered form: short story 1,200, novelette 3,000, novella 3,000, novel 3,200,
+    epic 3,500;
+  - signal values that were missing: short vs target ×0.4, long vs target ×1.8, and opening chapter
+    ×1.25 of `form.target` (repointed from `chapter.max`, as planned);
+  - `seed_words` and `seed_chapters` for the nine genres, each checked to sit inside its band.
+- **A decision, not data:** the bot's accepted floor of 2,200 is Curtis's product decision. It is
+  deliberately stricter than the workbook's 2,000 per-chapter floor. The bot's 2,600 aim is separate
+  from the form and genre seed targets and is not derived from them.
+- **Not added, still open:**
+  1. *Memoir / narrative nonfiction.* The workbook gives a band (2,000–4,500), a seed (3,000) and a
+     seed count (20), but no chapter-count range, which the config requires. That range would have to
+     be invented.
+  2. The workbook's *"Manuscript total · 0 · code"* pacing row. Its meaning is unclear.
+- **The signals are numbers only.** No rule code reads them yet. Wiring them is the rules-service work.
 
 What changed in `story-bot` (rule: the bot may aim, retry once and warn; it never trims and never
 fails a batch because of length):

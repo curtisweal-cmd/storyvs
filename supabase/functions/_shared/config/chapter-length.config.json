@@ -17,7 +17,7 @@
         "min": 0,
         "max": 0
       },
-      "source": "guide"
+      "source": "guide and workbook agree"
     },
     "short_story": {
       "total": {
@@ -32,7 +32,8 @@
         "min": 500,
         "max": 1500
       },
-      "source": "guide"
+      "source": "guide and workbook agree on the bands; target from workbook",
+      "target": 1200
     },
     "novelette": {
       "total": {
@@ -47,7 +48,8 @@
         "min": 1000,
         "max": 3000
       },
-      "source": "guide"
+      "source": "guide and workbook agree on the bands; target from workbook",
+      "target": 3000
     },
     "novella": {
       "total": {
@@ -62,7 +64,8 @@
         "min": 2000,
         "max": 4000
       },
-      "source": "guide"
+      "source": "guide and workbook agree on the bands; target from workbook",
+      "target": 3000
     },
     "novel": {
       "total": {
@@ -76,7 +79,8 @@
         "min": 2000,
         "max": 5000
       },
-      "source": "guide"
+      "source": "guide and workbook agree on the bands; target from workbook",
+      "target": 3200
     },
     "epic_fantasy": {
       "total": {
@@ -90,7 +94,8 @@
         "min": 2000,
         "max": 6000
       },
-      "source": "guide"
+      "source": "guide and workbook agree on the bands; target from workbook",
+      "target": 3500
     }
   },
   "form_gap": {
@@ -110,63 +115,81 @@
       "chapter_max": 2500,
       "chapters_min": 50,
       "chapters_max": 70,
-      "source": "guide"
+      "source": "guide and workbook agree on the bands; seeds from workbook",
+      "seed_words": 1800,
+      "seed_chapters": 65
     },
     "romance": {
       "chapter_min": 1500,
       "chapter_max": 2800,
       "chapters_min": 35,
       "chapters_max": 55,
-      "source": "guide"
+      "source": "guide and workbook agree on the bands; seeds from workbook",
+      "seed_words": 2000,
+      "seed_chapters": 45
     },
     "young_adult": {
       "chapter_min": 1400,
       "chapter_max": 2800,
       "chapters_min": 30,
       "chapters_max": 50,
-      "source": "guide"
+      "source": "guide and workbook agree on the bands; seeds from workbook",
+      "seed_words": 2000,
+      "seed_chapters": 40
     },
     "crime_mystery": {
       "chapter_min": 1500,
       "chapter_max": 3000,
       "chapters_min": 35,
       "chapters_max": 55,
-      "source": "guide"
+      "source": "guide and workbook agree on the bands; seeds from workbook",
+      "seed_words": 2200,
+      "seed_chapters": 45
     },
     "horror": {
       "chapter_min": 1500,
       "chapter_max": 3500,
       "chapters_min": 25,
       "chapters_max": 45,
-      "source": "guide"
+      "source": "guide and workbook agree on the bands; seeds from workbook",
+      "seed_words": 2500,
+      "seed_chapters": 35
     },
     "science_fiction": {
       "chapter_min": 2000,
       "chapter_max": 4000,
       "chapters_min": 25,
       "chapters_max": 45,
-      "source": "guide"
+      "source": "guide and workbook agree on the bands; seeds from workbook",
+      "seed_words": 2800,
+      "seed_chapters": 35
     },
     "historical": {
       "chapter_min": 2500,
       "chapter_max": 4500,
       "chapters_min": 25,
       "chapters_max": 45,
-      "source": "guide"
+      "source": "guide and workbook agree on the bands; seeds from workbook",
+      "seed_words": 3200,
+      "seed_chapters": 35
     },
     "fantasy_secondary": {
       "chapter_min": 2500,
       "chapter_max": 5000,
       "chapters_min": 30,
       "chapters_max": 50,
-      "source": "guide"
+      "source": "guide and workbook agree on the bands; seeds from workbook",
+      "seed_words": 3500,
+      "seed_chapters": 40
     },
     "literary_upmarket": {
       "chapter_min": 2500,
       "chapter_max": 6000,
       "chapters_min": 15,
       "chapters_max": 30,
-      "source": "guide"
+      "source": "guide and workbook agree on the bands; seeds from workbook",
+      "seed_words": 4000,
+      "seed_chapters": 20
     }
   },
   "signals": {
@@ -180,18 +203,34 @@
     },
     "chapter_over_median_swing": {
       "class": "soft_signal",
-      "factor": 3
+      "factor": 3,
+      "source": "guide and workbook agree"
     },
     "consecutive_short_chapters": {
       "class": "soft_signal",
-      "count": 3
+      "count": 3,
+      "source": "guide and workbook agree"
     },
     "opening_chapter_long": {
-      "class": "soft_signal"
+      "class": "soft_signal",
+      "factor": 1.25,
+      "rule": "opening chapter over factor x form.target",
+      "source": "workbook"
     },
     "dialogue_share_high": {
       "class": "soft_signal",
-      "threshold": 0.6
+      "threshold": 0.6,
+      "source": "guide and workbook agree"
+    },
+    "chapter_short_vs_target": {
+      "class": "soft_signal",
+      "factor": 0.4,
+      "source": "workbook"
+    },
+    "chapter_long_vs_target": {
+      "class": "soft_signal",
+      "factor": 1.8,
+      "source": "workbook"
     }
   },
   "placeholders": {

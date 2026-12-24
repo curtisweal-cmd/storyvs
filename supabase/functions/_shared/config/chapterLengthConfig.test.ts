@@ -87,3 +87,17 @@ Deno.test("bot target outside the accept band is rejected", () => {
   const c = withMut((c) => { c.bot_production.target_words = 6000; });
   assertEquals(semanticCheck(c).some((e) => e.includes("target_words outside")), true);
 });
+
+Deno.test("workbook seeds sit inside their bands", () => {
+  const c = withMut((c) => { c.genres.romance.seed_words = 9000; });
+  assertEquals(semanticCheck(c).some((e) => e.includes("genres.romance: seed_words outside")), true);
+});
+
+Deno.test("every chaptered form carries its workbook target inside its band", () => {
+  for (const [name, f] of Object.entries(config.forms)) {
+    // deno-lint-ignore no-explicit-any
+    const form = f as any;
+    if (name === "flash_fiction") continue;
+    assertEquals(typeof form.target === "number" && form.target >= form.chapter.min && form.target <= form.chapter.max, true);
+  }
+});

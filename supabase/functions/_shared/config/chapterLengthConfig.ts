@@ -24,6 +24,7 @@ export interface Form {
 export interface Genre {
   chapter_min: number; chapter_max: number;
   chapters_min: number; chapters_max: number;
+  seed_words?: number; seed_chapters?: number;
   source: string;
 }
 export interface Signal {
@@ -116,6 +117,12 @@ export function semanticCheck(c: ChapterLengthConfig, opts: LoadOptions = {}): s
   for (const [name, g] of Object.entries(c.genres)) {
     if (g.chapter_min > g.chapter_max) e.push("genres." + name + ": chapter_min > chapter_max");
     if (g.chapters_min > g.chapters_max) e.push("genres." + name + ": chapters_min > chapters_max");
+    if (g.seed_words !== undefined && (g.seed_words < g.chapter_min || g.seed_words > g.chapter_max)) {
+      e.push("genres." + name + ": seed_words outside chapter_min..chapter_max");
+    }
+    if (g.seed_chapters !== undefined && (g.seed_chapters < g.chapters_min || g.seed_chapters > g.chapters_max)) {
+      e.push("genres." + name + ": seed_chapters outside chapters_min..chapters_max");
+    }
   }
 
   const forms = Object.values(c.forms);

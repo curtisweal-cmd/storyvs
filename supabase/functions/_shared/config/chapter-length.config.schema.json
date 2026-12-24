@@ -318,6 +318,14 @@
         },
         "source": {
           "type": "string"
+        },
+        "seed_words": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "seed_chapters": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -341,6 +349,9 @@
         },
         "threshold": {
           "type": "number"
+        },
+        "source": {
+          "type": "string"
         }
       },
       "additionalProperties": true
