@@ -281,7 +281,7 @@ function toContext(
     ? povValue
     : "Third person limited";
   const tense: StoryContext["tense"] = /present/i.test(String(source.tense || "")) ? "Present" : "Past";
-  const audienceValue = String(source.audience || "Adult").toLowerCase();
+  const audienceValue = String(source.audience || DEFAULT_FORMAT.audience).toLowerCase();
   const audience: StoryContext["audience"] = audienceValue.includes("young")
     ? "Young Adult"
     : audienceValue.includes("middle") || audienceValue.includes("child")
@@ -585,7 +585,9 @@ async function runStep(req: Request): Promise<Response> {
 
         const planPrompt = `${request.test_story === true ? "PRIVATE ACCEPTANCE TEST: prefix the title with [TEST]. This is a test manuscript and must remain unpublished.\\n" : ""}Plan an original ${spec.brief}
 
-Return ONLY JSON with: title, blurb, premise, setting, hero, conflict, characters (array of named characters with roles and wants), chapters (three objects with number, title, goal and beats), world, continuity, pov, tense and audience.
+The audience is ${DEFAULT_FORMAT.audience}: plan a story that suits those readers.
+
+Return ONLY JSON with: title, blurb, premise, setting, hero, conflict, characters (array of named characters with roles and wants), chapters (three objects with number, title, goal and beats), world, continuity, pov and tense.
 The three chapter plans must escalate and have distinct purposes. Avoid recycled plots and titles.
 ${usedTitles.length ? "Do not reuse these titles: " + usedTitles.join("; ") : ""}
 ${wheelText}`;
@@ -638,7 +640,7 @@ ${wheelText}`;
             description: String(rawPlan.blurb || rawPlan.premise || priorContext?.description || ""),
             pov: rawPlan.pov || priorContext?.pov,
             tense: rawPlan.tense || priorContext?.tense,
-            audience: rawPlan.audience || priorContext?.audience,
+            audience: DEFAULT_FORMAT.audience, // D-09: the planner may not pick another audience for the owner
             bookLength: priorContext?.bookLength || "Full-length novel",
             chapterHeading: priorContext?.chapterHeading || "Chapter 1",
             characters: normalizedCast.length ? normalizedCast : priorContext?.characters || "",
