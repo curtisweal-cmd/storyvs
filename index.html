@@ -277,10 +277,10 @@ h1,h2,h3,h4{font-weight:600}
 #adminTabs{flex-wrap:wrap;gap:5px}#adminTabs .tabbtn{flex:1 1 22%;padding:10px 4px;font-size:14px}.admin-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.admin-tile{display:flex;flex-direction:column;align-items:center;gap:5px;min-height:84px;justify-content:center;padding:10px 6px;border-radius:13px;color:inherit}.admin-tile .bignum{font-size:26px;font-family:var(--serif)}
 #admin.active{animation:admin-in .24s ease-out}@keyframes admin-in{from{transform:translateX(-100%)}to{transform:none}}@media(prefers-reduced-motion:reduce){#admin.active{animation:none}}
 </style>
-<link rel="stylesheet" href="./assets/fantasy.css?v=5">
-<link rel="stylesheet" href="./assets/screens.css?v=9">
+<link rel="stylesheet" href="./assets/fantasy.css?v=6">
+<link rel="stylesheet" href="./assets/screens.css?v=10">
 <link rel="stylesheet" href="./assets/writing-tools.css?v=9">
-<link rel="stylesheet" href="./assets/look.css?v=5">
+<link rel="stylesheet" href="./assets/look.css?v=6">
 </head>
 <body>
 <div class="app">
@@ -435,8 +435,21 @@ h1,h2,h3,h4{font-weight:600}
 </section>
 <section class="profilebox" id="botRunBox" style="margin-top:14px"><h3 style="margin:0 0 4px">Have a bot write</h3><p class="small">It writes three chapters on the server, so you can close the app and come back. It can take 10 to 30 minutes. Nothing changes in your story until you approve.</p><p class="small" id="botRunStatus" role="status"></p><button type="button" class="btn ghost" id="botRunStop" style="display:none" onclick="botRunStopped=true;this.textContent='Stopping…'">Pause</button><div id="botWheelHost"></div></section>
 </div></section>
+</main>
 
-<section id="menu" class="page"><div class="bnr hub"></div><div class="ttl"><h2>Menu</h2></div>
+<nav class="nav" aria-label="Main navigation">
+<button class="active" type="button" data-page="write"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M16.500 2.500l5 5L8 21l-6 1 1-6z"/></svg>Writing</button>
+<button type="button" data-page="community"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.500 7l4-1.500L12 7.500l3-1.500 3.500 1 4-1.500M22.500 14.500L19 16l-5.500 4.500c-1 .7-1.800.4-2.500-.2L4.500 15l-3-1M12 7.500l-3 4c1.200 1.300 3 1 4.500-.8l5.500 5.300"/></svg>Collab</button>
+<button class="mid" type="button" data-page="stories"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 2.500L1.500 12H5v9h5v-6h4v6h5v-9h3.500z"/></svg>Library</button>
+<button type="button" data-page="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="f" cx="12" cy="8" r="4.500"/><path class="f" d="M3 21c0-5 3.500-7.500 9-7.500s9 2.500 9 7.500z"/></svg>Account</button>
+</nav>
+
+
+
+
+<button type="button" class="side-tab" id="sideTab" aria-label="Open the menu" aria-controls="sideMenu" aria-expanded="false"><i></i></button>
+<div class="ws-shade" id="sideShade" hidden onclick="sideMenu(false)"></div>
+<aside class="side" id="sideMenu" role="dialog" aria-label="Menu" inert><div class="side-h"><b>Story<em>Verse</em></b><button type="button" class="ws-link" onclick="sideMenu(false)">Close</button></div>
 <div class="set"><button type="button" data-ic="pencil" onclick="go('write')">Writing</button>
 <button type="button" data-ic="open" onclick="go('stories')">Library</button>
 <button type="button" data-ic="people" onclick="go('community')">Collaboration</button>
@@ -445,21 +458,8 @@ h1,h2,h3,h4{font-weight:600}
 <button type="button" data-ic="bulb" class="sub" onclick="go('community');showView('community','ideas')">Share an idea</button>
 <button type="button" data-ic="user" onclick="go('settings')">Account</button>
 <button type="button" data-ic="gear" onclick="go('settings');$('settingsTop').scrollIntoView()">Settings</button>
-<button type="button" data-ic="shield" id="menuAdmin" hidden onclick="openAdmin()">Admin page</button>
-</div></section>
-</main>
-
-<nav class="nav" aria-label="Main navigation">
-<button class="active" type="button" data-page="write"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M16.500 2.500l5 5L8 21l-6 1 1-6z"/></svg>Writing</button>
-<button type="button" data-page="community"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.500 7l4-1.500L12 7.500l3-1.500 3.500 1 4-1.500M22.500 14.500L19 16l-5.500 4.500c-1 .7-1.800.4-2.500-.2L4.500 15l-3-1M12 7.500l-3 4c1.200 1.300 3 1 4.500-.8l5.500 5.300"/></svg>Collab</button>
-<button class="mid" type="button" data-page="stories"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 2.500L1.500 12H5v9h5v-6h4v6h5v-9h3.500z"/></svg>Library</button>
-<button type="button" data-page="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="f" cx="12" cy="8" r="4.500"/><path class="f" d="M3 21c0-5 3.500-7.500 9-7.500s9 2.500 9 7.500z"/></svg>Account</button>
-<button type="button" data-page="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M3 5h18v2.500H3zM3 10.800h18v2.500H3zM3 16.500h18V19H3z"/></svg>Menu</button>
-</nav>
-
-
-
-
+<button type="button" data-ic="shield" id="sideAdmin" hidden onclick="openAdmin()">Admin page</button>
+</div></aside>
 <div id="toast" class="toast"></div><div id="storyActionMenu" style="display:none;position:fixed;left:14px;right:14px;bottom:90px;z-index:10000;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 12px 40px #0005"></div><div class="read-bar" id="readBar" role="group" aria-label="Reading aloud" hidden><span id="assistantReadStatus" aria-live="polite"></span><button type="button" id="assistantReadToggle" onclick="playPause()">Pause</button><button type="button" id="assistantReadStop" onclick="stopReading()">Stop</button></div><button id="writerFloat" class="writer-float" aria-controls="writerFloatMenu" aria-expanded="false" onclick="toggleWriterMenu()">✦ Assistant</button>
 <div id="writerFloatMenu" class="writer-float-menu" style="display:none" role="dialog" aria-label="StoryVerse assistant">
  <div class="assistant-top"><div class="assistant-head"><div><strong>✦ StoryVerse Assistant</strong><div class="small">Your writing companion</div></div><button class="assistant-close" type="button" onclick="toggleWriterMenu(false)" aria-label="Minimize assistant">−</button></div><div class="ws-undo"><button class="btn secondary" type="button" id="editorUndo" onclick="undoEdit()" disabled>↶ Undo</button><button class="btn secondary" type="button" id="editorRedo" onclick="redoEdit()" disabled>↷ Redo</button></div></div>
@@ -2265,13 +2265,13 @@ function addSimpleAutosaveStatus(){
 
 </script>
 
-<script src="./assets/screens.js?v=6"></script>
+<script src="./assets/screens.js?v=7"></script>
 <script src="./assets/writing-tools.js?v=9"></script>
-<script src="./assets/look.js?v=4"></script>
+<script src="./assets/look.js?v=5"></script>
 <script src="./assets/recovery.js?v=3"></script>
 <script src="./assets/bot-approvals.js?v=7"></script>
 <script src="./assets/bot-wheel.js?v=4"></script>
-<script src="./assets/swipe.js?v=2"></script>
+<script src="./assets/swipe.js?v=3"></script>
 <script>
 // A phone can keep this page open for days. When a newer version is live, offer it.
 async function checkForUpdate() {

@@ -74,8 +74,11 @@ body,.small,.hint,.muted{color:#f4f1fb}.small,.hint,.muted{color:#cbc6db}
 .nav::before,.nav::after{width:25px;height:52px}
 
 /* Menu */
+.side{padding:0 14px 20px;background:linear-gradient(180deg,#0d0d16,#04050a)}
+.side::before{content:"";display:block;margin:0 -14px;aspect-ratio:2.4;background:url(./ui/hub.webp) center/cover;border-bottom:1.5px solid var(--gold)}
+.side-h{margin:12px 0}.side-h b{color:#fff}.side-h em{background:var(--gold-t);-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:3px}
 #lblBtn{width:100%;margin-top:18px}
-.ws-tabs button{border-color:var(--gold)!important;background:linear-gradient(90deg,#4f0db7,#380b8b)!important}
+.side-tab,.ws-tabs button{border-color:var(--gold)!important;background:linear-gradient(90deg,#4f0db7,#380b8b)!important}
 
 /* ---- Writing: same layout as the picture ---- */
 body:has(#write.active) :is(.app){background:#060606!important}body:has(#write.active){background:#060606!important}

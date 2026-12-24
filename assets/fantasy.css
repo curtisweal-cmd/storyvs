@@ -140,7 +140,7 @@ input[type=file]::file-selector-button{margin-right:12px;padding:8px 13px;border
 .forum-chip.active{background:#4f0db7!important;border-color:var(--gold)!important;box-shadow:none}
 /* The Assistant works on the open story, so it only floats over Writing and the reader.
    Anywhere else it would cover buttons such as Options and Admin panel. */
-body:has(#stories.active,#community.active,#art.active,#profile.active,#admin.active,#menu.active) .writer-float{display:none!important}
+body:has(#stories.active,#community.active,#art.active,#profile.active,#admin.active) .writer-float{display:none!important}
 #membershipBox summary{font:700 21px/1.4 var(--title);color:var(--text)}
 /* High contrast and crisp edges */
 body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
