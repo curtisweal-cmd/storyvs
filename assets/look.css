@@ -66,8 +66,8 @@ body:has(#stories.active,#community.active) .app{background:none!important}
 .tabs{background:#0d0d16!important;border-color:var(--edge-l)!important}.tabbtn.on{background:linear-gradient(180deg,#5f16be,#380b8b)!important;color:#fff!important}
 
 /* Library covers */
-.book{border-radius:12px;box-shadow:0 0 0 1px #000,0 8px 16px #000c}
-.book::after{background:linear-gradient(180deg,#0000 42%,#04050a99 66%,#04050ae6);box-shadow:inset 0 0 0 1.5px #c9962b}
+.book{background:#0d2a6c;border-radius:12px;box-shadow:0 0 0 1px #000,0 8px 16px #000c}
+.book::after{background:linear-gradient(180deg,#0000 42%,#040a2499 66%,#040a24e6);box-shadow:inset 0 0 0 1.5px #c9962b}
 .book img{object-position:center}.book h3{font:700 20px/1.12 var(--title);text-shadow:0 1px 3px #000,0 0 2px #000}
 .book .paint{position:absolute;inset:0;z-index:1;display:grid;place-items:center;padding:12px;background:#04050a99;color:var(--gold-bright);font-weight:600;text-align:center}
 .book.painting h3{display:none}
@@ -168,7 +168,7 @@ html{scroll-padding-top:70px}header{position:sticky!important;top:0!important;z-
 body.scrolled:not(:has(#write.active)) header{background:#04050a!important;box-shadow:0 1px 0 #363455}
 .brand{gap:6px}.hd-jump{display:flex;margin-right:auto;border-radius:12px;background:#05060ccc}.hd-jump[hidden]{display:none}
 .hd-jump button{display:grid;place-items:center;width:32px;height:44px;padding:0;border:0;background:none}
-.hd-jump svg{width:28px;height:28px;fill:none;stroke:#ffd45e;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.hd-jump svg{width:23px;height:23px;fill:none;stroke:#ffd45e;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .hd-jump [aria-disabled=true] svg{opacity:.8}
 .hd-jump button{-webkit-tap-highlight-color:transparent}.hd-jump+.hd-right{min-width:0}.coins{min-width:0}
 @media(max-width:400px){.logo b{font-size:23px}.hd-jump button{width:30px}body:not(:has(#write.active)):has(.hd-jump:not([hidden])) :is(.logo b){font-size:21px}body:has(.hd-jump:not([hidden])) .coins img{width:32px;height:32px}body:has(.hd-jump:not([hidden])) .hd-state{gap:3px;font-size:12px}body:has(.hd-jump:not([hidden])) .hd-name{max-width:76px!important}body:has(#write.active) .logo{gap:5px}body:has(#write.active) .logo i:first-child .ic{width:30px;height:30px}.hd-save{padding-right:10px!important}}
@@ -182,14 +182,12 @@ body:not(.ws-kb,.ws-ask,.ws-focus):has(#write.active) .app{min-height:0;padding-
 body:not(.ws-kb,.ws-ask,.ws-focus) #write.active{display:flex;flex-direction:column;height:calc(100dvh - var(--head-h,50px) - var(--nav-h,64px));min-height:340px;padding:0!important}
 body.ws-focus #write.active{display:flex;flex-direction:column;height:var(--seen,100dvh)}body.ws-focus:has(#write.active) .app{min-height:0;padding-bottom:0}
 body:not(.ws-kb,.ws-ask) #write.active .ws-page,body.ws-focus #write.active .ws-page{flex:1 1 0;min-height:0}
-body:not(.ws-kb,.ws-ask) #write.active .ta-wrap,body.ws-focus #write.active .ta-wrap{flex:1 1 0;min-height:60px}
-body:not(.ws-kb,.ws-ask) #write.active #storyBody,body.ws-focus #write.active #storyBody{height:100%!important;min-height:0}
+body:not(.ws-kb,.ws-ask) #write.active #storyBody,body.ws-focus #write.active #storyBody{flex:1 1 0;height:auto!important;min-height:60px}
 #write.active>:is(.strip,.ws-status,.dock){flex:none}
-#wsStatus{min-height:34px}body:not(.ws-focus) #wsFocus{display:none}body.ws-focus #wsStatus{display:flex;min-height:52px}
-#wsFocus{min-height:44px;border-color:var(--gold);color:var(--gold-bright)}
+body:not(.ws-focus) #wsFocus{display:none}body.ws-focus #wsStatus{display:flex;min-height:52px}
 /* On a short screen the Saved button at the top says it; a warning still shows here */
 @media(max-height:640px){body:not(.ws-focus,:has(#hdSave[data-state=warn])) #wsStatus{display:none}}
 /* The formatting bar sits above the assistant's bar, as Curt asked: page, formatting, Play, bottom bar */
-.dock .fmt{margin:0 3px 5px;border:1px solid #675a4b;border-radius:12px;overflow:hidden}
+.dock .fmt{margin:0 0 5px}
 /* Sideways moves belong to the app's own swiping, not to the browser's back and forward. Rows that scroll sideways still do. */
 html,body{overscroll-behavior-x:none}main,#storyBody{touch-action:pan-y pinch-zoom}
