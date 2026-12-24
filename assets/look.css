@@ -160,3 +160,15 @@ body:has(#write.active) .hd-dots{display:grid;place-items:center;width:40px;heig
 @media(max-width:374px){#pageName.long{font-size:17px}}
 .fmt button:is([aria-label=Bold],[aria-label=Underline],[aria-label="Bullet list"],:last-child){color:#d7d7d9}.fmt button:last-child .ic{fill:#d7d7d9}
 .story-menu .story-menu-grid button:not(.danger){background:linear-gradient(180deg,#1c1432,#131220);border-color:#675f86}
+
+/* Top strip stays in view, with the two jump arrows beside the logo */
+html{scroll-padding-top:70px}header{position:sticky!important;top:0!important;z-index:70}
+body.scrolled:not(:has(#write.active)) header{background:#04050a!important;box-shadow:0 1px 0 #363455}
+.brand{gap:6px}.hd-jump{display:flex;margin-right:auto}.hd-jump[hidden]{display:none}
+.hd-jump button{display:grid;place-items:center;width:32px;height:44px;padding:0;border:0;background:none}
+.hd-jump svg{width:23px;height:23px;fill:none;stroke:#ffd45e;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.hd-jump [aria-disabled=true] svg{opacity:.6}
+.hd-jump button{-webkit-tap-highlight-color:transparent}.hd-jump+.hd-right{min-width:0}.coins{min-width:0}
+@media(max-width:400px){.logo b{font-size:23px}.hd-jump button{width:30px}body:not(:has(#write.active)):has(.hd-jump:not([hidden])) :is(.logo b){font-size:21px}body:has(.hd-jump:not([hidden])) .coins img{width:32px;height:32px}body:has(.hd-jump:not([hidden])) .hd-state{gap:3px;font-size:12px}body:has(.hd-jump:not([hidden])) .hd-name{max-width:76px!important}body:has(#write.active) .logo{gap:5px}body:has(#write.active) .logo i:first-child .ic{width:30px;height:30px}.hd-save{padding-right:10px!important}}
+/* The reading bar sits under the strip, so the arrows stay reachable while a story is read aloud */
+body:not(.ws-focus) .read-bar{top:calc(66px + env(safe-area-inset-top))}
