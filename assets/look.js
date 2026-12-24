@@ -28,7 +28,7 @@ function storyDots(){
  back.addEventListener('click',async e=>{
   const act=e.target.dataset.act;if(e.target!==back&&!act)return;back.remove();
   if(act==='save')saveStory();
-  if(act==='app')go('menu');
+  if(act==='app')sideMenu(true);
   if(act==='publish'){
    if(!sb||!me){showToast(sb?'Log in to publish a story.':'Connect to the internet to publish.');if(sb)openCredits();return}
    if(!live&&!await askYes('Publish to everyone?','Anyone can read this story in the Library. You can make it private again here.','Yes, publish it','Not yet'))return;
