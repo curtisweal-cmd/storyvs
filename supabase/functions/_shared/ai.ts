@@ -1,29 +1,16 @@
-// StoryVerse shared AI layer for the automated writing bots.
+// Storyvs shared AI layer for the writing bots.
 //
-// Provider order is deliberate: free tiers first, Gemini last. The company funds
-// Gemini only, so the paid path is the fallback rather than the default.
+// The seven free bots in writers.ts do the work. Paid Gemini is the backup, and the monthly cap covers
+// Gemini only: when it is reached the free bots carry on, and a batch pauses only when they are out too (D-04).
 //
-// Budget: every call is costed and written to public.ai_spend. The month total is
-// checked BEFORE each call, so the $30 ceiling is enforced rather than reported.
-//
-// Changes in this revision:
-//   - Backoff retuned for RATE LIMITS rather than capacity blips. The usage
-//     dashboard showed 429 TooManyRequests dominating, not 503: a batch makes a
-//     dozen-plus Gemini calls in a couple of minutes and trips the free tier's
-//     per-minute quota. A 1.2s wait does not outlast a per-minute window, so the
-//     base is now 5s with 4 attempts - roughly 5s, 10s, 20s, which clears a
-//     minute boundary. A 429 also honours Retry-After when the provider sends it.
-//   - retryWithBackoff(): transient failures (429, 500, 502, 503, 504, a network
-//     fault or a timeout) are retried before being treated as real failures.
-//   - reserveBudget(): an in-process reservation so a batch that makes a dozen
-//     calls in parallel cannot collectively overshoot the ceiling.
-//   - pinProvider(): review calls can require a specific provider, because the
-//     review stage must be Gemini. Falling back to a free model for review would
-//     make "Gemini approved this" untrue.
-//   - countWords(): one definition of a word, used by the pipeline and by any
-//     word-count validation, so the number recorded is the number checked.
+//   - Every call names the bot that answered, so a chapter's writer and checker are always known, and a
+//     caller can keep a bot from checking its own chapter with "avoid".
+//   - A bot that fails is tried once more, then the next bot takes over. "rest" remembers which bots are out
+//     and until when. The caller keeps it with the batch, so the next step does not ask them again.
+//   - Every paid call is reserved against the cap BEFORE it is made and recorded in ai_spend after.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { team, WRITERS, type Service, type Writer } from "./writers.ts";
 
 export const admin = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -179,10 +166,7 @@ function priceFor(provider: string, model: string): Price {
     const afterNewYear = new Date() >= new Date("2027-01-01T00:00:00Z");
     return afterNewYear ? { inCents: 150, outCents: 750 } : { inCents: 75, outCents: 375 };
   }
-  // Free-tier providers still costed at zero, but recorded so volume is visible.
-  if (provider === "groq" || provider === "openrouter" || provider === "mistral") {
-    return { inCents: 0, outCents: 0 };
-  }
+  // The free services cost nothing, but are recorded so volume is visible.
   return { inCents: 0, outCents: 0 };
 }
 
@@ -208,10 +192,6 @@ export async function monthSpendCents(): Promise<number> {
   return (data || []).reduce((sum, r) => sum + Number(r.cents || 0), 0);
 }
 
-export async function assertBudget() {
-  return reserveBudget();
-}
-
 /**
  * Check the month total plus everything currently being called, then reserve.
  * Returns the committed spend before this call, or throws BudgetExceeded.
@@ -233,7 +213,7 @@ export class BudgetExceeded extends Error {
   spent: number;
   constructor(spent: number) {
     super(
-      `Monthly AI budget reached: ${(spent / 100).toFixed(2)} of $${(MONTHLY_BUDGET_CENTS / 100).toFixed(2)} used. Bots paused until next month.`,
+      `This month's paid AI limit is reached ($${(spent / 100).toFixed(2)} of $${(MONTHLY_BUDGET_CENTS / 100).toFixed(2)}).`,
     );
     this.spent = spent;
     this.name = "BudgetExceeded";
@@ -256,23 +236,52 @@ export async function recordSpend(row: {
 
 // ---------------------------------------------------------------- providers
 
-const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
-const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
-const MISTRAL_URL = "https://api.mistral.ai/v1/chat/completions";
+/** Where a free service is and its key, or null when its key is not set. */
+function serviceAccess(service: Service): { url: string; key: string } | null {
+  if (service === "groq") {
+    const key = env("GROQ_API_KEY");
+    return key ? { url: "https://api.groq.com/openai/v1/chat/completions", key } : null;
+  }
+  if (service === "openrouter") {
+    const key = env("OPENROUTER_API_KEY");
+    return key ? { url: "https://openrouter.ai/api/v1/chat/completions", key } : null;
+  }
+  // The same two secrets as the story covers.
+  const key = env("CLOUDFLARE_API_TOKEN"), account = env("CLOUDFLARE_ACCOUNT_ID");
+  return key && account
+    ? { url: `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(account)}/ai/v1/chat/completions`, key }
+    : null;
+}
+export const hasKey = (writer: Writer) => serviceAccess(writer.service) !== null;
 
-export type AiResult = { text: string; provider: string; model: string; attempts: number };
+/** Bots the owner has dropped. Until the table exists, none are. */
+export async function droppedBots(): Promise<string[]> {
+  const { data, error } = await admin.from("bot_writers").select("id").eq("dropped", true);
+  if (error) console.warn("bot_writers:", error.message);
+  return (data || []).map((row: { id: string }) => row.id);
+}
+
+/** Bot id to the time (ms) it may be asked again. */
+export type Rest = Record<string, number>;
+
+/** "bot" is a writer id, or "gemini:<model>" for the paid backup. */
+export type AiResult = { text: string; provider: string; model: string; attempts: number; bot: string };
 
 type CallArgs = {
   system: string;
   prompt: string;
   maxTokens: number;
   temperature?: number;
-  /**
-   * Restrict this call to one provider. Used by the review stage, which must be
-   * Gemini: a review that silently ran on a free model would make the recorded
-   * "Gemini approved this" false, which defeats the point of the gate.
-   */
-  requireProvider?: string;
+  /** The bot to ask first. */
+  lead?: string;
+  /** Bots that may not answer this: whoever wrote the chapter being checked. */
+  avoid?: string[];
+  /** Ask only this bot. For trying one out. */
+  only?: string;
+  /** Paid Gemini: "backup" (default) after the free bots, "first" before them, "only" or "never". */
+  gemini?: "backup" | "first" | "only" | "never";
+  /** Bots that are resting. Changed in place, so the caller can save it. */
+  rest?: Rest;
   /** Most time this whole call may take, retries and waits included. */
   budgetMs?: number;
   /** Most time one attempt may take before the next provider or model gets a turn. */
@@ -292,6 +301,16 @@ export class ProviderUnavailable extends Error {
   }
 }
 
+/** Every free bot is out for a while and the paid backup may not be used. The batch waits, nothing is lost. */
+export class BotsPaused extends Error {
+  resumeAt: number;
+  constructor(resumeAt: number) {
+    super("Paused: the free AI is used up for now and this month's paid AI limit is reached. Every finished chapter is saved.");
+    this.resumeAt = resumeAt;
+    this.name = "BotsPaused";
+  }
+}
+
 /** Parse a Retry-After header, which may be seconds or an HTTP date. */
 function parseRetryAfter(value: string | null): number | null {
   if (!value) return null;
@@ -305,49 +324,55 @@ function parseRetryAfter(value: string | null): number | null {
   return null;
 }
 
-async function callOpenAiStyle(
-  id: string,
-  url: string,
-  key: string,
-  model: string,
+type Reply = { text: string; usage: { input: number; output: number }; cut?: boolean };
+
+async function callWriter(
+  writer: Writer,
+  { url, key }: { url: string; key: string },
   { system, prompt, maxTokens, temperature = 0.9 }: CallArgs,
   timeoutMs: number,
-): Promise<{ text: string; usage: { input: number; output: number } }> {
-  const reasoning = /gpt-oss/i.test(model);
-  const body: Record<string, unknown> = {
-    model,
-    messages: [
-      { role: "system", content: system },
-      { role: "user", content: prompt },
-    ],
-    max_tokens: reasoning ? maxTokens + 1500 : maxTokens,
-    temperature,
-  };
-  if (reasoning) body.reasoning_effort = "low";
+): Promise<Reply> {
   const headers: Record<string, string> = {
     "content-type": "application/json",
     authorization: `Bearer ${key}`,
   };
-  if (id === "openrouter") {
+  if (writer.service === "openrouter") {
     headers["HTTP-Referer"] = "https://curtisweal-cmd.github.io/storyvs";
-    headers["X-Title"] = "StoryVerse";
+    headers["X-Title"] = "Storyvs";
   }
-  const r = await fetchWithTimeout(url, { method: "POST", headers, body: JSON.stringify(body) }, timeoutMs);
+  const r = await fetchWithTimeout(url, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      model: writer.model,
+      messages: [
+        { role: "system", content: system },
+        { role: "user", content: prompt },
+      ],
+      // gpt-oss thinks before it writes, and that counts against the limit.
+      max_tokens: /gpt-oss/i.test(writer.model) ? maxTokens + 1500 : maxTokens,
+      temperature,
+      ...(writer.extra || {}),
+    }),
+  }, timeoutMs);
   const data = await r.json().catch(() => ({}));
   if (!r.ok) {
+    const detail = data?.error?.message || data?.errors?.[0]?.message || data?.error || "error";
     throw new ProviderHttpError(
-      id,
+      writer.id,
       r.status,
-      String(data?.error?.message || "error"),
+      (typeof detail === "string" ? detail : JSON.stringify(detail)).slice(0, 300),
       parseRetryAfter(r.headers.get("retry-after")),
     );
   }
+  const choice = data?.choices?.[0];
   return {
-    text: String(data?.choices?.[0]?.message?.content || ""),
+    text: String(choice?.message?.content || ""),
     usage: {
       input: Number(data?.usage?.prompt_tokens || 0),
       output: Number(data?.usage?.completion_tokens || 0),
     },
+    cut: choice?.finish_reason === "length",
   };
 }
 
@@ -356,7 +381,7 @@ async function callGemini(
   { system, prompt, maxTokens, temperature = 0.9 }: CallArgs,
   model: string,
   timeoutMs: number,
-): Promise<{ text: string; usage: { input: number; output: number } }> {
+): Promise<Reply> {
   const r = await fetchWithTimeout(
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
     {
@@ -397,114 +422,132 @@ async function callGemini(
       // Reasoning is billed as output, so it counts toward the monthly ceiling too.
       output: Number(data?.usageMetadata?.candidatesTokenCount || 0) + Number(data?.usageMetadata?.thoughtsTokenCount || 0),
     },
+    cut: candidate?.finishReason === "MAX_TOKENS",
   };
 }
 
 function clean(t: string) {
-  return t.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+  // Thinking that was never closed means the reply ran out before the answer began.
+  return t.replace(/<think>[\s\S]*?<\/think>/gi, "").replace(/<think>[\s\S]*$/i, "").trim();
+}
+
+const MINUTE = 60_000;
+const nextUtcDay = () => { const d = new Date(Date.now()); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1, 0, 5); };
+
+/** How long a bot sits out after this failure. 0 means the question was the problem, not the bot. */
+function restUntil(e: unknown): number {
+  const err = e as ProviderHttpError;
+  const message = String(err?.message || "");
+  if (err?.status === 413 || /request too large|context.{0,20}(length|window)/i.test(message)) return 0;
+  // Cloudflare answers 429 with "you have used up your daily free allocation".
+  if (/per day|daily|\((TPD|RPD)\)|free allocation/i.test(message)) {
+    return err?.retryAfterMs && err.retryAfterMs > MINUTE ? Date.now() + err.retryAfterMs : nextUtcDay();
+  }
+  if (err?.status === 429) return Date.now() + Math.max(MINUTE, err.retryAfterMs || 0);
+  if (err?.status && RETRYABLE_STATUS.has(err.status)) return Date.now() + 2 * MINUTE;
+  // A wrong key or a model that is gone will not fix itself today.
+  if (err?.status) return Date.now() + 6 * 60 * MINUTE;
+  return Date.now() + 5 * MINUTE;
 }
 
 /**
- * Attempt each configured provider in order, Gemini last.
- *
- * A transient failure of one provider is retried before moving on, so a single
- * 429 does not cost a pinned review pass or a chapter call its whole attempt.
- * Every call is recorded in ai_spend, successful or not, so spend is never
- * invisible.
+ * Ask the free bots in turn, then paid Gemini. The lead goes first, bots that are resting are passed over,
+ * and each bot gets one more try before the next takes over. Every reply is recorded in ai_spend.
  */
 export async function generate(
   args: CallArgs,
   functionName: string,
   minChars = 300,
 ): Promise<AiResult> {
-  await reserveBudget();
   const deadline = Date.now() + Math.min(args.budgetMs || DEFAULT_BUDGET_MS, workerTimeLeftMs());
   const attemptMs = args.attemptMs || DEFAULT_ATTEMPT_MS;
-  try {
-    const groq = env("GROQ_API_KEY");
-    const or = env("OPENROUTER_API_KEY");
-    const mis = env("MISTRAL_API_KEY");
-    const gem = env("GEMINI_API_KEY");
+  const rest = args.rest || {};
+  const avoid = args.avoid || [];
+  const mode = args.only ? "never" : args.gemini || "backup";
 
-    const models = {
-      groq: env("GROQ_MODEL") || "openai/gpt-oss-120b",
-      openrouter: env("OPENROUTER_MODEL") || "openrouter/free",
-      mistral: env("MISTRAL_MODEL") || "mistral-small-latest",
-      gemini: env("GEMINI_MODEL") || env("AI_MODEL") || "gemini-3.8-flash",
-    };
-    // Keep the creative director pinned to Google Gemini, but use a second
-    // current Gemini model if the primary is temporarily overloaded. These
-    // calls remain Gemini reviews; this is not a downgrade to another provider.
-    const geminiModels = [...new Set([
-      models.gemini,
-      ...(env("GEMINI_FALLBACK_MODELS") || "").split(",").map((name) => name.trim()).filter(Boolean),
-      "gemini-3.8-flash",
-      "gemini-3.5-flash-lite",
-    ])];
+  type Attempt = { bot: string; provider: string; model: string; paid: boolean; run: (timeoutMs: number) => Promise<Reply> };
+  const promptTokens = Math.ceil((args.system.length + args.prompt.length) / 4);
+  const pool = mode === "only" ? [] : args.only ? WRITERS.filter((w) => w.id === args.only) : team(await droppedBots());
+  const start = Math.max(0, pool.findIndex((w) => w.id === args.lead));
+  const free = [...pool.slice(start), ...pool.slice(0, start)]
+    .filter((w) => !avoid.includes(w.id) && promptTokens <= w.maxPrompt)
+    .flatMap((writer): Attempt[] => {
+      const access = serviceAccess(writer.service);
+      return access ? [{
+        bot: writer.id, provider: writer.service, model: writer.model, paid: false,
+        run: (ms) => callWriter(writer, access, args, ms),
+      }] : [];
+    });
+  const key = env("GEMINI_API_KEY");
+  // A second Gemini model covers for the first when it is overloaded, and checks what the first one wrote.
+  const paid: Attempt[] = mode === "never" || !key ? [] : [...new Set([
+    env("GEMINI_MODEL") || env("AI_MODEL") || "gemini-3.8-flash",
+    ...(env("GEMINI_FALLBACK_MODELS") || "").split(",").map((name) => name.trim()).filter(Boolean),
+    "gemini-3.8-flash",
+    "gemini-3.5-flash-lite",
+  ])].filter((model) => !avoid.includes("gemini:" + model))
+    .map((model) => ({ bot: "gemini:" + model, provider: "gemini", model, paid: true, run: (ms) => callGemini(key, args, model, ms) }));
+  const awake = free.filter((a) => args.only || !(rest[a.bot] > Date.now()));
+  const attempts = mode === "first" ? [...paid, ...awake] : [...awake, ...paid];
 
-    const wanted = args.requireProvider
-      ? [args.requireProvider.trim().toLowerCase()]
-      : (env("AI_ORDER") || "groq,openrouter,gemini")
-          .split(",")
-          .map((s) => s.trim().toLowerCase())
-          .filter((id) => id !== "gemini" && id !== "mistral");
-
-    type Attempt = { id: string; model: string; run: (timeoutMs: number) => Promise<{ text: string; usage: { input: number; output: number } }> };
-    const attempts: Attempt[] = [];
-
-    for (const id of wanted) {
-      if (id === "groq" && groq) attempts.push({ id, model: models.groq, run: (ms) => callOpenAiStyle(id, GROQ_URL, groq, models.groq, args, ms) });
-      if (id === "openrouter" && or) attempts.push({ id, model: models.openrouter, run: (ms) => callOpenAiStyle(id, OPENROUTER_URL, or, models.openrouter, args, ms) });
-      if (id === "mistral" && mis) attempts.push({ id, model: models.mistral, run: (ms) => callOpenAiStyle(id, MISTRAL_URL, mis, models.mistral, args, ms) });
-      if (id === "gemini" && gem) {
-        for (const model of geminiModels) {
-          attempts.push({ id, model, run: (ms) => callGemini(gem, args, model, ms) });
+  const errors: string[] = [];
+  let capReached: BudgetExceeded | null = null;
+  let unfinished: AiResult | null = null;
+  let tries = 0, lastStatus: number | null = null;
+  for (const a of attempts) {
+    if (deadline - Date.now() < MIN_ATTEMPT_MS) {
+      errors.push("ran out of time");
+      break;
+    }
+    if (a.paid) {
+      try { await reserveBudget(); } catch (e) {
+        if (!(e instanceof BudgetExceeded)) throw e;
+        capReached = e;
+        errors.push(e.message);
+        continue;
+      }
+    }
+    let count = 0;
+    try {
+      const { text, usage, cut } = await retryWithBackoff(a.bot, async () => {
+        count++; tries++;
+        return await a.run(Math.max(1000, Math.min(attemptMs, deadline - Date.now())));
+      }, a.paid ? MAX_PROVIDER_ATTEMPTS : 2, deadline);
+      await recordSpend({
+        provider: a.provider, model: a.model, function_name: functionName,
+        input_tokens: usage.input, output_tokens: usage.output,
+      });
+      const out = clean(text);
+      const result: AiResult = { text: out, provider: a.provider, model: a.model, attempts: count, bot: a.bot };
+      if (out.length >= minChars && !cut) return result;
+      if (out.length >= minChars) {
+        // It stopped mid-sentence. Another bot may finish; this is kept in case none does.
+        if (!unfinished || out.length > unfinished.text.length) unfinished = result;
+        errors.push(`${a.bot}: reply was cut off`);
+      } else {
+        errors.push(`${a.bot}: reply too short (${out.length} chars)`);
+        if (!a.paid) rest[a.bot] = Date.now() + 5 * MINUTE;
+      }
+    } catch (e) {
+      lastStatus = (e as ProviderHttpError)?.status ?? lastStatus;
+      errors.push(`${a.bot}: ${(e as Error).message}`);
+      if (!a.paid) {
+        const until = restUntil(e);
+        if (until) rest[a.bot] = until;
+        // Cloudflare's free amount is shared by all of its bots.
+        if (until && a.provider === "cloudflare" && /free allocation|daily/i.test((e as Error).message)) {
+          for (const other of WRITERS) if (other.service === "cloudflare") rest[other.id] = until;
         }
       }
+    } finally {
+      if (a.paid) releaseBudget();
     }
-
-    // A required provider that is not configured is a hard failure, not a
-    // silent downgrade. The caller decides what to do about it.
-    if (args.requireProvider && attempts.length === 0) {
-      throw new ProviderUnavailable(args.requireProvider, "no API key configured", 0, null);
-    }
-
-    const errors: string[] = [];
-    let requiredAttemptCount = 0;
-    let requiredLastStatus: number | null = null;
-    for (const a of attempts) {
-      if (deadline - Date.now() < MIN_ATTEMPT_MS) {
-        errors.push("ran out of time");
-        break;
-      }
-      let attemptCount = 0;
-      try {
-        const { text, usage } = await retryWithBackoff(a.id, async () => {
-          attemptCount++;
-          if (args.requireProvider) requiredAttemptCount++;
-          return await a.run(Math.max(1000, Math.min(attemptMs, deadline - Date.now())));
-        }, MAX_PROVIDER_ATTEMPTS, deadline);
-        await recordSpend({
-          provider: a.id,
-          model: a.model,
-          function_name: functionName,
-          input_tokens: usage.input,
-          output_tokens: usage.output,
-        });
-        const out = clean(text);
-        if (out.length >= minChars) return { text: out, provider: a.id, model: a.model, attempts: attemptCount };
-        errors.push(`${a.id}: reply too short (${out.length} chars)`);
-      } catch (e) {
-        const status = (e as ProviderHttpError)?.status ?? null;
-        if (args.requireProvider && status !== null) requiredLastStatus = status;
-        errors.push((e as Error).message);
-      }
-    }
-    if (args.requireProvider) {
-      throw new ProviderUnavailable(args.requireProvider, errors.join(" | ") || "no usable Gemini response", requiredAttemptCount, requiredLastStatus);
-    }
-    throw new Error("All AI providers failed: " + errors.join(" | "));
-  } finally {
-    releaseBudget();
   }
+  if (unfinished) return unfinished;
+  if (mode === "only") throw new ProviderUnavailable("gemini", errors.join(" | ") || "no API key configured", tries, lastStatus);
+  if (capReached && !args.only) {
+    const back = free.length ? Math.min(...free.map((a) => rest[a.bot] || 0)) : nextUtcDay();
+    if (back > Date.now() + 15 * MINUTE) throw new BotsPaused(back);
+  }
+  throw new Error("All AI providers failed: " + (errors.join(" | ") || "every bot is resting or has no key"));
 }

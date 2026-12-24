@@ -278,7 +278,7 @@ h1,h2,h3,h4{font-weight:600}
 #admin.active{animation:admin-in .24s ease-out}@keyframes admin-in{from{transform:translateX(-100%)}to{transform:none}}@media(prefers-reduced-motion:reduce){#admin.active{animation:none}}
 </style>
 <link rel="stylesheet" href="./assets/fantasy.css?v=7">
-<link rel="stylesheet" href="./assets/screens.css?v=13">
+<link rel="stylesheet" href="./assets/screens.css?v=14">
 <link rel="stylesheet" href="./assets/writing-tools.css?v=15">
 <link rel="stylesheet" href="./assets/look.css?v=14">
 </head>
@@ -414,7 +414,8 @@ h1,h2,h3,h4{font-weight:600}
   <p class="small" id="botApprovalStatus" style="margin:8px 0">Loading your approval queue…</p>
   <div id="botApprovalList"></div>
 </section>
-<section class="profilebox" id="botRunBox" style="margin-top:14px"><h3 style="margin:0 0 4px">Have a bot write</h3><p class="small">It writes three chapters on the server, so you can close the app and come back. It can take 10 to 30 minutes. Nothing changes in your story until you approve.</p><p class="small" id="botRunStatus" role="status"></p><button type="button" class="btn ghost" id="botRunStop" style="display:none" onclick="botRunStopped=true;this.textContent='Stopping…'">Pause</button><div id="botWheelHost"></div></section>
+<section class="profilebox" id="botRunBox" style="margin-top:14px"><h3 style="margin:0 0 4px">Have a bot write</h3><p class="small">It writes on the server, so you can close the app and come back. Allow about 10 minutes a chapter. Nothing changes in your story until you approve.</p><p class="small" id="botRunStatus" role="status"></p><button type="button" class="btn ghost" id="botRunStop" style="display:none" onclick="botRunStopped=true;this.textContent='Stopping…'">Pause</button><div id="botWheelHost"></div></section>
+<section class="profilebox" id="botTeamBox" style="margin-top:14px" hidden></section>
 </div></section>
 </main>
 
@@ -1973,7 +1974,7 @@ async function checkAdmin(){if(!sb||!me){isAdmin=false;$('adminBtn').style.displ
  if($('botApprovalsBox')){$('botApprovalsBox').style.display=isAdmin?'block':'none';if(isAdmin)setTimeout(()=>window.loadBotApprovals?.(),0);else window.clearBotApprovals?.()}
  setTimeout(async()=>{if(isAdmin)await window.loadBotApprovals?.();showBotStatus();if(isAdmin)loadMembership()},50)}
 let botRunning=false,botRunStopped=false;
-const BOT_STAGES={plan:'Planning the story',continuation_plan_generate:'Planning the next chapters',continuation_plan_review:'Checking the plan',continuation_plan_revision:'Improving the plan',write:'Writing',review:'Reviewing a chapter',rewrite:'Rewriting a chapter',finalize:'Checking the chapters fit together',finalize_director:'Final read-through',finalize_improve:'Polishing the chapters',finalize_recheck:'Checking the polish'};
+const BOT_STAGES={plan:'Planning the story',continuation_plan_generate:'Planning the next chapters',continuation_plan_review:'Checking the plan',continuation_plan_revision:'Improving the plan',write:'Writing',review:'Reviewing a chapter',rewrite:'Repairing a chapter',finalize:'Checking the chapters fit together',finalize_director:'Final read-through',finalize_improve:'Polishing the chapters',finalize_recheck:'Checking the polish'};
 let botRetryWait=15000;
 const botName=bot=>bot==='romance'?'Romance':'Dark Fantasy',botKey=bot=>'sv_bot_run_'+bot;
 async function botCall(body){
@@ -2004,7 +2005,7 @@ async function watchBot(bot,start){
  botRunning=true;botRunStopped=false;window.renderBotWheel?.();stop.style.display='';stop.textContent='Pause';
  let note='',idle=0,kicks=0,last='';
  const kick=async chained=>{
-  const first={...body,background:true,chained,...(!chained?{wheel:run.wheel,story_id:run.story_id,new_book:run.new_book===true}:{})};
+  const first={...body,background:true,chained,...(!chained?{wheel:run.wheel,story_id:run.story_id,new_book:run.new_book===true,chapters:run.chapters,words:run.words,genre:run.genre,audience:run.audience}:{})};
   let r=await botCall(first);
   // The server was busy or the signal dropped: keep trying for about two minutes.
   for(let n=0;n<14&&!r.data&&(!r.status||r.status>=500)&&!botRunStopped;n++){out.textContent='Starting the '+name+' bot. The server is busy, trying again…';await wait(Math.min(botRetryWait,9000));r=await botCall(first)}
@@ -2012,7 +2013,6 @@ async function watchBot(bot,start){
   if(r.status===401)throw new Error('Your sign-in has run out. Log out and back in, then tap Carry on. Everything finished so far is saved.');
   if(r.status&&r.status<500)throw new Error((r.msg||'The bot could not start.')+again);
   if(r.data?.skipped==='awaiting-approval'){localStorage.removeItem(botKey(bot));throw new Error('This bot already has a batch waiting for you above. Decide on that one first.')}
-  if(r.data?.skipped==='budget')throw new Error('This month’s AI limit has been reached, so the bot did not run.');
  };
  try{
   if(start)await kick(false);
@@ -2024,9 +2024,9 @@ async function watchBot(bot,start){
     out.textContent='No signal right now. The bot keeps writing without your phone.';await wait(botRetryWait);continue;
    }
    if(['reviewed','written','approved','published'].includes(d.status)){localStorage.removeItem(botKey(bot));note=d.status==='reviewed'?'Done. The '+name+' chapters are ready. Read and approve them above.':'';return}
-   if(d.status&&d.status!=='running'){note=/^Paused/.test(d.reason||'')?'Paused. Tap Carry on when you are ready.':(d.reason||'The bot stopped.')+again;return}
+   if(d.status&&d.status!=='running'){note=/^Paused by you/.test(d.reason||'')?'Paused. Tap Carry on when you are ready.':(d.reason||'The bot stopped.')+again;return}
    const now=[d.stage,d.chapters_written,d.rewrites,d.busy].join();if(now!==last){last=now;kicks=0}
-   if(d.found)out.textContent=(d.busy?'The AI is busy. Trying again by itself…':(BOT_STAGES[d.stage]||'Working')+(d.stage==='rewrite'||d.stage==='review'&&d.rewrites?' (rewrite '+Math.min(6,d.rewrites+(d.stage==='rewrite'?1:0))+' of 6)':''))+' · '+d.chapters_written+' of 3 chapters done. You can close the app, it keeps writing.';
+   if(d.found)out.textContent=(d.busy?'The AI is busy. Trying again by itself…':(BOT_STAGES[d.stage]||'Working')+(d.stage==='rewrite'||d.stage==='review'&&d.rewrites?' again':''))+' · '+d.chapters_written+' of '+(d.chapters_planned===1?'1 chapter':(d.chapters_planned||3)+' chapters')+' done. You can close the app, it keeps writing.';
    // Nothing has held the batch for a while: the next step never started, so start it.
    idle=d.locked?0:idle+1;
    if(idle>=6){idle=0;if(++kicks>6)throw new Error('The bot is not getting going. Everything finished so far is saved.'+again);await kick(!!d.found)}
@@ -2365,8 +2365,8 @@ function addSimpleAutosaveStatus(){
 <script src="./assets/look.js?v=8"></script>
 <script src="./assets/recovery.js?v=3"></script>
 <script src="./assets/covers.js?v=1"></script>
-<script src="./assets/bot-approvals.js?v=8"></script>
-<script src="./assets/bot-wheel.js?v=5"></script>
+<script src="./assets/bot-approvals.js?v=9"></script>
+<script src="./assets/bot-wheel.js?v=6"></script>
 <script src="./assets/swipe.js?v=4"></script>
 <script src="./assets/jump.js?v=4"></script>
 <script src="./assets/text-guard.js?v=1"></script>

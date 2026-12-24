@@ -3,6 +3,14 @@
    Edge Function independently enforce ownership; this UI check is not security. */
 function botApprovalChapterList(batch) {
   const state = batch.working_state && typeof batch.working_state === "object" ? batch.working_state : {};
+  const made = (number) => (Array.isArray(state.review_summary?.chapters) ? state.review_summary.chapters : []).find((c) => Number(c?.number) === number);
+  // Newer batches list their chapters. Older ones only hold the whole story after each chapter.
+  if (Array.isArray(state.chapters) && state.chapters.length) {
+    return state.chapters.map((chapter) => {
+      const body = String(chapter?.body || "").trim(), number = Number(chapter?.number);
+      return { number, title: String(chapter?.title || ""), body, words: body ? body.split(/\s+/).length : 0, writer: made(number)?.writer, checker: made(number)?.checker };
+    });
+  }
   const versions = Array.isArray(state.versions) ? state.versions : [];
   let previous = String(state.expected_body || "").trim();
   return versions.map((version, index) => {
@@ -37,7 +45,7 @@ function renderBotApprovalCard(batch) {
   meta.textContent = String(state.genre || "Genre not set") + " · " + (state.story_id ? "Continuation" : "New novel");
   const detail = document.createElement("div");
   detail.className = "small";
-  detail.textContent = "Chapters " + String(batch.start_chapter) + "–" + String(batch.end_chapter) + " · " + totalWords.toLocaleString() + " words · " + (batch.bot_id === "contemporary_romance" ? "Romance bot" : "Dark Fantasy bot");
+  detail.textContent = (chapters.length === 1 ? "Chapter " + chapters[0].number : "Chapters " + String(batch.start_chapter) + "–" + String(batch.end_chapter)) + " · " + totalWords.toLocaleString() + " words · " + (batch.bot_id === "contemporary_romance" ? "Romance bot" : "Dark Fantasy bot");
   info.append(title, meta, detail);
   const direction = String(state.owner_pick?.wheel?.direction || "");
   if (direction) {
@@ -56,8 +64,7 @@ function renderBotApprovalCard(batch) {
   date.className = "small";
   date.style.margin = "8px 0";
   date.textContent = "Started " + (batch.started_at || batch.scheduled_for ? new Date(batch.started_at || batch.scheduled_for).toLocaleString() : "") +
-    (Number(batch.cost_cents_actual || 0) > 0 ? " · Recorded AI cost $" + (Number(batch.cost_cents_actual) / 100).toFixed(2) : "") +
-    (batch.provider ? " · " + String(batch.provider) : "");
+    (Number(batch.cost_cents_actual || 0) > 0 ? " · Recorded AI cost $" + (Number(batch.cost_cents_actual) / 100).toFixed(2) : "");
   article.append(date);
 
   const details = document.createElement("details");
@@ -75,7 +82,7 @@ function renderBotApprovalCard(batch) {
     row.className = "row";
     row.style.cssText = "justify-content:space-between;gap:8px";
     const heading = document.createElement("b");
-    heading.textContent = "Chapter " + chapter.number + " — " + chapter.title;
+    heading.textContent = "Chapter " + chapter.number + (chapter.title ? " — " + chapter.title : "");
     const count = document.createElement("span");
     count.className = "small";
     count.textContent = chapter.words.toLocaleString() + " words";
@@ -83,7 +90,14 @@ function renderBotApprovalCard(batch) {
     const prose = document.createElement("div");
     prose.textContent = chapter.body;
     prose.style.cssText = "white-space:pre-wrap;font:17px/1.75 Georgia,serif;margin-top:9px";
-    section.append(row, prose);
+    section.append(row);
+    if (chapter.writer) {
+      const by = document.createElement("div");
+      by.className = "small";
+      by.textContent = "Written by " + chapter.writer + (chapter.checker ? ", checked by " + chapter.checker : "");
+      section.append(by);
+    }
+    section.append(prose);
     details.append(section);
   });
   if (!chapters.length) {
@@ -126,7 +140,7 @@ function renderBotApprovalCard(batch) {
     const review = document.createElement("p");
     review.className = "small";
     review.style.cssText = "margin-top:10px;white-space:pre-wrap";
-    review.textContent = "AI review details were not saved on this older batch. The final decision belongs to you.";
+    review.textContent = "There are no saved check details for this batch. The decision is yours.";
     article.append(review);
   }
   const notes = String(batch.gemini_notes || batch.final_verdict || "");
@@ -211,7 +225,7 @@ async function loadBotApprovals() {
   const rows = (data || []).sort((a, b) => when(b) - when(a)).slice(0, 30);
   const waiting = rows.filter((row) => row.status === "reviewed" && row.review_state === "awaiting_approval").length;
   count.textContent = waiting ? "(" + waiting + ")" : "";
-  status.textContent = waiting ? waiting + " batch" + (waiting === 1 ? "" : "es") + " waiting for your decision." : "Nothing to approve yet. The Approve and Reject buttons show up here when a bot has finished all 3 chapters. Bots only write when you start them below.";
+  status.textContent = waiting ? waiting + " batch" + (waiting === 1 ? "" : "es") + " waiting for your decision." : "Nothing to approve yet. The Approve and Reject buttons show up here when a bot has finished its chapters. Bots only write when you start them below.";
   rows.forEach((row) => list.append(renderBotApprovalCard(row)));
 }
 
@@ -229,7 +243,7 @@ async function decideBotBatch(batchId, action) {
     return;
   }
   if (!["approve", "reject"].includes(action) || botDecisionBusy.has(batchId)) return;
-  if (action === "reject" && !confirm("Reject this batch? Its text will remain here, and nothing will be written to your manuscript.")) return;
+  if (action === "reject" && !await askYes("Reject this batch?", "Its chapters stay here to read, and nothing is added to your story.", "Yes, reject it", "Not now")) return;
   botDecisionBusy.add(batchId);
   try {
     const { data, error } = await sb.functions.invoke("story-bot-decision", { body: { batch_id: batchId, action } });

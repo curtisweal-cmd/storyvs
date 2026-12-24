@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the SQL files in sql/live on the live database, in order, and checks that no story changed.
-# Started only by hand, from the "Update the live database" workflow. Both files are safe to run twice.
+# Started only by hand, from the "Update the live database" workflow. Every file is safe to run twice.
 set -euo pipefail
 : "${SUPABASE_ACCESS_TOKEN:?missing}" "${PROJECT_REF:?missing}"
 API="${SUPABASE_API:-https://api.supabase.com}/v1/projects/$PROJECT_REF/database/query"
@@ -33,7 +33,7 @@ for file in sql/live/*.sql; do
 done
 after=$(stories)
 if [[ "$before" == "$after" ]]; then
-  echo "**Done.** Both updates are in. All ${after%% *} stories are exactly as they were." | tee -a "$OUT"
+  echo "**Done.** All the updates are in. All ${after%% *} stories are exactly as they were." | tee -a "$OUT"
 else
-  echo "**Both updates are in.** A story was saved, added or removed during the run (${before%% *} before, ${after%% *} now), so Claude should compare them." | tee -a "$OUT"
+  echo "**All the updates are in.** A story was saved, added or removed during the run (${before%% *} before, ${after%% *} now), so Claude should compare them." | tee -a "$OUT"
 fi

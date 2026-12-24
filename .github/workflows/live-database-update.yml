@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   update:
-    name: Recovery bin, credit history and free Plus
+    name: Recovery bin, credits, free Plus and story bots
     runs-on: ubuntu-latest
     timeout-minutes: 5
     if: github.ref == 'refs/heads/main'
@@ -23,5 +23,5 @@ jobs:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
     steps:
       - uses: actions/checkout@v4
-      - name: Run the two updates and check the stories
+      - name: Run the updates and check the stories
         run: bash scripts/live-database-update.sh
