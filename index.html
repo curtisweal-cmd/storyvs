@@ -1138,6 +1138,15 @@ async function speakNext(id){
   freeVoiceMode=true;showToast((e&&e.message?e.message+' ':'')+'Using your phone voice instead.');speakFreeFrom(segment.first,id);
  }
 }
+// Android silences a phone voice when the app is left or the screen goes off. Keep the place, and carry on when the reader comes back.
+let phoneStopped=false,leftAt=0;
+const CARRY_ON_WITHIN=600000; // After ten minutes, wait for a tap on Resume so the phone doesn't start talking out of nowhere.
+function holdReading(){phoneStopped=true;speaking=false;setPlayLabel()}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){leftAt=Date.now();phoneStopped=false;return}
+ // The phone may only report the stop after the app is back on screen.
+ setTimeout(()=>{if(document.hidden)return;const synth=window.speechSynthesis;if(speaking&&phoneSpeech&&!synth.speaking&&!synth.pending)holdReading();if(phoneStopped&&readerActive&&!speaking&&Date.now()-leftAt<CARRY_ON_WITHIN)startSpeaking();phoneStopped=false},400);
+});
 let phoneSpeech=null; // Kept here because some browsers stop talking when the utterance is thrown away.
 function readingVoices(){const seen=new Set();return (window.speechSynthesis?.getVoices()||[]).filter(v=>VOICE_LANGUAGES[voiceLanguage(v)]&&!seen.has(v.name+v.lang)&&seen.add(v.name+v.lang))}
 function pickPhoneVoice(){
@@ -1156,14 +1165,15 @@ function speakFreeFrom(index,id,plain=false){
  let started=false;const mine=()=>phoneSpeech===utterance&&id===runId&&speaking;
  const failed=()=>{
   if(!mine())return;phoneSpeech=null;synth.cancel();
+  if(document.hidden){holdReading();return}
   // The chosen voice may not be installed. Try once more with whatever the phone uses by default.
   if(!plain){setTimeout(()=>speakFreeFrom(index,id,true),120);return}
   speaking=false;readerActive=false;setPlayLabel();showToast('Your phone’s voice did not start. Check the media volume, then look for Text-to-speech in your phone settings.');
  };
  const wait=setTimeout(()=>{if(!started)failed()},6000);
  utterance.onstart=()=>{started=true;clearTimeout(wait)};
- utterance.onend=()=>{clearTimeout(wait);if(!mine())return;ci=index+1;setTimeout(()=>speakFreeFrom(index+1,id,plain),60)};
- utterance.onerror=ev=>{clearTimeout(wait);if(ev.error!=='canceled'&&ev.error!=='interrupted')failed()};
+ utterance.onend=()=>{clearTimeout(wait);if(!mine())return;if(!started&&document.hidden){holdReading();return}ci=index+1;setTimeout(()=>speakFreeFrom(index+1,id,plain),60)};
+ utterance.onerror=ev=>{clearTimeout(wait);if(ev.error!=='canceled'&&ev.error!=='interrupted')failed();else if(mine())holdReading()};
  synth.resume();synth.speak(utterance);
 }
 function startSpeaking(){
