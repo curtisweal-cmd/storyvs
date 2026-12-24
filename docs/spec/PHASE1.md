@@ -2,22 +2,26 @@
 
 Started 23 December 2026 after Curtis said to proceed. The master handover itself has not been seen, so this scope comes from its name for the phase, `HANDOFF.md` and the decisions of 24 December. Correct it when the full document arrives.
 
-**Rule for this phase:** work stays in a branch and the preview or test copy. Nothing goes live until Curtis says so.
+On 24 December Curtis approved putting the new design and the rest of this phase in the live app.
 
 ## Story context: what the AI knows about a book
 
 | Part | State |
 |---|---|
-| Assistant and bots read the same story boxes under the same names | Live on the server since 23 December (version 32) |
+| Assistant and bots read the same story boxes under the same names | Live in both |
 | The author's request is followed, and comes before every default | Live on the server since 23 December (version 32) |
 | A long book sends its opening and its latest pages, and says what is missing | Live on the server since 23 December (version 32) |
 | A passage too long to edit is refused before a credit is spent | Live on the server since 23 December (version 32) |
-| New bot books are Young Adult unless chosen (D-09) | Live on the server since 23 December (version 32) |
+| New bot books are Young Adult unless chosen (D-09) | In the code. **Not live:** the bot function on the server still falls back to Adult until the bots are next deployed (Phase 3) |
 | Real answers from the real AI | Three requests by Curtis succeeded on 23 December. A typed request is not tested yet: the box was hidden below the edge of the assistant menu |
 
-## Writing Studio: already in the preview, built before Phase 0 closed
+## Writing Studio: in the live app
 
-Writing page look, plot and rules drawer, story boxes, assistant menu, edit in parts, undo, chapter numbers, fonts, printed book page, read aloud. Tested with a stand-in AI, not on a real phone.
+Writing page look, plot and rules drawer, story boxes, assistant menu, editing highlighted text by typing a request, undo, chapter numbers, fonts, printed book page, read aloud with a short voice list. The rest of the new design went live with it. Buying Plus and credits stays closed until launch day (`PAYMENTS_OPEN` in `index.html`).
+
+Tested on a phone-size screen with the real login library and a stand-in server and AI. The Admin page can't start bot writing until the bots' own server update is deployed.
+
+To put the old look back, revert the merge of the pull request that brought this in.
 
 ## Recovery bin (D-06)
 
@@ -28,9 +32,7 @@ A deleted story, its saved versions, chapters and settings stay for 30 days. The
 
 ## Left to do
 
-1. Curtis decides whether to put the Recovery bin on the live database and in the live app.
-2. Try one typed request with the real AI, such as "Make this funnier."
-3. Save a first version for the four stories that have none (10, 19, 29, 30).
-4. Test typing and saving with a real phone keyboard.
+1. Run the Recovery bin's database change on the live database. Supabase asks Curtis to confirm it.
+2. Curtis tries one typed request with the real AI, such as "Make this funnier", and types and saves on the phone.
 
-Design work is paused by Curtis and is not part of this list.
+Done on 24 December: a first saved version for stories 10, 19, 29 and 30. No story text changed.

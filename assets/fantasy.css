@@ -1,0 +1,184 @@
+/* StoryVerse fantasy look. Loaded after every inline style block, so it has the last word.
+   Midnight navy, deep purple and gold, real paintings (credits in assets/art/CREDITS.md).
+   !important is used only where the older inline rules already use it. */
+@font-face{font-family:'SV Title';font-weight:700;font-display:swap;src:url(./fonts/almendra-700.woff2) format('woff2')}
+:root{
+  --bg:#04050a;--panel:#161625;--panel2:#380b8b;--text:#ffffff;--muted:#d9d4ea;
+  --gold:#fbb522;--gold-bright:#f5db82;--line:#a8853a;--line-gold:#a8853a;--green:#8ff0b8;
+  --title:'SV Title','SV Serif',Georgia,serif;
+}
+body{background:var(--bg)!important;font-size:16px;line-height:1.5}
+.app{background:var(--bg)!important;box-shadow:none!important}
+h1,h2,h3,h4{text-wrap:balance}
+.small,.muted,.notice,.pill,.tag{font-size:14px;line-height:1.45}
+label{font-size:14px}
+.page{padding:0 16px 32px}
+
+/* Header */
+header{padding:10px 16px!important;background:#080713f2!important;border-bottom:0!important}
+.ws-brand img{width:34px;height:34px;filter:none}
+.logo{font:700 27px/1 var(--title)!important;letter-spacing:0}
+.logo span{font-style:normal;background:none;color:var(--gold-bright)!important;padding:0}
+.ws-tag{font-size:13px}
+.coins{min-height:40px;padding:0 15px;background:transparent;border:1px solid #aa4be3;color:var(--text);font-weight:600;font-size:14px}
+
+/* Painted page banners */
+.scene{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:12px;min-height:248px;margin:0 -16px 18px;padding:90px 16px 14px;isolation:isolate}
+.scene::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#08071300 22%,#080713d9 62%,#04050a 90%),var(--scene) var(--at,50% 30%)/cover}
+.scene h2,#readTitle{margin:0!important;font:700 38px/1.05 var(--title)!important;color:#fff!important}
+.scene p{margin:4px 0 0;font-size:15px;color:#ffffff;max-width:34ch}
+.scene-row{display:flex;align-items:flex-end;justify-content:space-between;gap:14px}
+.scene-row>div{min-width:0}.scene-row .btn{flex:none}
+.scene-aurora{--scene:url(./art/banner-aurora.webp);--at:36% 40%}
+.scene-grail{--scene:url(./art/banner-grail.webp);--at:78% 0%}
+.scene-pegasus{--scene:url(./art/banner-pegasus.webp);--at:50% 0%;min-height:350px}
+.scene-sierra{--scene:url(./art/banner-sierra.webp);--at:60% 40%}
+
+/* Buttons: one gold action, everything else quiet */
+.btn{min-height:46px;padding:10px 18px;border-radius:10px!important;font-family:'SV Sans',system-ui,sans-serif;font-weight:700!important;font-size:15px;background:var(--gold)!important;border:1px solid var(--gold)!important;color:#000000!important;box-shadow:none!important}
+.btn.secondary{background:#380b8b!important;border-color:#aa4be3!important;color:var(--text)!important;font-weight:600!important}
+.btn.ghost{background:none!important;border-color:transparent!important;color:var(--gold-bright)!important;font-weight:600!important;padding-inline:8px}
+.btn.danger{background:none!important;border-color:#8b4a4a!important;color:#ffb4ac!important}
+.btn:active{transform:translateY(1px)}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--gold-bright)!important;outline-offset:2px}
+
+/* Panels and fields */
+.card,.sv-box,.profilebox,.ai-box,.tile,.pack,.player,.collab-post,.forum-chip,.story-menu,.balance{background:var(--panel)!important;border:1px solid var(--line)!important;border-radius:14px!important;box-shadow:none!important}
+.profilebox .profilebox,.card .card,.collab-comment{background:#04050a!important;border:1px solid var(--line)!important}
+.notice{background:none!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;padding:14px 0 0;color:var(--muted)!important}
+.empty{border:0;background:#04050a;border-radius:12px;padding:26px 18px}
+.field,input.field,select.field,textarea.field{background:#0d0d16!important;border:1px solid #aa4be3!important;border-radius:10px!important;padding:12px 13px;font-size:16px}
+.field::placeholder,textarea::placeholder{color:#b9b2d0!important}
+.field:focus{border-color:var(--gold)!important}
+input[type=file]::file-selector-button{margin-right:12px;padding:8px 13px;border:1px solid #aa4be3;border-radius:8px;background:#380b8b;color:var(--text);font:inherit;font-size:14px}
+.page h2,.section h2{font:700 25px/1.15 var(--title);color:var(--text)!important}
+.page h3,.page h4,.story-menu h3{font-family:var(--title);font-weight:700;font-size:21px;line-height:1.15;color:var(--text)}
+.tabs{background:#0d0d16;border:1px solid var(--line);border-radius:12px;padding:4px}
+.tabbtn{min-height:42px;background:none!important;border:0!important;color:var(--muted)!important;font-weight:600}
+.tabbtn.on{background:#4f0db7!important;color:var(--gold-bright)!important}
+.tag,.pill{border:0;padding:0;margin:0;color:var(--gold-bright)}
+.bignum{color:var(--gold-bright);font-family:var(--title);font-weight:700}
+.pack{min-height:60px}.pack .price{background:var(--gold);color:#000000}.pack .badge{font-size:13px;letter-spacing:0}
+.switch input,.sound-row input{accent-color:var(--gold)}
+
+/* Bottom bar */
+.nav{background:#04050a!important;border-top:1px solid var(--line)!important;box-shadow:none}
+.nav button{position:relative;min-height:62px!important;border-right:0;color:#d9d4ea!important;font-size:12.5px!important}
+.nav button.active{background:none!important;color:var(--gold-bright)!important;box-shadow:none!important;text-shadow:none}
+.nav button.active::before{content:"";position:absolute;top:-1px;left:28%;right:28%;height:3px;border-radius:0 0 3px 3px;background:var(--gold)}
+.nav button.active svg{filter:none}
+
+/* Library: a shelf of painted book covers */
+#storyList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 16px;margin-top:18px}
+#storyList .empty{grid-column:1/-1}
+.lib-card{display:flex!important;flex-direction:column;align-items:stretch;gap:9px;margin:0;padding:0!important;border:0!important;border-radius:0;background:none!important}
+.book{position:relative;aspect-ratio:3/4;border-radius:4px 10px 10px 4px;overflow:hidden;background:#380b8b;box-shadow:none}
+.book img{display:block;width:100%;height:100%;object-fit:cover}
+.book::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,#0006,#fff3 3%,#0003 5.500%,#0000 9%),linear-gradient(180deg,#0000 30%,#0b1022e0 62%,#0d0d16 88%);box-shadow:inset 0 0 0 1px #aa4be3}
+.book h3{position:absolute;z-index:1;left:15px;right:12px;bottom:13px;margin:0;font:700 23px/1.06 var(--title);color:#fff;overflow-wrap:break-word;hyphens:auto;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
+.book h3.long{font-size:18px;-webkit-line-clamp:7}
+.lib-card .story-info{flex:1}.lib-card .small{font-size:14px;color:var(--muted)}
+.lib-card .small b{display:block;font-weight:600;color:var(--text)}
+.lib-now{font-size:14px;color:var(--green)}
+.lib-card>.btn{min-height:44px;width:100%}
+@media(min-width:520px){#storyList{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Reader */
+#read .scene{min-height:340px;--at:50% 12%}
+#readGenre{font-size:15px}
+#readDesc{font:400 18px/1.5 'SV Book',Georgia,serif;color:#ffffff}
+.reader-body{font-family:'SV Book',Georgia,serif;font-weight:400;font-size:19px;line-height:1.75;color:#ffffff!important}
+.reader-body span.now{background:#ffc83d40;box-shadow:0 0 0 2px #ffc83d40}
+
+/* Writing studio */
+#write{padding:10px 14px 90px 46px}
+.ws-strip{padding:8px 12px 8px 8px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:none}
+.ws-cover{width:48px;height:64px;border:0;border-radius:3px 7px 7px 3px;box-shadow:0 3px 8px #0006;color:transparent;background:#380b8b center/cover}
+#write .ws-title{font:700 23px/1.15 var(--title)}
+.ws-words b{font:700 21px/1.1 var(--title)}
+.ws-status .save-status{color:var(--green);font-size:14px}.ws-link{color:var(--gold-bright);font-weight:600}
+.ws-page{padding:0;border:0;border-radius:10px;background:none;box-shadow:0 0 0 2px var(--gold)}
+#write #storyBody{border:0!important;border-radius:8px!important;background:#fff6e0!important;color:#120b03!important;padding:20px 18px}
+.ws-publish{border:1px solid var(--line);background:var(--panel)}.ws-publish span{font-size:14px}
+.ws-tabs{width:36px;gap:6px}
+.ws-tabs button{border:1px solid #aa4be3;border-left:0;background:#380b8b;color:var(--text);box-shadow:none}
+.ws-tabs span{font:600 15px 'SV Sans',system-ui,sans-serif}
+.ws-shade{background:#040309c7}
+.ws-drawer{border-right:1px solid #aa4be3;background:var(--bg);box-shadow:0 0 40px #000a}
+.ws-dhead{border-bottom:1px solid var(--line);padding:10px 16px}.ws-dhead b{font:700 25px/1.1 var(--title);color:var(--text)}.ws-dhead span{font-size:14px}
+.ws-group{border:1px solid var(--line);background:var(--panel)}
+.ws-ghead{min-height:54px;background:none;font:700 21px var(--title)}
+.ws-gbody h4{border-bottom:1px solid var(--line);font:700 20px/1.2 var(--title);color:var(--gold-bright)}
+.ws-gbody label,.writer-float-menu label{font-size:15px;color:#ffffff}
+.ws-drawer .field::placeholder{color:#b9b2d0!important}
+
+/* Assistant */
+.writer-float{border:1px solid #fbb522!important;background:#4f0db7!important;color:var(--text)!important;font-family:'SV Sans',system-ui,sans-serif!important;box-shadow:0 6px 18px #0009!important}
+.writer-float-menu{background:var(--panel)!important;border:1px solid #aa4be3!important;box-shadow:0 18px 50px #000c!important}
+.assistant-head strong{font:700 23px/1.1 var(--title)}
+.assistant-close{background:#4f0db7!important}
+.assistant-tabs{background:#0d0d16}
+.assistant-tabs .assistant-tab{min-height:42px;font-size:14px!important}
+.assistant-tabs .assistant-tab.active{background:#4f0db7!important;color:var(--gold-bright)!important;box-shadow:none}
+.assistant-action{background:#380b8b!important;border-color:#aa4be3!important}
+.assistant-action span{font-size:15.5px}.assistant-action small{font-size:14px!important}
+.selection-edit-panel,.writer-float-menu .assistant-read-controls{background:#0d0d16!important}
+
+/* Story options sheet */
+.story-menu-backdrop{background:#040309c7}
+.story-menu{border-radius:18px 18px 0 0!important;max-height:92dvh;overflow-y:auto}
+.story-menu-top{display:flex;align-items:center;gap:14px;margin-bottom:8px}.story-menu-top img{width:60px;height:80px;object-fit:cover;border-radius:3px 7px 7px 3px}.story-menu-top h3{font-size:25px}.story-menu-top p{margin:0!important;font-size:14px}
+.story-menu button,.story-menu a{margin-top:0;padding:14px 4px;border:0;border-top:1px solid var(--line);border-radius:0;background:none;font-weight:600}
+
+/* Account, admin, toast */
+.profileicon{width:72px;height:72px;font-size:0;background:url(./art/owl.webp) 31% 20%/200%}
+.admin-tile{border:1px solid var(--line)!important}
+.toast{background:#fff6e0;color:#120b03;font-weight:600}
+@media(max-width:360px){.scene h2,#readTitle{font-size:32px!important}.book h3{font-size:20px}.scene-row{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){.btn:active{transform:none}}
+.forum-list .notice{border:0!important;padding:0}
+.forum-chip.active{background:#4f0db7!important;border-color:var(--gold)!important;box-shadow:none}
+/* The Assistant works on the open story, so it only floats over Writing and the reader.
+   Anywhere else it would cover buttons such as Options and Admin panel. */
+body:has(#stories.active,#community.active,#art.active,#profile.active,#admin.active) .writer-float{display:none!important}
+#membershipBox summary{font:700 21px/1.4 var(--title);color:var(--text)}
+/* High contrast and crisp edges */
+body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+.small,.muted,.notice,.pill,.tag,.ws-tag,label{font-weight:500}
+.nav{border-top:2px solid var(--line)!important}
+.nav button{font-weight:700}
+.btn.secondary{border-width:1.5px!important;font-weight:700!important}
+.field,input.field,select.field,textarea.field{border-width:1.5px!important}
+.reader-body{font-size:19.5px}
+#write #storyBody::placeholder{color:#5c4a28!important}
+.btn:disabled{opacity:1;background:#161625!important;border-color:#675f86!important;color:#b9b2d0!important}
+/* Colours from the Account screen Curt picked: gold outlines on cards, purple outlines on second buttons.
+   Shadows are dark and tight, never a coloured glow, so edges stay sharp. */
+:root{--lift:0 1px 0 #ffffff1f inset,0 2px 3px #000000b3,0 8px 16px #00000080;--lift-btn:0 1px 0 #ffffff40 inset,0 2px 2px #000000b3,0 5px 10px #00000080}
+.app{background:linear-gradient(180deg,#131220,#04050a 620px)!important}
+.scene::before{background:linear-gradient(180deg,#0a081800 22%,#110d28d9 62%,#131220 90%,#120e2b00),var(--scene) var(--at,50% 30%)/cover;-webkit-mask:linear-gradient(#000 82%,#0000);mask:linear-gradient(#000 82%,#0000)}
+.card,.sv-box,.profilebox,.ai-box,.tile,.pack,.player,.collab-post,.forum-chip,.balance,.ws-strip,.ws-group,.ws-publish{background:linear-gradient(180deg,#161625,#131220)!important;box-shadow:var(--lift)!important}
+.profilebox .profilebox,.card .card,.collab-comment{background:linear-gradient(180deg,#161625,#0d0d16)!important}
+.balance{background:linear-gradient(135deg,#3a2560,#161625)!important;border-color:#8f6fb8!important}
+.btn{background:linear-gradient(180deg,#ffdc72,#ffbd30)!important;border-color:#ffe9a8!important;box-shadow:var(--lift-btn)!important}
+.btn.secondary{background:linear-gradient(180deg,#4f0db7,#380b8b)!important;border-color:#aa4be3!important}
+.btn.ghost,.btn.danger{background:none!important;box-shadow:none!important}
+.btn.ghost{border-color:transparent!important}
+.btn:disabled{background:#161625!important;border-color:#675f86!important;box-shadow:none!important}
+.btn:active{box-shadow:0 1px 2px #000000b3!important}
+.forum-chip.active{background:linear-gradient(180deg,#4f0db7,#380b8b)!important}
+.field,input.field,select.field,textarea.field{border-color:#a8853a!important}
+.book{box-shadow:0 2px 3px #000000b3,0 8px 16px #00000099}
+.book::after{box-shadow:inset 0 0 0 1px #c79a3a}
+.ws-page{box-shadow:0 0 0 2px var(--gold),0 4px 6px #000000b3,0 10px 20px #00000080}
+.ws-tabs button{border-color:#c79a3a;background:linear-gradient(90deg,#4f0db7,#380b8b);box-shadow:2px 3px 6px #00000099}
+.ws-drawer{background:linear-gradient(180deg,#161625,#0d0d16);border-right:2px solid var(--gold)}
+.writer-float{border:1.5px solid #ffd060!important;background:linear-gradient(180deg,#6713da,#4f0db7)!important;color:#fff!important;box-shadow:var(--lift-btn)!important}
+.writer-float-menu,.story-menu{background:linear-gradient(180deg,#161625,#131220)!important;border-color:var(--gold)!important}
+.assistant-action{background:linear-gradient(180deg,#4f0db7,#380b8b)!important;box-shadow:var(--lift-btn)!important}
+.coins{border-color:#c79a3a;color:var(--gold-bright);background:#161625;box-shadow:var(--lift-btn)}
+header{border-bottom:1px solid #a8853a!important}
+.nav{border-top:2px solid var(--gold)!important}
+.app{background:linear-gradient(180deg,#161625,#0d0d16 620px)!important}
+body{background:#0d0d16!important}
+.nav button.active{background:linear-gradient(180deg,#5a3f0c,#131220)!important}
