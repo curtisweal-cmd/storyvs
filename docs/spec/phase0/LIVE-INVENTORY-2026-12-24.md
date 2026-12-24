@@ -42,8 +42,13 @@ Supabase Management API. Nothing was changed. No story text, titles, emails or u
 
 ## Still not done
 
-- **The backup.** A full copy of the manuscripts cannot go through a public workflow log. It still
-  needs the Supabase connector, or a private export by Curtis from the dashboard.
+- ~~The backup~~ **Done on 24 Dec** through the reconnected Supabase connector (read-only):
+  `StoryVerse-backup-2026-12-24.zip` (sha256 starts `d703a7ed6c3fa1b3`), sent privately to Curtis and
+  **not stored in this repo**. It holds all 10 stories and 15 saved versions with every column, plus
+  novels (3), novel_chapters (5), novel_chapter_versions (4) and story_series (3).
+  `verify_backup.py`: **PASS**. Counts, ids and every body's md5 match the live data, all rows were
+  restored into a fresh SQLite file and read back unchanged, and nothing had changed since the 02:24
+  inventory run.
 - Matching migrations by content.
 - Storage buckets (not read).
 
