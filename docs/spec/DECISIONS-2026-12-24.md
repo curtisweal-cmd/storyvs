@@ -76,3 +76,53 @@ training policy is unknown are treated as training, and excluded.
 - EQ-Bench Creative Writing v3, 23 Dec: https://www.benchleader.com/benchmarks/eqbench_creative_writing
 - OpenRouter GLM 5.3 (free) page: https://openrouter.ai/z-ai/glm-5.3:free
 - OpenRouter privacy and logging: https://openrouter.ai/docs/guides/privacy/logging
+
+---
+
+# Further owner decisions (24 December 2026)
+
+Decided by Curtis. Nothing here is built yet.
+
+## D-06 · Deleting a story goes to a Recovery bin
+
+- A deleted story **and all its saved versions** are kept for **30 days** and can be restored from a
+  Recovery tab (this is what the planned admin "Recovery" view shows). After 30 days they are removed
+  for good.
+- Today the database removes versions immediately: `story_versions.story_id … references stories(id)
+  on delete cascade` (`202612200001_story_versions_history.sql`). That is very likely how story 6's
+  three versions went with it. It must change to a soft delete before anyone else can lose work this
+  way.
+
+## D-07 · The series writer is folded into the writing engine
+
+- Series chapters become ordinary bot batches that **wait in Approvals**. There is one write path
+  into `stories`, so every rule applies once.
+- `story-series` stays locked (code lock plus server switch) and the daily series scheduled task stays
+  off until this is built.
+
+## D-08 · Quality-check records kept 30 days, deletable
+
+- Records, including their manuscript excerpts, are kept for **30 days**, then removed.
+- Curtis can delete any single record himself at any time.
+- (The 90-day option was offered and not chosen.)
+
+## D-09 · Bot books default to Young Adult
+
+- When nobody sets an audience, a new bot book is **Young Adult**, not Adult (it is `DEFAULT_FORMAT`
+  in `_shared/story-context.ts` today). Adult can still be chosen per book. The app has no "13+"
+  option, and Young Adult is the matching one.
+
+## Facts confirmed from the code and specs (not new decisions)
+
+- **Who may run a bot batch:** only the single owner account. `story-bot` refuses unless the
+  signed-in user is the one row in `admins`, and refuses outright if there is more than one row
+  (`ownerAccount()`). Beta testers cannot start a batch. Batches spend the server's AI keys within
+  the bot budget, never a writer's credits.
+- **Bot budget is $20 a month (D-04).** It is **not yet in force:** the live server still uses the old
+  $30 default, because the `BOT_MONTHLY_BUDGET_CENTS` secret is unset. Set it to `2000`. Nobody chose
+  $30.
+- **Beta testers Bela and Jimi:** 100 AI generations per calendar month, free Plus, no Stripe record
+  (master handover §11).
+- **Content:** one dial (Clean, Mild or Mature) with no explicit content at any level, locked 22 Dec
+  (`CONTENT-ONE-DIAL.md`). It reaches the bots through the story context, along with each story's
+  audience.
