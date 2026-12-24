@@ -278,16 +278,16 @@ h1,h2,h3,h4{font-weight:600}
 #admin.active{animation:admin-in .24s ease-out}@keyframes admin-in{from{transform:translateX(-100%)}to{transform:none}}@media(prefers-reduced-motion:reduce){#admin.active{animation:none}}
 </style>
 <link rel="stylesheet" href="./assets/fantasy.css?v=6">
-<link rel="stylesheet" href="./assets/screens.css?v=10">
+<link rel="stylesheet" href="./assets/screens.css?v=11">
 <link rel="stylesheet" href="./assets/writing-tools.css?v=9">
-<link rel="stylesheet" href="./assets/look.css?v=6">
+<link rel="stylesheet" href="./assets/look.css?v=7">
 </head>
 <body>
 <div class="app">
 <header><div class="brand"><div class="logo" role="img" aria-label="StoryVerse"><i data-ic="open"></i><i data-ic="feather"></i><b>Story<em>Verse</em></b></div><div class="hd-right"><button type="button" class="hd-save" id="hdSave" aria-label="Save this story" onclick="saveStory()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.500 12.500l4 4 7-8.500"/></svg><span>Saved</span></button><button type="button" class="hd-dots" aria-label="Story menu" aria-haspopup="dialog" onclick="storyDots()"><i></i></button><button class="coins" aria-label="Your account" onclick="go('settings')"><img src="./assets/ui/avatar.webp" alt=""><span><b class="hd-name" id="hdName"></b><span class="hd-state" id="coinCount">Log in</span></span></button></div></div></header>
 
 <main>
-<section id="stories" class="page"><div class="lib-top"><input class="field" id="storySearch" type="search" aria-label="Search your library" placeholder="Search titles, genres or authors…" oninput="renderStories()"><button class="btn" onclick="newStory()">New story</button></div><div class="bnr lib"></div><div class="ttl"><h2>Library</h2></div><div id="storyList"></div><section id="libraryVersionPanel" class="card" style="display:none;padding:14px;margin-top:14px"><div class="row" style="justify-content:space-between;align-items:center"><h3 id="libraryVersionTitle" style="margin:0">Saved versions</h3><button class="btn ghost" onclick="closeLibraryVersions()">Close</button></div><p class="small">Choose a previous saved version to restore it in the editor. Your current draft is preserved first.</p><div id="libraryVersionList" class="toolbar"></div></section></section>
+<section id="stories" class="page"><div class="lib-top"><input class="field" id="storySearch" type="search" aria-label="Search your library" placeholder="Search titles, genres or authors…" oninput="renderStories()"><button class="btn" onclick="newStory()">New story</button></div><div class="ttl"><h2>Library</h2></div><div id="storyList"></div><section id="libraryVersionPanel" class="card" style="display:none;padding:14px;margin-top:14px"><div class="row" style="justify-content:space-between;align-items:center"><h3 id="libraryVersionTitle" style="margin:0">Saved versions</h3><button class="btn ghost" onclick="closeLibraryVersions()">Close</button></div><p class="small">Choose a previous saved version to restore it in the editor. Your current draft is preserved first.</p><div id="libraryVersionList" class="toolbar"></div></section></section>
 
 <section id="read" class="page">
 <button class="btn ghost" onclick="go('stories')">← Back to stories</button>
@@ -326,7 +326,7 @@ h1,h2,h3,h4{font-weight:600}
 <section id="art" class="page"><button class="btn ghost back" onclick="go('community')">← Collaboration</button><div class="bnr art"></div><div class="ttl"><h2>Artist’s Corner</h2></div><div class="pnl"><div class="pnl-h"><i data-ic="palette"></i><h3>Add your art</h3></div><label>Artwork title</label><input class="field" id="artTitle" placeholder="Name your artwork"><label>What kind of art?</label><select class="field" id="artType"><option>Digital art</option><option>Drawing / painting</option><option>Photography</option><option>Comic / manga</option><option>Character design</option><option>Animation</option><option>Other</option></select><label>Choose an image from your phone</label><input class="field" type="file" id="artFile" accept="image/*"><button class="btn" onclick="saveArt()">Add to my gallery</button></div><div id="artGallery" class="section" style="padding:0;margin-top:20px"></div><div class="notice">Logged in? Your art goes into the public gallery (pictures up to 5 MB). Not logged in? It stays on this phone only.</div></section>
 
 <section id="community" class="page">
-<div data-v="home"><div class="bnr hub"></div><div class="ttl"><h2>Collaboration Hub</h2></div>
+<div data-v="home"><div class="ttl"><h2>Collaboration Hub</h2></div>
 <div class="big4 three"><button type="button" class="b-b" data-ic="people" onclick="openForums(true)">Join a project or group</button><button type="button" class="b-g" data-ic="chat" onclick="openForums()">Open forums</button><button type="button" class="b-o" data-ic="bulb" onclick="showView('community','ideas')">Share an idea</button></div></div>
 <button type="button" class="btn ghost back" data-v="ideas" hidden onclick="showView('community','home')">← Collaboration Hub</button>
 <div class="pnl" id="suggestions" data-v="ideas" hidden>
@@ -358,7 +358,7 @@ h1,h2,h3,h4{font-weight:600}
 <section id="settings" class="page" data-view="home"><div data-v="home"><div class="pg-h" id="accountTop"><h2>Account</h2></div>
 <div class="set" id="ownerRow"><button type="button" data-ic="shield" id="adminBtn" style="display:none" onclick="openAdmin()">Admin page</button></div>
 <div class="pnl" id="creditsBox">
-<div class="pnl-h"><i data-ic="user" data-icc="g"></i><h3>Log in and credits</h3></div>
+<div class="pnl-h"><i data-ic="user"></i><h3>Log in and credits</h3></div>
 <p class="muted" style="margin:0">One account for publishing stories, art and ideas.</p>
 <p class="small" id="notConnected" style="display:none">Accounts aren't connected yet.</p>
 <p id="acctPending" class="small">Checking your account…</p>
@@ -390,27 +390,27 @@ h1,h2,h3,h4{font-weight:600}
 <div class="pnl"><div class="pnl-h"><i data-ic="flame" data-icc="g"></i><h3>Writing Streak</h3></div><div class="strk" id="acStreak"></div></div>
 <div class="sts"><div><b><i data-ic="open"></i><span id="stStories">0</span></b>Stories</div><div><b><i data-ic="pencil"></i><span id="stWords">0</span></b>Words</div></div>
 <div class="pg-h part" id="settingsTop"><h2>Settings</h2><p>How the app reads, looks and helps you write.</p></div>
-<div class="pair"><div class="pnl" id="setRead"><div class="pnl-h"><i data-ic="open" data-icc="g"></i><h3>Reading and writing</h3></div><div class="set"><button type="button" data-ic="play" onclick="showView('settings','voice')">Voice &amp; read aloud</button>
+<div class="pair"><div class="pnl" id="setRead"><div class="pnl-h"><i data-ic="open" data-icc="n"></i><h3>Reading and writing</h3></div><div class="set"><button type="button" data-ic="play" onclick="showView('settings','voice')">Voice &amp; read aloud</button>
 <button type="button" data-ic="pencil" onclick="showView('settings','page')">Font &amp; text size</button>
 <button type="button" data-ic="palette" onclick="soon('Changing the theme')">Theme<span class="soon">Soon</span></button>
 </div></div>
-<div class="pnl" id="setMore"><div class="pnl-h"><i data-ic="gear" data-icc="g"></i><h3>AI, privacy and help</h3></div><div class="set"><button type="button" data-ic="wand" onclick="showView('settings','ai')">AI writing</button>
+<div class="pnl" id="setMore"><div class="pnl-h"><i data-ic="gear"></i><h3>AI, privacy and help</h3></div><div class="set"><button type="button" data-ic="wand" onclick="showView('settings','ai')">AI writing</button>
 <button type="button" data-ic="gear" id="rowBots" onclick="openBots()">Story bots<span class="live" id="rowBotsCount" hidden></span></button>
 <button type="button" data-ic="lock" onclick="showView('settings','privacy')">Privacy &amp; security</button>
 <button type="button" data-ic="help" onclick="openSuggestion()">Help &amp; suggestions</button></div></div></div></div>
 <button type="button" class="btn ghost back" data-v="ai voice page rewards privacy" hidden onclick="showView('settings','home')">← Account and settings</button>
-<div class="pnl" data-v="ai" hidden><div class="pnl-h"><i data-ic="wand" data-icc="g"></i><h3>AI writing</h3></div><label for="aiProviderSelect">AI provider</label>
+<div class="pnl" data-v="ai" hidden><div class="pnl-h"><i data-ic="wand"></i><h3>AI writing</h3></div><label for="aiProviderSelect">AI provider</label>
   <select id="aiProviderSelect" class="field" onchange="saveAIProvider(this.value)"><option value="auto">Automatic (recommended)</option><option value="groq">Groq</option><option value="mistral">Mistral</option><option value="openrouter">OpenRouter</option><option value="gemini">Gemini</option></select>
   <p class="small">Your preference is saved on this device. Automatic is recommended.</p>
  <p class="hint">Each AI action uses 1 credit. Your work is saved first, and Undo puts it back.</p></div>
-<div class="pnl" data-v="voice" hidden><div class="pnl-h"><i data-ic="play" data-icc="g"></i><h3>Voice &amp; read aloud</h3></div><label for="settingsVoice">Reading voice</label>
+<div class="pnl" data-v="voice" hidden><div class="pnl-h"><i data-ic="play" data-icc="n"></i><h3>Voice &amp; read aloud</h3></div><label for="settingsVoice">Reading voice</label>
   <select id="settingsVoice" class="field" onchange="saveVoice(this.value)"><option value="">Automatic</option></select>
   <div class="assistant-actions"><button class="btn secondary" type="button" onclick="loadElevenFavorites(true)">↻ Load my ElevenLabs favourites</button><button class="btn secondary" type="button" onclick="testVoice()">▶ Test selected voice</button></div>
   <audio id="narratorTestAudio" controls style="display:none;width:100%;margin-top:10px"></audio>
   <p id="narratorVoiceStatus" class="small">Phone voices are free. ElevenLabs voices use your own ElevenLabs credits, not StoryVerse credits.</p>
   </div>
-<div class="pnl" data-v="page" hidden><div class="pnl-h"><i data-ic="open" data-icc="g"></i><h3>Font &amp; text size</h3></div><div class="ws-two"><div><label for="formatFont">Font</label><select class="field" id="formatFont"><option>Serif</option><option>Sans serif</option><option>Classic book</option><option>Paperback</option><option>Novel</option><option>Baskerville</option><option>E-reader</option><option>Storybook</option><option>Typewriter</option><option>Handwriting</option><option>Notebook</option><option>Easy reading</option><option>Rounded</option></select></div><div><label for="formatScreenSize">Text size</label><select class="field" id="formatScreenSize"><option value="14">14</option><option value="16">16</option><option value="18" selected>18</option><option value="20">20</option><option value="22">22</option><option value="24">24</option><option value="26">26</option></select></div></div><label for="formatLayout">Page style</label><select class="field" id="formatLayout"><option>Printed book</option><option>Plain page</option></select><p class="font-sample" id="fontSample">The gate had been shut for a hundred years, and still the ivy would not touch it.</p><p class="hint">Changes how this story looks when you write and read. Your words stay the same.</p></div>
-<div class="pnl" data-v="privacy" hidden><div class="pnl-h"><i data-ic="lock" data-icc="g"></i><h3>Privacy &amp; Security</h3></div><p class="hint">Your stories are private until you turn on Publish to everyone for that story. Your writing streak stays on this phone.</p><button type="button" class="btn secondary" style="width:100%;margin-top:14px" onclick="openCredits()">Back up my stories</button></div>
+<div class="pnl" data-v="page" hidden><div class="pnl-h"><i data-ic="open" data-icc="n"></i><h3>Font &amp; text size</h3></div><div class="ws-two"><div><label for="formatFont">Font</label><select class="field" id="formatFont"><option>Serif</option><option>Sans serif</option><option>Classic book</option><option>Paperback</option><option>Novel</option><option>Baskerville</option><option>E-reader</option><option>Storybook</option><option>Typewriter</option><option>Handwriting</option><option>Notebook</option><option>Easy reading</option><option>Rounded</option></select></div><div><label for="formatScreenSize">Text size</label><select class="field" id="formatScreenSize"><option value="14">14</option><option value="16">16</option><option value="18" selected>18</option><option value="20">20</option><option value="22">22</option><option value="24">24</option><option value="26">26</option></select></div></div><label for="formatLayout">Page style</label><select class="field" id="formatLayout"><option>Printed book</option><option>Plain page</option></select><p class="font-sample" id="fontSample">The gate had been shut for a hundred years, and still the ivy would not touch it.</p><p class="hint">Changes how this story looks when you write and read. Your words stay the same.</p></div>
+<div class="pnl" data-v="privacy" hidden><div class="pnl-h"><i data-ic="lock"></i><h3>Privacy &amp; Security</h3></div><p class="hint">Your stories are private until you turn on Publish to everyone for that story. Your writing streak stays on this phone.</p><button type="button" class="btn secondary" style="width:100%;margin-top:14px" onclick="openCredits()">Back up my stories</button></div>
 <div class="section" data-v="rewards" hidden style="padding:0" id="creatorEarningsBox">
 <h2>Creator rewards · beta</h2>
 <p class="muted">Track reward credits earned from your published stories and their readership.</p>
