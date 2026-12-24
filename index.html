@@ -279,7 +279,7 @@ h1,h2,h3,h4{font-weight:600}
 </style>
 <link rel="stylesheet" href="./assets/fantasy.css?v=5">
 <link rel="stylesheet" href="./assets/screens.css?v=11">
-<link rel="stylesheet" href="./assets/writing-tools.css?v=9">
+<link rel="stylesheet" href="./assets/writing-tools.css?v=10">
 <link rel="stylesheet" href="./assets/look.css?v=6">
 </head>
 <body>
@@ -543,7 +543,7 @@ function showStoryConflict(){const status=$('autosaveStatus');if(status)status.t
 let skipActiveDraftRestore=false;
 function storyPlanFor(s){
  const p={...(s?.plan||{})},desc=String(s?.desc||s?.description||'').trim();
- if(!p.idea&&!p.premise&&desc)p.idea=desc;
+ if(!p.idea&&!p.premise&&desc&&!isStockBlurb(desc))p.idea=desc;
  if(!p.chapterTitle&&!p.chapterHeading)p.chapterTitle='Chapter 1';
  return p;
 }
@@ -820,6 +820,8 @@ let planPassthrough={},planLoaded={};
    Loading looks under every name; an edit updates the other text names too, so the bots see it. */
 const PLAN_BOXES=[['planIdea','idea',['premise']],['planHero','hero',['mainCharacter']],['planConflict','conflict',[]],['planSetting','setting',['world']],['planPlot','plot',['plotOutline']],['planCast','cast',['characters','characterList']],['planChapters','chapters',['chapterIdeas','chapterOutline']],['planPoints','points',['plotPoints','continuity']]];
 const SERVER_PLAN_NAMES=['mainCharacter','plotOutline','characters','chapterIdeas','plotPoints'];
+/* The line put on books the bots wrote. It says nothing about the story, so it never counts as a story note. */
+function isStockBlurb(v){return typeof v==='string'&&/^\s*A seriali[sz]ed novel written by StoryVerse\.\s*New chapters are added regularly\.?\s*$/i.test(v)}
 function planText(v){
  if(v===undefined||v===null)return '';
  if(Array.isArray(v))return v.map((x,i)=>{
@@ -835,7 +837,7 @@ function planText(v){
 function loadPlanBoxes(p){
  planLoaded={};
  for(const [id,key,names] of PLAN_BOXES){
-  const from=[key,...names].find(n=>planText(p?.[n]).trim())||key,text=planText(p?.[from]);
+  const from=[key,...names].find(n=>planText(p?.[n]).trim()&&!isStockBlurb(planText(p[n])))||key,found=planText(p?.[from]),text=isStockBlurb(found)?'':found;
   const el=$(id);if(!el)continue;el.value=text;planLoaded[key]={from,shown:el.value,raw:p?.[key]};
  }
 }
@@ -868,8 +870,8 @@ function writeExtraPlan(p){
 }
 function syncPlanMirrors(){document.querySelectorAll('[data-mirror]').forEach(m=>{const src=$(m.dataset.mirror);if(src)m.value=src.value});if(typeof refreshWriteStrip==='function')refreshWriteStrip()}
 /* Pools have no box on this screen. What was typed there stays saved with its story, and is never sent to the assistant. */
-function planForAI(plan){const out={...plan};for(const k of Object.keys(out))if(k.startsWith('pool'))delete out[k];return out}
-function currentStoryContext(){const plan=planForAI(readStoryPlan());return {storyId:editingId,title:$('storyTitle')?.value?.trim()||'Untitled',genre:$('storyGenre')?.value||'Other',description:$('storyDesc')?.value?.trim()||'',plan,chapterTitle:plan.chapterTitle,manuscript:$('storyBody')?.value||''};}
+function planForAI(plan){const out={...plan};for(const k of Object.keys(out))if(k.startsWith('pool')||isStockBlurb(out[k]))delete out[k];return out}
+function currentStoryContext(){const plan=planForAI(readStoryPlan());return {storyId:editingId,title:$('storyTitle')?.value?.trim()||'Untitled',genre:$('storyGenre')?.value||'Other',description:isStockBlurb($('storyDesc')?.value)?'':$('storyDesc')?.value?.trim()||'',plan,chapterTitle:plan.chapterTitle,manuscript:$('storyBody')?.value||''};}
 function writeStoryPlan(p){if(p===undefined)p=NEW_STORY_PLAN;writeExtraPlan(p);loadPlanBoxes(p);if($('novelTone'))setSelectValue('novelTone',p?.tone||'');if($('novelPOV'))setSelectValue('novelPOV',p?.pov||'Third person omniscient');if($('novelTense'))setSelectValue('novelTense',p?.tense||'Past tense');if($('novelContentLevel'))setSelectValue('novelContentLevel',p?.contentLevel||'Clean');if($('novelPacing'))setSelectValue('novelPacing',p?.pacing||'');if($('novelAudience'))setSelectValue('novelAudience',p?.audience||'Adult');if($('novelLength'))setSelectValue('novelLength',p?.length||p?.bookLength||'Full-length novel');if($('chapterTitle'))$('chapterTitle').value=p?.chapterTitle||p?.chapterHeading||'Chapter 1';const f={...(p?.format||{})};if(f.layout!=='Plain page')f.layout='Printed book';/* older stories saved the old default, not a choice */for(const [key,id,def] of [['layout','formatLayout','Printed book'],['font','formatFont','Serif'],['screenSize','formatScreenSize',18],['printSize','formatPrintSize',11],['pageSize','formatPageSize','A5'],['margins','formatMargins',20],['screenAlignment','formatScreenAlignment','Left'],['printAlignment','formatPrintAlignment','Justified'],['screenParagraphs','formatScreenParagraphs','Blank line'],['printParagraphs','formatPrintParagraphs','First-line indent'],['chapterHeadingStyle','formatChapterHeading','Number and title, centred']]){const el=$(id);if(el)setSelectValue(id,f[key]??def)}applyManuscriptFormat();syncPlanMirrors()}
 
 function newStory(){clearEditor();store('sv_active_story',null);skipActiveDraftRestore=true;go('write')}
@@ -2270,7 +2272,7 @@ function addSimpleAutosaveStatus(){
 </script>
 
 <script src="./assets/screens.js?v=7"></script>
-<script src="./assets/writing-tools.js?v=10"></script>
+<script src="./assets/writing-tools.js?v=11"></script>
 <script src="./assets/look.js?v=5"></script>
 <script src="./assets/recovery.js?v=3"></script>
 <script src="./assets/bot-approvals.js?v=7"></script>
