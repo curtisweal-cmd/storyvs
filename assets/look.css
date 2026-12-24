@@ -116,11 +116,9 @@ body:has(#write.active) .hd-dots{display:grid;place-items:center;width:40px;heig
 #wsFocus::before{content:"";width:16px;height:16px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='1.800'%3E%3Cpath d='M1 5V1h4M11 1h4v4M15 11v4h-4M5 15H1v-4'/%3E%3C/svg%3E")}
 .dock{border:0;border-radius:0;background:none;overflow:visible}
 .ai-row{grid-template-columns:minmax(0,1.62fr) repeat(4,minmax(0,1fr)) 28px;gap:5px;margin:0 3px 5px;padding:6px;border:1.5px solid;border-image:none;border-radius:14px;background:linear-gradient(100deg,#0c0112,#171115 30%,#09080d) padding-box,linear-gradient(110deg,#8c58a8,#c4a179 45%,#8c58a8 75%,#c4a179) border-box;border-color:transparent;box-shadow:0 0 8px #8646cb40}
-.ai-me{display:flex;align-items:center;gap:4px;min-width:0;padding-right:5px;border-right:1px solid #9a72b8}
-.ai-me svg{flex:none;width:22px;height:22px;fill:#c58cff;filter:drop-shadow(0 0 4px #8646cb)}
-.ai-me b{display:block;font:600 11.5px/1.1 var(--title);letter-spacing:-.3px;color:var(--gold-bright)}.ai-me em{display:block;margin-top:2px;font:italic 400 10px/1.15 var(--title);color:#bcb0c0}
 .ai-row button{min-height:56px;padding:2px 0;border:1px solid #a98d62;background:linear-gradient(180deg,#262026,#171717);font-size:11.5px;font-weight:500}
 .ai-row button .ic{width:22px;height:22px;color:var(--gold)}
+.ai-row .ai-play{flex-direction:row;gap:7px;border-color:var(--gold);background:linear-gradient(180deg,#6713da,#4f0db7);font-size:16px;font-weight:700}.ai-row .ai-play .ic{color:#fff}
 .ai-row button:last-child{align-self:center;width:28px;min-height:44px;border:0;border-radius:99px;background:#171115}
 .fmt{margin:0;border:0;border-top:1px solid #675a4b;border-radius:14px 14px 0 0;background:#0b0b0b;color:#d7d7d9}
 .fmt button{height:48px;font:500 21px var(--title)}.fmt #fmUndo,.fmt button[aria-label=Italic],.fmt #fmAlign,.fmt .fm-ch{color:var(--gold-bright)}.fmt #fmRedo:not(:disabled){color:var(--gold-bright)}
@@ -133,9 +131,9 @@ body:has(#write.active) .hd-dots{display:grid;place-items:center;width:40px;heig
 .ws-tabs button{display:none}.ws-tabs button:first-child{display:grid;place-items:center;width:17px;height:84px;border:1.5px solid;border-left:0;border-radius:0 11px 11px 0}
 .ws-tabs span{display:none}.ws-tabs button::after{content:"";width:8px;height:8px;border:solid var(--gold-bright);border-width:2.500px 2.500px 0 0;transform:translateX(-2px) rotate(45deg)}
 /* Keyboard open: keep the page and both bars, drop the rest */
-.ws-kb .strip{display:none}.ws-kb .dock{border-radius:0;background:#060606}.ws-kb .ai-me em{display:none}
+.ws-kb .strip{display:none}.ws-kb .dock{border-radius:0;background:#060606}
 .ws-focus .strip{display:none}.ws-focus #write{padding:0!important}
-@media(max-width:374px){.strip{gap:7px;padding:7px 6px}.ai-me em{font-size:9.5px}.ai-row{gap:4px;padding:5px}.ai-row button{font-size:11px}.logo b{font-size:23px}}
+@media(max-width:374px){.strip{gap:7px;padding:7px 6px}.ai-row{gap:4px;padding:5px}.ai-row button{font-size:11px}.logo b{font-size:23px}}
 @media(min-width:760px){.big4.three{grid-template-columns:repeat(3,1fr)}.bnr{aspect-ratio:3.2}}
 
 .pnl.go,#bioBox,.pnl.go .pnl-h{padding:10px 12px}.pnl.go .pnl-h{margin:0;padding:0;border:0;background:none}
@@ -146,6 +144,6 @@ body:has(#write.active) .hd-dots{display:grid;place-items:center;width:40px;heig
 .story-menu{background:linear-gradient(180deg,#161625,#0d0d16)!important}
 .lib-top{display:flex;gap:10px;margin-top:6px}#storySearch{flex:1;min-width:0;width:auto;margin:0}.lib-top .btn{flex:none;padding:0 16px;min-height:48px}
 #write .strip input:is(.long,.longer){font-size:var(--fit,13px)}
-@media(max-width:374px){#pageName.long{font-size:17px}.ai-me svg{width:18px;height:22px}.ai-me{gap:2px;padding-right:3px}.ai-me b{font-size:11px}}
+@media(max-width:374px){#pageName.long{font-size:17px}}
 .fmt button:is([aria-label=Bold],[aria-label=Underline],[aria-label="Bullet list"],:last-child){color:#d7d7d9}.fmt button:last-child .ic{fill:#d7d7d9}
 .story-menu .story-menu-grid button:not(.danger){background:linear-gradient(180deg,#1c1432,#131220);border-color:#675f86}
