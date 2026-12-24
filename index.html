@@ -377,6 +377,7 @@ h1,h2,h3,h4{font-weight:600}
 <div class="balance"><div><div class="small">Signed in as</div><div id="acctWho" style="font-weight:700;word-break:break-all"></div></div><div style="text-align:right"><div class="small">AI credits</div><div class="bignum" id="creditCount">–</div></div></div>
 <p class="small" style="margin:12px 0 6px">Each AI action uses 1 credit. Free accounts start with 5.</p>
 <div class="packs" id="packList"><p class="small">Loading credit packs…</p></div>
+<details id="creditHistory" style="margin-top:10px" ontoggle="if(this.open)loadCreditHistory()"><summary style="cursor:pointer;font-weight:700">Credit history</summary><div id="creditHistoryList"></div></details>
 <p class="small" id="payNote" style="margin-top:8px">Checkout opens in a new tab. When you're done, come back here and your credits update on their own.</p>
 <button class="btn secondary" id="membershipManage" style="width:100%;display:none;margin-top:8px" onclick="manageMembership()">Manage membership</button>
 <div class="profilebox" id="backupBox" style="margin:14px 0 12px"><h3 style="margin:0 0 4px">Back up my stories</h3><p class="small">Saves every story you own, with its boxes and saved versions, to this phone.</p><button type="button" class="btn secondary" id="backupBtn" onclick="downloadBackup()">Download backup</button> <button type="button" class="btn ghost" onclick="downloadBackup(true)">Readable copy</button></div>
@@ -1304,7 +1305,7 @@ function lastCreditsFor(id){try{return lastCredits?.user===id?lastCredits.n:null
 function renderAcct(){let on=!!sb;
  $('notConnected').style.display=on?'none':'block';
  $('acctOut').style.display=on&&!me&&authChecked?'block':'none';$('acctPending').style.display=on&&!me&&!authChecked?'block':'none';$('acctIn').style.display=on&&me?'block':'none';
- if(me){$('acctWho').textContent=me.email||myName();loadWallet();loadPacks();loadMembership();loadCreatorEarnings();checkAdmin()}else{loadCreatorEarnings();isAdmin=false;$('adminBtn').style.display='none';if($('botApprovalsBox'))$('botApprovalsBox').style.display='none';if($('botApprovalList'))$('botApprovalList').innerHTML='';if($('botApprovalCount'))$('botApprovalCount').textContent=''}
+ if(me){$('acctWho').textContent=me.email||myName();loadWallet();loadPacks();loadMembership();loadCreatorEarnings();checkAdmin()}else{$('creditHistory').open=false;$('creditHistoryList').innerHTML='';loadCreatorEarnings();isAdmin=false;$('adminBtn').style.display='none';if($('botApprovalsBox'))$('botApprovalsBox').style.display='none';if($('botApprovalList'))$('botApprovalList').innerHTML='';if($('botApprovalCount'))$('botApprovalCount').textContent=''}
  $('coinCount').textContent=me?(lastCreditsFor(me.id)??'…')+' coins':authChecked||!on?'Log in':'…';setSaveLabel()}
 // Keep StoryVerse's account UI synchronized with Supabase session changes.
 if(sb){
@@ -1376,6 +1377,13 @@ function manageMembership(){billingAction('portal')}
 async function loadWallet(force){if(!sb||!me)return;if(!force&&Date.now()-walletAt<3000)return;walletAt=Date.now();
  let {data,error}=await sb.from('wallets').select('balance').eq('user_id',me.id).maybeSingle();
  if(!error)setCredits(data?data.balance:0)}
+// One line for each time a balance changed. The database lets people read their own lines, and an admin everyone's.
+async function creditLines(uid){
+ const {data,error}=await sb.from('coin_transactions').select('*').eq('user_id',uid).order('id',{ascending:false}).limit(100);if(error)throw error;
+ return data.length?data.map(x=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)"><div style="min-width:0"><div style="word-break:break-word">${escapeHtml(x.reason||'Credit change')}</div><div class="small">${escapeHtml(new Date(x.created_at).toLocaleString())}</div></div><div style="text-align:right;white-space:nowrap"><b>${x.amount>0?'+':'−'}${Math.abs(Number(x.amount)||0)}</b><div class="small">${Number(x.balance_after)||0} left</div></div></div>`).join('')+(data.length===100?'<p class="small">Showing the last 100.</p>':''):'<p class="small">No credit changes recorded yet.</p>';
+}
+async function loadCreditHistory(){const box=$('creditHistoryList');if(!sb||!me){box.innerHTML='';return}const who=me.id;box.innerHTML='<p class="small">Loading…</p>';
+ try{const html=await creditLines(who);if(me?.id===who)box.innerHTML=html}catch(e){console.warn('Credit history:',e.message);if(me?.id===who)box.innerHTML='<p class="small">Your credit history could not load. Please try again.</p>'}}
 async function loadPacks(){if(packsLoaded)return;if(!PAYMENTS_OPEN){$('packList').innerHTML='<p class="small">You can buy credits from launch day.</p>';$('payNote').textContent='';return}
  try{let r=await fetch(SUPABASE_URL+'/functions/v1/payments/packs',{headers:{apikey:SUPABASE_KEY}});
   let j=await r.json();payOn=!!j.payments;let cur=(j.currency||'cad').toUpperCase();
@@ -1938,10 +1946,10 @@ async function adminLoad(){$('adminBody').innerHTML='<p class="small">Loading…
   sb.from('ideas').select('*').order('created_at',{ascending:false}).limit(300),
   sb.from('art').select('*').order('created_at',{ascending:false}).limit(300),
   sb.from('purchases').select('*').order('created_at',{ascending:false}).limit(300)]);
- const pl=await sb.from('storyverse_subscriptions').select('user_id,status,current_period_end').limit(500);
+ const [pl,lg]=await Promise.all([sb.from('storyverse_subscriptions').select('user_id,status,current_period_end').limit(500),sb.from('story_log').select('*').order('id',{ascending:false}).limit(300)]);
  const err=[pr,wa,st,id,ar,pu].find(r=>r.error);
  if(err){$('adminBody').innerHTML='<div class="notice">Could not load admin data: '+escapeHtml(err.error.message)+'</div>';return}
- adminData={profiles:pr.data,wallets:wa.data,stories:st.data,ideas:id.data,art:ar.data,purchases:pu.data,plus:pl.error?null:pl.data,views:{}};
+ adminData={profiles:pr.data,wallets:wa.data,stories:st.data,ideas:id.data,art:ar.data,purchases:pu.data,plus:pl.error?null:pl.data,log:lg.error?[]:lg.data,views:{}};
  try{const vw=await sb.from('story_views').select('story_id,viewed_at').order('viewed_at',{ascending:false}).limit(5000);if(!vw.error)(vw.data||[]).forEach(v=>{const o=adminData.views[v.story_id]||(adminData.views[v.story_id]={n:0,last:v.viewed_at});o.n++})}catch(e){}
  adminRender()}
 function adminTab(t){adminAt=t;document.querySelectorAll('#adminTabs .tabbtn').forEach(b=>b.classList.toggle('on',b.dataset.at===t));adminRender()}
@@ -1959,7 +1967,7 @@ function adminRender(){const approvals=adminAt==='approvals',rewards=adminAt==='
   b.innerHTML=`<div class="admin-tiles">${tile(d.profiles.length,'People','people')}${tile(d.stories.length,'Stories','stories')}${tile(cr,'Credits people hold','people')}${tile(salesTotal(real),'Sales, real money','sales')}${tile(tests,'Test purchases','sales')}${tile(recoveryCopies().length,'Recovery copies','recovery')}</div>${aBtn('↻ Refresh','adminLoad()')}`;return}
  if(adminAt==='activity'){const rows=activityItems();b.innerHTML=rows.length?rows.slice(0,80).map(x=>aRow(x.what,x.who+' · '+new Date(x.at).toLocaleString(),x.btn)).join(''):'<div class="empty">Nothing has happened yet.</div>';return}
  if(adminAt==='people'){b.innerHTML=d.profiles.length?d.profiles.map(p=>{const w=d.wallets.find(x=>x.user_id===p.id);const bal=w?w.balance:0,plus=plusKind(p.id);
-   return aRow(escapeHtml(p.name||'(no name)'),`${plus==='free'?'<b>Free Plus</b> · ':plus==='paid'?'<b>Paid Plus</b> · ':plus==='unknown'?'Plus could not load · ':''}${bal} credits · joined ${aDate(p.created_at)} · ${d.stories.filter(s=>s.user_id===p.id).length} stories`,aBtn('Give credits',`adminGiveCredits('${p.id}')`)+aBtn('Set credits',`adminCredits('${p.id}',${bal})`)+(plus==='free'?aBtn('Remove Plus',`adminPlus('${p.id}',false)`,1):plus==='none'?aBtn('Give Plus',`adminPlus('${p.id}',true)`):''))}).join(''):'<div class="empty">No profiles yet.</div>';return}
+   return aRow(escapeHtml(p.name||'(no name)'),`${plus==='free'?'<b>Free Plus</b> · ':plus==='paid'?'<b>Paid Plus</b> · ':plus==='unknown'?'Plus could not load · ':''}${bal} credits · joined ${aDate(p.created_at)} · ${d.stories.filter(s=>s.user_id===p.id).length} stories`,aBtn('Give credits',`adminGiveCredits('${p.id}')`)+aBtn('Set credits',`adminCredits('${p.id}',${bal})`)+(plus==='free'?aBtn('Remove Plus',`adminPlus('${p.id}',false)`,1):plus==='none'?aBtn('Give Plus',`adminPlus('${p.id}',true)`):'')+aBtn('Credit history',`adminHistory('${p.id}')`))+`<div class="card" id="hist-${p.id}" hidden style="padding:4px 11px 8px"></div>`}).join(''):'<div class="empty">No profiles yet.</div>';return}
  if(adminAt==='stories'){b.innerHTML=d.stories.length?d.stories.map(s=>aRow(escapeHtml(s.title||'Untitled'),`${s.ai_generated?'✦ AI · ':''}${escapeHtml(s.author||aName(s.user_id))} · ${escapeHtml(s.genre||'')} · ${s.published?'Published':'Draft'} · ${aDate(s.updated_at)}${d.views[s.id]?` · 👁 ${d.views[s.id].n} reads, last ${new Date(d.views[s.id].last).toLocaleString()}`:' · 👁 0 reads'}`,
    aBtn(s.published?'Unpublish':'Publish',`adminPublish(${s.id},${!s.published})`)+aBtn('Delete',`adminDelete('stories',${s.id})`,1))).join(''):'<div class="empty">No stories yet.</div>';return}
  if(adminAt==='sales'){const real=d.purchases.filter(x=>!isTestSale(x));b.innerHTML=`<p class="small">Real money: <b>${salesTotal(real)}</b> from ${real.length} purchase${real.length===1?'':'s'}. Test purchases are marked and not counted.</p>`+(d.purchases.length?d.purchases.map(x=>aRow(`${escapeHtml(x.pack||'Credit pack')} · ${x.credits} credits`,`${isTestSale(x)?'<b>TEST</b> · ':''}${escapeHtml(aName(x.user_id))} · $${((x.amount||0)/100).toFixed(2)} ${escapeHtml((x.currency||'').toUpperCase())} · ${aDate(x.created_at)}`)).join(''):'<div class="empty">No purchases yet.</div>')}}
@@ -1969,6 +1977,7 @@ function activityItems(){
  const d=adminData;if(!d)return[];const e=escapeHtml,out=[];
  d.profiles.forEach(p=>out.push({at:p.created_at,what:'Joined StoryVerse',who:e(p.name||'(no name)')}));
  d.stories.forEach(x=>out.push({at:x.updated_at,what:(x.published?'Published story changed: ':'Draft changed: ')+e(x.title||'Untitled'),who:e(aName(x.user_id))}));
+ d.log.forEach(x=>out.push({at:x.created_at,what:({published:'Published: ',hidden:'Unpublished: ',deleted:'Deleted: '}[x.action]||'Changed: ')+e(x.title||'Untitled'),who:'By '+(x.actor_id?e(aName(x.actor_id)):'the server')+(x.actor_id===x.owner_id?'':' · story by '+e(aName(x.owner_id)))}));
  d.purchases.forEach(x=>out.push({at:x.created_at,what:(isTestSale(x)?'Test purchase: ':'Bought ')+Number(x.credits||0)+' credits',who:e(aName(x.user_id))}));
  d.ideas.forEach(x=>out.push({at:x.created_at,what:'Shared an idea: '+e(String(x.text||'').slice(0,140)),who:e(x.author||aName(x.user_id)),btn:aBtn('Delete',`adminDelete('ideas',${Number(x.id)})`,1)}));
  d.art.forEach(x=>out.push({at:x.created_at,what:'Shared art: '+e(x.title||'Untitled'),who:e(x.author||aName(x.user_id)),btn:aBtn('Delete',`adminDelete('art',${Number(x.id)})`,1)}));
@@ -2018,6 +2027,8 @@ async function adjustCredits(uid,amount,reason){
 // Free Plus is given here and nowhere else. The database checks this is an admin and leaves paid memberships alone.
 function plusKind(uid){if(!adminData.plus)return 'unknown';const x=adminData.plus.find(r=>r.user_id===uid);
  return !x?'none':x.status==='beta'?'free':['active','trialing','past_due','unpaid','incomplete','paused'].includes(x.status)?'paid':'none'}
+async function adminHistory(uid){const box=$('hist-'+uid);if(!box)return;if(!box.hidden){box.hidden=true;return}box.hidden=false;box.innerHTML='<p class="small">Loading…</p>';
+ try{box.innerHTML=await creditLines(uid)}catch(e){box.innerHTML='<p class="small">Could not load: '+escapeHtml(e.message)+'</p>'}}
 let plusBusy=false;
 async function adminPlus(uid,on){
  if(plusBusy)return;const name=aName(uid);
