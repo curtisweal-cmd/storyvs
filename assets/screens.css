@@ -44,12 +44,13 @@
 .back{margin:8px 0}
 
 /* Hub */
-.big4{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.big4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
 .big4 button{display:flex;align-items:center;gap:10px;min-height:66px;padding:8px 12px;border:1px solid;border-radius:14px;color:#fff;font:700 17px/1.12 var(--title);text-align:left;box-shadow:var(--lift-btn)}
-.big4 .ic{width:28px;height:28px}
+.big4 .ic{flex:none;width:28px;height:28px}
+@media(max-width:374px){.big4 button{gap:7px;padding:8px;font-size:15px!important}.big4 .ic{width:22px;height:22px}}
 .b-v{background:linear-gradient(#5f20bd,#321070);border-color:#a274f5!important}.b-b{background:linear-gradient(#1c4d9c,#161625);border-color:#5b93ee!important}
 .b-g{background:linear-gradient(#168238,#0a4a20);border-color:#40d673!important}.b-o{background:linear-gradient(#a26107,#653803);border-color:#f0ab3b!important}
-@media(min-width:760px){.big4{grid-template-columns:repeat(4,1fr)}}
+@media(min-width:760px){#forumButtons .big4{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .prj{display:grid;grid-template-columns:104px minmax(0,1fr);gap:13px}
 .prj>img{width:104px;height:138px;object-fit:cover;border:1px solid #7a72a8;border-radius:12px}
 .prj h4{margin:0 0 3px;font:700 21px/1.12 var(--title);overflow-wrap:anywhere}
@@ -127,16 +128,8 @@ body:has(#write.active) .writer-float{display:none!important}
 @media(max-width:759px){
  #community .two{display:flex;flex-direction:column}#community .two>div{display:contents}
  .o1{order:1}.o2{order:2}.o3{order:3}.o4{order:4}.o5{order:5}
- .go{display:grid;grid-template-columns:92px minmax(0,1fr) 34px;gap:2px 13px;align-items:center;position:relative;padding:10px}
- .go .pnl-h{grid-area:1/2;margin:0;padding:0;border:0;align-self:end}.go .pnl-h .ic{display:none}.go .pnl-h h3{font-size:20px}
- .go .jn{display:contents}.go img{grid-area:1/1/3/2;width:92px;height:74px}.go p{grid-area:2/2;align-self:start;font-size:14px;color:var(--muted)}
- .go .btn{grid-area:1/3/3/4;width:34px;min-height:34px;height:34px;padding:0;border-radius:50%!important;font-size:0;position:static;transform:none!important}
- .go .btn::before{content:"";position:absolute;inset:0;border-radius:16px}
- .go .btn::after{content:"";display:block;width:9px;height:9px;margin:auto;border:solid #fff;border-width:2.500px 2.500px 0 0;transform:translateX(-2px) rotate(45deg)}
- .go:active{border-color:var(--gold)}
 }
 .later{display:grid;gap:10px}.later div{display:flex;align-items:center;gap:10px;font-size:15px}.later .soon{margin-left:auto}.later .ic{color:#b98aff}
-@media(max-width:759px){.go .pnl-h{gap:0}}
 .bw-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.bw-head strong{font-size:17px;color:var(--gold)}
 .bw-headbtns{display:flex;gap:6px}.bw-headbtns button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:12px;min-height:34px}
 .bw-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}.bw-seg button{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:12px;padding:10px;font-weight:700;min-height:44px}.bw-seg button.on{background:var(--gold);color:#201a10;border-color:var(--gold)}
@@ -189,9 +182,7 @@ body:has(#settings.active) .writer-float{display:none!important}
 .bnr.art{--pic:url(./art/banner-pegasus.webp)}
 .pnl,.lib-card{border-color:#6b61a8}
 .pnl-h h3,.lib-card h3{text-shadow:0 1px 0 #000}
-.big4.three{grid-template-columns:1fr 1fr}.big4.three .b-b{grid-column:1/-1}
-@media(min-width:760px){.big4.three{grid-template-columns:repeat(3,1fr)}.big4.three .b-b{grid-column:auto}}
-#collaborationForums .hint{margin-bottom:12px}#community,#collaborationForums,#forumPosts,#settingsTop{scroll-margin-top:12px}
+#collaborationForums .hint{margin-bottom:12px}#community,#forumButtons,#settingsTop{scroll-margin-top:12px}
 #bioBox summary{min-height:30px;font:700 22px/1.4 var(--title);color:#fff}#bioBox label{display:block;margin-top:10px}#bioBox .field{width:100%}
 /* Library: the same painted books, a little smaller */
 #storySearch{display:block;width:100%;margin:4px 0 0}
