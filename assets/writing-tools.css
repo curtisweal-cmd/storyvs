@@ -32,6 +32,14 @@
 /* Assistant: Undo stays in view at the top, and the whole menu keeps clear of the keyboard. */
 .assistant-top{position:sticky;top:-14px;z-index:2;margin:-14px -14px 10px;padding:14px 14px 4px;background:#161625;border-radius:18px 18px 0 0}
 .assistant-top .ws-undo{margin-bottom:6px}
+/* Talk to the assistant: in the opened menu only. While typing, the other tools step aside so the box stays in view. */
+.chat-ask{display:flex;gap:8px;align-items:stretch;margin-bottom:10px}.chat-ask .field{flex:1;min-width:0;height:64px;min-height:64px!important;margin:0!important;padding:9px 11px;font-size:16px;line-height:1.35;resize:none}
+.chat-ask .btn{flex:none;width:78px;min-height:64px;margin:0;padding:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.chat-ask .btn small{font-size:12px;font-weight:500}.chat-ask .btn:disabled{opacity:.5}
+.chat-log{max-height:min(42dvh,380px);margin-bottom:10px;padding:2px;overflow-y:auto;overscroll-behavior:contain;font-size:16px;line-height:1.5}
+.chat-log>div{margin:0 0 9px;padding:9px 12px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere}.chat-log .mine{margin-left:36px;background:#4f0db7;color:#fff}.chat-log .theirs{margin-right:12px;border:1px solid var(--rule);background:#0d0d16}
+.chat-log .change{border:1px solid var(--gold);background:#0d0d16}.chat-log .change b{display:block;color:var(--gold-bright);font-size:14px}.chat-log .change p{margin:2px 0 8px}.chat-log .change .btn{width:100%;margin:2px 0 0;white-space:normal}.chat-log .change .btn:disabled{opacity:.65}
+.writer-float-menu:has(#chatText:focus) :is(.ws-undo,.assistant-page,.assistant-head .small){display:none}
+.writer-float-menu:has(#chatText:focus) .chat-log{max-height:calc(var(--seen,100dvh) - 220px)}.ws-top .writer-float-menu:has(#chatText:focus) .chat-log{max-height:calc(46dvh - 170px)}
 .assistant-voice{display:flex;align-items:center;gap:10px;margin:-2px 0 4px;padding:0 4px}
 .assistant-voice label{margin:0!important;flex:none}
 .assistant-voice select{flex:1;min-width:0;width:auto;height:44px;margin:0;padding:0 10px;font-size:16px;color:#fff;background:#171717;border:1px solid #a98d62;border-radius:10px;text-overflow:ellipsis}
