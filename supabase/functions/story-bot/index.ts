@@ -15,7 +15,7 @@ import {
   workerTimeLeftMs,
 } from "../_shared/ai.ts";
 import {
-  buildPromptContext,
+  buildPromptContext as baseBuildPromptContext,
   mergeStoryPlan,
   DEFAULT_FORMAT,
   normalizeStoryContext,
@@ -24,6 +24,13 @@ import {
 } from "../_shared/story-context.ts";
 import { getConfig } from "../_shared/config/chapterLengthConfig.ts";
 import chapterLengthConfig from "../_shared/config/chapter-length.config.json" with { type: "json" };
+import {
+  cleanWheelSettings,
+  rulesReminder,
+  wheelGuidanceBlock,
+  withRules,
+  type WheelSettings,
+} from "../_shared/writing-rules.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -82,17 +89,63 @@ const MAX_REWRITES = Math.max(6, Number(env("BOT_MAX_REWRITES") || 6));
 const NOVEL_LENGTH_CHAPTERS = Number(env("BOT_NOVEL_LENGTH_CHAPTERS") || 12);
 const ABANDON_AFTER_HOURS = Number(env("BOT_ABANDON_AFTER_HOURS") || 72);
 
-const WRITER_SYSTEM =
+const WRITER_SYSTEM = withRules(
   "You are a prize-calibre novelist writing original long-form fiction for StoryVerse. "
   + "Write vivid, well-paced prose with a distinct human voice, grounded sensory detail, subtext in dialogue "
   + "and characters with agency. Never copy or retell an existing work. Avoid interchangeable speeches, "
-  + "filler, repetitive beats and exposition dumps. Output only finished prose.";
-const PLANNER_SYSTEM =
+  + "filler, repetitive beats and exposition dumps. Output only finished prose.");
+const PLANNER_SYSTEM = withRules(
   "You are a story architect. Return only valid JSON, with no markdown fences or commentary. "
-  + "Every field must be specific to the premise rather than generic.";
-const REVISION_SYSTEM =
+  + "Every field must be specific to the premise rather than generic.");
+const REVISION_SYSTEM = withRules(
   "You are a novelist revising a chapter to an editor's notes. Return only revised prose. "
-  + "Preserve everything the editor did not ask you to change and maintain continuity.";
+  + "Preserve everything the editor did not ask you to change and maintain continuity.");
+
+/** What the owner picked for this batch. It is kept with the batch, so every step and restart uses it. */
+type OwnerPick = { story_id: number | null; new_book: boolean; wheel: WheelSettings | null };
+function cleanPick(raw: Record<string, unknown>): OwnerPick {
+  const id = Number(raw.story_id);
+  const story_id = Number.isSafeInteger(id) && id > 0 ? id : null;
+  return { story_id, new_book: story_id === null && raw.new_book === true, wheel: cleanWheelSettings(raw.wheel) };
+}
+const DB_BOT: Record<BotId, string> = { "dark-fantasy": "dark_fantasy", romance: "contemporary_romance" };
+
+/** The unpublished stories the owner can hand to a bot, and any batch that stopped part way. */
+async function ownerBooks(owner: string) {
+  const { data: rows, error } = await admin.from("stories")
+    .select("id,title,genre,body,updated_at").eq("user_id", owner).eq("published", false)
+    .order("updated_at", { ascending: false }).limit(200);
+  if (error) throw new Error("Could not read your stories: " + error.message);
+  const { data: novels, error: novelError } = await admin.from("novels")
+    .select("story_id,bot_id,updated_at").eq("user_id", owner).is("deleted_at", null)
+    .order("updated_at", { ascending: false }).limit(200);
+  if (novelError) throw new Error("Could not read the bots' books: " + novelError.message);
+  const botFor = (id: unknown): BotId | null => {
+    const found = (novels || []).find((novel: Record<string, unknown>) => String(novel.story_id) === String(id));
+    return found ? (found.bot_id === DB_BOT.romance ? "romance" : "dark-fantasy") : null;
+  };
+  const books = (rows || []).filter((row: Record<string, unknown>) => String(row.body || "").trim())
+    .map((row: Record<string, unknown>) => ({
+      story_id: Number(row.id), title: String(row.title || "Untitled"), genre: String(row.genre || ""),
+      words: countWords(String(row.body)), bot: botFor(row.id), updated_at: row.updated_at,
+    }));
+  const unfinished = [];
+  for (const bot of Object.keys(DB_BOT) as BotId[]) {
+    const { data: latest, error: batchError } = await admin.from("bot_batches")
+      .select("idempotency_key,status,review_state,blocked_reason,chapters_written,locked_until,working_state")
+      .eq("bot_id", DB_BOT[bot]).order("started_at", { ascending: false }).limit(1).maybeSingle();
+    if (batchError) throw new Error("Could not read the unfinished batches: " + batchError.message);
+    const state = (latest?.working_state || {}) as Record<string, unknown>;
+    const run = String(latest?.idempotency_key || "").match(/^[a-z-]+:manual:([a-zA-Z0-9-]{8,40})$/);
+    if (!latest || !run || !["running", "blocked"].includes(latest.status) || latest.review_state === "owner_rejected") continue;
+    unfinished.push({
+      bot, run_id: run[1], title: String(state.title || "New book"), chapters_written: Number(latest.chapters_written || 0),
+      working: latest.status === "running" && !!latest.locked_until && Date.parse(latest.locked_until) > Date.now(),
+      reason: latest.blocked_reason || null,
+    });
+  }
+  return { books, unfinished };
+}
 
 type ReviewResult = {
   findings?: Record<string, unknown>;
@@ -372,6 +425,7 @@ async function runStep(req: Request): Promise<Response> {
         idempotency_key: key,
         run_window: new Date().toISOString(),
         review_state: "pending",
+        working_state: manualRun ? { owner_pick: cleanPick(request) } : {},
       }).select("batch_id,status,chapters_written").single();
       if (error) throw new Error("Could not open a batch record: " + error.message);
       batch = data;
@@ -391,6 +445,13 @@ async function runStep(req: Request): Promise<Response> {
     const savedState = batchStateRow?.working_state && typeof batchStateRow.working_state === "object"
       ? batchStateRow.working_state as Record<string, unknown>
       : {};
+    // A batch saved by an older version has no pick, and carries on as it did.
+    const pick = cleanPick((savedState.owner_pick || {}) as Record<string, unknown>);
+    const wheelText = wheelGuidanceBlock(pick.wheel);
+    // Every prompt and every review built from the story context carries the author's
+    // wheel instructions and a closing reminder of the 20 core rules.
+    const buildPromptContext = (ctx: StoryContext) =>
+      [baseBuildPromptContext(ctx), wheelText, rulesReminder()].filter(Boolean).join("\n\n");
     const hasCheckpoint = typeof savedState.stage === "string" && savedState.stage.length > 0;
     let workingState: Record<string, unknown> = hasCheckpoint ? savedState : {};
     let continuable: Record<string, unknown> | null = null;
@@ -439,7 +500,33 @@ async function runStep(req: Request): Promise<Response> {
     } else {
       const cutoff = new Date(Date.now() - ABANDON_AFTER_HOURS * 3600 * 1000).toISOString();
       continuable = null;
-      if (request.force_new !== true) {
+      let picked: Record<string, unknown> | null = null;
+      if (pick.story_id !== null) {
+        const { data: row, error: pickError } = await admin.from("stories")
+          .select("id,title,genre,body,published").eq("id", pick.story_id).eq("user_id", owner).maybeSingle();
+        if (pickError) throw new Error("Could not read the story you picked: " + pickError.message);
+        if (!row) throw new Error("The story you picked is no longer there. Pick another one.");
+        if (row.published === true) throw new Error("The story you picked is published. Unpublish it before a bot adds to it.");
+        if (!String(row.body || "").trim()) throw new Error("The story you picked has no writing in it yet.");
+        picked = row;
+        const { data: novelRow, error: pickNovelError } = await admin.from("novels")
+          .select("novel_id,story_id,title,bot_id,planned_chapters,updated_at")
+          .eq("story_id", pick.story_id).eq("user_id", owner).is("deleted_at", null)
+          .order("updated_at", { ascending: false }).limit(1).maybeSingle();
+        if (pickNovelError) throw new Error("Could not read the story's bot record: " + pickNovelError.message);
+        if (novelRow && novelRow.bot_id !== botDbId) throw new Error("That story belongs to the other bot. Pick that bot to carry it on.");
+        continuable = novelRow;
+        if (!continuable) {
+          // One of the owner's own stories: approving needs a record of which bot is allowed to add to it.
+          const record = { bot_id: botDbId, status: "approved", story_id: pick.story_id, user_id: owner, genre: String(row.genre || spec.genre), planned_chapters: NOVEL_LENGTH_CHAPTERS, status_detail: "Picked by owner" };
+          const name = String(row.title || "Untitled");
+          let made = await admin.from("novels").insert({ ...record, title: name }).select("novel_id,story_id,title").single();
+          // A bot's titles must be different from each other, so a second one carries its story number.
+          if (made.error?.code === "23505") made = await admin.from("novels").insert({ ...record, title: `${name} (${pick.story_id})` }).select("novel_id,story_id,title").single();
+          if (made.error) throw new Error("Could not hand the story to the bot: " + made.error.message);
+          continuable = made.data;
+        }
+      } else if (!pick.new_book && request.force_new !== true) {
         const { data, error: novelReadError } = await admin
           .from("novels")
           .select("novel_id,story_id,title,planned_chapters,updated_at")
@@ -476,11 +563,12 @@ async function runStep(req: Request): Promise<Response> {
         if (storyRow.published === true) throw new Error("Published manuscripts are locked against autonomous bot edits.");
         const canonicalBody = String(storyRow.body || "");
         const latestBody = String(latestVersion?.body || canonicalBody);
-        if (latestBody !== canonicalBody) {
+        // Approving compares against the live story, so a picked story may be newer than its last saved version.
+        if (!picked && latestBody !== canonicalBody) {
           throw new Error("Manuscript conflict: latest saved version differs from the live story body. No bot changes were applied.");
         }
         existingBody = canonicalBody;
-        const savedPlan = (latestVersion?.story_plan || storyRow.story_plan || {}) as Record<string, unknown>;
+        const savedPlan = ((picked ? storyRow.story_plan : latestVersion?.story_plan || storyRow.story_plan) || {}) as Record<string, unknown>;
         context = toContext(savedPlan, title, String(storyRow.genre || spec.genre), description);
         plan = { ...savedPlan };
         planChapters = Array.isArray(savedPlan.chapterOutline)
@@ -499,10 +587,11 @@ async function runStep(req: Request): Promise<Response> {
 
 Return ONLY JSON with: title, blurb, premise, setting, hero, conflict, characters (array of named characters with roles and wants), chapters (three objects with number, title, goal and beats), world, continuity, pov, tense and audience.
 The three chapter plans must escalate and have distinct purposes. Avoid recycled plots and titles.
-${usedTitles.length ? "Do not reuse these titles: " + usedTitles.join("; ") : ""}`;
+${usedTitles.length ? "Do not reuse these titles: " + usedTitles.join("; ") : ""}
+${wheelText}`;
         // Each request does one AI job and saves it, so a new plan is never lost to the time limit.
         const savePlanStep = async (step: Record<string, unknown>) => {
-          const { error } = await admin.from("bot_batches").update({ working_state: step, locked_until: null }).eq("batch_id", batchId);
+          const { error } = await admin.from("bot_batches").update({ working_state: { ...step, owner_pick: pick }, locked_until: null }).eq("batch_id", batchId);
           if (error) throw new Error("Could not save the plan: " + error.message);
           return json({ bot, batch_id: batchId, status: "running", stage: "plan", chapters_written: 0, chapters_planned: CHAPTERS_PER_BATCH, continue: true });
         };
@@ -635,13 +724,15 @@ Return ONLY valid JSON with: title, blurb, premise, setting, hero, conflict, cha
         };
       }
 
-      startNumber = chapterNumberFromBody(existingBody) + 1;
+      // Writing with no chapter headings counts as chapter 1.
+      startNumber = (chapterNumberFromBody(existingBody) || (existingBody.trim() ? 1 : 0)) + 1;
       endNumber = startNumber + CHAPTERS_PER_BATCH - 1;
 
       if (storyId !== null) {
         priorText = existingBody;
         workingState = {
           stage: "continuation_plan_generate",
+          owner_pick: pick,
           spent_before: spentBefore,
           story_id: storyId,
           novel_id: novel?.novel_id || null,
@@ -673,6 +764,7 @@ Return ONLY valid JSON with: title, blurb, premise, setting, hero, conflict, cha
       priorText = existingBody;
       workingState = {
         stage: "write",
+        owner_pick: pick,
         spent_before: spentBefore,
         story_id: storyId,
         novel_id: novel?.novel_id || null,
@@ -1252,10 +1344,11 @@ Return the complete revised chapter. Preserve everything else and keep about the
       cost_cents_actual: spentAfter - spendBeforeForBatch,
       working_state: {
         stage: "awaiting_approval",
+        owner_pick: pick,
         story_id: storyId,
         user_id: owner,
         title,
-        genre: spec.genre,
+        genre: storyId === null ? spec.genre : context.genre || spec.genre,
         description: description || context.description,
         story_plan: storyPlan,
         versions,
@@ -1363,13 +1456,14 @@ Deno.serve(async (req) => {
   const authorization = req.headers.get("Authorization") || "";
   const token = authorization.replace(/^Bearer\s+/i, "");
   const body = await req.clone().json().catch(() => ({})) as Record<string, unknown>;
-  const isRunAction = body.action === "status" || body.action === "pause" || body.background === true;
+  const isRunAction = body.action === "books" || body.action === "status" || body.action === "pause" || body.background === true;
   if (!isRunAction) return await runStep(req);
 
   // Starting, watching and pausing a run in the background: the signed-in owner only.
   try {
     const { data: signedIn } = token ? await admin.auth.getUser(token) : { data: null };
     if (!signedIn?.user || signedIn.user.id !== await ownerAccount()) return json({ error: "Not authorised." }, 401);
+    if (body.action === "books") return json(await ownerBooks(signedIn.user.id));
     const bot = String(body.bot || "");
     const runId = String(body.run_id || "").replace(/[^a-zA-Z0-9-]/g, "").slice(0, 40);
     if (!["romance", "dark-fantasy"].includes(bot) || runId.length < 8) return json({ error: "Start a batch from the Approvals tab." }, 400);
@@ -1419,6 +1513,8 @@ Deno.serve(async (req) => {
 
     const work = runAndContinue(req.url, authorization, {
       bot, manual: true, run_id: runId, chained: body.chained === true, link: Number(body.link || 0), background: true,
+      // Only the first step uses these: they are saved with the new batch.
+      ...(body.chained !== true ? cleanPick(body) : {}),
     });
     (globalThis as unknown as { EdgeRuntime?: { waitUntil(task: Promise<unknown>): void } }).EdgeRuntime?.waitUntil(work);
     return json({ started: true }, 202);
