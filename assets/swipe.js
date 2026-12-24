@@ -72,6 +72,4 @@ document.addEventListener('touchend',e=>{
  const far=Math.abs(x)>=FAR&&Math.abs(x)>SLANT*Math.abs(y)&&(e.timeStamp-s.at<=SLOW||s.moving&&Math.abs(x)>innerWidth*.3);
  if(far&&canGo(dir)){letGo(false);swipe(dir)}else letGo(true);
 },{passive:true});
-// Get the two background pictures ready early, so the first swipe doesn't wait for them.
-addEventListener('load',()=>setTimeout(()=>{for(const n of['hub-tall','castle-tall']){const i=new Image();i.src=`./assets/ui/${n}.webp`;i.decode?.().catch(()=>{})}},1500));
 }
