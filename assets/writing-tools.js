@@ -319,8 +319,33 @@ async function runPlot(wish){
 /* ---- Story boxes: show what this story has, and fill the rest from it ---- */
 // About how many letters fit each box. The AI writes to this. An author may go over: the counter says so and nothing is cut.
 const BOX_LIMITS={planPlot:3000,planChapters:2000,planCast:800,planSetting:400,planLowPoint:300,planPoints:300,planContinuity:300,planHistories:300,storyDesc:200,planIdea:200},BOX_LIMIT=150;
-const limitOf=el=>BOX_LIMITS[el.dataset.mirror||el.id]||BOX_LIMIT,fillLimit=el=>Math.min(el.id==='planCast'?500:300,limitOf(el));
+const limitOf=el=>BOX_LIMITS[el.dataset.mirror||el.id]||BOX_LIMIT,fillLimit=el=>Math.min({planCast:300,planPlot:300,storyDesc:200}[el.id]||150,limitOf(el));
 const boxEmpty=el=>!el.value.trim()||isStockBlurb(el.value);
+/* Names in the Characters box get a comma between them, in what the AI fills in and in what the author types. Nothing else is touched. */
+const NOT_A_PERSON=/^(?:the|a|an|and|or|of|in|on|to|his|her|their|my|mr|mrs|ms|miss|dr|sir|lady|lord|king|queen|prince|princess|captain|uncle|aunt|old|young|little|big)$/i;
+function nameCommas(text,story=$('storyBody').value){
+ const esc=w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),known={};
+ // A name is a word the story writes with a capital in the middle of a sentence.
+ const isName=w=>known[w.toLowerCase()]??=!NOT_A_PERSON.test(w)&&new RegExp('[\\p{Ll},;] '+esc(w[0].toUpperCase()+w.slice(1))+'(?![\\p{L}])','u').test(story);
+ const lines=text.split('\n'),last=lines.findLastIndex(l=>l.trim());
+ return lines.map((line,i)=>{
+  const words=line.trim().split(/\s+/);
+  // "Jimmy Tommy" is two people when the story knows both names and never puts them side by side.
+  if(words.length>1&&words.length<9&&words.every(w=>/^[\p{L}’'\u2011-]+$/u.test(w)&&isName(w)))line=words.reduce((all,w,k)=>all+(new RegExp(esc(words[k-1])+' '+esc(w),'i').test(story)?' ':', ')+w);
+  return i<last&&/[\p{L}\p{N})"”’]\s*$/u.test(line)?line.trimEnd()+',':line;
+ }).join('\n');
+}
+function peopleList(text,limit){
+ // One list on one line: Name (who they are), Name (who they are).
+ const people=text.split(/\n+|;\s*/).map(l=>l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/,'').replace(/[\s.,;]+$/,'').trim()).filter(Boolean);
+ const one=people.length<2?nameCommas(people[0]||''):people.map(l=>{const m=l.match(/^([^,:()–—]{2,40}?)\s*(?:,|:|\s[-–—])\s+([^()]+)$/);return m&&people.length>1&&!/,\s*\p{Lu}/u.test(l)?m[1]+' ('+m[2]+')':l}).join(', ');
+ if(one.length<=limit)return one;const cut=one.lastIndexOf('), ',limit);return cut>0?one.slice(0,cut+1):one;
+}
+function shortNote(text,limit){
+ // A long run of facts joined with semicolons keeps the first ones that fit.
+ text=wholeSentences(text,limit);if(text.length<=limit||!text.includes(';'))return text;
+ const cut=text.lastIndexOf(';',limit);return cut>0?text.slice(0,cut).trim()+'.':text;
+}
 function wholeSentences(text,limit){
  // Too long: keep the sentences that fit. The first one always stays whole.
  text=text.trim();if(text.length<=limit)return text;
@@ -381,7 +406,7 @@ function refreshBoxes(){
  document.querySelectorAll('[data-fill]').forEach(b=>{if(!b.disabled)b.hidden=!emptyBoxes(b.dataset.fill).length&&!emptyPicks().length});
 }
 // The boxes, pacing and format describe one book, so each answer has to fit all the others.
-const LINKED='First settle, without writing it down, one clear line for the whole book: who it is about, what they want, what stands in the way and what they could lose. Take it from the chapters. Every answer serves that one line, and together they read as one story, not a list of separate ideas. Each answer holds only its own thing, in plain words, and does not repeat what belongs in another box. The characters box starts with the main character, one short line for each person, such as “A young baker who wants to win back her father’s shop.” Give the name as well. What stands in the way goes under the problem, not there. The big idea says what happens in this book, never how it was published. The boxes, format and pacing describe one book, so they must agree with each other and with every box the author already filled in: same names, same events in the same order and the same ending. Point to the exact people, places and objects named in the other boxes.';
+const LINKED='First settle, without writing it down, one clear line for the whole book: who it is about, what they want, what stands in the way and what they could lose. Take it from the chapters. Every answer serves that one line, and together they read as one story, not a list of separate ideas. Each answer holds only its own thing, in plain words, and does not repeat what belongs in another box. The characters box is one list with a comma between people and the main character first, written as Name (who they are in a few words), Name (who they are in a few words). What stands in the way goes under the problem, not there. The big idea says what happens in this book, never how it was published. The boxes, format and pacing describe one book, so they must agree with each other and with every box the author already filled in: same names, same events in the same order and the same ending. Point to the exact people, places and objects named in the other boxes.';
 const emptyBoxes=group=>[...document.querySelectorAll('#wsBody_'+group+' textarea:not([data-optional])')].filter(boxEmpty);
 const optionsOf=id=>[...$(id).options].map(o=>o.value).filter(Boolean);
 function emptyPicks(){
@@ -405,7 +430,7 @@ async function fillPlanFromStory(group='plot'){
  if(!await askFirst('Fill in from my story?','The AI reads this story and fills or chooses '+n+' empty part'+(n===1?'':'s')+'. It never changes what you set. This uses 1 credit.','Fill '+n+' part'+(n===1?'':'s')+' · 1 credit'))return;
  const btns=[...document.querySelectorAll('[data-fill="'+group+'"]')],label=btns[0].textContent,open=storyOpens;btns.forEach(b=>{b.disabled=true;b.textContent='Reading your story…'});aiBusy('Reading your story…');
  try{
-  const content='These are blank story notes. Fill in each one with one plain, specific sentence, or a short list where the note asks for several things, using facts from the manuscript. The number in {curly brackets} is the most words it may have. Fewer is better. Do not copy the curly brackets. For things that have not happened yet, give the most fitting next step for this exact story. '+LINKED+' Keep every [[number]] marker exactly as it is and write the answer after it.\n\n'+[...empty.map(b=>b.options?pickLine(b)+'. If none of them fits, answer with one short sentence instead':'[['+b.n+']] '+b.name+(b.hint?' ('+b.hint+')':'')+' {'+Math.round(b.max/7.5)+'}'),...picks.map(pickLine)].join('\n');
+  const content='These are blank story notes. Fill in each one with one plain, specific sentence, or a list of three or four things where the note asks for several, using facts from the manuscript. The number in {curly brackets} is the most words it may have. Fewer is better. Do not copy the curly brackets. For things that have not happened yet, give the most fitting next step for this exact story. '+LINKED+' Keep every [[number]] marker exactly as it is and write the answer after it.\n\n'+[...empty.map(b=>b.options?pickLine(b)+'. If none of them fits, answer with one short sentence instead':'[['+b.n+']] '+b.name+(b.hint?' ('+b.hint+')':'')+' {'+Math.round(b.max/7.5)+'}'),...picks.map(pickLine)].join('\n');
   const found=markedAnswers(await askAI({mode:'assist',action:'fill in',section:'Story notes',content,words:700,ask:'Fill in the numbered story notes for this story. Return every marker with its answer.'}));
   if(open!==storyOpens)throw new Error('You opened another story, so nothing was filled in.');
   // If the answer was cut off, leave its unfinished last box empty instead of saving half a sentence.
@@ -413,7 +438,7 @@ async function fillPlanFromStory(group='plot'){
   let done=0;
   for(const b of empty){
    let t=String(found[b.n]||'');for(const lead of [b.name,'('+b.hint+')'])if(t.toLowerCase().startsWith(lead.toLowerCase()))t=t.slice(lead.length).replace(/^[\s:.\-–—]+/,'');
-   t=wholeSentences(t.replace(/^\s*\{\d+[^}]*\}[\s:.\-–—]*|\s*\{\d+[^}]*\}\s*$/g,''),b.max);
+   t=(b.id==='planCast'?peopleList:shortNote)(t.replace(/^\s*\{\d+[^}]*\}[\s:.\-–—]*|\s*\{\d+[^}]*\}\s*$/g,''),b.max);
    // A longer answer is the AI's own sentence, even when it holds the words of an option.
    if(b.options){const hit=pickedOption(b,t);if(hit&&t.length<=hit.length+12)t=hit}
    if(!t||isStockBlurb(t)||!boxEmpty($(b.id)))continue;fillBox(b.id,t);done++;
@@ -513,6 +538,11 @@ function showFontSample(){const p=$('fontSample');if(p){p.style.fontFamily=$('st
  for(const id of ['askBar','writerFloatMenu','wsDock'])$(id).addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault()});
 }
 ['select','keyup','pointerup','input','blur'].forEach(ev=>$('storyBody').addEventListener(ev,refreshPick));document.addEventListener('selectionchange',refreshPick);
+$('planCast').addEventListener('blur',()=>{
+ // Only when the author leaves the box, and each pair of names once, so a comma taken out on purpose stays out.
+ const el=$('planCast'),next=nameCommas(el.value);if(next===el.value||next===el.dataset.commas)return;
+ el.dataset.commas=next;el.value=next;el.dispatchEvent(new Event('input',{bubbles:true}));
+});
 document.querySelectorAll('.ws-drawer textarea').forEach(e=>e.addEventListener('input',refreshBoxes));$('storyBody').addEventListener('change',refreshBoxes);
 const goWriteBase=go;go=function(page,back){goWriteBase(page,back);if(!$('write').classList.contains('active'))closeAskBar()};
 chaptersSeen=chapterLines($('storyBody').value).length;refreshWriteStrip();refreshBoxes();showFontSample();
