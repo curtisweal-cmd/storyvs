@@ -31,10 +31,9 @@ window._packs=[];
 loadPacks=async()=>{$('packList').replaceChildren();$('payNote').textContent='Buying credits opens on launch day.'};
 buyPack=()=>showToast('Buying credits opens on launch day.');
 billingAction=async()=>showToast('Plus opens on launch day. No payment was taken.');
-activateBetaPlus=async()=>showToast('Plus opens on launch day.');
 loadMembership=async()=>{
  membershipActive=false;const buy=$('membershipBuy');buy.disabled=true;buy.textContent='Opens on launch day';buy.style.display='block';
- $('membershipManage').style.display='none';$('membershipBeta').style.display='none';
+ $('membershipManage').style.display='none';
 };
 loadMembership();loadPacks();
 </script>`, "preview stand-ins");
