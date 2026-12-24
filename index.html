@@ -405,7 +405,7 @@ h1,h2,h3,h4{font-weight:600}
 
 <section id="admin" class="page"><div class="section-head"><h2>Admin page</h2><button class="btn ghost" onclick="go('settings')">← Account</button></div>
 <p class="small">Only admins can see this. Changes here are live for everyone.</p>
-<div class="tabs" id="adminTabs"><button class="tabbtn on" data-at="overview" onclick="adminTab('overview')">Overview</button><button class="tabbtn" data-at="people" onclick="adminTab('people')">People</button><button class="tabbtn" data-at="rewards" onclick="adminTab('rewards')">Rewards</button><button class="tabbtn" data-at="activity" onclick="adminTab('activity')">Activity</button><button class="tabbtn" data-at="approvals" onclick="adminTab('approvals')">Bots<span id="botTabCount"></span></button><button class="tabbtn" data-at="stories" onclick="adminTab('stories')">Stories</button><button class="tabbtn" data-at="sales" onclick="adminTab('sales')">Sales</button><button class="tabbtn" data-at="recovery" onclick="adminTab('recovery')">Recovery</button></div>
+<div class="tabs" id="adminTabs"><button class="tabbtn on" data-at="overview" onclick="adminTab('overview')">Overview</button><button class="tabbtn" data-at="people" onclick="adminTab('people')">People</button><button class="tabbtn" data-at="rewards" hidden onclick="adminTab('rewards')">Rewards</button><button class="tabbtn" data-at="activity" onclick="adminTab('activity')">Activity</button><button class="tabbtn" data-at="approvals" onclick="adminTab('approvals')">Bots<span id="botTabCount"></span></button><button class="tabbtn" data-at="stories" onclick="adminTab('stories')">Stories</button><button class="tabbtn" data-at="sales" onclick="adminTab('sales')">Sales</button><button class="tabbtn" data-at="recovery" onclick="adminTab('recovery')">Recovery</button></div>
 <div id="adminBody"><p class="small">Loading…</p></div><div id="adminRewards" hidden></div><div id="adminApprovals" hidden><section class="profilebox" id="botApprovalsBox" style="display:none;margin-top:14px">
   <div class="row" style="justify-content:space-between;align-items:center;gap:10px">
     <h3 style="margin:0">Waiting for you <span class="small" id="botApprovalCount" style="margin-left:5px"></span></h3>
@@ -1836,7 +1836,12 @@ async function saveArt(){let file=$('artFile').files[0],title=$('artTitle').valu
  let reader=new FileReader();reader.onload=()=>{arts.unshift({title,type,data:reader.result});store('sv_arts',arts);$('artTitle').value='';$('artFile').value='';renderArts();showToast('Artwork added to this phone.')};reader.readAsDataURL(file)}
 function renderArts(){let all=[...cloudArts.map(a=>({title:a.title,type:(a.type||'Art')+' · by '+(a.author||'a creator'),src:/^https:\/\//i.test(a.image_url||'')?a.image_url:''})),...arts.map(a=>({title:a.title,type:a.type+' · on this phone',src:a.data}))].filter(a=>a.src);
  $('artGallery').innerHTML=all.length?'<h3>Gallery</h3><div class="grid">'+all.map(a=>`<div class="tile"><img src="${escapeHtml(a.src)}" alt="" loading="lazy" style="width:100%;height:130px;object-fit:cover"><div class="tile-body"><h3>${escapeHtml(a.title)}</h3><p>${escapeHtml(a.type)}</p></div></div>`).join('')+'</div>':'<div class="empty">The gallery is waiting for its first creation.</div>'}
+// Creator rewards are out of sight for now. Set this to true to bring back the Rewards tab on the Admin page.
+// This only hides them: rewards already recorded are kept, and the server still records new ones.
+const REWARDS_SHOWN=false;
+document.querySelector('#adminTabs [data-at=rewards]').hidden=!REWARDS_SHOWN;
 async function loadCreatorEarnings(){
+ if(!REWARDS_SHOWN)return;
  const credits=$('creatorRewardCredits'),views=$('creatorStoryViews'),activity=$('creatorRewardActivity');
  if(!credits||!views||!activity)return;
  if(!me||!sb){credits.textContent='—';views.textContent='—';activity.textContent='Sign in to load your creator activity.';return}
