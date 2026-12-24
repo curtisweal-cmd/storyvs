@@ -92,10 +92,13 @@ async function forGood(from,id,title){
  }catch(e){showToast('Could not delete: '+(e.message||'try again.'))}
  refresh();
 }
-const box=document.createElement('section');box.id='recoveryBin';box.className='card';box.style.cssText='padding:14px;margin-top:16px';
+const box=document.createElement('section');box.id='recoveryBin';box.className='card';box.style.cssText='padding:14px;margin-top:16px;scroll-margin-top:16px';
 box.innerHTML='<button type="button" class="btn secondary" id="recoveryToggle" aria-expanded="false" aria-controls="recoveryBody" style="width:100%"></button><div id="recoveryBody" hidden><p class="small" id="recoveryNote" style="margin:12px 0"></p><div id="recoveryList"></div></div>';
 $('storyList').after(box);
-$('recoveryToggle').onclick=()=>{open=!open;draw();if(open)refresh()};
+// The bin sits at the very bottom, so its stories open below the edge of the screen. Move the page to them,
+// and once more when the account's list arrives, unless the reader has scrolled or closed it meanwhile.
+const showBin=()=>{box.scrollIntoView({block:'start'});return scrollY};
+$('recoveryToggle').onclick=async()=>{open=!open;draw();if(!open)return;const at=showBin();await refresh();if(open&&Math.abs(scrollY-at)<2)showBin()};
 function row(from,id,title,genre,words,versions,expires){
  const el=document.createElement('div');el.className='recovery-row';el.style.cssText='padding:12px 0;border-top:1px solid #ffffff22';
  el.innerHTML='<b></b><div class="small" style="margin:4px 0 10px"></div><div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn">Bring it back</button><button type="button" class="btn ghost">Delete for good</button></div>';
