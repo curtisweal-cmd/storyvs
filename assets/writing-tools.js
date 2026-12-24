@@ -442,7 +442,7 @@ $('storyBody').addEventListener('blur',()=>{
 /* ---- Title and word count on the page ---- */
 const countBase=refreshWriteStrip;refreshWriteStrip=function(w){
  countBase(w);const n=chapterLines($('storyBody').value),text=$('storyBody').value,all=n.length+(n.length&&text.slice(0,n[0].at).trim()?1:0);
- $('wsChapters').textContent=all>1?' · '+all+' chapters':'';
+ $('wsChapters').textContent=Math.max(1,all);$('wsChapterWord').textContent=all>1?'chapters':'chapter';
  const t=$('storyTitle'),len=t.value.length;t.classList.toggle('long',len>20&&len<=30);t.classList.toggle('longer',len>30);
 };
 function showFontSample(){const p=$('fontSample');if(p){p.style.fontFamily=$('storyBody').style.fontFamily;p.style.fontSize=$('storyBody').style.fontSize}}
