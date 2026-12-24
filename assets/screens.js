@@ -16,29 +16,17 @@ function showView(page,view,fromBack){
  if(!fromBack)history.pushState({storyVersePage:page,view},'',location.href);
  window.scrollTo(0,0);
 }
+const menuAdminRow=()=>{$('menuAdmin').hidden=!isAdmin};
+const checkAdminBase=checkAdmin;checkAdmin=async function(){await checkAdminBase();menuAdminRow()};
 const goBase=go;
 go=function(page,fromBack=false){
- sideMenu(false);
  goBase(page,fromBack);
  const on=document.querySelector('.page.active')?.id;
+ if(on==='menu'){toggleWriterMenu(false);menuAdminRow()}
  if(on==='community')showView('community',location.hash==='#suggestions'?'ideas':'home',true);
  if(on==='settings')showView('settings','home',true);
 };
 window.addEventListener('popstate',e=>{const s=e.state;if(s?.view&&$(s.storyVersePage)?.classList.contains('active'))showView(s.storyVersePage,s.view,true)});
-
-/* ---- Menu that slides in from the left. Pull the gold tab, or tap Menu. ---- */
-function sideMenu(open){
- const d=$('sideMenu'),was=d.classList.contains('on');open=open===undefined?!was:open;if(open===was)return;
- d.classList.toggle('on',open);d.inert=!open;$('sideShade').hidden=!open;$('sideAdmin').hidden=!isAdmin;
- [$('menuBtn'),$('sideTab')].forEach(b=>b.setAttribute('aria-expanded',String(open)));
- if(open){wsDrawer();toggleWriterMenu(false);d.querySelector('.set button').focus({preventScroll:true})}
-}
-$('sideMenu').querySelector('.set').addEventListener('click',()=>sideMenu(false),true);
-{let from=null;
- const drag=(el,dir)=>{el.addEventListener('pointerdown',e=>{from=e.clientX});el.addEventListener('pointermove',e=>{if(from!==null&&(e.clientX-from)*dir>24){from=null;sideMenu(dir>0)}});['pointerup','pointercancel'].forEach(t=>el.addEventListener(t,()=>{from=null}))};
- drag($('sideTab'),1);drag($('sideMenu'),-1);$('sideTab').addEventListener('click',()=>sideMenu(true));
- document.addEventListener('keydown',e=>{if(e.key==='Escape')sideMenu(false)});
-}
 
 /* ---- Writing days: kept on this phone only ---- */
 const DAILY_GOAL=250;
