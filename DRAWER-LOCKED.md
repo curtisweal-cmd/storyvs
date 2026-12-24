@@ -8,13 +8,6 @@ Four groups on a full-height collapsible drawer at the left edge of the Writing 
 **Changed by Curtis on 24 December 2026:** the Pools group is taken out of the drawer. Pools already typed
 stay saved with their story, and the writing assistant never reads them. Section 4 below is no longer shown.
 
-**Also changed by Curtis on 24 December 2026:** fewer boxes. The drawer now has nine typed boxes, all in Plot:
-Short description, The big idea, Characters (Main character and Important characters joined), The problem /
-conflict, The world and setting (with World and World rules joined in), The plot, Chapter ideas, Plot points so
-far, and The ending. Format keeps its two choosers. Writing Rules is no longer a group:
-Pacing, Audience and Content moved to Plot, and Tone, Point of view, Tense, Dialogue and Ending are no longer shown. The other boxes in sections 1 and 3 are no longer shown:
-what was set in any of these stays saved with the story, and the writing assistant never reads it.
-
 ---
 
 ## The drawer
