@@ -19,13 +19,18 @@ function collect(){
   backup:get('sv_editor_backup',null),active:active&&active.replace(/^"|"$/g,''),
   ideas:get('sv_ideas',[]),arts:get('sv_arts',[]),days:get('sv_write_days',{}),name:text('sv_name'),about:text('sv_about')};
 }
+// iPhones before iOS 16.4 cannot squeeze. Their link is longer, and starts with PLAIN.
+const PLAIN='p.',canSqueeze=()=>typeof CompressionStream==='function'&&typeof DecompressionStream==='function';
 async function squeeze(data){
- const bytes=new Uint8Array(await new Response(new Blob([JSON.stringify(data)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+ const small=canSqueeze(),json=JSON.stringify(data);
+ const bytes=small?new Uint8Array(await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()):new TextEncoder().encode(json);
  let s='';for(let i=0;i<bytes.length;i+=32768)s+=String.fromCharCode(...bytes.subarray(i,i+32768));
- return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+ return (small?'':PLAIN)+btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 }
 async function open(packed){
+ const small=!packed.startsWith(PLAIN);if(!small)packed=packed.slice(PLAIN.length);
  const bytes=Uint8Array.from(atob(packed.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+ if(!small)return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
  return JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
 }
 // Returns {packed,left}: left names what did not fit. Stories are never left behind silently.

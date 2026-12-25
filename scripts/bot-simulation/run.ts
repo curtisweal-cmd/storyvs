@@ -1,7 +1,11 @@
 // Runs whole bot batches against a stand-in database and a stand-in AI, on a fake clock.
 // It checks that no single request passes the 150 seconds Supabase allows.
 //   sh scripts/bot-simulation/run.sh
-const G:any=globalThis;G.WORKER=0;let age=0;
+import { AsyncLocalStorage } from "node:async_hooks";
+// Every request started by the run is its own worker with its own age, and a worker does nothing more after 150 seconds.
+const als=new AsyncLocalStorage<{born:number}>();let mainWorker=0,warm=0;const inWorker=(old:number,f:()=>any)=>als.run({born:now-old},f);
+const dead=()=>{const w=als.getStore();return !!w&&now-w.born>150000};const never=new Promise<any>(()=>{});
+const G:any=globalThis;Object.defineProperty(G,"WORKER",{get:()=>als.getStore()?.born??mainWorker,set:(v:number)=>{mainWorker=v}});let age=0;
 // virtual clock
 let now=Date.parse("2026-12-23T15:00:00Z");const RD=Date;const q:{t:number,f:()=>void,id:number}[]=[];let nid=1;const imm=setImmediate;
 class VD extends RD{constructor(...a:any[]){super(...(a.length?a:[now]) as [any]);}static now(){return now}}G.Date=VD;
@@ -18,13 +22,13 @@ const table=(t:string)=>{let op="select",val:any;const run=()=>{writes.add(op+" 
  if(t==="stories")return x.id!==undefined?stories.filter(y=>y.id===Number(x.id)):stories;if(t==="novels"){if(op==="insert"){const row={novel_id:"n"+(novels.length+50),...val};novels.push(row);return[row]}return x.sid!==undefined?novels.filter(y=>y.story_id===Number(x.sid)):novels}if(t==="story_versions")return versions;return[]};
  const x:any={waiting:false};for(const m of["gte","in","neq","order","limit","not","is","lt","upsert"])x[m]=()=>x;x.eq=(c:string,v:any)=>{if(t==="bot_batches"&&c==="status"&&op==="select")x.waiting=true;if(c==="id")x.id=v;if(c==="story_id")x.sid=v;return x};
  x.select=()=>x;x.update=(v:any)=>{op="update";val=v;return x};x.insert=(v:any)=>{op="insert";val=v;return x};
- x.single=x.maybeSingle=async()=>({data:run()[0]||null,error:null});x.then=(f:any,g:any)=>Promise.resolve({data:run(),count:0,error:null}).then(f,g);return x};
+ x.single=x.maybeSingle=async()=>dead()?never:({data:run()[0]||null,error:null});x.then=(f:any,g:any)=>(dead()?never:Promise.resolve({data:run(),count:0,error:null})).then(f,g);return x};
 G.DB={from:table,rpc:async(n:string)=>{if(n!=="claim_story_bot_batch")throw new Error("rpc "+n);if(lockUntil>now)return{data:false,error:null};lockUntil=now+170000;return{data:true,error:null}},auth:{getUser:async(t:string)=>({data:{user:t==="jwt"?{id:OWNER}:null}})}};
 const ENV:any={SUPABASE_URL:"http://sb",SUPABASE_SERVICE_ROLE_KEY:"k",BOT_SCHEDULE_TOKEN:"tok",GROQ_API_KEY:"a",OPENROUTER_API_KEY:"b",GEMINI_API_KEY:"c",CLOUDFLARE_API_TOKEN:"d",CLOUDFLARE_ACCOUNT_ID:"e"};
 const H:any[]=[];G.Deno={env:{get:(k:string)=>ENV[k],toObject:()=>ENV},serve:(h:any)=>H.push(h)};
 let AI:(who:string,p:string,b?:any)=>Promise<any>;const calls:Record<string,number>={};
 const asked:any[]=[];let lose=0,starts=0;G.EdgeRuntime={waitUntil:(_:any)=>{}};
-G.fetch=async(url:string,init:any={})=>{ if(String(url).endsWith("/functions/v1/story-bot")){starts++;if(lose&&starts===lose)return new Response('{"started":true}',{status:202});G.WORKER=now;return H[0](new Request(url,{method:"POST",headers:init.headers,body:init.body}))} if(String(url).startsWith("http://sb/functions/v1/story-review")){return Promise.race([H[1](new Request(url,{method:"POST",headers:init.headers,body:init.body})),new Promise((_,j)=>init.signal?.addEventListener("abort",()=>j(init.signal.reason)))])}
+G.fetch=async(url:string,init:any={})=>{if(dead())return never; if(String(url).endsWith("/functions/v1/story-bot")){starts++;if(lose&&starts===lose)return new Response('{"started":true}',{status:202});return inWorker(warm,()=>H[0](new Request(url,{method:"POST",headers:init.headers,body:init.body})))} if(String(url).startsWith("http://sb/functions/v1/story-review")){return Promise.race([inWorker(0,()=>H[1](new Request(url,{method:"POST",headers:init.headers,body:init.body}))),new Promise((_,j)=>init.signal?.addEventListener("abort",()=>j(init.signal.reason)))])}
  const b=JSON.parse(init.body);const gem=String(url).includes("googleapis");const who=gem?"gemini":String(url).includes("groq")?"groq":String(url).includes("cloudflare")?"cloudflare":"openrouter";asked.push({who,model:gem?String(url).match(/models\/(.*?):/)![1]:b.model,body:b});calls[who]=(calls[who]||0)+1;
  const prompt=gem?b.contents[0].parts[0].text:b.messages[1].content;
  const r:any=await Promise.race([AI(who,prompt,b),new Promise((_,j)=>init.signal?.addEventListener("abort",()=>j(new DOMException("The signal has been aborted","AbortError"))))]);
@@ -60,7 +64,7 @@ const ask=async(auth:string,b:any)=>{const x:Response=await H[0](new Request("ht
 const seen=JSON.stringify(batch);const mine=await ask("jwt",{action:"list"});ok("owner gets the approval list",mine.status===200&&mine.batches.length===1&&mine.batches[0].working_state.versions.length===3);ok("listing changes nothing",JSON.stringify(batch)===seen);ok("others are refused",(await ask("someone",{action:"list"})).status===401&&(await ask("",{action:"list"})).status===401);
 age=70;for(const slow of [20000,45000]){reset();AI=async(who,p)=>{await sleep(slow);return{text:good(p,who)}};r=await drive(`14 warm worker, 70s old, AI takes ${slow/1000}s`);ok("each step ends before the worker does",r.worst+age<150);ok("finishes",r.last.status==="awaiting_approval")}
 age=0;
-const R={bot:"romance",manual:true,run_id:"12345678-abcd"};const call=async(b:any,auth="jwt")=>{G.WORKER=now;const x:Response=await H[0](new Request("http://x",{method:"POST",headers:{authorization:"Bearer "+auth},body:JSON.stringify({...R,...b})}));return{http:x.status,...await x.json()}};
+const R={bot:"romance",manual:true,run_id:"12345678-abcd"};const call=async(b:any,auth="jwt")=>{const x:Response=await inWorker(0,()=>H[0](new Request("http://x",{method:"POST",headers:{authorization:"Bearer "+auth},body:JSON.stringify({...R,...b})})));return{http:x.status,...await x.json()}};
 const until=async(f:(s:any)=>any,mins=240)=>{const end=now+mins*60000;let st:any;while(now<end){await sleep(30000);st=await call({action:"status"});if(f(st))return st}return st};
 reset();starts=0;AI=async(who,p)=>{await sleep(20000);return{text:good(p,who)}};console.log("\n15 started once, then the phone is gone");let t0=now,a=await call({background:true});ok("answers at once",a.http===202&&now-t0<2000);let st=await until(s=>s.status!=="running");ok("finishes by itself, held for approval",st.status==="reviewed"&&batch.review_state==="awaiting_approval"&&batch.working_state.versions.length===3);console.log(`  ${starts+1} steps in ${((now-t0)/60000).toFixed(0)} min`);ok("starting again does not write over it",(await call({background:true})).skipped==="already-ran");
 reset();starts=0;lose=4;console.log("\n16 one step never starts");await call({background:true});st=await until(s=>s.found&&!s.locked&&starts===4,10);await sleep(60000);const stuck=JSON.stringify(batch.working_state.stage);ok("waits, nothing lost",batch.status==="running");await call({background:true,chained:true});st=await until(s=>s.status!=="running");ok("app restarts it and it finishes",st.status==="reviewed");lose=0;
@@ -102,4 +106,15 @@ reset();stories=[{id:5,title:"Serial",genre:"Fantasy",description:"d",body:"Chap
 ok("carries on from chapter 5, held for approval",st.status==="reviewed"&&/Chapter 5 —/.test(batch.working_state.versions[0].body));ok("its summary and style reach every writer and checker",heard.filter(p=>/BOT SPECIALTY|Review this chapter/.test(p)).length>=6&&heard.filter(p=>/BOT SPECIALTY|Review this chapter/.test(p)).every(p=>/SUMMARY-OF-SERIAL/.test(p)&&/VOICE TAGS/.test(p)));
 reset();let cutBy="";AI=async(who,p)=>{await sleep(5000);if(/BOT SPECIALTY/.test(p)&&/CHAPTER 1:/.test(p)&&!cutBy){cutBy="x";return{text:w(1800,"CUT"),cut:true}}return{text:good(p,who)}};console.log("\n31 a reply that stops mid-sentence");await call({background:true,new_book:true});st=await until(s=>s.status!=="running");ok("another bot writes it whole",cutBy==="x"&&st.status==="reviewed"&&!/CUT/.test(batch.working_state.versions[0].body));
 reset();AI=normal;ok("a bot can be tried",(await call({action:"try_bot",id:"wren"})).ok===true);AI=async()=>({status:401,msg:"bad key"});const bad=await call({action:"try_bot",id:"wren"});ok("and says what is wrong",bad.ok===false&&/bad key/.test(bad.reason));for(const action of ["bots","drop_bot","try_bot","delete_check","set_aside"])ok("others cannot: "+action,(await call({action,id:"wren"},"x")).http===401);
+console.log("\n32 the phone is gone and a step is still going when its worker is stopped");
+for(const old of [0,45,70]){warm=old*1000;reset();starts=0;let hung=0;AI=async(who,p)=>{await sleep(5000);return{text:good(p,who)}};const realFetch=G.fetch;
+ // Two calls that ignore their time limit, as on 25 December: the worker is stopped in the middle of them.
+ G.fetch=async(url:string,init:any={})=>{if(/groq|cloudflare|googleapis|openrouter/.test(String(url))&&/BOT SPECIALTY/.test(String(init.body))&&[1,3].includes(++hung))return never;return realFetch(url,init)};
+ await call({background:true,new_book:true});st=await until(s=>s.status!=="running",90);G.fetch=realFetch;
+ ok(`worker ${old}s old: the next one takes over and the batch finishes`,st.status==="reviewed"&&batch.working_state.versions.length===3)}
+console.log("\n33 busy AI that uses up each worker's time");
+for(const old of [0,45,70]){warm=old*1000;reset();starts=0;const from=now,to=from+15*60000;AI=async(who,p)=>{if(now>from&&now<to&&/BOT SPECIALTY/.test(p)){if(who!=="gemini")return{status:429,msg:"rate limit"};await sleep(9e6)}await sleep(5000);return{text:good(p,who)}};
+ await call({background:true,new_book:true});st=await until(s=>s.status!=="running",120);ok(`worker ${old}s old: carries on by itself after`,st.status==="reviewed"&&now>to&&batch.working_state.versions.length===3)}
+warm=0;
+console.log("\n34 every step runs out of time");reset();starts=0;{const realFetch=G.fetch;G.fetch=async(url:string,init:any={})=>/groq|cloudflare|googleapis|openrouter/.test(String(url))?never:realFetch(url,init);await call({background:true,new_book:true});st=await until(s=>s.status!=="running",300);G.fetch=realFetch;ok("stops and says why",st.status==="blocked"&&/too slow/.test(st.reason))}
 pumping=false;console.log("\nAI calls",JSON.stringify(calls));process.exit(failed?1:0);
