@@ -26,14 +26,47 @@ SENTENCES
 - Do not use "not X, but Y" for effect, rows of one-line paragraphs, or a last line that sums up what it all meant.
 - Vary how sentences and paragraphs begin and how long they are. Do not start line after line with the same name or pronoun.
 - Leave out stock phrases: a breath they didn't know they were holding, a heart hammering against ribs, eyes that flicker, voices barely above a whisper, silence that is deafening, a shiver down the spine, air thick with anything, something shifting between them.
-- Keep the facts straight: who is in the room, what they hold, where they are hurt, what time it is, who knows which secret.`;
+- Keep the facts straight: who is in the room, what they hold, where they are hurt, what time it is, who knows which secret.
+
+THE SOUND TO AIM FOR. This is from a different book. Learn from how it works, and never reuse its people, objects, jokes or lines:
+<example>
+The ferry had gone. Nell stood on the slip with two suitcases and a cake tin, and Mr Pugh stood beside her holding the rope he had not thrown in time.
+
+"There's the four o'clock," he said.
+
+"It's Sunday."
+
+"There's that, too."
+
+She opened the tin. Most of the icing had stuck to the lid. She broke off a corner anyway and gave it to him, because he had carried the heavier case down from the road and had not mentioned his knee, which everybody in Port Averil knew about.
+
+"Could your nephew take me over?"
+
+"Could." Mr Pugh ate the cake slowly. "He'd want to know what's in the small case. He's like that. Took a fellow across in March and asked him all the way about his hat."
+
+"Books," said Nell.
+
+"Heavy, for books."
+
+The small case ticked. Neither of them looked at it.
+
+"I'll tell him books," Mr Pugh said, and he picked the case up again, further from his body than before.
+</example>
+Why it works: ordinary things carry the danger, people say less than they mean, the joke and the worry sit in the same line, and nobody's heart, breath or eyes are described.`;
 
 export const PLAN_GUIDE = `Make the plan easy to turn into scenes:
 - Give each chapter three to five beats, no more. Each beat is something that happens on the page: who wants what, who or what stops them, and what is different afterwards. No themes or summaries.
 - One beat in each chapter should surprise the reader and still make sense looking back.
 - Do not settle the book's main conflict in these chapters unless the author asked for it.
 - For every character give name, role, wants, fears and speech (how they talk, in one line, different from the others).
-- List each character once.`;
+- List each character once.
+Make it a book nobody else would have planned:
+- Give the main character a job or duty with its own tools and annoyances, a small everyday want beside the big one, and a fault that causes trouble in this chapter. They act on purpose; they do not just stumble on things.
+- Give the world one odd practical rule, and show what it does to ordinary life: what people queue for, cheat at, joke about and pay for.
+- The person standing in the way believes they are right, and has a good reason.
+- Write beats with exact objects, places and numbers. "She hides the jar in the flour bin, and her aunt decides to bake" is a beat. "Tension rises in the village" is not.
+- Pick names that suit this place and its people, plain or odd, as if from a parish register. Never use the names every machine picks: Elara, Kael, Kaelen, Lyra, Elias, Thorne, Silas, Aria, Mira, Mara, Seraphina, Vance, Blackwood, Oakhaven, Ravenwood, Whispering anything, Eternal anything.
+- No chosen ones, ancient evils, nameless hooded figures, or visions that explain the plot, unless the author asked for them.`;
 
 /** What a chapter is marked on. The marks are added up in code, so the total cannot be a guess. */
 export const CHAPTER_MARKS: Record<string, string> = {
@@ -72,9 +105,16 @@ export function scoreFromMarks(raw: unknown): number | null {
 }
 
 const STOCK: Array<[string, RegExp]> = [
+  ["white knuckles", /knuckles (?:\w+ ){0,3}(?:white|pale)|white-knuckled/gi],
+  ["a breath that hitches or catches", /breath(?:ing)? (?:\w+ ){0,2}(?:hitch|catch|caught)\w*/gi],
+  ["a racing or skipping heart", /(?:hearts?|pulse) (?:\w+ ){0,3}(?:rac(?:es|ed|ing)|skipp?(?:s|ed|ing)|lurch\w*|flutter\w*|sink\w*|sank)/gi],
+  ["a hollow ache", /(?:hollow|gnawing|sharp|dull|sudden) (?:\w+,? ){0,2}(?:ache|pang)/gi],
+  ["the world shattering or falling away", /world (?:\w+ ){0,3}(?:shatter|fell away|falls away|tilt|narrow|blur)\w*/gi],
+  ["the smell of ozone", /\bozone\b/gi],
+  ["knowing nothing will be the same", /(?:nothing would (?:ever )?be the same|(?:could|can)(?:not|n't| never) go back to being)/gi],
+  ["a predator or shroud of mist or dark", /(?:like|as) an? (?:\w+ )?(?:shroud|predator)/gi],
   ["a breath they had not realised they were holding", /breath (?:\w+ ){0,3}(?:had ?n[o']t|hadn’t|did ?n[o']t|didn’t) (?:\w+ )?(?:reali[sz]ed?|known?|knew)/gi],
   ["heart hammering or pounding", /hearts? (?:was |were )?(?:hammer|pound|thud|thunder)\w*/gi],
-  ["a heart that skips a beat", /hearts? skipp?(?:s|ed) a beat/gi],
   ["voice barely above a whisper", /(?:barely|scarcely|hardly) (?:\w+ ){0,2}a whisper/gi],
   ["something flickering in the eyes", /flicker(?:ed|s|ing)? (?:of \w+ )?(?:in|across|behind) (?:his|her|their) (?:eyes|face|gaze)/gi],
   ["deafening or heavy silence", /silence (?:\w+ ){0,3}(?:deafening|heavy|thick|stretched)|deafening silence/gi],
@@ -109,12 +149,18 @@ export function proseFaults(raw: string): string[] {
   const notes: string[] = [];
   const per = (count: number, size: number) => (count / words) * size;
 
-  const stock = STOCK.map(([name, pattern]) => ({ name, count: (text.match(pattern) || []).length })).filter((item) => item.count);
+  // The lines themselves go with the note. Told only "too many comparisons", a writer changes the wrong ones.
+  const show = (patterns: RegExp[], most: number) => {
+    const lines = text.split(/(?<=[.!?]["']?)\s+/).map((line) => line.trim()).filter((line) => patterns.some((pattern) => line.search(pattern) >= 0));
+    return lines.slice(0, most).map((line) => `\n    "${line.length > 160 ? line.slice(0, 160) + "…" : line}"`).join("");
+  };
+  const stock = STOCK.map(([name, pattern]) => ({ name, pattern, count: (text.match(pattern) || []).length })).filter((item) => item.count);
   const stockTotal = stock.reduce((sum, item) => sum + item.count, 0);
-  if (stockTotal >= 3) notes.push(`Stock phrases used ${stockTotal} times (${stock.map((item) => item.name).slice(0, 5).join("; ")}). Replace each with something only this character in this place would do.`);
+  if (stockTotal >= 3) notes.push(`Stock phrases used ${stockTotal} times (${stock.map((item) => item.name).slice(0, 5).join("; ")}). Replace each with something only this character in this place would do:${show(stock.map((item) => item.pattern), 10)}`);
 
-  const compared = (text.match(/\b(?:as if|as though|like an?|like the)\b/gi) || []).length;
-  if (compared >= 6 && per(compared, 200) > 1.5) notes.push(`${compared} comparisons ("like a…", "as if…") in ${words} words. Keep the best ${Math.max(3, Math.round(words / 250))} and cut the rest.`);
+  const COMPARED = /\b(?:as if|as though|like an?|like the)\b/gi;
+  const compared = (text.match(COMPARED) || []).length;
+  if (compared >= 6 && per(compared, 200) > 1.5) notes.push(`${compared} comparisons ("like a…", "as if…") in ${words} words. Keep the best ${Math.max(3, Math.round(words / 250))} and cut the rest from these lines:${show([COMPARED], 14)}`);
 
   const notBut = (text.match(/\b(?:was|were|is|did)(?:n't| not)\b[^.!?\n]{2,70}[.;,] (?:it|he|she|they|this|that) (?:was|were|is|did|simply)\b/gi) || []).length
     + (text.match(/\bnot (?:just |only |merely )?[^.,;!?\n]{2,40}, but\b/gi) || []).length;
@@ -153,3 +199,50 @@ export function proseFaults(raw: string): string[] {
 
 /** Marks taken off for the habits above, so a checker that likes everything cannot wave them through. */
 export const faultPenalty = (notes: string[]): number => Math.min(15, notes.length * 4);
+
+
+const STOCK_NAMES = /\b(?:Elara|Kael(?:en|an)?|Lyra|Elias|Thorne|Silas|Seraphina|Blackwood|Oakhaven|Ravenwood|Elowen|Isolde|Aldric|Eldoria|(?:Whispering|Eternal|Shattered|Forgotten) \p{Lu}\w+)\b/gu;
+
+/** Names that turn up in every machine-made story. The author's own words are never held against a plan. */
+export function planFaults(plan: unknown, authorWords = ""): string[] {
+  const found = [...new Set(JSON.stringify(plan || {}).match(STOCK_NAMES) || [])]
+    .filter((name) => !authorWords.toLowerCase().includes(name.toLowerCase()));
+  return found.length ? [`These names are in every machine-made story: ${found.join(", ")}. Give each person and place a new name that belongs to this book alone.`] : [];
+}
+
+/** The chapter without a heading of its own, since the app adds one. */
+export function withoutTitle(text: string, title: string): string {
+  const bare = (line: string) => line.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  let rest = text.trim();
+  for (let i = 0; i < 2; i++) {
+    const [first, ...others] = rest.split("\n");
+    const line = bare(first);
+    const heading = /^#{1,4}\s/.test(first) || (first.length < 90 && /^chapter (?:\d+|[a-z]+)\b/.test(line) && !/[.!?]["”']?\s*$/.test(first)) || (!!line && line === bare(title));
+    if (!heading || !others.join("").trim()) break;
+    rest = others.join("\n").trim();
+  }
+  return rest;
+}
+
+export const EDIT_FORMAT = `Reply with edits only, never the whole chapter. For each edit write exactly this:
+<<<OLD
+the passage to change, copied exactly from the draft (one to five sentences)
+===
+the new passage
+>>>
+Make between 6 and 20 edits. Each new passage must read smoothly with the lines around it, in the same tense and point of view, and must not repeat something said elsewhere in the draft. To add material, copy the line it goes after and then write that line again followed by the new paragraphs. To cut something, leave the new passage empty.`;
+
+/** Puts a writer's edits into the draft. An edit whose old passage is not in the draft, or is there twice, is left out. */
+export function applyEdits(draft: string, reply: string): { text: string; applied: number; missed: number } {
+  let text = draft, applied = 0, missed = 0;
+  const loose = (part: string) => part.trim().split(/\s+/).map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/['‘’]/g, "['‘’]").replace(/["“”]/g, "[\"“”]")).join("\\s+");
+  for (const [, before, after] of reply.matchAll(/<<<\s*OLD[ \t]*\n([\s\S]*?)\n===+[ \t]*\n?([\s\S]*?)\n?>>>/g)) {
+    const old = before.trim();
+    const hits = old.length < 12 ? [] : [...text.matchAll(new RegExp(loose(old), "g"))];
+    if (hits.length !== 1) { missed++; continue; }
+    const at = hits[0].index!;
+    text = text.slice(0, at) + after.trim() + text.slice(at + hits[0][0].length);
+    applied++;
+  }
+  return { text: text.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim(), applied, missed };
+}

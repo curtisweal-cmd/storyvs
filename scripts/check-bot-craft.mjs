@@ -1,7 +1,7 @@
 // The chapter marks add up honestly, and worn-out habits are caught without catching ordinary good prose.
 //   node --experimental-strip-types scripts/check-bot-craft.mjs
 import assert from "node:assert/strict";
-import { CHAPTER_MARKS, faultPenalty, proseFaults, scoreFromMarks } from "../supabase/functions/_shared/craft.ts";
+import { applyEdits, CHAPTER_MARKS, faultPenalty, planFaults, proseFaults, scoreFromMarks, withoutTitle } from "../supabase/functions/_shared/craft.ts";
 
 const marks = (value, change = {}) => ({ ...Object.fromEntries(Object.keys(CHAPTER_MARKS).map((area) => [area, { mark: value, quote: "q" }])), ...change });
 assert.equal(scoreFromMarks(marks(9)), 90);
@@ -42,4 +42,39 @@ The small case ticked. Neither of them looked at it. A gull walked up the slip, 
 
 Nell counted out what she had. Four pounds and a button. She put the button back in her pocket, then changed her mind and laid it with the coins, since it was a good one, brass, off a real uniform, and the boy might not have seen many. Mr Pugh kicked the wheel. The newspaper slid down and one eye opened, took in the suitcases, the tin and the money, and settled on the tin.`;
 assert.deepEqual(proseFaults(plain), [], "ordinary good prose is left alone");
+
+// A repair comes back as passages to swap. One that cannot be placed safely is left out, and nothing else moves.
+const draft = 'Nell opened the tin.\n\n“It’s Sunday,” she said. The gull sat down.\n\nThe gull sat down.\n\nMr Pugh waited by the wall.';
+const reply = `<<<OLD
+"It's Sunday,"  she said.
+===
+"Sunday," she said, and cost nobody $1 & nothing.
+>>>
+<<<OLD
+The gull sat down.
+===
+TWICE
+>>>
+<<<OLD
+A line that was never there.
+===
+MISSING
+>>>
+<<<OLD
+Mr Pugh waited by the wall.
+===
+>>>`;
+const mended = applyEdits(draft, reply);
+assert.equal(mended.applied, 2);
+assert.equal(mended.missed, 2, "a passage found twice, and one not found, are left out");
+assert.equal(mended.text, 'Nell opened the tin.\n\n"Sunday," she said, and cost nobody $1 & nothing. The gull sat down.\n\nThe gull sat down.');
+assert.deepEqual(applyEdits(draft, "no edits here"), { text: draft, applied: 0, missed: 0 });
+
+assert.equal(withoutTitle("Chapter 1: The Amber Toll\n\nThe glass was cold.", "The Amber Toll"), "The glass was cold.");
+assert.equal(withoutTitle("**Chapter One**\n# The Amber Toll\n\nThe glass was cold.", "The Amber Toll"), "The glass was cold.");
+assert.equal(withoutTitle("Chapter one of her life ended on a Tuesday.\n\nShe ate toast.", "Toast"), "Chapter one of her life ended on a Tuesday.\n\nShe ate toast.");
+
+assert.equal(planFaults({ hero: "Elara Vance", setting: "Oakhaven" }).length, 1);
+assert.deepEqual(planFaults({ hero: "Elara" }, "A girl called Elara keeps bees"), [], "a name the author chose is kept");
+assert.deepEqual(planFaults({ hero: "Nell", setting: "Port Averil" }), []);
 console.log("Chapter marks and habit checks: OK");

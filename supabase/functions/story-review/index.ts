@@ -16,7 +16,7 @@
 // Called only by story-bot, with BOT_SCHEDULE_TOKEN. Not a browser endpoint.
 
 import { BotsPaused, env, json, generate, ProviderUnavailable, workerTimeLeftMs, type Rest } from "../_shared/ai.ts";
-import { CHAPTER_MARKS, CHAPTER_TARGET, faultPenalty, MARKING_SCALE, proseFaults, scoreFromMarks } from "../_shared/craft.ts";
+import { CHAPTER_MARKS, CHAPTER_TARGET, faultPenalty, MARKING_SCALE, planFaults, proseFaults, scoreFromMarks } from "../_shared/craft.ts";
 import { withRules } from "../_shared/writing-rules.ts";
 
 // Every review is also a check against the shared 20 core writing rules.
@@ -172,8 +172,16 @@ Deno.serve(async (req) => {
           score = Math.max(0, total - faultPenalty(habits));
           verdict = score >= CHAPTER_TARGET && !blocking.length ? "approve" : "revise";
           const problems = Array.isArray(parsed.problems) ? parsed.problems : [];
-          parsed.problems = [...habits.map((note) => ({ issue: note, why: "Readers notice these habits.", fix: "Change it as described." })), ...problems];
+          parsed.problems = [...habits.map((note) => ({ issue: note, why: "Readers notice these habits.", fix: "Rewrite those lines so the habit is gone, in plain words that fit this person and place." })), ...problems];
           Object.assign(parsed, { score, verdict });
+        }
+        if (kind === "plan") {
+          const stock = planFaults(body.plan, String(body.story_context || "").split("AUTHOR'S DIRECTION")[1] || "");
+          if (stock.length) {
+            verdict = "revise";
+            parsed.problems = [...stock.map((issue) => ({ issue, why: "The reader has met these people before.", fix: "Rename them everywhere in the plan." })), ...(Array.isArray(parsed.problems) ? parsed.problems : [])];
+            Object.assign(parsed, { verdict });
+          }
         }
         if (!Number.isFinite(score)) throw new Error("Reviewer gave no score.");
         return json({
