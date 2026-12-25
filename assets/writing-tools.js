@@ -64,6 +64,7 @@ function toWritingPage(){
   const s=findStory(currentId);if(!canEdit(s)){showToast('You can only use AI writing on your own stories.');return false}
   if(String(editingId)!==String(s.id)){editStory(s.id);return true}
  }
+ if(editingId===null)keepBlank=true; // Never bring up an old story under an AI tool that was meant for a blank page.
  go('write');return true;
 }
 
