@@ -40,6 +40,13 @@ export const TEAM_SIZE = 7;
 /** Writes and repairs the chapters first when Google is off. It wrote the best free chapter in the test of 25 December 2026. */
 export const FIRST_WRITER = "wren";
 
+/**
+ * Asked only when no other bot can. Cloudflare gives 10,000 free units a day for all of its bots together. A chapter
+ * by Wren takes about 110 and one by Rowan about 1,000, and on 25 December 2026 Sable and Rowan used nearly all of them.
+ * They also flatten a chapter when they rewrite one, and mark too kindly.
+ */
+export const LAST_WRITERS: readonly string[] = ["sable", "rowan", "moss", "pip"];
+
 export function team(dropped: readonly string[] = []): Writer[] {
   return WRITERS.filter((writer) => !dropped.includes(writer.id)).slice(0, TEAM_SIZE);
 }

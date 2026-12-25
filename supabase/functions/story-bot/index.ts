@@ -27,8 +27,8 @@ import {
   randomizeMissingContext,
   type StoryContext,
 } from "../_shared/story-context.ts";
-import { CHAPTER_TARGET, CRAFT_GUIDE, PLAN_GUIDE } from "../_shared/craft.ts";
-import { FIRST_WRITER, botLabel, isWriter, team, WRITERS } from "../_shared/writers.ts";
+import { applyEdits, CHAPTER_TARGET, CRAFT_GUIDE, EDIT_FORMAT, PLAN_GUIDE, withoutTitle } from "../_shared/craft.ts";
+import { FIRST_WRITER, LAST_WRITERS, botLabel, isWriter, team, WRITERS } from "../_shared/writers.ts";
 import { seriesNote } from "../_shared/series.ts";
 import { getConfig } from "../_shared/config/chapterLengthConfig.ts";
 import chapterLengthConfig from "../_shared/config/chapter-length.config.json" with { type: "json" };
@@ -103,6 +103,8 @@ const MIN_REPLY_CHARS = 2000;
 const WRITER_MAX_TOKENS = Math.max(4500, Math.ceil(MAX_WORDS * 1.6));
 /** Repairs per chapter. If it still does not pass, the best draft is kept, flagged, and the batch goes on. */
 const MAX_REWRITES = BOT_LENGTH.max_rewrite_attempts;
+/** A whole chapter takes the best free writer over a minute, so it gets most of a step (150 s) before another bot is asked. */
+const PROSE_TIME = { budgetMs: 135000, attemptMs: 105000 };
 const NOVEL_LENGTH_CHAPTERS = Number(env("BOT_NOVEL_LENGTH_CHAPTERS") || 12);
 const ABANDON_AFTER_HOURS = Number(env("BOT_ABANDON_AFTER_HOURS") || 72);
 
@@ -116,6 +118,18 @@ const PLANNER_SYSTEM = withRules(
 const REVISION_SYSTEM = withRules(
   "You are a novelist revising a chapter to an editor's notes. Return only revised prose. "
   + "Preserve everything the editor did not ask you to change and maintain continuity.\n\n" + CRAFT_GUIDE);
+
+const EDIT_SYSTEM = withRules(
+  "You are a novelist fixing a chapter to an editor's notes, passage by passage. Return only the edits, in the format you are given.\n\n" + CRAFT_GUIDE);
+
+/** The chapter after a repair. Edits go into the draft; a bot that sent a whole chapter instead is taken at its word if it kept the length. */
+function afterRepair(draft: string, draftWriter: string, reply: { text: string; bot: string }, title: string): { text: string; writer: string } {
+  if (!draft) return { text: withoutTitle(reply.text, title), writer: reply.bot };
+  const edited = applyEdits(draft, reply.text);
+  if (edited.applied) return { text: edited.text, writer: draftWriter || reply.bot };
+  const whole = !/<<<|>>>/.test(reply.text) && countWords(reply.text) >= countWords(draft) * 0.85;
+  return whole ? { text: withoutTitle(reply.text, title), writer: reply.bot } : { text: draft, writer: draftWriter || reply.bot };
+}
 
 /** What the owner picked for this batch. It is kept with the batch, so every step and restart uses it. */
 type OwnerPick = {
@@ -139,8 +153,10 @@ function cleanPick(raw: Record<string, unknown>): OwnerPick {
 
 /** The next bot in turn leads the batch: it plans, writes and repairs. The others check its work. */
 async function nextLead(): Promise<string> {
-  const ready = team(await droppedBots()).filter(hasKey);
-  if (!ready.length) return "";
+  const all = team(await droppedBots()).filter(hasKey);
+  if (!all.length) return "";
+  const cheap = all.filter((writer) => !LAST_WRITERS.includes(writer.id));
+  const ready = cheap.length ? cheap : all;
   const { count } = await admin.from("bot_batches").select("batch_id", { count: "exact", head: true });
   return ready[(count ?? Math.floor(Math.random() * ready.length)) % ready.length].id;
 }
@@ -1081,13 +1097,13 @@ ${priorText ? "STORY SO FAR — continue from the exact ending; do not recap or 
 
 Write approximately ${TARGET_WORDS} words of finished prose, at least ${ASK_AT_LEAST} and never more than ${ASK_AT_MOST}. Share the words out between the beats before you start, so the last beat gets its full scene inside that length. Never pad. Follow the context's point of view, tense, audience, characters and plot plan strictly. No filler, verbal padding, repetitive scenes or generic transitions. Output only the chapter prose.`;
       const result = await generate(
-        { system: WRITER_SYSTEM, prompt: chapterPrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.9, lead: proseLead, rest, gemini: "first" },
+        { system: WRITER_SYSTEM, prompt: chapterPrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.9, lead: proseLead, rest, gemini: "first", ...PROSE_TIME },
         `story-bot:${bot}:chapter${number}`,
         MIN_REPLY_CHARS,
       );
       if (!result.text.trim()) throw new Error(`Writer returned an empty body for chapter ${number}.`);
       // Never trimmed: a long chapter is kept whole, and the review stage warns about its length.
-      const draftText = result.text.trim();
+      const draftText = withoutTitle(result.text, chapterTitle);
       const words = countWords(draftText);
       return await saveCheckpoint({
         ...workingState,
@@ -1114,7 +1130,7 @@ Write approximately ${TARGET_WORDS} words of finished prose, at least ${ASK_AT_L
       const revisionPrompt = buildOn ? `${writerContextText}
 
 Revise Chapter ${number}: ${chapterTitle}. The editor scored this draft ${bestScore} out of 100 and it needs ${CHAPTER_TARGET} to pass.
-Keep what works: the scenes, voice, order of events and strongest lines. Change only what the notes call for, but fix each note fully, rewriting whole passages where needed.
+Keep what works: the scenes, voice, order of events and strongest lines. Change only what the notes call for, but fix each note fully.
 CHAPTER GOAL: ${goal}
 CHAPTER BEATS (follow in this exact order):
 ${beats}
@@ -1134,8 +1150,9 @@ ${buildOn.slice(0, 40000)}
 
 - Preserve canonical names, character roles, point of view, tense, audience and plot facts.
 - No repeated actions, images or descriptions. Do not add characters or subplots that are not in the outline.
-- About ${TARGET_WORDS} meaningful words at least ${ASK_AT_LEAST} and never more than ${ASK_AT_MOST}; no padding.
-Return only the complete revised chapter prose.` : `${writerContextText}
+- The finished chapter should have about ${TARGET_WORDS} meaningful words, at least ${ASK_AT_LEAST} and never more than ${ASK_AT_MOST}; no padding.
+
+${EDIT_FORMAT}` : `${writerContextText}
 
 Create a completely NEW replacement for Chapter ${number}: ${chapterTitle}. Do not patch or paraphrase the rejected draft. Treat it as rejected and do not copy any of its sentences or paragraphs.
 CHAPTER GOAL: ${goal}
@@ -1160,17 +1177,18 @@ MANDATORY CONTINUITY RULES:
 - About ${TARGET_WORDS} meaningful words at least ${ASK_AT_LEAST} and never more than ${ASK_AT_MOST}; no padding, verbal diarrhea or repeated atmospheric descriptions.
 Return only the complete chapter prose.`;
       const revised = await generate(
-        { system: REVISION_SYSTEM, prompt: revisionPrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.62, lead: proseLead, rest, gemini: "first" },
+        { system: buildOn ? EDIT_SYSTEM : REVISION_SYSTEM, prompt: revisionPrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.62, lead: proseLead, rest, gemini: "first", ...PROSE_TIME },
         `story-bot:${bot}:chapter${number}:repair`,
-        MIN_REPLY_CHARS,
+        buildOn ? 60 : MIN_REPLY_CHARS,
       );
-      const revisedWords = countWords(revised.text);
+      const { text: revisedText, writer: revisedBy } = afterRepair(buildOn, String(workingState.best_provider || ""), revised, chapterTitle);
+      const revisedWords = countWords(revisedText);
       return await saveCheckpoint({
         ...workingState,
         stage: "review",
-        draft: revised.text.trim(),
+        draft: revisedText,
         draft_trimmed: 0,
-        draft_provider: revised.bot,
+        draft_provider: revisedBy,
         draft_words: revisedWords,
         rewrite_count: rewriteCount + 1,
         review_notes: "",
@@ -1351,18 +1369,21 @@ ${target.body.slice(0, 40000)}
 </chapter>
 APPROVED CHANGES:
 ${edit.changes.map((item) => `- TARGET: ${item.target}\n  CHANGE: ${item.change}`).join("\n")}
-Return the complete revised chapter. Preserve everything else and keep about the same length. Output only prose.`;
+Preserve everything else and keep about the same length.
+
+${EDIT_FORMAT}`;
       const revised = await generate(
-        { system: REVISION_SYSTEM, prompt: improvePrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.8, lead: proseLead, rest, gemini: "first" },
+        { system: EDIT_SYSTEM, prompt: improvePrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.8, lead: proseLead, rest, gemini: "first", ...PROSE_TIME },
         `story-bot:${bot}:chapter${target.number}:director`,
-        MIN_REPLY_CHARS,
+        60,
       );
       // Length never decides whether an edit is kept: the re-review below judges it, and any length
       // outside the band is recorded as a warning on the chapter.
-      const editText = revised.text.trim();
+      const { text: editText, writer: editWriter } = afterRepair(target.body, target.provider, revised, target.title);
+      if (editText === target.body) return await dropEdit("the edit could not be placed in the chapter");
       if (countWords(editText) < target.words * 0.6) return await dropEdit("the edit lost too much of the chapter");
       return await saveCheckpoint({
-        ...workingState, stage: "finalize_recheck", edit_text: editText, edit_provider: revised.bot, edit_trimmed: 0,
+        ...workingState, stage: "finalize_recheck", edit_text: editText, edit_provider: editWriter, edit_trimmed: 0,
       }, { stage: "finalize_recheck" });
     }
 

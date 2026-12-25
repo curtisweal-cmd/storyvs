@@ -11,7 +11,7 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { googleAllowed } from "./google.ts";
-import { team, WRITERS, type Service, type Writer } from "./writers.ts";
+import { LAST_WRITERS, team, WRITERS, type Service, type Writer } from "./writers.ts";
 
 export const admin = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -129,6 +129,9 @@ function backoffDelayMs(e: unknown, attempt: number): number {
   return Math.min(base + jitter, MAX_BACKOFF_MS);
 }
 
+/** What a service says when a bot has had its share for the day. */
+const USED_UP = /per.day|daily|\((TPD|RPD)\)|free allocation/i;
+
 /**
  * Run an attempt, retrying transient failures with backoff.
  *
@@ -147,7 +150,8 @@ export async function retryWithBackoff<T>(
       return await attempt();
     } catch (e) {
       lastError = e;
-      if (n === maxAttempts || !isRetryable(e)) throw e;
+      // A bot that is out for the day will not answer five seconds later.
+      if (n === maxAttempts || !isRetryable(e) || USED_UP.test(String((e as Error)?.message))) throw e;
       const delay = backoffDelayMs(e, n);
       // No point waiting for a turn that could not finish in time.
       if (Date.now() + delay + MIN_ATTEMPT_MS > deadline) throw e;
@@ -443,7 +447,7 @@ function restUntil(e: unknown): number {
   const message = String(err?.message || "");
   if (err?.status === 413 || /request too large|context.{0,20}(length|window)/i.test(message)) return 0;
   // Cloudflare answers 429 with "you have used up your daily free allocation".
-  if (/per day|daily|\((TPD|RPD)\)|free allocation/i.test(message)) {
+  if (USED_UP.test(message)) {
     return err?.retryAfterMs && err.retryAfterMs > MINUTE ? Date.now() + err.retryAfterMs : nextUtcDay();
   }
   if (err?.status === 429) return Date.now() + Math.max(MINUTE, err.retryAfterMs || 0);
@@ -474,6 +478,7 @@ export async function generate(
   const start = Math.max(0, pool.findIndex((w) => w.id === args.lead));
   const free = [...pool.slice(start), ...pool.slice(0, start)]
     .filter((w) => !avoid.includes(w.id) && promptTokens <= w.maxPrompt)
+    .sort((a, b) => Number(a.id !== args.lead && LAST_WRITERS.includes(a.id)) - Number(b.id !== args.lead && LAST_WRITERS.includes(b.id)))
     .flatMap((writer): Attempt[] => {
       const access = serviceAccess(writer.service);
       return access ? [{
