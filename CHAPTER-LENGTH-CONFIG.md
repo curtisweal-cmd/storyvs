@@ -38,7 +38,7 @@ fails a batch because of length):
 |---|---|
 | `BOT_MIN/TARGET/MAX_CHAPTER_WORDS` 1800 / 2000 / 2600 in code | `bot_production` in the config: accept 2,200–5,000 (locked spec), default target 2,600 (changeable) |
 | Over 2,600 words: trimmed at a paragraph (`word-limit.ts`) | Kept whole, with a `length_warning` on the chapter. `word-limit.ts` deleted |
-| Under the minimum: rewritten up to 6 times, then **the batch failed** | One length rewrite (`max_rewrite_attempts: 1`), then a warning and carry on |
+| Under the minimum: rewritten up to 6 times, then **the batch failed** | Up to three repairs (`max_rewrite_attempts: 3`), then a warning and carry on |
 | A rewrite with no reply long enough: **the batch failed** | The longest reply is kept with a warning. Only "no text at all" stops, and that can be resumed |
 | A director edit under the minimum: dropped | Length never decides. The re-review judges the edit, and length is recorded as a warning |
 | Writer max tokens fixed at 4,500 | `max(4500, accept_max × 1.6)` so a 5,000-word chapter fits |

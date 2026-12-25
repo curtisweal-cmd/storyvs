@@ -54,7 +54,7 @@ Optional tuning:
 | `BOT_MONTHLY_BUDGET_CENTS` | `3000` | The $30 ceiling |
 | `BOT_MIN_CHAPTER_WORDS` | `1500` | Below this, a chapter is rewritten |
 | `BOT_TARGET_CHAPTER_WORDS` | `1800` | What the writer is asked for |
-| `BOT_MAX_REWRITES` | `2` | Rewrite attempts before a chapter parks |
+| `GOOGLE_PAID_PLAN` | off | `yes` once billing is on at Google. Until then no text is sent to Gemini. With it on, Gemini writes and repairs the chapters and the free bots plan |
 | `BOT_NOVEL_LENGTH_CHAPTERS` | `12` | Chapters before a novel is finished |
 | `BOT_ABANDON_AFTER_HOURS` | `72` | A novel untouched this long is not continued |
 | `BOT_RESERVE_CENTS_PER_CALL` | `60` | Pessimistic per-call budget reservation |

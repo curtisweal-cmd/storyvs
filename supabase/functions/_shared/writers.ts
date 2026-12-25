@@ -5,7 +5,7 @@
 //   Cloudflare   Workers AI privacy page: "does not use Customer Content processed by Workers AI to train AI models".
 //   OpenRouter   Only with provider.data_collection "deny" on every request, which leaves out services that collect.
 // Check a service again before adding it. Google's free tier trains on what it is sent, so it is never used here:
-// Gemini runs on the paid key only, as the backup, inside the monthly cap in ai.ts.
+// nothing is sent to Gemini until GOOGLE_PAID_PLAN is "yes" (google.ts), and then only inside the monthly cap in ai.ts.
 
 export type Service = "groq" | "cloudflare" | "openrouter";
 export type Writer = {

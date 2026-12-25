@@ -87,7 +87,7 @@ const sizeOf = (pick: unknown) => {
 const chapterWord = (size: number) => size === 1 ? "one chapter" : size === 5 ? "five chapters" : "three chapters";
 const objectWord = (size: number) => size === 1 ? "one object" : size === 5 ? "five objects" : "three objects";
 // Chapter length comes from the shared config, never from numbers in this file. The bot may aim,
-// retry once and warn. It never trims a chapter and never fails a batch because of length.
+// ask for a repair and warn. It never trims a chapter and never fails a batch because of length.
 const BOT_LENGTH = getConfig(chapterLengthConfig).bot_production;
 if (!BOT_LENGTH?.target_words || !BOT_LENGTH.accept_min || !BOT_LENGTH.accept_max
     || BOT_LENGTH.max_rewrite_attempts === undefined) {
@@ -101,8 +101,8 @@ const MAX_WORDS = BOT_LENGTH.accept_max;
 const MIN_REPLY_CHARS = 2000;
 // Room for the longest allowed chapter (about 1.6 tokens a word), never below the old 4,500.
 const WRITER_MAX_TOKENS = Math.max(4500, Math.ceil(MAX_WORDS * 1.6));
-/** One repair pass per chapter. If it still does not pass it is kept, flagged, and the batch goes on. */
-const MAX_REWRITES = 1;
+/** Repairs per chapter. If it still does not pass, the best draft is kept, flagged, and the batch goes on. */
+const MAX_REWRITES = BOT_LENGTH.max_rewrite_attempts;
 const NOVEL_LENGTH_CHAPTERS = Number(env("BOT_NOVEL_LENGTH_CHAPTERS") || 12);
 const ABANDON_AFTER_HOURS = Number(env("BOT_ABANDON_AFTER_HOURS") || 72);
 
@@ -531,6 +531,7 @@ async function runStep(req: Request): Promise<Response> {
     const TARGET_WORDS = pick.words;
     // The writer is asked for this much. Anything over the locked floor of MIN_WORDS is accepted.
     const ASK_AT_LEAST = Math.max(MIN_WORDS, Math.round(TARGET_WORDS * 0.85));
+    const ASK_AT_MOST = Math.min(MAX_WORDS, Math.round(TARGET_WORDS * 1.2));
     const lead = pick.lead || undefined;
     for (const [id, until] of Object.entries((savedState.rest || {}) as Rest)) if (Number(until) > Date.now()) rest[id] = Number(until);
     let series = String(savedState.series_note || "");
@@ -1076,9 +1077,9 @@ CHAPTER BEATS: ${beats}
 CONTINUITY FACTS: ${continuity}
 ${priorText ? "STORY SO FAR — continue from the exact ending; do not recap or repeat it:\n" + priorText.slice(-10000) : "This is the opening chapter. Establish the protagonist, setting and central tension."}
 
-Write approximately ${TARGET_WORDS} words of finished prose, and at least ${ASK_AT_LEAST}. Reach that length by playing the scenes out in full, never by padding. Follow the context's point of view, tense, audience, characters and plot plan strictly. No filler, verbal padding, repetitive scenes or generic transitions. Output only the chapter prose.`;
+Write approximately ${TARGET_WORDS} words of finished prose, at least ${ASK_AT_LEAST} and never more than ${ASK_AT_MOST}. Share the words out between the beats before you start, so the last beat gets its full scene inside that length. Never pad. Follow the context's point of view, tense, audience, characters and plot plan strictly. No filler, verbal padding, repetitive scenes or generic transitions. Output only the chapter prose.`;
       const result = await generate(
-        { system: WRITER_SYSTEM, prompt: chapterPrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.9, lead, rest },
+        { system: WRITER_SYSTEM, prompt: chapterPrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.9, lead, rest, gemini: "first" },
         `story-bot:${bot}:chapter${number}`,
         MIN_REPLY_CHARS,
       );
@@ -1101,7 +1102,7 @@ Write approximately ${TARGET_WORDS} words of finished prose, and at least ${ASK_
     if (stage === "rewrite") {
       const rewriteCount = Number(workingState.rewrite_count || 0);
       const draft = String(workingState.draft || "");
-      // A batch saved by an older version may be past its one repair. It goes back to the check, which keeps the best draft.
+      // A batch saved by an older version may be past its repairs. It goes back to the check, which keeps the best draft.
       if (rewriteCount >= MAX_REWRITES && draft.trim()) return await saveCheckpoint({ ...workingState, stage: "review" }, { stage: "review", chapter: number });
       if (!draft.trim()) throw new Error(`Cannot revise chapter ${number}: draft is empty.`);
       const notes = String(workingState.review_notes || "Rewrite from scratch with clear forward progression and no repetition.");
@@ -1131,7 +1132,7 @@ ${buildOn.slice(0, 40000)}
 
 - Preserve canonical names, character roles, point of view, tense, audience and plot facts.
 - No repeated actions, images or descriptions. Do not add characters or subplots that are not in the outline.
-- About ${TARGET_WORDS} meaningful words and at least ${ASK_AT_LEAST}; no padding.
+- About ${TARGET_WORDS} meaningful words at least ${ASK_AT_LEAST} and never more than ${ASK_AT_MOST}; no padding.
 Return only the complete revised chapter prose.` : `${writerContextText}
 
 Create a completely NEW replacement for Chapter ${number}: ${chapterTitle}. Do not patch or paraphrase the rejected draft. Treat it as rejected and do not copy any of its sentences or paragraphs.
@@ -1154,10 +1155,10 @@ MANDATORY CONTINUITY RULES:
 - Every paragraph adds a new action, fact, decision, consequence or character revelation.
 - Preserve canonical names, character roles, point of view, tense, audience and plot facts.
 - Do not introduce characters or subplots that are not in the approved outline.
-- About ${TARGET_WORDS} meaningful words and at least ${ASK_AT_LEAST}; no padding, verbal diarrhea or repeated atmospheric descriptions.
+- About ${TARGET_WORDS} meaningful words at least ${ASK_AT_LEAST} and never more than ${ASK_AT_MOST}; no padding, verbal diarrhea or repeated atmospheric descriptions.
 Return only the complete chapter prose.`;
       const revised = await generate(
-        { system: REVISION_SYSTEM, prompt: revisionPrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.62, lead, rest },
+        { system: REVISION_SYSTEM, prompt: revisionPrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.62, lead, rest, gemini: "first" },
         `story-bot:${bot}:chapter${number}:repair`,
         MIN_REPLY_CHARS,
       );
@@ -1180,7 +1181,7 @@ Return only the complete chapter prose.`;
       if (!draft.trim()) throw new Error(`Reviewer received an empty body for chapter ${number}.`);
       const words = countWords(draft);
       const rewriteCount = Number(workingState.rewrite_count || 0);
-      // Length is reported, never enforced. A short chapter is asked to grow in the same single repair as everything else.
+      // Length is reported, never enforced. A short chapter is asked to grow in the same repairs as everything else.
       const lengthWarning = words < MIN_WORDS
         ? `chapter_below_bot_accept_min: ${words} words (asked for at least ${MIN_WORDS})`
         : words > MAX_WORDS ? `chapter_above_bot_accept_max: ${words} words (most asked for ${MAX_WORDS})` : "";
@@ -1234,7 +1235,7 @@ Return only the complete chapter prose.`;
             stage: "rewrite", chapter: number, score, verdict, blocking_count: blocking.length,
           });
         }
-        // The repair is used up. The better draft is kept and flagged for the owner, and the batch goes on.
+        // The repairs are used up. The better draft is kept and flagged for the owner, and the batch goes on.
         const bestText = String(best.best_draft);
         kept = {
           text: bestText, score: Number(best.best_score), words: countWords(bestText),
@@ -1350,7 +1351,7 @@ APPROVED CHANGES:
 ${edit.changes.map((item) => `- TARGET: ${item.target}\n  CHANGE: ${item.change}`).join("\n")}
 Return the complete revised chapter. Preserve everything else and keep about the same length. Output only prose.`;
       const revised = await generate(
-        { system: REVISION_SYSTEM, prompt: improvePrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.8, lead, rest },
+        { system: REVISION_SYSTEM, prompt: improvePrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.8, lead, rest, gemini: "first" },
         `story-bot:${bot}:chapter${target.number}:director`,
         MIN_REPLY_CHARS,
       );
@@ -1419,7 +1420,7 @@ Return the complete revised chapter. Preserve everything else and keep about the
     const firstFlagged = written.find((chapter) => !chapter.approved);
     const needsAttention = [
       ...written.filter((chapter) => !chapter.approved).map((chapter) =>
-        `Chapter ${chapter.number} scored ${chapter.reviewScore ?? 0} after one repair. The mark to reach is ${CHAPTER_TARGET}.`),
+        `Chapter ${chapter.number} scored ${chapter.reviewScore ?? 0} after ${chapter.rewrites === 1 ? "one repair" : `${chapter.rewrites ?? 0} repairs`}. The mark to reach is ${CHAPTER_TARGET}.`),
       ...(firstFlagged && firstFlagged !== written[written.length - 1]
         ? [`Later chapters build on chapter ${firstFlagged.number}, so read that one first.`] : []),
       ...(failed(continuityReview, continuityBlocking)
