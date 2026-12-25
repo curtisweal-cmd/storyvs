@@ -26,3 +26,8 @@ jobs:
         run: node --experimental-strip-types scripts/check-bot-craft.mjs
       - name: Run whole bot batches against a stand-in AI
         run: sh scripts/bot-simulation/run.sh
+      - name: Run live writing against a local database and a stand-in AI
+        run: |
+          sudo systemctl start postgresql
+          sudo -u postgres createuser --superuser "$USER"
+          PGHOST=/var/run/postgresql sh scripts/live-writing-test/run.sh

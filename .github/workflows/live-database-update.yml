@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   update:
-    name: Recovery bin, credits, free Plus and story bots
+    name: Recovery bin, credits, free Plus, story bots and live writing
     runs-on: ubuntu-latest
     timeout-minutes: 5
     if: github.ref == 'refs/heads/main'

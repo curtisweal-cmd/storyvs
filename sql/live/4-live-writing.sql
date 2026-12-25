@@ -415,7 +415,7 @@ begin
   if s.held_at is null then raise exception 'Tap Edit on this chapter first.'; end if;
   if btrim(p_raw, E' \n\t') = '' then raise exception 'The chapter is empty, so it was not saved.'; end if;
   if p_raw <> s.raw then
-    update public.bot_sections b set raw = p_raw, version = s.version + 1, owner_touched = true, fix_asked = false, updated_at = now() where b.id = p_section;
+    update public.bot_sections b set raw = p_raw, version = s.version + 1, owner_touched = true, fix_asked = false, flags = '{}', updated_at = now() where b.id = p_section;
     insert into public.bot_section_versions (section_id, version, raw, editor) values (p_section, s.version + 1, p_raw, 'owner');
     update public.bot_runs set owner_edit_seq = owner_edit_seq + 1 where run_id = r.run_id;
     perform public.bot_live_rebuild(r.run_id);

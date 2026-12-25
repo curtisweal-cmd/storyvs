@@ -24,3 +24,27 @@ Started 24 December 2026. Curt confirmed the whole list the same day. Limits: no
 
 Tests: `scripts/bot-simulation/run.sh`, `sql/tests/story_bots.sql`, `sql/tests/reject_bot_batch.sql`.
 Go live: merge, run "Deploy the story bot" with `deploy`, then Curt runs "Update the live database". The functions work before the database update; dropping a bot and check records start with it.
+
+## Live writing (approved by Curt on 25 December 2026)
+
+Two bots take turns, a chapter each, on one private story. A third bot checks every chapter. The author reads along, edits any chapter, hands it back, pauses, carries on or stops.
+
+- **Server:** `supabase/functions/story-bot-live`. One timer call does one AI job and saves it (`bot_runs.step`), so a lost worker costs one step and never doubles a chapter.
+- **Database:** `sql/live/4-live-writing.sql`. Only `bot_save_section` puts a bot's words into a story. It refuses a lost lease, an old version, a chapter the author has open, any reply that changes the author's words, and a chapter that nobody else checked. While a run is open, the normal Save and Publish are refused for that story.
+- **Screen:** `assets/live-writing.js`, opened from Bot Writing.
+- **It restarts by itself** after a wait for free AI or a lost step. The timer `storyvs-live-writing` is on only while a run is on. This is a change from the rule for batches above.
+- **It stops for the author** after 3 flagged chapters in a row, 3 poor plans, or 20 failed tries on one step.
+- **Money:** free AI only, unless the owner ticks paid Google when starting: then up to $1 a day, inside the same $30 a month. Every paid call, from batches too, is now reserved and written down in one place in the database (`ai_reserve_paid`, `ai_settle_paid`).
+- **Everyone (Curt, 25 December 2026):** other people get free AI only, up to 10 chapters a run and 3 runs at once between them. The free limits are shared by everybody.
+
+| Setting | What it does |
+|---|---|
+| `BOT_LIVE_ENABLED` | `true` lets runs start and move. Anything else is off. Pause, edit and Stop always work |
+| `BOT_LIVE_AUDIENCE` | `everyone` opens it to every account. Anything else means the owner only |
+| `BOT_LIVE_GUEST_RUNS` | How many runs other people may have going at once (3) |
+
+Order: merge, "Deploy the story bot" with `deploy`, Curt runs "Update the live database", then `BOT_LIVE_ENABLED`, then 2 chapters on a new test story with free AI, then one edit in the middle of a run. Only after that a real story, and only then `BOT_LIVE_AUDIENCE`.
+
+To undo it: set `BOT_LIVE_ENABLED` to `false` and stop the run on its page. The words are already in the story.
+
+Tests: `scripts/live-writing-test/run.sh` (needs PostgreSQL; a throwaway database called `storyvs_test`, the real server code and a stand-in AI).
