@@ -285,13 +285,25 @@ h1,h2,h3,h4{font-weight:600}
 <link rel="stylesheet" href="./assets/hub.css?v=1">
 <link rel="stylesheet" href="./assets/magic.css?v=1">
 <link rel="stylesheet" href="./assets/bots-account.css?v=2">
+<link rel="stylesheet" href="./assets/game.css?v=1">
 </head>
 <body>
 <div class="app">
 <header><div class="brand"><div class="logo" role="img" aria-label="Storyvs"><i data-ic="open"></i><i data-ic="feather"></i><b>Story<em>vs</em></b><small class="logo-t">Write • Share • Collaborate</small></div><div class="hd-jump" id="hdJump" role="group" aria-label="Jump"><button type="button" id="jumpTop" aria-label="Go to the top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15.500L12 8.500l7 7"/></svg></button><button type="button" id="jumpEnd" aria-label="Go to the bottom"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8.500l7 7 7-7"/></svg></button></div><div class="hd-right"><button type="button" class="hd-save" id="hdSave" aria-label="Save this story" onclick="saveStory()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.500 12.500l4 4 7-8.500"/></svg><span>Saved</span></button><button type="button" class="hd-dots" aria-label="Story menu" aria-haspopup="dialog" onclick="storyDots()"><i></i></button><button class="coins" aria-label="Your account" onclick="go('settings')"><img src="./assets/ui/avatar.webp" alt=""><span><b class="hd-name" id="hdName"></b><span class="hd-state" id="coinCount">Log in</span></span></button></div></div></header>
 
 <main>
-<section id="stories" class="page"><div class="hero2 lib"><h2>Library</h2><p>Every story you write, and every story you can read.</p></div><div class="lib-top"><input class="field" id="storySearch" type="search" aria-label="Search your library" placeholder="Search titles, genres or authors…" oninput="renderStories()"><button class="btn" onclick="newStory()">New story</button></div><div id="storyList"></div><section id="libraryVersionPanel" class="card" style="display:none;padding:14px;margin-top:14px"><div class="row" style="justify-content:space-between;align-items:center"><h3 id="libraryVersionTitle" style="margin:0">Saved versions</h3><button class="btn ghost" onclick="closeLibraryVersions()">Close</button></div><p class="small">Choose a previous saved version to restore it in the editor. Your current draft is preserved first.</p><div id="libraryVersionList" class="toolbar"></div></section></section>
+<section id="home" class="page"><h2 class="ws-sr">Home</h2>
+<div class="hm-top"><div class="hm-hero"><div class="hm-crest" aria-hidden="true"><svg viewBox="0 0 64 72"><path d="M32 2l28 8v26c0 18-12 28-28 34C16 64 4 54 4 36V10z"/></svg><b id="hmLevel">1</b></div><div class="hm-who"><b id="hmName">Guest</b><span id="hmRank"></span><div class="bar" aria-hidden="true"><i id="hmBar"></i></div><small id="hmNext"></small></div></div></div>
+<div class="hm-quest" id="hmQuest"></div>
+<nav class="hm-map" aria-label="Places"><svg class="hm-trail" viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true"><path d="M50 52C90 20 110 88 150 70S215 28 250 52 292 118 250 142 185 172 150 160 90 118 50 142"/></svg>
+<button type="button" onclick="go('write')"><img src="./assets/ui/map-write.webp" alt="" width="84" height="84"><b>Writing</b></button>
+<button type="button" onclick="go('stories')"><img src="./assets/ui/map-library.webp" alt="" width="84" height="84"><b>Library</b></button>
+<button type="button" onclick="go('community')"><img src="./assets/ui/map-collab.webp" alt="" width="84" height="84"><b>Collaboration</b></button>
+<button type="button" onclick="go('art')"><img src="./assets/ui/map-art.webp" alt="" width="84" height="84"><b>Artist’s Corner</b></button>
+<button type="button" onclick="go('community');showView('community','ideas')"><img src="./assets/ui/map-ideas.webp" alt="" width="84" height="84"><b>Share an idea</b></button>
+<button type="button" onclick="go('community');openForums()"><img src="./assets/ui/map-forums.webp" alt="" width="84" height="84"><b>Forums</b></button></nav>
+</section>
+<section id="stories" class="page"><div class="hero2 lib"><h2>Library</h2><p>Every story you write, and every story you can read.</p></div><div class="lib-top"><input class="field" id="storySearch" type="search" aria-label="Search your library" placeholder="Search titles, genres or authors…" oninput="renderStories()"><button class="btn" onclick="newStory()">New story</button></div><div class="lib-tabs" id="libTabs" role="group" aria-label="Which stories to show"><button type="button" data-lib="all" aria-pressed="true">All</button><button type="button" data-lib="mine" aria-pressed="false">Mine</button><button type="button" data-lib="others" aria-pressed="false">Others</button><button type="button" data-lib="classics" aria-pressed="false">Classics</button></div><div id="storyList"></div><section id="libraryVersionPanel" class="card" style="display:none;padding:14px;margin-top:14px"><div class="row" style="justify-content:space-between;align-items:center"><h3 id="libraryVersionTitle" style="margin:0">Saved versions</h3><button class="btn ghost" onclick="closeLibraryVersions()">Close</button></div><p class="small">Choose a previous saved version to restore it in the editor. Your current draft is preserved first.</p><div id="libraryVersionList" class="toolbar"></div></section></section>
 
 <section id="read" class="page">
 <button class="btn ghost" onclick="go('stories')">← Back to stories</button>
@@ -396,6 +408,7 @@ h1,h2,h3,h4{font-weight:600}
 <button class="btn secondary" type="button" id="membershipBuy" onclick="startMembership()">Join Plus</button></div>
 </div>
 <div class="pnl" id="streakBox"><div class="pnl-h"><i data-ic="flame" data-icc="g"></i><h3>Writing Streak</h3></div><div class="strk" id="acStreak"></div></div>
+<div class="pnl" id="trophyBox"><div class="pnl-h"><i data-ic="trophy" data-icc="g"></i><h3>Trophies</h3><span class="tr-n" id="trCount"></span></div><div class="trs" id="acTrophies"></div></div>
 <div class="sts"><div><b><i data-ic="open"></i><span id="stStories">0</span></b>Stories</div><div><b><i data-ic="pencil"></i><span id="stWords">0</span></b>Words</div></div>
 </div>
 <button type="button" class="btn ghost back" data-v="rewards" hidden onclick="showView('settings','home')">← Account</button>
@@ -430,7 +443,8 @@ h1,h2,h3,h4{font-weight:600}
 <nav class="nav" aria-label="Main navigation">
 <button class="active" type="button" data-page="write"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M16.500 2.500l5 5L8 21l-6 1 1-6z"/></svg>Writing</button>
 <button type="button" data-page="community"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.500 7l4-1.500L12 7.500l3-1.500 3.500 1 4-1.500M22.500 14.500L19 16l-5.500 4.500c-1 .7-1.800.4-2.500-.2L4.500 15l-3-1M12 7.500l-3 4c1.200 1.300 3 1 4.500-.8l5.500 5.300"/></svg>Collab</button>
-<button class="mid" type="button" data-page="stories"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 2.500L1.500 12H5v9h5v-6h4v6h5v-9h3.500z"/></svg>Library</button>
+<button class="crest" type="button" data-page="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" fill-rule="evenodd" d="M2 22V9h2v2h2V9h2v3h2V5h1V1.500l4 1.500-3 1.200V5h2v7h2V9h2v2h2V9h2v13h-8v-4a2 2 0 0 0-4 0v4z"/></svg>Home</button>
+<button type="button" data-page="stories"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M11.200 5.500C8.500 3.600 5 3.300 1.500 4v15c3.500-.7 7-.3 9.700 1.500zM12.800 5.500C15.500 3.600 19 3.300 22.500 4v15c-3.500-.7-7-.3-9.700 1.500z"/></svg>Library</button>
 <button type="button" data-page="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="f" cx="12" cy="8" r="4.500"/><path class="f" d="M3 21c0-5 3.500-7.500 9-7.500s9 2.500 9 7.500z"/></svg>Account</button>
 <button type="button" data-page="bots" id="navBots" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" fill-rule="evenodd" d="M11 1h2v4h5a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3h5zM8.500 9.500a1.800 1.800 0 1 0 0 3.600 1.800 1.800 0 0 0 0-3.600zm7 0a1.800 1.800 0 1 0 0 3.600 1.800 1.800 0 0 0 0-3.600zM8 15.500V17h8v-1.500zM0 10h2v5H0zM22 10h2v5h-2z"/></svg><span>Bot Writing</span><em id="botTabCount" hidden></em></button>
 </nav>
@@ -441,7 +455,8 @@ h1,h2,h3,h4{font-weight:600}
 <button type="button" class="side-tab" id="sideTab" aria-label="Open the menu" aria-controls="sideMenu" aria-expanded="false"><i></i></button>
 <div class="ws-shade" id="sideShade" hidden onclick="sideMenu(false)"></div>
 <aside class="side" id="sideMenu" role="dialog" aria-label="Menu" inert><div class="side-h"><b>Story<em>vs</em></b><button type="button" class="ws-link" onclick="sideMenu(false)">Close</button></div>
-<div class="set"><button type="button" data-ic="pencil" onclick="go('write')">Writing</button>
+<div class="set places"><button type="button" data-ic="castle" onclick="go('home')">Home</button>
+<button type="button" data-ic="pencil" onclick="go('write')">Writing</button>
 <button type="button" data-ic="open" onclick="go('stories')">Library</button>
 <button type="button" data-ic="people" onclick="go('community')">Collaboration</button>
 <button type="button" data-ic="chat" class="sub" onclick="go('community');openForums()">Forums</button>
@@ -572,7 +587,7 @@ function restoreActiveDraft(){
  $('editorTitle').textContent=editingId!==null?'Edit story':'Create a story';setSaveLabel();updateDraftStats();updateActiveStoryIndicator();restoredDraftSavedAt=source.savedAt||null;markEditorClean();if(typeof renderStoryVersions==='function'){renderStoryVersions();loadStoryVersions()}return true;
 }
 function go(page,fromBack=false){
- const aliases={home:'write',profile:'settings',account:'settings',library:'stories',drafts:'stories'};
+ const aliases={profile:'settings',account:'settings',library:'stories',drafts:'stories'};
  page=aliases[page]||page;
  if(page==='bots'&&!isAdmin)page='settings';
  if(page==='write'&&editingId===null){if(skipActiveDraftRestore)skipActiveDraftRestore=false;else restoreActiveDraft()}
@@ -1032,10 +1047,10 @@ const bookCover=(genre,id)=>coverArt(genre,id);
 // Filled in by assets/covers.js, which makes a picture for each story.
 let canMakeCover=()=>false,newCover=()=>{};
 function storyCard(s){
- // Tapping a card does nothing on purpose. Everything is in Options, or press and hold.
+ // Tapping the cover does nothing on purpose. Write or Read opens the story; everything else is in Options, or press and hold.
  const sid=String(s.id).replace(/[^a-zA-Z0-9_-]/g,''),text=String(s.editedBody||s.body||'').trim(),words=text?text.split(/\s+/).length:0;
  const writing=String(editingId)===String(s.id)?'<span class="lib-now">Writing now</span>':'';
- return `<div class="story lib-card" data-sid="${sid}"><div class="book"><img src="${bookCover(s.genre,s.id)}" alt="" loading="lazy" width="360" height="360"><h3${String(s.title||'').length>34||/\S{13,}/.test(String(s.title||''))?' class="long"':''}>${escapeHtml(s.title||'Untitled')}</h3></div><div class="story-info"><span class="small"><b>${escapeHtml(s.genre||'Other')}</b>${escapeHtml(storyLabel(s))} · ${words.toLocaleString()} words</span>${writing}</div><button type="button" class="btn secondary" aria-label="Options for ${escapeHtml(s.title||'Untitled')}" onclick="openStoryMenu('${sid}')">Options</button></div>`;
+ return `<div class="story lib-card" data-sid="${sid}"><div class="book"><img src="${bookCover(s.genre,s.id)}" alt="" loading="lazy" width="360" height="360"><h3${String(s.title||'').length>34||/\S{13,}/.test(String(s.title||''))?' class="long"':''}>${escapeHtml(s.title||'Untitled')}</h3></div><div class="story-info"><span class="small"><b>${escapeHtml(s.genre||'Other')}</b>${escapeHtml(storyLabel(s))} · ${words.toLocaleString()} words</span>${writing}</div><div class="lib-go"><button type="button" class="btn" aria-label="${canEdit(s)?'Write':'Read'} ${escapeHtml(s.title||'Untitled')}" onclick="${canEdit(s)?'editStory':'openStory'}('${sid}')">${canEdit(s)?'Write':'Read'}</button><button type="button" class="btn secondary" aria-label="Options for ${escapeHtml(s.title||'Untitled')}" onclick="openStoryMenu('${sid}')">Options</button></div></div>`;
 }
 function toggleLibrarySaved(id){
  const key=String(id),items=selectedLibraryIds(),next=items.includes(key)?items.filter(x=>x!==key):[...items,key];
@@ -1058,6 +1073,7 @@ function editStoryFromMenu(){const id=contextStoryId;closeStoryMenu();if(id)edit
 function deleteStoryFromMenu(){}
 function draftCard(s){let sid=String(s.id).replace(/[^a-zA-Z0-9_-]/g,'');return `<div class="story" role="button" tabindex="0" onclick="editStory('${sid}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();editStory('${sid}')}"><div class="cover">✍️</div><div class="story-info"><h3>${escapeHtml(s.title||'Untitled draft')}</h3><p>${escapeHtml(s.desc||'Continue writing where you left off.')}</p><span class="tag">${escapeHtml(s.genre||'Other')} · Draft — tap to continue</span></div></div>`}
 function selectedLibraryIds(){return load('sv_library_selected',[]).map(String)}
+let libShelf='all';
 function renderStories(){
  const q=($('storySearch')?.value||'').toLowerCase();
  const match=s=>(String(s.title||'')+' '+String(s.genre||'')+' '+String(s.desc||'')+' '+String(s.author||'')).toLowerCase().includes(q);
@@ -1065,10 +1081,13 @@ function renderStories(){
  // Keep other creators' private drafts private; include every local draft on this device.
  const available=cloud.filter(s=>s.published||(me&&s.user_id===me.id));
  const items=[...new Map([...available,...stories].map(s=>[String(s.id),s])).values()].filter(match);
- const classics=CLASSICS.filter(match);
- // The six classic tales are their own shelf, kept apart from writers' stories.
- const shelf=classics.length?'<div class="lib-shelf"><h3>Classic tales</h3><p class="small">Old public-domain stories, retold for Storyvs. Free to read and listen to.</p></div>'+classics.map(storyCard).join(''):'';
- $('storyList').innerHTML=(items.length?items.map(storyCard).join(''):(q&&classics.length?'':'<div class="empty">Your stories will appear here. Published stories and your private drafts are included automatically.</div>'))+shelf;
+ // Three shelves: the writer's own stories, other writers' stories, and the classic tales. The buttons above show one alone.
+ const mine=items.filter(canEdit),shelves=[
+  ['mine','My stories','',mine,'Your stories will appear here, published or private.'],
+  ['others','From other writers','',items.filter(s=>!mine.includes(s)),'No other writer has published a story yet.'],
+  ['classics','Classic tales','Old public-domain stories, retold for Storyvs. Free to read and listen to.',CLASSICS.filter(match),'']];
+ const shown=shelves.filter(([key,,,list])=>libShelf==='all'?list.length||key==='mine'&&!q:libShelf===key);
+ $('storyList').innerHTML=shown.map(([,title,note,list,none])=>'<div class="lib-shelf"><h3>'+title+'</h3>'+(note?'<p class="small">'+note+'</p>':'')+'</div>'+(list.length?list.map(storyCard).join(''):'<div class="empty">'+(q?'Nothing here matches your search.':none)+'</div>')).join('')||'<div class="empty">Nothing matches your search.</div>';
 }
 function renderHome(){ return; }
 /* ---------- Reader + read aloud ---------- */
@@ -2185,7 +2204,7 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 try{localStorage.removeItem('sv_ai_key');localStorage.removeItem('sv_ai_on')}catch(e){}
 $('displayName').value=localStorage.getItem('sv_name')||'';$('aboutMe').value=localStorage.getItem('sv_about')||'';
 renderStories();renderIdeas();renderArts();restoreStoryVerseSession();const openCommunityOnLoad=new URLSearchParams(location.search).get('page')==='community'||location.hash==='#suggestions';$('storyBody').addEventListener('input',updateDraftStats);updateDraftStats();installEditorHistory();setupWritingBoxes();writeStoryPlan();addSimpleAutosaveStatus();restoreWorkingBackup();installStoryHoldMenu();go('write',true);openDeepLink();if(openCommunityOnLoad){go('community',true);if(location.hash==='#suggestions')setTimeout(()=>$('suggestions')?.scrollIntoView({behavior:'smooth'}),250)}
-else{const pg=new URLSearchParams(location.search).get('page');if(['write','stories','library','profile','account','settings','art','community'].includes(pg))go(pg,true)}
+else{const pg=new URLSearchParams(location.search).get('page');if(['home','write','stories','library','profile','account','settings','art','community'].includes(pg))go(pg,true)}
 const membershipResult=new URLSearchParams(location.search).get('membership');
 if(membershipResult==='success'){showToast('Checkout returned successfully. Stripe is confirming your membership.');setTimeout(()=>{if(me)loadMembership()},2500)}
 else if(membershipResult==='cancelled')showToast('Checkout cancelled. Nothing was charged.');
@@ -2385,7 +2404,7 @@ function addSimpleAutosaveStatus(){
 
 </script>
 
-<script src="./assets/screens.js?v=12"></script>
+<script src="./assets/screens.js?v=13"></script>
 <script src="./assets/writing-tools.js?v=18"></script>
 <script src="./assets/chapters.js?v=5"></script>
 <script src="./assets/look.js?v=9"></script>
@@ -2397,6 +2416,7 @@ function addSimpleAutosaveStatus(){
 <script src="./assets/swipe.js?v=7"></script>
 <script src="./assets/jump.js?v=4"></script>
 <script src="./assets/text-guard.js?v=1"></script>
+<script src="./assets/game.js?v=1"></script>
 <script>
 // A phone can keep this page open for days, or open a saved older copy. When a newer version is live,
 // load it by itself if nothing has been touched since the app opened, and otherwise offer it.
