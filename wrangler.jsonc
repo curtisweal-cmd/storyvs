@@ -1,9 +1,11 @@
 {
   // Hosting for storyvs.ca (Cloudflare). Cloudflare runs this on every change to main.
-  // The address itself is added here once the domain is on Cloudflare and Curt says to switch:
-  //   "routes": [{ "pattern": "storyvs.ca", "custom_domain": true }]
   "name": "storyvs",
   "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // www.storyvs.ca is sent to storyvs.ca by a redirect rule in Cloudflare, so stories stay under one address.
+  "routes": [{ "pattern": "storyvs.ca", "custom_domain": true }],
   "build": { "command": "sh scripts/build-site.sh" },
   "assets": { "directory": "./_site" }
 }
