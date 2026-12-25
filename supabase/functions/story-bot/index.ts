@@ -311,19 +311,22 @@ function idempotencyKey(bot: BotId, at = new Date(), suffix = ""): string {
   return `${bot}:${windowKey}${suffix ? `:${suffix}` : ""}`;
 }
 
-const MAX_BUSY_RETRIES = 6;
+// Tries in a row on the same step. With the waits below this is well over half an hour before the owner is asked.
+const MAX_BUSY_RETRIES = 20;
+/** Short waits first, then up to three minutes, so a busy spell can pass. */
+const busyWaitMs = (count: number) => Math.min(180000, 20000 * Math.max(1, count));
 /** True when the AI was overloaded, slow or cut off, which another try can fix. */
 function isAiBusy(message: string): boolean {
   if (/no API key configured|API key not valid/i.test(message)) return false;
   return /\b(429|50[0-4])\b|rate.?limit|overload|high demand|timed? ?out|out of time|abort|empty response|reply too short|was not available|not return JSON|JSON was invalid|in JSON at|end of JSON input|Reviewer gave no score|All AI providers failed/i.test(message);
 }
 
-async function parkBatch(batchId: string, reason: string) {
+async function parkBatch(batchId: string, reason: string, detail = reason) {
   await admin.from("bot_batches").update({
     status: "blocked",
     review_state: "blocked",
     blocked_reason: reason.slice(0, 2000),
-    error: reason.slice(0, 2000),
+    error: detail.slice(0, 2000),
     locked_until: null,
     finished_at: new Date().toISOString(),
   }).eq("batch_id", batchId);
@@ -916,7 +919,7 @@ Return ONLY valid JSON with: title, blurb, premise, setting, hero, conflict, cha
     const beats = String(outline.beats || "");
 
     const saveCheckpoint = async (next: Record<string, unknown>, response: Record<string, unknown>) => {
-      workingState = { ...next, busy_count: 0, resume_at: null, rest };
+      workingState = { ...next, busy_count: 0, wait_until: null, resume_at: null, rest };
       const { error: checkpointError } = await admin.from("bot_batches").update({
         working_state: workingState,
         chapters_written: written.length,
@@ -1508,17 +1511,18 @@ Return the complete revised chapter. Preserve everything else and keep about the
       const row = now?.row, state = now?.state || {};
       const busyCount = Number(state.busy_count || 0) + 1;
       if (row && busyCount <= MAX_BUSY_RETRIES) {
+        const waitMs = busyWaitMs(busyCount);
         const { error: waitError } = await admin.from("bot_batches").update({
-          working_state: { ...state, busy_count: busyCount, rest }, locked_until: null, error: message.slice(0, 2000),
+          working_state: { ...state, busy_count: busyCount, rest, wait_until: Date.now() + waitMs }, locked_until: null, error: message.slice(0, 2000),
         }).eq("batch_id", batchId);
         console.warn(`story-bot: AI busy ${busyCount}/${MAX_BUSY_RETRIES}:`, message);
         if (!waitError) {
-          return json({ batch_id: batchId, status: "running", stage: "waiting", wait_ms: 20000, reason: message.slice(0, 300),
+          return json({ batch_id: batchId, status: "running", stage: "waiting", wait_ms: waitMs, reason: message.slice(0, 300),
             chapters_written: Number(row.chapters_written || 0), chapters_planned: sizeOf(state.owner_pick), continue: true });
         }
       }
     }
-    if (batchId) await parkBatch(batchId, message);
+    if (batchId) await parkBatch(batchId, isAiBusy(message) ? "The AI stayed busy for a long time, so the bot stopped to wait for you. Everything finished so far is saved." : message, message);
     console.error("story-bot failed:", message);
     return json({ error: message, batch_id: batchId }, 500);
   }
@@ -1532,12 +1536,23 @@ const MAX_CHAIN = 200;
 async function runAndContinue(url: string, authorization: string, body: Record<string, unknown>) {
   const headers = { "content-type": "application/json", authorization };
   try {
-    const response = await runStep(new Request(url, { method: "POST", headers, body: JSON.stringify(body) }));
-    const result = await response.json().catch(() => ({}));
-    const link = Number(body.link || 0) + 1;
-    if (!result.continue || link > MAX_CHAIN) return;
-    if (result.wait_ms) await pause(Math.max(0, Math.min(Number(result.wait_ms), workerTimeLeftMs() - 12000)));
-    const next = JSON.stringify({ ...body, chained: true, link });
+    const { wait_ms: owed, ...step } = body;
+    let left = Math.max(0, Math.min(Number(owed) || 0, 180000));
+    const rest = async () => {
+      const ms = Math.max(0, Math.min(left, workerTimeLeftMs() - 12000));
+      await pause(ms);
+      left -= ms;
+    };
+    let link = Number(body.link || 0);
+    if (left) await rest(); // This worker only waits. A fresh one does the step.
+    else {
+      const response = await runStep(new Request(url, { method: "POST", headers, body: JSON.stringify(step) }));
+      const result = await response.json().catch(() => ({}));
+      if (!result.continue || ++link > MAX_CHAIN) return;
+      left = Math.max(0, Number(result.wait_ms) || 0);
+      if (left) await rest();
+    }
+    const next = JSON.stringify({ ...step, chained: true, link, ...(left > 1000 ? { wait_ms: left } : {}) });
     for (let attempt = 0; attempt < 9 && workerTimeLeftMs() > 3000; attempt++) {
       const started = await fetch(`${env("SUPABASE_URL")}/functions/v1/story-bot`, {
         method: "POST", headers, body: next, signal: AbortSignal.timeout(10000),
@@ -1607,7 +1622,8 @@ Deno.serve(async (req) => {
         found: true, status: row.status, stage: String(state.stage || "plan"),
         chapters_written: Number(row.chapters_written || 0), chapters_planned: sizeOf(state.owner_pick),
         rewrites: Number(state.rewrite_count || 0), busy: Number(state.busy_count || 0),
-        locked: !!row.locked_until && Date.parse(row.locked_until) > Date.now(), reason: row.blocked_reason || null,
+        // Waiting for the AI on purpose counts as held, so the app does not start a second run.
+        locked: Number(state.wait_until) > Date.now() || (!!row.locked_until && Date.parse(row.locked_until) > Date.now()), reason: row.blocked_reason || null,
       });
     }
     // Leave a stopped batch behind for good. Its text stays in the record.
@@ -1635,6 +1651,8 @@ Deno.serve(async (req) => {
         .eq("bot_id", bot === "romance" ? "contemporary_romance" : "dark_fantasy").eq("status", "reviewed").limit(1);
       if (waiting?.length) return json({ skipped: "awaiting-approval" });
     }
+    // The app asks again while the bot waits for a busy AI. The run that is waiting carries on by itself.
+    if (row?.status === "running" && body.chained === true && !Number(body.link) && Number(state.wait_until) > Date.now()) return json({ started: true, waiting: true }, 202);
     // This worker is too far through its life to finish a step. The next try gets a fresh one.
     const age = workerAgeMs();
     if (age > 75000 && age < 140000) return json({ error: "Starting a fresh worker.", retry: true }, 503);
@@ -1643,12 +1661,14 @@ Deno.serve(async (req) => {
     if (row && row.status !== "running" && body.chained !== true) {
       const { error: resumeError } = await admin.from("bot_batches").update({
         status: "running", review_state: "pending", error: null, blocked_reason: null, finished_at: null,
+        working_state: { ...state, busy_count: 0, wait_until: null },
       }).eq("batch_id", row.batch_id);
       if (resumeError) throw new Error("Could not restart the batch: " + resumeError.message);
     }
 
     const work = runAndContinue(req.url, authorization, {
       bot, manual: true, run_id: runId, chained: body.chained === true, link: Number(body.link || 0), background: true,
+      ...(body.chained === true && Number(body.wait_ms) > 0 ? { wait_ms: Number(body.wait_ms) } : {}),
       // Only the first step uses these: they are saved with the new batch.
       ...(body.chained !== true ? cleanPick(body) : {}),
     });
