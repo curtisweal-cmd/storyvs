@@ -338,6 +338,8 @@ type CallArgs = {
   temperature?: number;
   /** The bot to ask first. */
   lead?: string;
+  /** The paid writer the owner picked. It goes before the other one. */
+  paidLead?: string;
   /** Bots that may not answer this: whoever wrote the chapter being checked. */
   avoid?: string[];
   /** Ask only this bot. For trying one out. */
@@ -560,7 +562,8 @@ export async function generate(
   ])].filter((model) => !avoid.includes("gemini:" + model))
     .map((model) => ({ bot: "gemini:" + model, provider: "gemini", model, paid: true, costs: true, run: (ms) => callGemini(key, args, model, ms) }));
   const paid: Attempt[] = mode === "never" ? [] : [
-    ...(cloudflare ? PAID_WRITERS.filter((w) => !avoid.includes(w.id) && promptTokens <= w.maxPrompt).map((writer) => ({
+    ...(cloudflare ? PAID_WRITERS.filter((w) => !avoid.includes(w.id) && promptTokens <= w.maxPrompt)
+      .sort((a, b) => Number(b.id === args.paidLead) - Number(a.id === args.paidLead)).map((writer) => ({
       bot: writer.id, provider: writer.service, model: writer.model, paid: true, costs: true,
       run: (ms: number) => callWriter(writer, cloudflare, args, ms),
     })) : []),

@@ -27,8 +27,8 @@ import {
   randomizeMissingContext,
   type StoryContext,
 } from "../_shared/story-context.ts";
-import { PAID_WRITERS } from "../_shared/cloudflare.ts";
-import { applyEdits, CHAPTER_TARGET, CRAFT_GUIDE, EDIT_FORMAT, PLAN_GUIDE, withoutTitle } from "../_shared/craft.ts";
+import { isPaidWriter, PAID_WRITERS } from "../_shared/cloudflare.ts";
+import { applyEdits, CHAPTER_TARGET, CRAFT_GUIDE, EDIT_FORMAT, PLAN_GUIDE, withoutEditMarks, withoutTitle } from "../_shared/craft.ts";
 import { FIRST_WRITER, LAST_WRITERS, botLabel, isWriter, team, WRITERS } from "../_shared/writers.ts";
 import { seriesNote } from "../_shared/series.ts";
 import { getConfig } from "../_shared/config/chapterLengthConfig.ts";
@@ -111,7 +111,7 @@ const MAX_REWRITES = BOT_LENGTH.max_rewrite_attempts;
 // checking bots move a mark by five points either way, and each round of their notes added padding. So a chapter by a
 // paid writer that scores 80 or more gets one repair, for its worst problems only, and a new version has to be clearly better.
 const GOOD_DRAFT = 80, CLEARLY_BETTER = 3;
-const byPaidWriter = (ids: unknown[]) => ids.some(Boolean) && ids.filter(Boolean).every((id) => PAID_WRITERS.some((writer) => writer.id === id));
+const byPaidWriter = (ids: unknown[]) => ids.some(Boolean) && ids.filter(Boolean).every(isPaidWriter);
 const PROSE_TIME = { budgetMs: 135000, attemptMs: 105000 };
 const NOVEL_LENGTH_CHAPTERS = Number(env("BOT_NOVEL_LENGTH_CHAPTERS") || 12);
 const ABANDON_AFTER_HOURS = Number(env("BOT_ABANDON_AFTER_HOURS") || 72);
@@ -155,7 +155,7 @@ function cleanPick(raw: Record<string, unknown>): OwnerPick {
     // For a new book only. A story already begun keeps its own.
     genre: String(raw.genre || "").replace(/[^\p{L} '&/-]/gu, "").trim().slice(0, 40),
     audience: raw.audience === "Adult" || raw.audience === "Middle Grade" ? raw.audience : DEFAULT_FORMAT.audience,
-    lead: isWriter(raw.lead) ? raw.lead : "",
+    lead: isWriter(raw.lead) || isPaidWriter(raw.lead) ? raw.lead : "",
   };
 }
 
@@ -167,6 +167,15 @@ async function nextLead(): Promise<string> {
   const ready = cheap.length ? cheap : all;
   const { count } = await admin.from("bot_batches").select("batch_id", { count: "exact", head: true });
   return ready[(count ?? Math.floor(Math.random() * ready.length)) % ready.length].id;
+}
+
+/** The paid writer the owner picked last. The timers use it too. "" when none was picked, and DeepSeek then goes first. */
+async function lastPaidPick(): Promise<string> {
+  const { data } = await admin.from("bot_batches").select("lead:working_state->owner_pick->>lead")
+    .in("working_state->owner_pick->>lead", PAID_WRITERS.map((writer) => writer.id))
+    .order("started_at", { ascending: false }).limit(1);
+  const lead = (data?.[0] as { lead?: unknown } | undefined)?.lead;
+  return isPaidWriter(lead) ? lead : "";
 }
 
 /** Why a stopped batch can no longer be added to its story, or "" when it can. */
@@ -542,7 +551,7 @@ async function runStep(req: Request): Promise<Response> {
       if (waitingError) throw new Error("Could not check for waiting batches: " + waitingError.message);
       if (waiting?.length) return json({ bot, skipped: "awaiting-approval", batch_id: waiting[0].batch_id });
       const chosen = cleanPick(request);
-      chosen.lead = await nextLead();
+      if (!isPaidWriter(chosen.lead)) chosen.lead = await lastPaidPick() || await nextLead();
       const { data, error } = await admin.from("bot_batches").insert({
         bot_id: botDbId,
         status: "running",
@@ -579,7 +588,9 @@ async function runStep(req: Request): Promise<Response> {
     // The writer is asked for this much. Anything over the locked floor of MIN_WORDS is accepted.
     const ASK_AT_LEAST = Math.max(MIN_WORDS, Math.round(TARGET_WORDS * 0.85));
     const ASK_AT_MOST = Math.min(MAX_WORDS, Math.round(TARGET_WORDS * 1.2));
-    const lead = pick.lead || undefined;
+    // The owner picks between the paid writers. The free bots only step in for them, in their own order.
+    const paidLead = isPaidWriter(pick.lead) ? pick.lead : undefined;
+    const lead = paidLead ? FIRST_WRITER : pick.lead || undefined;
     // The bots take turns at planning. Chapters go to the best free writer first, then to the others.
     const proseLead = team(await droppedBots()).some((w) => w.id === FIRST_WRITER && hasKey(w)) ? FIRST_WRITER : lead;
     for (const [id, until] of Object.entries((savedState.rest || {}) as Rest)) if (Number(until) > Date.now()) rest[id] = Number(until);
@@ -758,7 +769,7 @@ ${wheelText}`;
         };
         if (!savedState.plan_draft) {
         const planResult = await generate(
-          { system: PLANNER_SYSTEM, prompt: planPrompt, maxTokens: 4000, temperature: 0.9, lead, rest, gemini: "first", ...PROSE_TIME },
+          { system: PLANNER_SYSTEM, prompt: planPrompt, maxTokens: 4000, temperature: 0.9, lead, paidLead, rest, gemini: "first", ...PROSE_TIME },
           "story-bot:plan",
           400,
         );
@@ -867,7 +878,7 @@ Revise the plan to address the review's specific problems. Make the dramatic que
 
 Return ONLY valid JSON with: title, blurb, premise, setting, hero, conflict, characters (array of named characters with roles and wants), chapters (${objectWord(CHAPTERS_PER_BATCH)} with number, title, goal and beats), world, continuity, pov, tense and audience.`;
           const revised = await generate(
-            { system: PLANNER_SYSTEM, prompt: revisionPrompt, maxTokens: 4000, temperature: 0.65, lead, rest, gemini: "first", ...PROSE_TIME },
+            { system: PLANNER_SYSTEM, prompt: revisionPrompt, maxTokens: 4000, temperature: 0.65, lead, paidLead, rest, gemini: "first", ...PROSE_TIME },
             "story-bot:plan-revision",
             400,
           );
@@ -1011,7 +1022,7 @@ Return ONLY JSON with: chapters (${objectWord(CHAPTERS_PER_BATCH)} with number, 
 Each chapter must have a distinct purpose, escalate cause-and-effect and avoid repeating earlier scenes.
 Do not change the established title, genre, premise, characters, point of view, tense, audience or book length.`;
       const generated = await generate(
-        { system: PLANNER_SYSTEM, prompt: continuationPrompt, maxTokens: 3000, temperature: 0.75, lead, rest, gemini: "first", ...PROSE_TIME },
+        { system: PLANNER_SYSTEM, prompt: continuationPrompt, maxTokens: 3000, temperature: 0.75, lead, paidLead, rest, gemini: "first", ...PROSE_TIME },
         `story-bot:${bot}:continuation-plan`,
         250,
       );
@@ -1093,7 +1104,7 @@ ${JSON.stringify(currentPlan, null, 2)}
 
 Revise ONLY the outlines of the next ${chapterWord(CHAPTERS_PER_BATCH)} and the continuity. Keep the established characters, premise, genre, POV, tense, audience and book length unchanged. Address the review findings directly. Make each chapter goal distinct, causal and escalating; preserve unresolved threads and do not repeat scenes from the existing manuscript. Return ONLY JSON with chapters (${objectWord(CHAPTERS_PER_BATCH)} with number, title, goal and beats) and continuity${cast.length ? "" : ", and keep the characters array as it is"}.`;
       const revised = await generate(
-        { system: PLANNER_SYSTEM, prompt: revisionPrompt, maxTokens: 3000, temperature: 0.6, lead, rest, gemini: "first", ...PROSE_TIME },
+        { system: PLANNER_SYSTEM, prompt: revisionPrompt, maxTokens: 3000, temperature: 0.6, lead, paidLead, rest, gemini: "first", ...PROSE_TIME },
         `story-bot:${bot}:continuation-plan-revision`,
         250,
       );
@@ -1128,7 +1139,7 @@ ${priorText ? "STORY SO FAR — continue from the exact ending; do not recap or 
 
 Write approximately ${TARGET_WORDS} words of finished prose, at least ${ASK_AT_LEAST} and never more than ${ASK_AT_MOST}. Share the words out between the beats before you start, so the last beat gets its full scene inside that length. Never pad. Follow the context's point of view, tense, audience, characters and plot plan strictly. No filler, verbal padding, repetitive scenes or generic transitions. Output only the chapter prose.`;
       const result = await generate(
-        { system: WRITER_SYSTEM, prompt: chapterPrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.9, lead: proseLead, rest, gemini: "first", ...PROSE_TIME },
+        { system: WRITER_SYSTEM, prompt: chapterPrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.9, lead: proseLead, paidLead, rest, gemini: "first", ...PROSE_TIME },
         `story-bot:${bot}:chapter${number}`,
         MIN_REPLY_CHARS,
       );
@@ -1209,7 +1220,7 @@ MANDATORY CONTINUITY RULES:
 - About ${TARGET_WORDS} meaningful words at least ${ASK_AT_LEAST} and never more than ${ASK_AT_MOST}; no padding, verbal diarrhea or repeated atmospheric descriptions.
 Return only the complete chapter prose.`;
       const revised = await generate(
-        { system: buildOn ? EDIT_SYSTEM : REVISION_SYSTEM, prompt: revisionPrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.62, lead: proseLead, rest, gemini: "first", ...PROSE_TIME },
+        { system: buildOn ? EDIT_SYSTEM : REVISION_SYSTEM, prompt: revisionPrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.62, lead: proseLead, paidLead, rest, gemini: "first", ...PROSE_TIME },
         `story-bot:${bot}:chapter${number}:repair`,
         buildOn ? 60 : MIN_REPLY_CHARS,
       );
@@ -1305,7 +1316,7 @@ Return only the complete chapter prose.`;
       const chapter: WrittenChapter = {
         number,
         title: chapterTitle,
-        body: kept.text.trim(),
+        body: withoutEditMarks(kept.text),
         words: kept.words,
         provider: kept.provider,
         checker: kept.checker,
@@ -1412,7 +1423,7 @@ Preserve everything else and keep about the same length.
 
 ${EDIT_FORMAT}`;
       const revised = await generate(
-        { system: EDIT_SYSTEM, prompt: improvePrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.8, lead: proseLead, rest, gemini: "first", ...PROSE_TIME },
+        { system: EDIT_SYSTEM, prompt: improvePrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.8, lead: proseLead, paidLead, rest, gemini: "first", ...PROSE_TIME },
         `story-bot:${bot}:chapter${target.number}:director`,
         60,
       );
