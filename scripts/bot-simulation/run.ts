@@ -24,7 +24,7 @@ const table=(t:string)=>{let op="select",val:any;const run=()=>{writes.add(op+" 
  x.select=()=>x;x.update=(v:any)=>{op="update";val=v;return x};x.insert=(v:any)=>{op="insert";val=v;return x};
  x.single=x.maybeSingle=async()=>dead()?never:({data:run()[0]||null,error:null});x.then=(f:any,g:any)=>(dead()?never:Promise.resolve({data:run(),count:0,error:null})).then(f,g);return x};
 G.DB={from:table,rpc:async(n:string)=>{if(/^ai_/.test(n))return{data:null,error:{code:"PGRST202",message:"Could not find the function"}};if(n!=="claim_story_bot_batch")throw new Error("rpc "+n);if(lockUntil>now)return{data:false,error:null};lockUntil=now+170000;return{data:true,error:null}},auth:{getUser:async(t:string)=>({data:{user:t==="jwt"?{id:OWNER}:null}})}};
-const ENV:any={SUPABASE_URL:"http://sb",SUPABASE_SERVICE_ROLE_KEY:"k",BOT_SCHEDULE_TOKEN:"tok",GROQ_API_KEY:"a",OPENROUTER_API_KEY:"b",GEMINI_API_KEY:"c",GOOGLE_PAID_PLAN:"yes",CLOUDFLARE_API_TOKEN:"d",CLOUDFLARE_ACCOUNT_ID:"e"};
+const ENV:any={SUPABASE_URL:"http://sb",SUPABASE_SERVICE_ROLE_KEY:"k",BOT_SCHEDULE_TOKEN:"tok",GROQ_API_KEY:"a",OPENROUTER_API_KEY:"b",GEMINI_API_KEY:"c",GOOGLE_PAID_PLAN:"yes",CLOUDFLARE_API_TOKEN:"d",CLOUDFLARE_ACCOUNT_ID:"e",CLOUDFLARE_PAID_PLAN:"no"};
 const H:any[]=[];G.Deno={env:{get:(k:string)=>ENV[k],toObject:()=>ENV},serve:(h:any)=>H.push(h)};
 let AI:(who:string,p:string,b?:any)=>Promise<any>;const calls:Record<string,number>={};
 const asked:any[]=[];let lose=0,starts=0;G.EdgeRuntime={waitUntil:(_:any)=>{}};
@@ -150,13 +150,13 @@ console.log("\n35 the timers");{ENV.GOOGLE_PAID_PLAN="";
 {const call2=(b:any)=>inWorker(0,()=>H[0](new Request("http://x",{method:"POST",headers:{authorization:"Bearer jwt"},body:JSON.stringify({bot:"romance",manual:true,run_id:"12345678-abcd",...b})})));const wait=async()=>{for(let i=0;i<400;i++){await sleep(20000);if(batch&&batch.status!=="running")break}return batch};
  const deep=()=>asked.filter(a=>a.model==="@cf/deepseek-ai/deepseek-v4.1-flash-1214");delete ENV.GOOGLE_PAID_PLAN;
  console.log("\n40 Cloudflare plan not paid");reset();AI=normal;await call2({background:true,new_book:true});let b=await wait();ok("the paid writer is never asked",b.status==="reviewed"&&!deep().length);
- ENV.CLOUDFLARE_PAID_PLAN="yes";
+ delete ENV.CLOUDFLARE_PAID_PLAN;
  console.log("\n41 Cloudflare plan paid");reset();await call2({background:true,new_book:true});b=await wait();ok("the paid writer writes every chapter",b.status==="reviewed"&&[1,2,3].every(n=>b.working_state.chapter_writers[n]==="deepseek"));ok("it never checks its own chapter",!checks.some(c=>c.checker==="deepseek"&&c.writer==="deepseek")&&checks.some(c=>c.writer==="deepseek"));ok("least thinking, with room for it",deep().every(a=>a.body.reasoning_effort==="low"&&a.body.max_tokens>4500));ok("nothing goes to Google",!asked.some(a=>a.who==="gemini"));
  console.log("\n42 $1 already spent today");reset();spent=100;await call2({background:true,new_book:true});b=await wait();ok("no Cloudflare call is made, the free bots carry on",b.status==="reviewed"&&!asked.some(a=>a.who==="cloudflare")&&asked.some(a=>a.who==="groq"||a.who==="openrouter"));
  console.log("\n43 $1 spent yesterday");reset();spent=100;spentAgo=26*3600000;await call2({background:true,new_book:true});b=await wait();ok("today has its own limit",b.status==="reviewed"&&deep().length>0);
  console.log("\n44 the paid writer is refused");reset();AI=async(who,p,q)=>/deepseek|glm-5/.test(q?.model||"")?{status:403,msg:"This model requires the Workers Paid plan"}:normal(who,p);await call2({background:true,new_book:true});b=await wait();ok("the free bots write instead",b.status==="reviewed"&&!/deepseek|glm$/.test(b.working_state.chapter_writers[1]));
  console.log("\n45 DeepSeek is down");reset();AI=async(who,p,q)=>/deepseek/.test(q?.model||"")?{status:500,msg:"busy"}:normal(who,p);await call2({background:true,new_book:true});b=await wait();ok("GLM writes instead and never checks itself",b.status==="reviewed"&&[1,2,3].every(n=>b.working_state.chapter_writers[n]==="glm")&&!checks.some(c=>c.writer===c.checker));
- delete ENV.CLOUDFLARE_PAID_PLAN;ENV.GOOGLE_PAID_PLAN="yes";}
+ ENV.CLOUDFLARE_PAID_PLAN="no";ENV.GOOGLE_PAID_PLAN="yes";}
 // ---- Cover pictures and the money limits
 {await import("./fn/story-cover/index.ts");const realFrom=G.DB.from,realFetch=G.fetch;let rows:any[]=[],old=0,painted=0,broken=false;
  G.DB.storage={from:()=>({upload:async()=>({error:null}),list:async()=>({data:[]}),remove:async()=>({}),createSignedUrl:async()=>({data:{signedUrl:"u"},error:null})})};
@@ -168,5 +168,5 @@ console.log("\n35 the timers");{ENV.GOOGLE_PAID_PLAN="";
  ENV.CLOUDFLARE_PAID_PLAN="yes";rows=[];old=0;c=await make();ok("paid plan: a cover is counted at its price",c.http===200&&total()===0.25);
  rows=[];old=99.9;painted=0;c=await make();ok("paid plan: over the $1 a day nothing is painted or counted",c.http===429&&c.code==="DAILY_LIMIT"&&painted===0&&rows.length===0);
  rows=[];old=0;broken=true;c=await make();ok("paid plan: a failed picture keeps its cost but is not one of today's covers",c.http===502&&total()===0.25&&rows[0].provider==="cloudflare-cover-failed");
- delete ENV.CLOUDFLARE_PAID_PLAN;G.DB.from=realFrom;G.fetch=realFetch;}
+ ENV.CLOUDFLARE_PAID_PLAN="no";G.DB.from=realFrom;G.fetch=realFetch;}
 pumping=false;console.log("\nAI calls",JSON.stringify(calls));process.exit(failed?1:0);

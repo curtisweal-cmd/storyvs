@@ -1,7 +1,8 @@
 // Cloudflare gives 10,000 free units a day and then stops. On its $5-a-month Workers Paid plan it charges for the
-// rest instead, and opens stronger models. The key is the same on both plans, so the owner says when the plan is
-// paid with the setting CLOUDFLARE_PAID_PLAN = yes. Until then nothing here changes what the bots do.
-export const cloudflarePaid = (setting: string | undefined): boolean => /^(yes|on|true|1)$/i.test((setting || "").trim());
+// rest instead, and opens stronger models. The owner paid for that plan on 25 December 2026, so it counts as paid
+// unless the setting CLOUDFLARE_PAID_PLAN is "no". Set that if the plan is ever cancelled. A wrong "paid" only
+// overcounts the spending. A wrong "free" would let real charges past the limits.
+export const cloudflarePaid = (setting: string | undefined): boolean => !/^(no|off|false|0)$/i.test((setting || "").trim());
 
 /** The plan itself, in cents a month. It comes out of the same monthly ceiling as the AI. */
 export const CLOUDFLARE_PLAN_CENTS = 500;

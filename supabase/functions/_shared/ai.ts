@@ -1,7 +1,7 @@
 // Storyvs shared AI layer for the writing bots.
 //
-// The seven free bots in writers.ts do the work. Paid Gemini is the backup, and so are Cloudflare's paid writers once
-// CLOUDFLARE_PAID_PLAN is "yes" (cloudflare.ts). The monthly and daily caps cover everything that costs money: when
+// The seven free bots in writers.ts do the work. Paid Gemini is the backup, and so are Cloudflare's paid writers unless
+// CLOUDFLARE_PAID_PLAN is "no" (cloudflare.ts). The monthly and daily caps cover everything that costs money: when
 // one is reached the bots that are still free carry on, and a batch pauses only when they are out too (D-04).
 //
 //   - Every call names the bot that answered, so a chapter's writer and checker are always known, and a
