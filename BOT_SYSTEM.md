@@ -55,9 +55,10 @@ Optional tuning:
 | `BOT_MIN_CHAPTER_WORDS` | `1500` | Below this, a chapter is rewritten |
 | `BOT_TARGET_CHAPTER_WORDS` | `1800` | What the writer is asked for |
 | `GOOGLE_PAID_PLAN` | off | `yes` once billing is on at Google. Until then no text is sent to Gemini. With it on, Gemini writes and repairs the chapters and the free bots plan |
+| `CLOUDFLARE_PAID_PLAN` | off | `yes` once the $5 Workers Paid plan is on at Cloudflare. DeepSeek V4.1 Flash then writes and repairs first, with GLM-5.3 as its backup, both on Cloudflare, every Cloudflare call counts against the limits at its price, and the $5 comes out of the monthly ceiling |
+| `BOT_DAILY_BUDGET_CENTS` | `100` | Most paid AI in one UTC day |
 | `BOT_NOVEL_LENGTH_CHAPTERS` | `12` | Chapters before a novel is finished |
 | `BOT_ABANDON_AFTER_HOURS` | `72` | A novel untouched this long is not continued |
-| `BOT_RESERVE_CENTS_PER_CALL` | `60` | Pessimistic per-call budget reservation |
 
 ## Schedule
 

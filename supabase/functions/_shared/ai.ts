@@ -1,7 +1,8 @@
 // Storyvs shared AI layer for the writing bots.
 //
-// The seven free bots in writers.ts do the work. Paid Gemini is the backup, and the monthly cap covers
-// Gemini only: when it is reached the free bots carry on, and a batch pauses only when they are out too (D-04).
+// The seven free bots in writers.ts do the work. Paid Gemini is the backup, and so are Cloudflare's paid writers once
+// CLOUDFLARE_PAID_PLAN is "yes" (cloudflare.ts). The monthly and daily caps cover everything that costs money: when
+// one is reached the bots that are still free carry on, and a batch pauses only when they are out too (D-04).
 //
 //   - Every call names the bot that answered, so a chapter's writer and checker are always known, and a
 //     caller can keep a bot from checking its own chapter with "avoid".
@@ -10,6 +11,7 @@
 //   - Every paid call is reserved against the cap BEFORE it is made and recorded in ai_spend after.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { CLOUDFLARE_PLAN_CENTS, cloudflarePaid, cloudflarePrice, isPaidModel, PAID_THINKING_ROOM, PAID_WRITERS } from "./cloudflare.ts";
 import { googleAllowed } from "./google.ts";
 import { LAST_WRITERS, team, WRITERS, type Service, type Writer } from "./writers.ts";
 
@@ -166,6 +168,7 @@ export async function retryWithBackoff<T>(
 // Cents per 1M tokens. Gemini 3.8 Flash is $0.75 in / $3.75 out through
 // 31 Dec 2026, then $1.50 / $7.50. The higher band is used from 1 Jan 2027 so
 // the ceiling cannot be quietly overshot by the price change.
+const cloudflareOn = () => cloudflarePaid(env("CLOUDFLARE_PAID_PLAN"));
 type Price = { inCents: number; outCents: number };
 
 function priceFor(provider: string, model: string): Price {
@@ -173,21 +176,30 @@ function priceFor(provider: string, model: string): Price {
     const afterNewYear = new Date() >= new Date("2027-01-01T00:00:00Z");
     return afterNewYear ? { inCents: 150, outCents: 750 } : { inCents: 75, outCents: 375 };
   }
+  // Counted from the first unit, so the 10,000 free units a day are overcounted rather than missed.
+  if (provider === "cloudflare" && cloudflareOn()) return cloudflarePrice(model);
   // The free services cost nothing, but are recorded so volume is visible.
   return { inCents: 0, outCents: 0 };
 }
 
-export const MONTHLY_BUDGET_CENTS = Number(env("BOT_MONTHLY_BUDGET_CENTS") || 3000);
+/** What is left for AI each month. Cloudflare's own monthly fee comes out of the ceiling first. */
+export const MONTHLY_BUDGET_CENTS = Math.max(
+  0,
+  Number(env("BOT_MONTHLY_BUDGET_CENTS") || 3000) - (cloudflareOn() ? CLOUDFLARE_PLAN_CENTS : 0),
+);
+/** Most paid AI in one UTC day, so bots that start by themselves cannot use up the month at once. */
+export const DAILY_BUDGET_CENTS = Number(env("BOT_DAILY_BUDGET_CENTS") || 100);
 
 /**
- * A pessimistic per-call reservation. A single chapter call at 6000 output
- * tokens on the paid provider is well under 30 cents, so 60 is a safe ceiling
- * for one call and cannot itself block a legitimate run.
- *
- * A retry inside one call does not take a second reservation: the reservation is
- * per generate() call, not per HTTP attempt.
+ * The most one call can cost: its question, counted generously, and every token it may write.
+ * A retry inside one call does not take a second reservation.
  */
-const RESERVE_CENTS_PER_CALL = Number(env("BOT_RESERVE_CENTS_PER_CALL") || 60);
+function mostItCanCost(provider: string, model: string, args: CallArgs): number {
+  const p = priceFor(provider, model);
+  const room = provider === "gemini" ? GEMINI_THINKING_ROOM : isPaidModel(model) ? PAID_THINKING_ROOM : 0;
+  const input = (args.system.length + args.prompt.length) / 3;
+  return (input * p.inCents + (args.maxTokens + room) * p.outCents) / 1_000_000;
+}
 let inFlightReserveCents = 0;
 
 /** The database update that adds a function is a separate step, so its absence means "use the old way", and nothing else does. */
@@ -205,14 +217,32 @@ export async function monthSpendCents(): Promise<number> {
   if (error) throw new Error("Could not read the AI spend ledger: " + error.message);
   return (data || []).reduce((sum: number, r: { cents: unknown }) => sum + Number(r.cents || 0), 0);
 }
+/** Paid AI so far this UTC day, for every feature together. */
+export async function todaySpendCents(): Promise<number> {
+  const now = new Date(Date.now());
+  const start = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const { data, error } = await admin.from("ai_spend").select("cents, created_at").gte("created_at", new Date(start).toISOString()).gt("cents", 0)
+    .order("cents", { ascending: false }).limit(1000);
+  if (error) throw new Error("Could not read the AI spend ledger: " + error.message);
+  return (data || []).reduce((sum: number, r: { cents: unknown; created_at: string }) =>
+    sum + (Date.parse(r.created_at) >= start ? Number(r.cents || 0) : 0), 0);
+}
+
+/** For work that writes its own spend row first, such as covers: is what is already recorded, that row included, over a limit? */
+export async function overBudget(): Promise<boolean> {
+  return await monthSpendCents() > MONTHLY_BUDGET_CENTS || await todaySpendCents() > DAILY_BUDGET_CENTS;
+}
 
 type Reservation = { id: string | null; cents: number };
 
 /**
- * Check this month's total plus every paid call on its way, in every worker, then reserve. A day limit covers live writing only.
+ * Check this month's total plus every paid call on its way, in every worker, then reserve. The day limit is for all
+ * paid AI together, and live writing has its own on top.
  * Throws BudgetExceeded when the money is not there.
  */
-async function reserveBudget(cents = RESERVE_CENTS_PER_CALL, dayCap?: number): Promise<Reservation> {
+async function reserveBudget(cents: number, dayCap?: number): Promise<Reservation> {
+  const today = await todaySpendCents();
+  if (today + inFlightReserveCents + cents > DAILY_BUDGET_CENTS) throw new BudgetExceeded(today, true);
   const { data, error } = await admin.rpc("ai_reserve_paid", {
     p_cents: cents, p_month_cap: MONTHLY_BUDGET_CENTS, p_feature: dayCap === undefined ? "bots" : "live", p_day_cap: dayCap ?? null,
   });
@@ -249,7 +279,7 @@ export class BudgetExceeded extends Error {
   spent: number;
   constructor(spent: number, today = false) {
     super(
-      today ? "Today's paid AI limit for live writing is reached." : `This month's paid AI limit is reached ($${(spent / 100).toFixed(2)} of $${(MONTHLY_BUDGET_CENTS / 100).toFixed(2)}).`,
+      today ? "Today's paid AI limit is reached." : `This month's paid AI limit is reached ($${(spent / 100).toFixed(2)} of $${(MONTHLY_BUDGET_CENTS / 100).toFixed(2)}).`,
     );
     this.spent = spent;
     this.name = "BudgetExceeded";
@@ -312,7 +342,7 @@ type CallArgs = {
   avoid?: string[];
   /** Ask only this bot. For trying one out. */
   only?: string;
-  /** Paid Gemini: "backup" (default) after the free bots, "first" before them, "only" or "never". */
+  /** The paid AI: "backup" (default) after the free bots, "first" before them, "only" (Gemini alone) or "never". */
   gemini?: "backup" | "first" | "only" | "never";
   /** Asked only after every other free bot. */
   last?: string;
@@ -388,7 +418,7 @@ async function callWriter(
         { role: "user", content: prompt },
       ],
       // gpt-oss thinks before it writes, and that counts against the limit.
-      max_tokens: /gpt-oss/i.test(writer.model) ? maxTokens + 1500 : maxTokens,
+      max_tokens: maxTokens + (/gpt-oss/i.test(writer.model) ? 1500 : isPaidModel(writer.model) ? PAID_THINKING_ROOM : 0),
       temperature,
       ...(writer.extra || {}),
     }),
@@ -503,7 +533,8 @@ export async function generate(
   const avoid = args.avoid || [];
   const mode = args.only ? "never" : args.gemini || "backup";
 
-  type Attempt = { bot: string; provider: string; model: string; paid: boolean; run: (timeoutMs: number) => Promise<Reply> };
+  // "paid" bots are the backup. "costs" is wider: on Cloudflare's paid plan its free bots are charged for too.
+  type Attempt = { bot: string; provider: string; model: string; paid: boolean; costs: boolean; run: (timeoutMs: number) => Promise<Reply> };
   const promptTokens = Math.ceil((args.system.length + args.prompt.length) / 4);
   const pool = mode === "only" ? [] : args.only ? WRITERS.filter((w) => w.id === args.only) : team(await droppedBots());
   const start = Math.max(0, pool.findIndex((w) => w.id === args.lead));
@@ -514,19 +545,27 @@ export async function generate(
     .flatMap((writer): Attempt[] => {
       const access = serviceAccess(writer.service);
       return access ? [{
-        bot: writer.id, provider: writer.service, model: writer.model, paid: false,
+        bot: writer.id, provider: writer.service, model: writer.model, paid: false, costs: writer.service === "cloudflare" && cloudflareOn(),
         run: (ms) => callWriter(writer, access, args, ms),
       }] : [];
     });
   const key = googleAllowed(env("GOOGLE_PAID_PLAN")) ? env("GEMINI_API_KEY") : undefined;
+  const cloudflare = cloudflareOn() && mode !== "only" ? serviceAccess("cloudflare") : null;
   // A second Gemini model covers for the first when it is overloaded, and checks what the first one wrote.
-  const paid: Attempt[] = mode === "never" || !key ? [] : [...new Set([
+  const google: Attempt[] = !key ? [] : [...new Set([
     env("GEMINI_MODEL") || env("AI_MODEL") || "gemini-3.8-flash",
     ...(env("GEMINI_FALLBACK_MODELS") || "").split(",").map((name) => name.trim()).filter(Boolean),
     "gemini-3.8-flash",
     "gemini-3.5-flash-lite",
   ])].filter((model) => !avoid.includes("gemini:" + model))
-    .map((model) => ({ bot: "gemini:" + model, provider: "gemini", model, paid: true, run: (ms) => callGemini(key, args, model, ms) }));
+    .map((model) => ({ bot: "gemini:" + model, provider: "gemini", model, paid: true, costs: true, run: (ms) => callGemini(key, args, model, ms) }));
+  const paid: Attempt[] = mode === "never" ? [] : [
+    ...(cloudflare ? PAID_WRITERS.filter((w) => !avoid.includes(w.id) && promptTokens <= w.maxPrompt).map((writer) => ({
+      bot: writer.id, provider: writer.service, model: writer.model, paid: true, costs: true,
+      run: (ms: number) => callWriter(writer, cloudflare, args, ms),
+    })) : []),
+    ...google,
+  ];
   const awake = free.filter((a) => args.only || !(rest[a.bot] > Date.now()));
   const attempts = mode === "first" ? [...paid, ...awake] : [...awake, ...paid];
 
@@ -543,16 +582,12 @@ export async function generate(
       break;
     }
     let held: Reservation | null = null, used: SpendRow | undefined;
-    if (a.paid) {
-      // A day limit of a dollar needs a closer guess than the flat amount: the most this one call could cost.
-      const most = args.paidDayCents === undefined ? undefined : Math.ceil(centsFor({
-        provider: a.provider, model: a.model, function_name: functionName,
-        input_tokens: promptTokens * 1.5, output_tokens: args.maxTokens + GEMINI_THINKING_ROOM,
-      }) * 1.1) || 1;
-      try { held = await reserveBudget(most, args.paidDayCents); } catch (e) {
+    if (a.costs) {
+      try { held = await reserveBudget(mostItCanCost(a.provider, a.model, args), args.paidDayCents); } catch (e) {
         if (!(e instanceof BudgetExceeded)) throw e;
         capReached = e;
         errors.push(e.message);
+        if (!a.paid) rest[a.bot] = nextUtcDay();
         continue;
       }
     }
@@ -566,7 +601,7 @@ export async function generate(
         provider: a.provider, model: a.model, function_name: functionName,
         input_tokens: usage.input, output_tokens: usage.output,
       };
-      if (a.paid) used = row; else await recordSpend(row);
+      if (held) used = row; else await recordSpend(row);
       const out = clean(text);
       const result: AiResult = { text: out, provider: a.provider, model: a.model, attempts: count, bot: a.bot };
       if (out.length >= minChars && !cut) return result;
@@ -581,6 +616,14 @@ export async function generate(
     } catch (e) {
       lastStatus = (e as ProviderHttpError)?.status ?? lastStatus;
       errors.push(`${a.bot}: ${(e as Error).message}`);
+      // Cloudflare may still charge for an answer we stopped waiting for, so count the most it could cost.
+      if (a.costs && a.provider === "cloudflare" && !(e instanceof ProviderHttpError)) {
+        used = {
+          provider: a.provider, model: a.model, function_name: functionName + ":no-answer",
+          input_tokens: Math.ceil((args.system.length + args.prompt.length) / 3),
+          output_tokens: args.maxTokens + (a.paid ? PAID_THINKING_ROOM : 0),
+        };
+      }
       if (!a.paid) {
         const back = restUntil(e);
         if (back) rest[a.bot] = back;

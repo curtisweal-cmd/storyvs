@@ -1,8 +1,10 @@
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { admin, overBudget } from "../_shared/ai.ts";
+import { cloudflarePaid, COVER_CENTS } from "../_shared/cloudflare.ts";
 
 // Makes one cover picture for a story, from the story itself, and keeps it.
 // Pictures come from Cloudflare Workers AI. Its free plan gives 10,000 neurons a day and refuses anything over
 // that, so nothing is billed. One cover uses about 120, and the daily cap below stops short of the free amount.
+// On Cloudflare's paid plan (CLOUDFLARE_PAID_PLAN) each cover also counts against the same money limits as the bots.
 // Secrets: CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN. Optional: COVER_DAILY_LIMIT, COVER_PERSON_DAILY_LIMIT.
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -11,7 +13,6 @@ const cors = {
 };
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
-const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 
 const BUCKET = "covers"; // Private. Files are <owner>/<story id>-<time>.<type>, and the app gets signed links.
 const LINK_DAYS = 7;
@@ -138,16 +139,19 @@ async function makeCover(userId: string, storyId: number) {
   if (!s) return json({ error: "You can only make covers for your own stories." }, 403);
   if (line(s.edited_body || s.body, 400).length + line(s.description, 400).length < 40) return json({ error: "Write a little of the story first, so the picture can match it.", code: "TOO_SHORT" }, 400);
 
+  const paid = cloudflarePaid(secret("CLOUDFLARE_PAID_PLAN"));
   // Count first and paint second, so covers started together cannot slip past the cap.
-  const { data: row, error: rowError } = await admin.from("ai_spend").insert({ provider: "cloudflare-cover", model: "flux-2-klein-4b", function_name: "story-cover:" + userId, input_tokens: 0, output_tokens: 0, cents: 0 }).select("id").single();
+  const { data: row, error: rowError } = await admin.from("ai_spend").insert({ provider: "cloudflare-cover", model: "flux-2-klein-4b", function_name: "story-cover:" + userId, input_tokens: 0, output_tokens: 0, cents: paid ? COVER_CENTS : 0 }).select("id").single();
   if (rowError || !row) throw new Error("Could not count the cover: " + rowError?.message);
   const uncount = () => admin.from("ai_spend").delete().eq("id", row.id);
+  // A picture that failed is not one of today's covers, but on the paid plan it may still have cost money.
+  const failed = () => paid ? admin.from("ai_spend").update({ provider: "cloudflare-cover-failed" }).eq("id", row.id) : uncount();
   try {
     const made = await madeToday(userId);
     const { data: owner } = await admin.from("admins").select("user_id").eq("user_id", userId).maybeSingle();
-    if (made.all > limit("COVER_DAILY_LIMIT", 80) || (!owner && made.mine > limit("COVER_PERSON_DAILY_LIMIT", 10))) {
+    if (made.all > limit("COVER_DAILY_LIMIT", 80) || (!owner && made.mine > limit("COVER_PERSON_DAILY_LIMIT", 10)) || (paid && await overBudget())) {
       await uncount();
-      return json({ error: "Today's free cover pictures are used up. Try again tomorrow.", code: "DAILY_LIMIT" }, 429);
+      return json({ error: "Today's cover pictures are used up. Try again tomorrow.", code: "DAILY_LIMIT" }, 429);
     }
   } catch (e) { await uncount(); throw e; }
 
@@ -159,7 +163,7 @@ async function makeCover(userId: string, storyId: number) {
     console.error("story-cover picture:", (e as Error).message);
     try { if (scene === plain) throw e; picture = await paint(plain); } catch (again) {
       console.error("story-cover picture, second try:", (again as Error).message);
-      await uncount();
+      await failed();
       return json({ error: "The picture could not be made right now. Your old cover is still there.", code: "FAILED" }, 502);
     }
   }
