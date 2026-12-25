@@ -459,7 +459,25 @@ async function runStep(req: Request): Promise<Response> {
           .eq("working_state->>user_id", signedIn.user.id)
           .limit(100);
         if (error) return json({ error: "Could not read the approval queue: " + error.message }, 500);
-        return json({ batches: data || [] });
+        // Everything written so far in batches that are not finished, so the owner can read it at any time. Reading changes nothing.
+        const { data: unfinished, error: readError } = await admin.from("bot_batches")
+          .select("batch_id,bot_id,status,blocked_reason,started_at,start_chapter,title:working_state->>title,written:working_state->written,draft:working_state->>draft,best_draft:working_state->>best_draft")
+          .in("status", ["running", "blocked", "skipped"]).neq("review_state", "owner_rejected")
+          .not("working_state", "is", null)
+          .order("started_at", { ascending: false }).limit(20);
+        // Without this the approvals still show; the app says the reading list could not load.
+        if (readError) console.warn("The unfinished chapters could not be read:", readError.message);
+        const reading = readError ? null : (unfinished || []).map((row: Record<string, unknown>) => {
+          const done = (Array.isArray(row.written) ? row.written : []) as Record<string, unknown>[];
+          const draft = String(row.draft || row.best_draft || "").trim();
+          return {
+            batch_id: row.batch_id, bot_id: row.bot_id, status: row.status, reason: row.blocked_reason || null,
+            started_at: row.started_at, title: String(row.title || "Untitled novel"),
+            chapters: done.map((chapter) => ({ number: Number(chapter.number), title: String(chapter.title || ""), body: String(chapter.body || "") })),
+            draft: draft ? { number: Number(row.start_chapter || 1) + done.length, body: draft } : null,
+          };
+        }).filter((row: { chapters: unknown[]; draft: unknown }) => row.chapters.length || row.draft);
+        return json({ batches: data || [], reading });
       }
       manualRun = String(asked.run_id || "").replace(/[^a-zA-Z0-9-]/g, "").slice(0, 40);
       if (asked.manual !== true || manualRun.length < 8) return json({ error: "Start a batch from the Approvals tab." }, 400);
