@@ -1,0 +1,50 @@
+/* Bot Writing in the Writing page's colours, December 25, 2026. Loaded last.
+   Curt asked for it: black, gold and parchment instead of purple. Whatever is written or read sits on parchment in dark ink. */
+body:has(#bots.active){--cr-panel:#120d17;--cr-head:#17111f;--cr-line:#8f6516}
+html body:has(#bots.active),html body:has(#bots.active) .app{background:#080608!important}
+html body:has(#bots.active) header{background:linear-gradient(90deg,#060606 45%,#06060633 62%,#060606cc 78%,#060606),url(./ui/fire.webp) 64% 30%/auto 150% no-repeat #060606!important;border-bottom:1.5px solid #8f6516!important}
+body:has(#bots.active) .hd-menu{background:#17111f}
+#bots .pg-h{margin-bottom:0}#bots .small{color:#e6dcc6}
+
+/* Panels: black with a gold frame */
+html body #bots .fold.profilebox{background:linear-gradient(180deg,#17111f,#0c090f)!important;border:2px solid #b98a2c!important;box-shadow:inset 0 0 0 2px #050305,0 3px 0 #000!important}
+#bots .fold>summary{color:#f5d98a}
+html body #bots #liveDoor{background:linear-gradient(120deg,#17111f,#2a1c08);border:2px solid #b98a2c;border-radius:12px}
+
+/* Parchment: the form, and every chapter */
+#bots{--ink:#2a1a0c;--soft:#54391c;--rim:#9a6b1c;--read:'SV Book',Georgia,serif}
+#botWheelPanel,#bots :is(.bot-prose,.bot-chapter[open]){background:#ecd5ad url(./ui/paper.webp) center/120% 120%;color:var(--ink)}
+#botWheelPanel{margin-top:12px;padding:16px 14px 14px;border:2px solid #c79a3a;border-radius:10px;box-shadow:inset 0 0 0 2px #2a1a0c33}
+#botWheelPanel :is(label,.bw-gkey,b,li,summary){color:var(--ink)}
+#botWheelPanel .small{color:var(--soft)}
+html body:has(#bots.active) #botWheelPanel .field{background:#fffaf0!important;border:2px solid var(--rim)!important;color:#241a10!important}
+html body:has(#bots.active) #botWheelPanel .field::placeholder{color:#6b553c!important;-webkit-text-fill-color:#6b553c;opacity:1}#botWheelPanel option,#botWheelPanel optgroup{background:#fffaf0;color:#241a10}
+html body:has(#bots.active) #botWheelPanel .field:focus{border-color:#5a1cc0!important}
+
+/* A choice is cream, the picked one is violet, as on the log in page */
+#botWheelPanel :is(.bw-seg button,.bw-chip){background:#fff4dc;border:2px solid var(--rim);color:var(--ink)}
+#botWheelPanel :is(.bw-seg button.on,.bw-chip.on){background:#4a16a8;border-color:#2c0a6b;color:#fff}
+#botWheelPanel .bw-node{background:linear-gradient(180deg,#2a2029,#120d14);border:2px solid #c79a3a;color:#fff}
+#botWheelPanel .bw-node :is(b,span){color:#fff}#botWheelPanel .bw-node .ic{color:#f5b52c}
+#botWheelPanel .bw-node.on{background:linear-gradient(180deg,#7c3be6,#4a16a8);border-color:#ffe07a;box-shadow:0 0 0 3px #4a16a855}
+#botWheelPanel .bw-center{border:3px solid #7a4200;box-shadow:0 4px 0 #7a4200}
+#botWheelPanel .bw-center:disabled{opacity:1;background:#cdb58b;border-color:#a58a5c;box-shadow:none}#botWheelPanel .bw-center:disabled :is(b,span){color:#57432a}
+#botWheelPanel :is(.bw-box,.bw-summary){background:#fff6e2;border:2px solid #c79a3a}
+#botWheelPanel :is(.bw-box,.bw-summary) h4{color:#4a1f6e}
+
+/* Quiet and second buttons: black and gold, like the bar under the Writing page */
+html body:has(#bots.active) #bots .btn:is(.secondary,.ghost):not(:disabled){background:linear-gradient(180deg,#2a2029,#120d14)!important;border:2px solid #b98a2c!important;box-shadow:0 3px 0 #000!important;color:#ffe07a!important}
+
+/* Read what the bots wrote */
+#bots :is(.bot-book,.bot-chapter){background:#0f0b12;border:1.5px solid #8f6516}
+#bots :is(.bot-book,.bot-chapter)>summary{color:#f5d98a}
+#bots .bot-chapter[open]{border:2px solid #c79a3a}
+#bots .bot-chapter[open]>summary{border-bottom:1.5px solid #b98a2c;color:#3b1466}
+#bots .bot-chapter[open]>summary .small{color:var(--soft)}
+#bots .bot-prose{padding:14px 16px;border:1.5px solid #c79a3a;border-radius:10px;color:var(--ink);font:18px/1.75 var(--read)}
+#bots .bot-chapter .bot-prose{background:none;border:0;color:var(--ink)}
+html body:has(#bots.active) #bots textarea.bot-edit{background:#fffaf0!important;border:2px solid #c79a3a!important;color:#241a10!important}
+
+/* Approve and edit, and the bots */
+html body:has(#bots.active) #bots .card{background:#0f0b12!important;border:1.5px solid #8f6516!important}
+#bots :is(.bw-writer,.bw-check){border-top-color:#6b4a10}
