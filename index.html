@@ -272,6 +272,7 @@ h1,h2,h3,h4{font-weight:600}
 @media(prefers-reduced-motion:reduce){.ws-drawer{transition:none}}
 /* Library, account and admin */
 .lib-card{display:flex!important;align-items:center;gap:11px;padding:9px!important;margin-bottom:8px;cursor:default}.lib-card .ws-cover{width:42px;height:48px;font-size:23px;border-radius:8px}.lib-card .story-info{flex:1;min-width:0;padding:0}.lib-card h3{margin:0 0 2px;font-size:17px;line-height:1.25;overflow-wrap:anywhere}.lib-card .small{display:block;font-size:13px}.lib-card>.btn{flex:none;margin:0;padding:8px 13px}.lib-now{display:inline-block;margin-top:3px;font-size:12.5px;font-weight:700;color:#8fe3ab}
+.lib-shelf{margin:18px 0 8px;grid-column:1/-1}.lib-card .book h3{overflow-wrap:anywhere}.lib-shelf h3{margin:0 0 2px;font-size:17px}.lib-shelf .small{margin:0}
 .lib-bots{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;margin:0 0 10px;font-size:14px}.lib-bots[hidden]{display:none}.lib-bots .btn{margin:0}
 #membershipBox summary{cursor:pointer;min-height:30px;font:600 17px var(--serif);color:var(--gold-bright)}
 #adminTabs{flex-wrap:wrap;gap:5px}#adminTabs .tabbtn{flex:1 1 22%;padding:10px 4px;font-size:14px}.admin-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.admin-tile{display:flex;flex-direction:column;align-items:center;gap:5px;min-height:84px;justify-content:center;padding:10px 6px;border-radius:13px;color:inherit}.admin-tile .bignum{font-size:26px;font-family:var(--serif)}
@@ -655,8 +656,11 @@ function toggleQuickAI(force){
 }
 
 /* ---------- Classic tales (public domain, retold for Storyvs) ---------- */
+/* Rights: every tale below is in the public domain (sources in each source field). The text is
+   Storyvs's own retelling, not a copy of any modern edition. No illustrations are used: covers
+   are the app's own paintings. */
 const CLASSICS=[
-{id:'c1',classic:true,icon:'🐢',genre:'Fable',title:'The Tortoise and the Hare',desc:'Aesop’s fable about a boastful hare and a tortoise who never stops.',body:
+{id:'c1',classic:true,source:'Aesop’s Fables (ancient Greece, about the 6th century BC)',icon:'🐢',genre:'Fable',title:'The Tortoise and the Hare',desc:'Aesop’s fable about a boastful hare and a tortoise who never stops.',body:
 `There was once a Hare who never tired of telling the other animals how fast he was. "No one in this whole forest can beat me," he said, every chance he got. "I'm the quickest thing on four legs."
 
 The Tortoise, who had been listening quietly from under a fern, finally spoke up. "I'll race you," he said.
@@ -675,7 +679,7 @@ The afternoon wore on. At last the Hare woke with a start. The shadows were long
 
 The Tortoise turned to the panting Hare and said, "Slow and steady wins the race."`},
 
-{id:'c2',classic:true,icon:'🐺',genre:'Fable',title:'The Boy Who Cried Wolf',desc:'Aesop’s fable of a bored shepherd boy and the joke that went too far.',body:
+{id:'c2',classic:true,source:'Aesop’s Fables (ancient Greece, about the 6th century BC)',icon:'🐺',genre:'Fable',title:'The Boy Who Cried Wolf',desc:'Aesop’s fable of a bored shepherd boy and the joke that went too far.',body:
 `A young shepherd boy was sent to watch the village sheep on the hillside above the town. The days were long and quiet, and the boy grew very bored.
 
 One afternoon, to amuse himself, he filled his lungs and shouted, "Wolf! Wolf! A wolf is chasing the sheep!"
@@ -696,7 +700,7 @@ No one came. The wolf scattered the flock and carried off one of the lambs.
 
 When the boy finally came down the hill, crying, an old man of the village put a hand on his shoulder. "Nobody believes a liar," he said gently, "even when he is telling the truth."`},
 
-{id:'c3',classic:true,icon:'🍬',genre:'Fairy tale',title:'Hansel and Gretel',desc:'From the Brothers Grimm: two children lost in the forest find a house made of sweets.',body:
+{id:'c3',classic:true,source:'Brothers Grimm, Children’s and Household Tales (1812)',icon:'🍬',genre:'Fairy tale',title:'Hansel and Gretel',desc:'From the Brothers Grimm: two children lost in the forest find a house made of sweets.',body:
 `At the edge of a great forest lived a poor woodcutter with his wife and his two children, Hansel and Gretel. Times were hard, and one night, when there was hardly any bread left, the stepmother whispered to the woodcutter, "Tomorrow we will lead the children deep into the woods and leave them there. Otherwise we will all starve." The woodcutter's heart was heavy, but at last he agreed.
 
 The children were too hungry to sleep, and they heard every word. Gretel wept, but Hansel said, "Don't worry. I'll think of something." When the house was quiet, he slipped outside and filled his pockets with white pebbles that shone like silver in the moonlight.
@@ -719,7 +723,7 @@ Gretel ran to free Hansel, and the two of them danced for joy. In the witch's ho
 
 The woodcutter had not had one happy hour since he lost them, and the stepmother had died. He wept as he held his children, and Gretel shook out her apron so that pearls and jewels bounced across the floor. From then on, their troubles were over, and they lived together happily ever after.`},
 
-{id:'c4',classic:true,icon:'🧵',genre:'Fairy tale',title:'Rumpelstiltskin',desc:'From the Brothers Grimm: a strange little man who spins straw into gold — for a price.',body:
+{id:'c4',classic:true,source:'Brothers Grimm, Children’s and Household Tales (1812)',icon:'🧵',genre:'Fairy tale',title:'Rumpelstiltskin',desc:'From the Brothers Grimm: a strange little man who spins straw into gold — for a price.',body:
 `There was once a poor miller who wanted to seem important, so he told the king, "My daughter can spin straw into gold."
 
 The king loved gold. "Bring her to the castle tomorrow," he said. "If she is as clever as you say, I will put her to the test."
@@ -753,7 +757,7 @@ You can imagine how happy the queen was. When the little man arrived, she asked,
 
 "The devil told you that! The devil told you that!" screamed the little man. He stamped his right foot so hard it sank into the floor up to his waist. Then, in his fury, he grabbed his left foot with both hands and tore himself right in two. And that was the last anyone ever saw of Rumpelstiltskin.`},
 
-{id:'c5',classic:true,icon:'🐸',genre:'Fairy tale',title:'The Frog Prince',desc:'From the Brothers Grimm: a princess, a golden ball, and a promise she didn’t mean to keep.',body:
+{id:'c5',classic:true,source:'Brothers Grimm, Children’s and Household Tales (1812)',icon:'🐸',genre:'Fairy tale',title:'The Frog Prince',desc:'From the Brothers Grimm: a princess, a golden ball, and a promise she didn’t mean to keep.',body:
 `Long ago, when wishing still worked, there lived a king whose youngest daughter was so beautiful that even the sun was amazed whenever it shone on her face. Near the castle was a dark forest, and in the forest, under an old linden tree, was a deep well.
 
 On hot days the princess would sit by the cool well and play with her favourite toy, a golden ball. One day she threw it too high, and it missed her hand, bounced off the ground and rolled straight into the water. The well was so deep that she could not see the bottom. She began to cry.
@@ -784,7 +788,7 @@ In the morning a carriage drawn by eight white horses arrived, with ostrich plum
 
 As the carriage drove toward the prince's kingdom, there was a loud crack. "Henry, the carriage is breaking!" "No, master, it is only one of the bands around my heart, which I wore while you were a frog in the well." Twice more there was a crack, and each time the prince thought the carriage was breaking. But it was only the bands snapping from faithful Henry's heart, because his master was free and happy at last.`},
 
-{id:'c6',classic:true,icon:'🌱',genre:'Fairy tale',title:'Jack and the Beanstalk',desc:'An English folk tale: magic beans, a giant in the clouds, and a hen that lays golden eggs.',body:
+{id:'c6',classic:true,source:'English folk tale, printed by 1734; best known from Joseph Jacobs, English Fairy Tales (1890)',icon:'🌱',genre:'Fairy tale',title:'Jack and the Beanstalk',desc:'An English folk tale: magic beans, a giant in the clouds, and a hen that lays golden eggs.',body:
 `There was once a poor widow who lived in a little cottage with her only son, Jack. All they had in the world was a cow called Milky-White, and one morning the cow gave no milk at all.
 
 "We'll have to sell her," said Jack's mother sadly. "Take her to market and get the best price you can."
@@ -1026,7 +1030,7 @@ function storyCard(s){
  // Tapping a card does nothing on purpose. Everything is in Options, or press and hold.
  const sid=String(s.id).replace(/[^a-zA-Z0-9_-]/g,''),text=String(s.editedBody||s.body||'').trim(),words=text?text.split(/\s+/).length:0;
  const writing=String(editingId)===String(s.id)?'<span class="lib-now">Writing now</span>':'';
- return `<div class="story lib-card" data-sid="${sid}"><div class="book"><img src="${bookCover(s.genre,s.id)}" alt="" loading="lazy" width="360" height="360"><h3${String(s.title||'').length>34?' class="long"':''}>${escapeHtml(s.title||'Untitled')}</h3></div><div class="story-info"><span class="small"><b>${escapeHtml(s.genre||'Other')}</b>${escapeHtml(storyLabel(s))} · ${words.toLocaleString()} words</span>${writing}</div><button type="button" class="btn secondary" aria-label="Options for ${escapeHtml(s.title||'Untitled')}" onclick="openStoryMenu('${sid}')">Options</button></div>`;
+ return `<div class="story lib-card" data-sid="${sid}"><div class="book"><img src="${bookCover(s.genre,s.id)}" alt="" loading="lazy" width="360" height="360"><h3${String(s.title||'').length>34||/\S{13,}/.test(String(s.title||''))?' class="long"':''}>${escapeHtml(s.title||'Untitled')}</h3></div><div class="story-info"><span class="small"><b>${escapeHtml(s.genre||'Other')}</b>${escapeHtml(storyLabel(s))} · ${words.toLocaleString()} words</span>${writing}</div><button type="button" class="btn secondary" aria-label="Options for ${escapeHtml(s.title||'Untitled')}" onclick="openStoryMenu('${sid}')">Options</button></div>`;
 }
 function toggleLibrarySaved(id){
  const key=String(id),items=selectedLibraryIds(),next=items.includes(key)?items.filter(x=>x!==key):[...items,key];
@@ -1056,7 +1060,10 @@ function renderStories(){
  // Keep other creators' private drafts private; include every local draft on this device.
  const available=cloud.filter(s=>s.published||(me&&s.user_id===me.id));
  const items=[...new Map([...available,...stories].map(s=>[String(s.id),s])).values()].filter(match);
- $('storyList').innerHTML=items.length?items.map(storyCard).join(''):'<div class="empty">Your stories will appear here. Published stories and your private drafts are included automatically.</div>';
+ const classics=CLASSICS.filter(match);
+ // The six classic tales are their own shelf, kept apart from writers' stories.
+ const shelf=classics.length?'<div class="lib-shelf"><h3>Classic tales</h3><p class="small">Old public-domain stories, retold for Storyvs. Free to read and listen to.</p></div>'+classics.map(storyCard).join(''):'';
+ $('storyList').innerHTML=(items.length?items.map(storyCard).join(''):(q&&classics.length?'':'<div class="empty">Your stories will appear here. Published stories and your private drafts are included automatically.</div>'))+shelf;
 }
 function renderHome(){ return; }
 /* ---------- Reader + read aloud ---------- */
@@ -1093,7 +1100,7 @@ function findSpeaker(narr,recent){if(!narr)return '';const name="((?:(?:Sir|Lord
 function segmentsOf(par){const out=[];const re=/["“][^"“”]*["”]?/g;let last=0,m;
  while((m=re.exec(par))){if(m.index>last)out.push({t:par.slice(last,m.index),q:false});out.push({t:m[0],q:true});last=m.index+m[0].length;if(!m[0].length)break}
  if(last<par.length)out.push({t:par.slice(last),q:false});return out.filter(x=>x.t.trim())}
-function openStory(id,fromBack=false){let s=findStory(id);if(!s)return;narrationSource='story';currentId=s.id;readerVersion='edited';$('readTitle').textContent=s.title;$('readScene').style.setProperty('--scene','url('+new URL(coverArt(s.genre,s.id),document.baseURI)+')');$('readGenre').textContent=(s.genre||'Other')+' · '+storyLabel(s);$('editBtn').style.display=canEdit(s)?'':'none';$('classicNote').style.display=s.classic?'':'none';$('readDesc').textContent=s.desc||'';const original=String(s.originalBody??s.body??''),edited=String(s.editedBody??s.body??'');const tabs=$('readerVersionTabs');tabs.style.display=!s.classic&&original!==edited?'flex':'none';$('readEditedTab').classList.add('on');$('readOriginalTab').classList.remove('on');buildReader({...s,body:edited});go('read',fromBack);
+function openStory(id,fromBack=false){let s=findStory(id);if(!s)return;narrationSource='story';currentId=s.id;readerVersion='edited';$('readTitle').textContent=s.title;$('readScene').style.setProperty('--scene','url('+new URL(coverArt(s.genre,s.id),document.baseURI)+')');$('readGenre').textContent=(s.genre||'Other')+' · '+storyLabel(s);$('editBtn').style.display=canEdit(s)?'':'none';$('classicNote').style.display=s.classic?'':'none';if(s.classic)$('classicNote').textContent='A public-domain classic, retold for Storyvs. Source: '+(s.source||'traditional tale')+'.';$('readDesc').textContent=s.desc||'';const original=String(s.originalBody??s.body??''),edited=String(s.editedBody??s.body??'');const tabs=$('readerVersionTabs');tabs.style.display=!s.classic&&original!==edited?'flex':'none';$('readEditedTab').classList.add('on');$('readOriginalTab').classList.remove('on');buildReader({...s,body:edited});go('read',fromBack);
  try{const u=new URL(location.href);u.searchParams.set('story',String(s.dbId||s.id));history.replaceState({...history.state,storyVersePage:'read',storyId:s.id},'',u);document.title=s.title+' · Storyvs'}catch(e){}
  logView(s)}
 // Opening a story or having it read aloud counts as one view. The database skips repeats within 30 minutes.
