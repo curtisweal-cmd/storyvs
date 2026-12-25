@@ -1,0 +1,88 @@
+/* Game look: the Home screen with its map, raised buttons, gold corners, fantasy titles, Library shelves and trophies.
+   Loaded last. Nothing here touches the Writing page's own look, which Curt picked ("Moonlit blue"). */
+:root{--fancy:'SV Title','SV Serif',Georgia,serif}
+
+/* Fantasy lettering on titles only. Reading and writing text keeps its own fonts. */
+body:not(:has(#write.active)) :is(.hero2 h2,.ttl h2,.pg-h h2,.section-head h2,.ac-hero h2,.pnl-h h3,.lib-shelf h3,.side-h b,.side-sec,.fold>summary){font-family:var(--fancy)!important;letter-spacing:0!important}
+.page .hero2 h2{font-size:33px!important}.page .hero2.hub h2{font-size:29px!important}.page .pnl-h h3{font-size:23px}
+
+/* Raised buttons that press down under the thumb */
+body:not(:has(#write.active)) .btn:not(.ghost,.danger,:disabled){border-radius:12px!important;transition:transform .08s}
+body:not(:has(#write.active)) .btn:not(.ghost,.danger,.secondary,.vio,:disabled){box-shadow:0 4px 0 #8a4a00,0 7px 10px #0008,0 1px 0 #ffffffb0 inset!important}
+body:not(:has(#write.active)) .btn:is(.secondary,.vio):not(:disabled){box-shadow:0 4px 0 #2b0670,0 7px 10px #0008,0 1px 0 #ffffff66 inset!important}
+body:not(:has(#write.active)) .btn:not(.ghost,.danger,:disabled):active{transform:translateY(3px)}
+body:not(:has(#write.active)) #community .big4 button{box-shadow:0 4px 0 #0007,0 7px 10px #0006,0 1px 0 #ffffff66 inset!important}
+#community .big4 button:active{transform:translateY(3px)}
+
+/* Gold corners on the banners and the quest card */
+.hm-quest,.ac-hero{position:relative}
+:is(.hero2,.hm-quest,.ac-hero)::after{content:"";position:absolute;inset:3px;border:20px solid transparent;border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' fill='none' stroke='%23ffcf5a' stroke-width='1.700'%3E%3Cpath d='M2 20V9a7 7 0 0 1 7-7h11M40 2h11a7 7 0 0 1 7 7v11M58 40v11a7 7 0 0 1-7 7H40M20 58H9a7 7 0 0 1-7-7V40'/%3E%3Cpath d='M7 3.500L10.500 7 7 10.500 3.500 7zM53 3.500L56.500 7 53 10.500 49.500 7zM7 49.500L10.500 53 7 56.500 3.500 53zM53 49.500L56.500 53 53 56.500 49.500 53z' fill='%23ffcf5a' stroke='none'/%3E%3C/svg%3E") 20;pointer-events:none}
+
+/* Bottom bar: Home is the raised crest */
+.nav{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+.nav:has(#navBots:not([hidden])){grid-template-columns:repeat(6,minmax(0,1fr))!important}
+.nav:has(#navBots:not([hidden])) button{font-size:11px!important}#navBots span{font-size:0}#navBots span::after{content:"Bots";font-size:11px}
+.nav button.crest,.nav button.crest.active{overflow:visible;background:none!important;box-shadow:none!important}
+.nav .crest svg,.nav .crest.active svg{box-sizing:border-box;width:50px;height:50px;margin-top:-26px;padding:11px;border:2px solid #ffcf5a;border-radius:16px 16px 25px 25px;background:linear-gradient(180deg,#8a35ff,#3b0d94);box-shadow:0 3px 0 #1c0550,0 0 0 3px #0d0d16;fill:#ffe07a}
+.nav .crest.active svg{background:linear-gradient(180deg,#ffe07a,#f08c00);border-color:#fff0b0}.nav .crest.active svg .f{fill:#3a1a00}
+/* On Writing it stays flat, clear of the tool bar above it */
+body:has(#write.active) .nav .crest svg{width:25px;height:25px;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;fill:#d0c5f8}
+
+/* The menu tab stays inside the page's edge, so it no longer covers words. The place to touch is wider than it looks. */
+.side-tab{width:13px!important;border-radius:0 9px 9px 0!important}.side-tab::before{content:"";position:absolute;inset:-6px -14px -6px 0}.side-tab i{width:6px;height:6px}
+
+/* Home */
+body:has(#home.active) .app{background:none!important}body:has(#home.active) .writer-float{display:none!important}
+#home{padding-bottom:26px}
+.hm-top{display:flex;align-items:flex-end;min-height:292px;margin:-62px -16px 14px;padding:70px 16px 12px;background:linear-gradient(180deg,#0a062699 0,#0a062600 34%,#12083a00 60%,#150a3d),url(./ui/home.webp) 50% 0/cover no-repeat;border-bottom:2px solid #ffcf5a}
+.hm-hero{display:flex;align-items:center;gap:12px;width:100%;padding:9px 14px 9px 10px;border:1.5px solid #ffcf5a;border-radius:16px;background:#120833e8}
+.hm-crest{position:relative;flex:none;width:58px;height:66px}.hm-crest svg{display:block;width:100%;height:100%;fill:#6a14e0;stroke:#ffcf5a;stroke-width:3;stroke-linejoin:round}
+.hm-crest b{position:absolute;inset:0 0 6px;display:grid;place-items:center;font:700 30px/1 var(--fancy);color:#fff}
+.hm-who{flex:1;min-width:0}.hm-who>b{display:block;overflow:hidden;font:700 25px/1.1 var(--fancy);color:#fff;white-space:nowrap;text-overflow:ellipsis}
+.hm-who>span{font-size:15px;font-weight:600;color:#ffe07a}.hm-who small{font-size:13.5px;color:#e9e4f7}
+#home .bar{height:11px;margin:5px 0 3px;border:1px solid #8f84cf;background:#07041a}
+#hmBar{background:linear-gradient(180deg,#ffe07a,#f59a00)!important}
+.hm-quest{margin:0 0 16px;padding:18px 16px 15px;border:1.5px solid #ffcf5a;border-radius:16px;background:linear-gradient(180deg,#34157a,#170a42);box-shadow:0 5px 0 #0a0424}
+.hm-story{display:grid;grid-template-columns:78px minmax(0,1fr);gap:13px;align-items:center}
+.hm-story img{width:78px;height:98px;object-fit:cover;border:2px solid #ffcf5a;border-radius:9px}
+.hm-story small{font-size:14px;font-weight:700;color:#ffe07a}
+.page .hm-story h3{margin:2px 0 4px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font:700 25px/1.1 var(--fancy);color:#fff;overflow-wrap:anywhere}
+.hm-story p{margin:0;font-size:14.5px;line-height:1.35;color:#e9e4f7}
+.hm-acts{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:10px;margin-top:13px}.hm-acts .btn{margin:0;padding-inline:8px}
+.hm-go{min-height:50px;font-size:17px}.hm-quest>.hm-go{width:100%;margin:13px 0 0}
+.hm-day{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;margin-top:17px;padding-top:11px;border-top:1px solid #6b4bb8;font-size:15px;color:#fff}
+.hm-day .ic{width:20px;height:20px;margin-right:6px;vertical-align:-4px;color:#ff9a2e}.hm-day b{margin-right:4px;color:#ffe07a}.hm-day em{font-style:normal;font-weight:600}.hm-day .bar,.hm-day small{grid-column:1/-1}.hm-day small{font-size:13.5px;color:#e9e4f7}
+/* The map: each place is a button */
+.hm-map{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 0;padding:24px 12px 22px;background:url(./ui/paper.webp) center/100% 100% no-repeat;border-radius:8px}
+.hm-trail{position:absolute;inset:24px 12px 22px;width:calc(100% - 24px);height:calc(100% - 46px)}.hm-trail path{fill:none;stroke:#8a4a1c;stroke-width:3;stroke-dasharray:2 9;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.hm-map button{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;padding:0;border:0;background:none;color:#2b1404}
+.hm-map button:nth-of-type(3n+2){padding-top:14px}
+.hm-map img{width:84px;height:84px;border:3px solid #d9971b;border-radius:50%;box-shadow:0 0 0 2px #4a2408,0 4px 5px #4a240899}
+.hm-map button:active img{transform:scale(.95)}
+.hm-map b{position:relative;padding:0 3px;border-radius:6px;background:#f3dfbe;font:700 18px/1.1 var(--fancy);text-align:center}
+
+/* Library: shelves */
+.lib-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0 0}
+.lib-tabs button{min-height:44px;padding:0 4px;border:1.5px solid #8f84cf;border-radius:11px;background:#160b3df2;color:#fff;font-size:15px;font-weight:600}
+.lib-tabs [aria-pressed=true]{border-color:#fff0b0;background:linear-gradient(180deg,#ffe07a,#f59a00);color:#2b1404}
+#storyList{margin-top:12px}
+#stories .lib-shelf{margin:6px 0 0;padding:9px 14px;border-left:4px solid #ffcf5a;border-radius:4px 11px 11px 4px;background:#160b3df2}
+#stories .lib-shelf h3{font-size:24px;color:#ffe07a}
+.lib-go{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding-bottom:4px}.lib-go .btn{min-width:0;min-height:44px;margin:0;padding:6px 2px;font-size:14.5px}
+
+/* Trophies */
+.tr-n{font-size:15px;font-weight:600;color:#ffe07a}
+.trs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px}
+.tr{display:flex;flex-direction:column;align-items:center;text-align:center}
+.tr i{display:grid;place-items:center;width:58px;height:58px;margin-bottom:6px;border:2px solid #7d72b0;border-radius:50%;background:#1a1040;color:#a79fd0}.tr .ic{width:27px;height:27px}
+.tr.won i{border-color:#fff0b0;background:linear-gradient(180deg,#ffe07a,#e07f00);color:#3a1a00}
+.tr b{font-size:14.5px;line-height:1.2;color:#cfc8e6}.tr.won b{color:#fff}.tr small{font-size:13px;line-height:1.3;color:#cfc8e6}
+
+/* Menu: the places are tiles, the settings stay a list */
+.side .places{grid-template-columns:repeat(3,minmax(0,1fr))}
+.side .places button{flex-direction:column;justify-content:center;gap:5px;width:auto;min-height:78px;margin:0;padding:8px 2px;border-color:#a95cff;background:linear-gradient(180deg,#34157a,#170a42);font-size:13px;line-height:1.15;text-align:center}
+.side .places button::after{display:none}.side .places .ic{width:27px;height:27px}
+
+@media(max-width:374px){.hm-map img{width:74px;height:74px}.hm-map b{font-size:16.5px}.page .hero2 h2{font-size:27px!important}.page .hero2.hub h2{font-size:24px!important}.lib-go .btn{font-size:13.5px}.nav:has(#navBots:not([hidden])) button{font-size:10.5px!important}}
+@media(min-width:760px){.hm-top{min-height:320px}}
+@media(prefers-reduced-motion:reduce){.btn{transition:none!important}}
