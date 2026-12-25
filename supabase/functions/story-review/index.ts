@@ -61,7 +61,9 @@ function contextBlock(body: Record<string, unknown>): string {
 }
 
 function planPrompt(body: Record<string, unknown>): string {
-  return `${contextBlock(body)}Review this novel plan before any prose is written.\n\nPLAN (JSON):\n${JSON.stringify(body.plan, null, 2)}\n\nJudge it on: whether the premise has a real dramatic question; whether the chapters each escalate; `
+  const outline = (body.plan as Record<string, unknown> | null)?.chapterOutline;
+  const count = Array.isArray(outline) ? outline.length : 0;
+  return `${contextBlock(body)}Review this novel plan before any prose is written.${count ? `\n\nIt outlines ${count === 1 ? "one chapter" : `${count} chapters`} on purpose, because the book is planned a few chapters at a time. Do not mark it down or ask for changes because later chapters are missing. Judge whether these chapters are strong and leave the book somewhere to go.` : ""}\n\nPLAN (JSON):\n${JSON.stringify(body.plan, null, 2)}\n\nJudge it on: whether the premise has a real dramatic question; whether the chapters each escalate; `
     + `whether the protagonist has agency and a cost; whether the cast are distinct; whether the world rules are consistent; `
     + `and whether anything is generic filler.\n\nReturn ONLY this JSON:\n{\n  "score": <integer 0-100, where 70 or above means this is strong enough to write from>,\n  "verdict": "approve" | "revise",\n  "strengths": ["<specific>", "<specific>"],\n  "problems": [{"issue": "<what is wrong>", "why": "<why it matters to the reader>", "fix": "<the change to make>"}],\n  "continuity_risks": ["<facts likely to drift across chapters>"],\n  "chapter_notes": [{"number": 1, "note": "<what this chapter must not get wrong>"}]\n}`;
 }
@@ -158,7 +160,7 @@ Deno.serve(async (req) => {
           avoid,
           rest,
           budgetMs: deadline - Date.now(),
-          attemptMs: 50000,
+          attemptMs: 65000,
         },
         live ? `story-bot-live:check-${kind}` : `story-review:${kind}`,
         120,
