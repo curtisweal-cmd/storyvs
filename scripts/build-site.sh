@@ -1,0 +1,8 @@
+#!/bin/sh
+# Collects the files the app needs into _site. Used for the GitHub address and for storyvs.ca,
+# so both always publish the same thing and the notes in this repository are never published.
+set -eu
+cd "$(dirname "$0")/.."
+rm -rf _site
+mkdir _site
+cp -R index.html assets manifest.webmanifest service-worker.js favicon.svg app-icon.svg _site/

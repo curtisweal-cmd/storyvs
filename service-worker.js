@@ -1,5 +1,5 @@
-const CACHE_NAME = "storyverse-shell-v33";
-const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./app-icon.svg", "./favicon.svg"];
+const CACHE_NAME = "storyverse-shell-v34";
+const APP_SHELL = ["./", "./manifest.webmanifest", "./app-icon.svg", "./favicon.svg"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
@@ -15,11 +15,12 @@ self.addEventListener("fetch", event => {
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
   if (request.mode === "navigate") {
     // Ask the server every time, so a new version shows on the next open.
+    // Kept under "./": storyvs.ca's host redirects index.html, and a phone refuses to open a page from a saved redirect.
     event.respondWith(fetch(request, { cache: "no-cache" }).then(response => {
       const copy = response.clone();
-      caches.open(CACHE_NAME).then(cache => cache.put("./index.html", copy));
+      caches.open(CACHE_NAME).then(cache => cache.put("./", copy));
       return response;
-    }).catch(() => caches.match("./index.html")));
+    }).catch(() => caches.match("./")));
     return;
   }
   event.respondWith(caches.match(request).then(cached => cached || fetch(request)));
