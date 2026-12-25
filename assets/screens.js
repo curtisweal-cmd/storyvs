@@ -76,7 +76,7 @@ function openSuggestion(){
 /* ---- Account ---- */
 function renderHeader(){const n=$('displayName').value.trim()||(me?myName():'Guest');$('hdName').textContent=n;$('coinCount').classList.toggle('on',!!me)}
 function renderAccount(){
- renderHeader();const mine=myStories(),st=streak(),tw=mine.reduce((n,s)=>n+wordsIn(s.editedBody||s.body),0),pc=Math.min(100,Math.round(st.today/DAILY_GOAL*100));
+ renderHeader();$('acHello').textContent=me?'Welcome back, '+$('hdName').textContent:'Welcome to Storyvs';const mine=myStories(),st=streak(),tw=mine.reduce((n,s)=>n+wordsIn(s.editedBody||s.body),0),pc=Math.min(100,Math.round(st.today/DAILY_GOAL*100));
  $('stStories').textContent=mine.length;$('stWords').textContent=tw.toLocaleString();
  $('acStreak').innerHTML=`${ico('flame')}<div><b>${st.n} ${st.n===1?'day':'days'}</b><p>${st.today?'Keep it going!':st.n?'Write today to keep it going.':'Write today to start a streak.'}</p><div class="bar f"><i style="width:${pc}%"></i></div><p class="small">Today: ${st.today} of ${DAILY_GOAL} words · ${pc}%</p></div>`;
 }

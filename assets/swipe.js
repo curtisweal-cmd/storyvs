@@ -3,7 +3,8 @@
 {
 // A swipe may start anywhere, also at the edge, where a thumb often starts: if the phone wants the edge for its own back swipe, it cancels the touch.
 const FAR=45,SLOW=1000,SLANT=1.3; // A slower drag is a long press or a text highlight. A thumb moves in a curve, so some slant is fine.
-const order=[...document.querySelectorAll('.nav button[data-page]')].map(b=>b.dataset.page);
+// Worked out each time, because the Bot Writing button only shows for the owner.
+const pages=()=>[...document.querySelectorAll('.nav button[data-page]:not([hidden])')].map(b=>b.dataset.page);
 const parent={read:'stories',art:'community',admin:'settings'};
 let from=null;
 const scrollsSideways=el=>{for(;el&&el!==document.body;el=el.parentElement)if(el.scrollWidth>el.clientWidth+1&&/auto|scroll/.test(getComputedStyle(el).overflowX))return true;return false};
@@ -32,11 +33,11 @@ function slideIn(dir){
 }
 // Is there a page that way? At the first and last screen the page only gives a little, so it doesn't seem stuck.
 function canGo(dir){
- const page=document.querySelector('.page.active'),at=order.indexOf(page.id),view=page.dataset.view;
+ const order=pages(),page=document.querySelector('.page.active'),at=order.indexOf(page.id),view=page.dataset.view;
  return at<0||view&&view!=='home'?dir<0:!!order[at+dir];
 }
 function swipe(dir){
- const page=document.querySelector('.page.active'),at=order.indexOf(page.id),view=page.dataset.view;
+ const order=pages(),page=document.querySelector('.page.active'),at=order.indexOf(page.id),view=page.dataset.view;
  if(at<0||view&&view!=='home'){
   if(dir>0)return;
   if(at<0)go(parent[page.id]||'write');else showView(page.id,'home');

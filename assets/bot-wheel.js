@@ -1,5 +1,5 @@
 /* Storyvs Bot Wheel
- * Lives in Admin page › Bots. The owner picks a bot and a story, writes an optional
+ * Lives on the Bot Writing screen, which only the owner has. The owner picks a bot and a story, writes an optional
  * direction, sets each writing bot's options, and starts a batch of 1, 3 or 5 chapters.
  * The batch runs through the existing story-bot pipeline and always waits in
  * Approvals: nothing is published until the owner approves it.
@@ -205,7 +205,7 @@
         <p class="small"><b>Your direction:</b> ${direction.trim() ? esc(direction.trim()) : "None – the selected options guide the bots."}</p>
         <details><summary class="small">Your selected options</summary><ul class="small">${summaryLines().map((l) => `<li>${esc(l)}</li>`).join("")}</ul></details>
         <div class="toolbar"><button type="button" class="btn" data-go="start">${left ? "Leave it and start this" : "Start writing"}</button><button type="button" class="btn secondary" data-go="back">Back</button></div></div>` : ""}
-      <p class="small bw-note">Finished chapters wait for you at the top of this page. All bots follow the same 20 core writing rules.</p>`;
+      <p class="small bw-note">Finished chapters wait for you below, under Approve and edit. All bots follow the same 20 core writing rules.</p>`;
   }
 
   document.addEventListener("click", (e) => {
@@ -295,8 +295,7 @@
     if (!host || !crew) return;
     const open = [...host.querySelectorAll("details[id][open]")].map((d) => d.id), ready = crew.writers.filter((w) => w.on_team && w.has_key).length;
     const money = "$" + (Number(crew.spent_cents || 0) / 100).toFixed(2);
-    host.innerHTML = `<h3>The writing bots</h3>
-      <p class="small">${ready} of ${crew.writers.filter((w) => w.on_team).length} are ready. They are free, and their services do not train on your writing. A different bot checks each chapter. Paid Gemini is the backup: ${money} of $${cap()} used this month.</p>
+    host.innerHTML = `<p class="small">${ready} of ${crew.writers.filter((w) => w.on_team).length} are ready. They are free, and their services do not train on your writing. A different bot checks each chapter. Paid Gemini is the backup: ${money} of $${cap()} used this month.</p>
       ${crew.records_ready ? "" : '<p class="small">Dropping a bot and keeping check records start after the database update.</p>'}
       <details id="bwCrew"><summary>See the bots</summary><ul class="bw-crew">${crew.writers.map(writerRow).join("")}</ul></details>
       ${crew.records_ready ? `<details id="bwChecks"><summary>What the checkers said (${crew.checks.length})</summary><p class="small">Kept for 30 days, then deleted by itself.</p>${crew.checks.length ? crew.checks.map(checkRow).join("") : '<p class="small">Nothing yet.</p>'}</details>` : ""}`;
@@ -331,6 +330,8 @@
     const admin = typeof isAdmin !== "undefined" && isAdmin === true;
     if (admin) build(); else { $("botWheelPanel")?.remove(); crew = null; if ($("botTeamBox")) { $("botTeamBox").hidden = true; $("botTeamBox").replaceChildren(); } }
     if ($("rowBots")) $("rowBots").hidden = !admin;
+    $("navBots").hidden = !admin;
+    if (!admin && $("bots").classList.contains("active")) go("settings");
   }
   if (typeof checkAdmin === "function") {
     const original = checkAdmin;

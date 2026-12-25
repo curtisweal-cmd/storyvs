@@ -1,0 +1,38 @@
+/* Bot Writing screen, and the Account page's own colors. Loaded last. */
+.nav button[hidden]{display:none!important}
+.nav:has(#navBots:not([hidden])){grid-template-columns:repeat(5,minmax(0,1fr))!important}
+.nav:has(#navBots:not([hidden])) button{font-size:11.5px!important;white-space:nowrap}
+#navBots em{position:absolute;top:5px;left:calc(50% + 8px);min-width:19px;padding:0 5px;border-radius:10px;background:#e02d5c;color:#fff;font:700 12px/19px 'SV Sans',sans-serif;text-align:center}#navBots em[hidden]{display:none}
+#navBots{position:relative}
+body:has(#bots.active){background:#0b0a1e!important}
+body:has(#bots.active) .writer-float{display:none!important}
+body:has(#bots.active) .app{background:linear-gradient(180deg,#0b0a1e,#171440 40%,#0b0a1e)!important}
+#bots .bots-lead{margin:4px 0 12px}
+#bots .fold{margin:0 0 14px;padding:0 14px}
+#bots .fold[open]{padding-bottom:14px}
+#bots .fold>summary{display:flex;align-items:center;gap:8px;min-height:54px;cursor:pointer;list-style:none;font:600 21px/1.15 var(--title);color:#fff}
+#bots .fold>summary::-webkit-details-marker{display:none}
+#bots .fold>summary::after{content:"+";margin-left:auto;color:var(--gold-bright);font:600 28px/1 var(--title)}#bots .fold[open]>summary::after{content:"–"}
+.bot-prose{margin:9px 0 12px;white-space:pre-wrap;overflow-wrap:anywhere;font:17px/1.75 Georgia,serif}
+.bot-edit{width:100%;min-height:60vh!important;margin-top:9px;font:17px/1.7 Georgia,serif!important}
+
+/* Account: every part has its own color. Still no painting behind it, as Curt decided. */
+.ac-hero{display:flex;align-items:center;gap:15px;margin:6px 0 14px;padding:18px 16px;border:1.5px solid #ffc43d;border-radius:18px;background:radial-gradient(90% 140% at 100% 0,#ff8a1f 0,#ff8a1f00 60%),linear-gradient(120deg,#6a1fe0,#b01fa8 60%,#d9366b);box-shadow:0 0 0 1px #04050a,0 0 20px #b03dff80}
+.ac-hero img{flex:none;width:66px;height:66px;object-fit:cover;border:2.5px solid #ffd45e;border-radius:50%;box-shadow:0 0 14px #ffc43d99}
+.ac-hero h2,.page .ac-hero h2{margin:0!important;font:700 32px/1.1 var(--title)!important;color:#fff!important;text-shadow:0 2px 4px #0008}
+.ac-hero p{margin:4px 0 0;font-size:16px;font-weight:600;color:#fff;overflow-wrap:anywhere;text-shadow:0 1px 3px #000a}
+body:has(#settings.active) #settings #creditsBox{background:linear-gradient(180deg,#27138a,#150a4a) padding-box,linear-gradient(135deg,#4fc3ff,#a95cff) border-box!important}
+body:has(#settings.active) #settings #creditsBox .pnl-h{background:linear-gradient(90deg,#1769e0,#5a2be0)!important}
+body:has(#settings.active) #settings .balance{border-color:#ffc43d!important;background:linear-gradient(120deg,#8a4a00,#4b1a7a 70%)!important}
+#settings .balance .small{color:#fff}#settings .balance .bignum{font-size:42px;color:#ffe07a;text-shadow:0 0 14px #ffb82e}
+body:has(#settings.active) #settings #streakBox{background:linear-gradient(180deg,#5a1f0a,#2a0d1c) padding-box,linear-gradient(135deg,#ff8a1f,#ff3d7f) border-box!important}
+body:has(#settings.active) #settings #streakBox .pnl-h{background:linear-gradient(90deg,#d9480f,#c2255c)!important;border-bottom-color:#ffb066!important}
+#settings #streakBox .strk>.ic{width:60px;height:60px;color:#ffb02e;filter:drop-shadow(0 0 9px #ff6a00)}
+#settings #streakBox .bar i{background:linear-gradient(90deg,#ffd45e,#ff6a00)}
+#settings .sts div{color:#fff;font-size:15px;font-weight:600}
+body:has(#settings.active) #settings .sts div:first-child{background:linear-gradient(160deg,#0f9d58,#06402a) padding-box,linear-gradient(135deg,#6dffa8,#1fd35f) border-box!important}
+body:has(#settings.active) #settings .sts div:last-child{background:linear-gradient(160deg,#1769e0,#0a2360) padding-box,linear-gradient(135deg,#7cd0ff,#2e7bff) border-box!important}
+#settings .sts b{font-size:32px;color:#fff}#settings .sts .ic{width:25px;height:25px;color:#ffe07a}
+#settings .plus{margin-top:16px;padding:14px;border:1.5px solid #ffc43d;border-radius:14px;background:linear-gradient(120deg,#7a1fe8,#b01f8c)}
+#settings .plus .small{color:#fff}
+body:has(#settings.active) #settings .set button{border-color:#ffc43d;background:linear-gradient(120deg,#5a2be0,#8a1fc0);color:#fff}
