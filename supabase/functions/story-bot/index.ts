@@ -74,7 +74,9 @@ const briefFor = (bot: BotId, genre: string) => !genre || genre.toLowerCase() ==
   ? BOTS[bot].brief
   : `${genre} story with real stakes, choices that cost something, distinct characters and earned turns. Keep to the ${genre} genre from start to finish; no explicit sexual content and no gore for its own sake.`;
 
-// Hard release lock: keep autonomous manuscript writing disabled until all safeguards are proven.
+// Hard release lock on the old schedule path, which could write without the owner pressing anything. It stays off.
+// The timers use timerRun() below instead: the same held-for-approval batches the button starts, on the owner's word
+// of 25 December 2026 ("Switch the bots on"). Switching the two timers off in Supabase Cron switches that off.
 const AUTONOMOUS_WRITES_RELEASED = false;
 
 /** The owner picks how many chapters a batch has (locked decision: 1, 3 or 5). */
@@ -461,6 +463,11 @@ async function runStep(req: Request): Promise<Response> {
       }
       manualRun = String(asked.run_id || "").replace(/[^a-zA-Z0-9-]/g, "").slice(0, 40);
       if (asked.manual !== true || manualRun.length < 8) return json({ error: "Start a batch from the Approvals tab." }, 400);
+    } else {
+      // A step of a batch a timer started or carried on. It is held for approval like any other.
+      const asked = await req.clone().json().catch(() => ({})) as Record<string, unknown>;
+      const run = String(asked.run_id || "");
+      if (asked.background === true && asked.manual === true && /^[a-zA-Z0-9-]{8,40}$/.test(run)) manualRun = run;
     }
     if (!manualRun && (!AUTONOMOUS_WRITES_RELEASED || env("BOT_AUTONOMOUS_WRITES_ENABLED") !== "true")) {
       return json({ error: "Autonomous manuscript writing is disabled until StoryVerse safeguards are verified.", code: "AUTONOMOUS_WRITES_DISABLED" }, 423);
@@ -1590,13 +1597,62 @@ async function parkSlowRun(body: Record<string, unknown>) {
   if (row?.status === "running") await parkBatch(row.batch_id, "The AI was too slow for a long time, so the bot stopped to wait for you. Everything finished so far is saved.");
 }
 
+/** A timer that rings this long before the free AI is back waits for it instead of missing its turn. */
+const TIMER_EARLY_MS = 10 * 60000;
+/** Stops that only needed time. Anything else, such as "Paused by you.", waits for the owner. */
+const CAN_CARRY_ON = /^(?:Paused: the free AI|The AI stayed busy|The AI was too slow)/;
+
+/**
+ * What a timer should do for this bot: carry on the oldest batch that only ran out of AI, or else start one.
+ * Nothing new is started while a finished batch waits for the owner, or after one that stopped for another reason.
+ */
+async function timerRun(bot: BotId): Promise<{ skip: string } | { run_id: string; wait_ms: number; story_id?: number; new_book?: boolean }> {
+  const botDbId = bot === "romance" ? "contemporary_romance" : "dark_fantasy";
+  const { data, error } = await admin.from("bot_batches")
+    .select("batch_id,status,idempotency_key,blocked_reason,locked_until,working_state,started_at")
+    .eq("bot_id", botDbId).order("started_at", { ascending: false }).limit(12);
+  if (error) throw new Error("Could not read the batches: " + error.message);
+  const rows = (data || []) as Record<string, unknown>[];
+  const now = Date.now();
+  let early = false;
+  for (const row of [...rows].reverse()) {
+    const run = String(row.idempotency_key || "").match(/^[a-z-]+:manual:([a-zA-Z0-9-]{8,40})$/);
+    if (!run || !(row.status === "running" || (row.status === "blocked" && CAN_CARRY_ON.test(String(row.blocked_reason || ""))))) continue;
+    const state = (row.working_state || {}) as Record<string, unknown>;
+    if (row.status === "running" && (Date.parse(String(row.locked_until || "")) > now || Number(state.wait_until) > now)) return { skip: "already-going" };
+    const due = Number(state.resume_at) || 0;
+    if (due - now > TIMER_EARLY_MS) { early = true; continue; }
+    // A second is always owed, so a fresh worker does the step and this one can answer the timer.
+    return { run_id: run[1], wait_ms: Math.max(1500, due - now + 2000) };
+  }
+  if (early) return { skip: "free-ai-used-up" };
+  if (rows.some((row) => row.status === "reviewed")) return { skip: "awaiting-approval" };
+  if (rows[0]?.status === "blocked") return { skip: "waiting-for-owner" };
+
+  // The bot's newest book that is still going, read from the story as it is now. A new book when there is none.
+  const owner = await ownerAccount();
+  const { data: books, error: booksError } = await admin.from("novels").select("story_id")
+    .eq("bot_id", botDbId).eq("user_id", owner).eq("abandoned", false).in("status", ["approved", "active"]).is("deleted_at", null)
+    .order("updated_at", { ascending: false }).limit(5);
+  if (booksError) throw new Error("Could not read the bot's books: " + booksError.message);
+  const run_id = "timer-" + new Date(Math.floor(now / 10800000) * 10800000).toISOString().slice(0, 13).replace("T", "-");
+  for (const book of (books || []) as Record<string, unknown>[]) {
+    if (!book.story_id) continue;
+    const { data: story, error: storyError } = await admin.from("stories").select("id,body,published").eq("id", Number(book.story_id)).eq("user_id", owner).maybeSingle();
+    if (storyError) throw new Error("Could not read the story: " + storyError.message);
+    const text = String(story?.body || "");
+    if (story && story.published !== true && text.trim() && chapterNumberFromBody(text) < NOVEL_LENGTH_CHAPTERS) return { run_id, wait_ms: 1500, story_id: Number(story.id) };
+  }
+  return { run_id, wait_ms: 1500, new_book: true };
+}
+
 /** Do one step, then have a new request do the next. The owner's phone is not involved. */
 async function runAndContinue(url: string, authorization: string, body: Record<string, unknown>) {
   const headers = { "content-type": "application/json", authorization };
   try {
     const { wait_ms: owed, lock_waits: waits, slow_steps: slow, ...step } = body;
     let lockWaits = Number(waits) || 0, slowSteps = Number(slow) || 0;
-    let left = Math.max(0, Math.min(Number(owed) || 0, 180000));
+    let left = Math.max(0, Math.min(Number(owed) || 0, TIMER_EARLY_MS + 60000));
     const rest = async () => {
       const ms = Math.max(0, Math.min(left, workerTimeLeftMs() - 12000));
       await pause(ms);
@@ -1649,12 +1705,29 @@ Deno.serve(async (req) => {
   const authorization = req.headers.get("Authorization") || "";
   const token = authorization.replace(/^Bearer\s+/i, "");
   const body = await req.clone().json().catch(() => ({})) as Record<string, unknown>;
+  // The timers in Supabase Cron, and the steps that follow from them, carry the schedule's own secret.
+  const byTimer = !!env("BOT_SCHEDULE_TOKEN") && token === env("BOT_SCHEDULE_TOKEN") && !body.action;
+  if (byTimer && body.background !== true) {
+    try {
+      const name = String(body.bot || "").toLowerCase().replace(/_/g, "-").replace(/^contemporary-/, "");
+      if (name !== "romance" && name !== "dark-fantasy") return json({ error: "Invalid bot identity." }, 400);
+      const next = await timerRun(name);
+      if ("skip" in next) {
+        console.log(`story-bot timer ${name}: ${next.skip}`);
+        return json({ bot: name, skipped: next.skip });
+      }
+      Object.assign(body, next, { bot: name, background: true });
+    } catch (error) {
+      console.error("story-bot timer failed:", (error as Error).message);
+      return json({ error: (error as Error).message }, 500);
+    }
+  }
   const isRunAction = ["books", "status", "pause", "set_aside", "bots", "drop_bot", "keep_bot", "try_bot", "delete_check"].includes(String(body.action)) || body.background === true;
   if (!isRunAction) return await runStep(req);
 
   // Starting, watching and pausing a run in the background: the signed-in owner only.
   try {
-    const { data: signedIn } = token ? await admin.auth.getUser(token) : { data: null };
+    const { data: signedIn } = byTimer ? { data: { user: { id: await ownerAccount() } } } : token ? await admin.auth.getUser(token) : { data: null };
     if (!signedIn?.user || signedIn.user.id !== await ownerAccount()) return json({ error: "Not authorised." }, 401);
     if (body.action === "books") return json(await ownerBooks(signedIn.user.id));
     if (body.action === "bots") return json(await botsPage(signedIn.user.id));
@@ -1732,7 +1805,7 @@ Deno.serve(async (req) => {
     if (row?.status === "running" && body.chained === true && !Number(body.link) && Number(state.wait_until) > Date.now()) return json({ started: true, waiting: true }, 202);
     // This worker is too far through its life to finish a step. The next try gets a fresh one.
     const age = workerAgeMs();
-    if (age > 75000 && age < 140000) return json({ error: "Starting a fresh worker.", retry: true }, 503);
+    if (!byTimer && age > 75000 && age < 140000) return json({ error: "Starting a fresh worker.", retry: true }, 503);
 
     // Marked as running before answering, so the app never reads the old "stopped" straight after a restart.
     if (row && row.status !== "running" && body.chained !== true) {
@@ -1745,10 +1818,10 @@ Deno.serve(async (req) => {
 
     const work = runAndContinue(req.url, authorization, {
       bot, manual: true, run_id: runId, chained: body.chained === true, link: Number(body.link || 0), background: true,
-      ...(body.chained === true && Number(body.wait_ms) > 0 ? { wait_ms: Number(body.wait_ms) } : {}),
+      ...((body.chained === true || byTimer) && Number(body.wait_ms) > 0 ? { wait_ms: Number(body.wait_ms) } : {}),
       ...(body.chained === true && Number(body.link) > 0 ? { lock_waits: Number(body.lock_waits) || 0, slow_steps: Number(body.slow_steps) || 0 } : {}),
-      // Only the first step uses these: they are saved with the new batch.
-      ...(body.chained !== true ? cleanPick(body) : {}),
+      // Only the first step uses these: they are saved with the new batch. A timer's first worker only waits, so they go on with it.
+      ...(body.chained !== true || byTimer ? cleanPick(body) : {}),
     });
     (globalThis as unknown as { EdgeRuntime?: { waitUntil(task: Promise<unknown>): void } }).EdgeRuntime?.waitUntil(work);
     return json({ started: true }, 202);
