@@ -232,6 +232,10 @@ the new passage
 >>>
 Make between 6 and 20 edits. Each new passage must read smoothly with the lines around it, in the same tense and point of view, and must not repeat something said elsewhere in the draft. To add material, copy the line it goes after and then write that line again followed by the new paragraphs. To cut something, leave the new passage empty.`;
 
+/** Takes out lines that are only an edit mark. A bot once wrote a second "===" inside a new passage, and it stayed in the chapter. */
+export const withoutEditMarks = (text: string) =>
+  text.replace(/^[ \t]*(?:={3,}|<<<\s*OLD|>>>)[ \t]*$/gm, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+
 /** Puts a writer's edits into the draft. An edit whose old passage is not in the draft, or is there twice, is left out. */
 export function applyEdits(draft: string, reply: string): { text: string; applied: number; missed: number } {
   let text = draft, applied = 0, missed = 0;
@@ -244,5 +248,5 @@ export function applyEdits(draft: string, reply: string): { text: string; applie
     text = text.slice(0, at) + after.trim() + text.slice(at + hits[0][0].length);
     applied++;
   }
-  return { text: text.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim(), applied, missed };
+  return { text: withoutEditMarks(text), applied, missed };
 }

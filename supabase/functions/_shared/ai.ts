@@ -277,11 +277,13 @@ async function settleBudget(held: Reservation, row?: SpendRow) {
 
 export class BudgetExceeded extends Error {
   spent: number;
+  today: boolean;
   constructor(spent: number, today = false) {
     super(
       today ? "Today's paid AI limit is reached." : `This month's paid AI limit is reached ($${(spent / 100).toFixed(2)} of $${(MONTHLY_BUDGET_CENTS / 100).toFixed(2)}).`,
     );
     this.spent = spent;
+    this.today = today;
     this.name = "BudgetExceeded";
   }
 }
@@ -338,6 +340,12 @@ type CallArgs = {
   temperature?: number;
   /** The bot to ask first. */
   lead?: string;
+  /** Used instead of prompt for the paid writers, who can take far more of the book at once. */
+  longPrompt?: string;
+  /** When the money for the day or month is used up, stop until the next day instead of letting a free bot write. */
+  waitForPaid?: boolean;
+  /** The paid writer the owner picked. It goes before the other one. */
+  paidLead?: string;
   /** Bots that may not answer this: whoever wrote the chapter being checked. */
   avoid?: string[];
   /** Ask only this bot. For trying one out. */
@@ -372,8 +380,8 @@ export class ProviderUnavailable extends Error {
 /** Every free bot is out for a while and the paid backup may not be used. The batch waits, nothing is lost. */
 export class BotsPaused extends Error {
   resumeAt: number;
-  constructor(resumeAt: number) {
-    super("Paused: the free AI is used up for now and there is no paid AI to take over. Every finished chapter is saved.");
+  constructor(resumeAt: number, why = "the free AI is used up for now and there is no paid AI to take over.") {
+    super(`Paused: ${why} Every finished chapter is saved.`);
     this.resumeAt = resumeAt;
     this.name = "BotsPaused";
   }
@@ -559,10 +567,13 @@ export async function generate(
     "gemini-3.5-flash-lite",
   ])].filter((model) => !avoid.includes("gemini:" + model))
     .map((model) => ({ bot: "gemini:" + model, provider: "gemini", model, paid: true, costs: true, run: (ms) => callGemini(key, args, model, ms) }));
+  const paidArgs = args.longPrompt ? { ...args, prompt: args.longPrompt } : args;
+  const paidTokens = Math.ceil((paidArgs.system.length + paidArgs.prompt.length) / 4);
   const paid: Attempt[] = mode === "never" ? [] : [
-    ...(cloudflare ? PAID_WRITERS.filter((w) => !avoid.includes(w.id) && promptTokens <= w.maxPrompt).map((writer) => ({
+    ...(cloudflare ? PAID_WRITERS.filter((w) => !avoid.includes(w.id) && paidTokens <= w.maxPrompt)
+      .sort((a, b) => Number(b.id === args.paidLead) - Number(a.id === args.paidLead)).map((writer) => ({
       bot: writer.id, provider: writer.service, model: writer.model, paid: true, costs: true,
-      run: (ms: number) => callWriter(writer, cloudflare, args, ms),
+      run: (ms: number) => callWriter(writer, cloudflare, paidArgs, ms),
     })) : []),
     ...google,
   ];
@@ -573,8 +584,12 @@ export async function generate(
   const errors: string[] = [];
   let capReached: BudgetExceeded | null = null;
   let unfinished: AiResult | null = null;
-  let tries = 0, lastStatus: number | null = null;
+  let tries = 0, lastStatus: number | null = null, noMoney = 0;
   for (const a of attempts) {
+    // Only the money is missing, so the chapter waits for its writer. A free bot takes over only when the writers are down.
+    if (args.waitForPaid && cloudflare && !a.paid && paid.length && noMoney === paid.length) {
+      throw new BotsPaused(nextUtcDay(), capReached!.today ? "today's paid AI money is used up. The bot carries on by itself tomorrow." : "this month's paid AI money is used up. The bot carries on by itself when there is money again.");
+    }
     const until = a.paid ? deadline : freeDeadline;
     if (!a.paid && until < deadline && until - Date.now() < MIN_ATTEMPT_MS) continue; // On to the backup.
     if (deadline - Date.now() < MIN_ATTEMPT_MS) {
@@ -583,9 +598,10 @@ export async function generate(
     }
     let held: Reservation | null = null, used: SpendRow | undefined;
     if (a.costs) {
-      try { held = await reserveBudget(mostItCanCost(a.provider, a.model, args), args.paidDayCents); } catch (e) {
+      try { held = await reserveBudget(mostItCanCost(a.provider, a.model, a.paid ? paidArgs : args), args.paidDayCents); } catch (e) {
         if (!(e instanceof BudgetExceeded)) throw e;
         capReached = e;
+        noMoney++;
         errors.push(e.message);
         if (!a.paid) rest[a.bot] = nextUtcDay();
         continue;
@@ -620,7 +636,7 @@ export async function generate(
       if (a.costs && a.provider === "cloudflare" && !(e instanceof ProviderHttpError)) {
         used = {
           provider: a.provider, model: a.model, function_name: functionName + ":no-answer",
-          input_tokens: Math.ceil((args.system.length + args.prompt.length) / 3),
+          input_tokens: Math.ceil((args.system.length + (a.paid ? paidArgs : args).prompt.length) / 3),
           output_tokens: args.maxTokens + (a.paid ? PAID_THINKING_ROOM : 0),
         };
       }

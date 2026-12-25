@@ -255,11 +255,13 @@ function renderBotApprovalCard(batch) {
 }
 
 /* Reading only: every chapter the bots have written, finished batch or not. Nothing here can approve, change or publish. */
-const BOT_READ_HINT = "Tap a chapter to read it. Reading changes nothing: it does not approve or publish anything.";
+const BOT_READ_HINT = "Tap a book, then tap a chapter to read it. Reading changes nothing: it does not approve or publish anything.";
 let botReadShown = "";
+/** A repair can leave one of its own marker lines behind. They are not part of the story. */
+const withoutMarks = (text) => String(text || "").split("\n").filter((line) => !/^\s*(?:={3,}|<<<\s*OLD|<<<|>>>)\s*$/.test(line)).join("\n").replace(/\n{4,}/g, "\n\n").trim();
 /** The chapter's own heading line is left out, because the row above the text already says it. */
 function botReadable(chapter) {
-  const lines = String(chapter.body || "").trim().split("\n"), bare = (line) => String(line || "").replace(/[*#]/g, "").trim();
+  const lines = withoutMarks(chapter.body).split("\n"), bare = (line) => String(line || "").replace(/[*#]/g, "").trim();
   let title = String(chapter.title || "");
   const heading = bare(lines[0]).match(/^chapter\s+\d+\s*(?:[:.–—-]\s*(.*))?$/i);
   if (heading && bare(lines[0]).length < 120) {
@@ -303,20 +305,22 @@ function renderBotReading(held, reading) {
   // Coming back to the app loads this again. An unchanged list is left alone, so the page does not jump while you read.
   const now = JSON.stringify(books);
   if (now === botReadShown) return;
-  const first = !botReadShown, open = new Set([...list.querySelectorAll("details[open]")].map((d) => d.dataset.key));
+  const open = new Set([...list.querySelectorAll("details[open]")].map((d) => d.dataset.key));
   botReadShown = now;
   const fold = (key, className, label, small) => {
     const d = document.createElement("details"), s = document.createElement("summary"), b = document.createElement("b"), note = document.createElement("span");
     d.className = className; d.dataset.key = key; d.open = open.has(key);
     b.textContent = label; note.className = "small"; note.textContent = small;
-    s.append(b, note); d.append(s);
+    const sign = document.createElement("span");
+    const say = () => { sign.textContent = d.open ? "Tap to close ▲" : "Tap to open ▼"; };
+    sign.className = "bot-open-sign"; say(); d.addEventListener("toggle", say);
+    s.append(b, note, sign); d.append(s);
     return d;
   };
-  list.replaceChildren(...books.map((book, i) => {
+  list.replaceChildren(...books.map((book) => {
     const chapters = [...book.chapters, ...(book.draft ? [{ ...book.draft, draft: true }] : [])];
     const d = fold(book.id, "bot-book", String(book.title || "Untitled novel"),
       (book.bot === "contemporary_romance" ? "Romance bot" : "Dark Fantasy bot") + " · " + chapters.length + (chapters.length === 1 ? " chapter" : " chapters") + " to read");
-    if (first && i === 0) d.open = true;
     const state = document.createElement("p");
     state.className = "small"; state.textContent = book.state;
     d.append(state, ...chapters.map((chapter) => {
@@ -333,7 +337,14 @@ function renderBotReading(held, reading) {
   }));
 }
 
-async function loadBotApprovals() {
+/* Opening the page asks for this list from several places at once. They share one load, so the list is not rebuilt under a finger. */
+let botLoading = null;
+function loadBotApprovals() {
+  botLoading ||= loadBotLists().finally(() => { botLoading = null; });
+  return botLoading;
+}
+const askBotList = () => sb.functions.invoke("story-bot", { body: { action: "list" } });
+async function loadBotLists() {
   const box = $("botApprovalsBox");
   const status = $("botApprovalStatus");
   const list = $("botApprovalList");
@@ -346,15 +357,17 @@ async function loadBotApprovals() {
   box.style.display = "block";
   if (botEditsOpen.size) return; // Never reload over a chapter that is being edited.
   status.textContent = "Loading your approval queue…";
-  list.replaceChildren();
   // The bot's own function checks this is the owner and returns their held batches.
-  const { data: held, error: heldError } = await sb.functions.invoke("story-bot", { body: { action: "list" } });
+  let { data: held, error: heldError } = await askBotList();
+  // A phone that was asleep often loses its first request.
+  if (heldError) { await new Promise((done) => setTimeout(done, 1500)); ({ data: held, error: heldError } = await askBotList()); }
   const { data, error } = !heldError && Array.isArray(held?.batches) ? { data: held.batches, error: null } : await sb.from("bot_batches")
     // Everything, so one column missing from the database cannot empty the whole queue.
     .select("*")
     .in("status", ["reviewed", "blocked"])
     .in("review_state", ["awaiting_approval", "owner_rejected"])
     .limit(100);
+  if (!me || !isAdmin) { clearBotApprovals(); return; } // Logged out while it loaded.
   if (!error) renderBotReading(data, heldError ? null : held?.reading);
   else if ($("botReadBox")) { $("botReadBox").hidden = false; $("botReadStatus").textContent = "The chapters could not load. They are safe. Tap Refresh under Approve and edit to try again."; }
   if (error) {
@@ -369,7 +382,7 @@ async function loadBotApprovals() {
   const waiting = rows.filter((row) => row.status === "reviewed" && row.review_state === "awaiting_approval").length;
   count.textContent = waiting ? "(" + waiting + ")" : "";
   status.textContent = waiting ? waiting + " batch" + (waiting === 1 ? "" : "es") + " waiting for your decision." : "Nothing to approve yet. The Approve and Reject buttons show up here when a bot has finished all its chapters. To read what is written so far, look under Read what the bots wrote.";
-  rows.forEach((row) => list.append(renderBotApprovalCard(row)));
+  list.replaceChildren(...rows.map(renderBotApprovalCard));
 }
 
 function clearBotApprovals() {
@@ -396,6 +409,7 @@ async function decideBotBatch(batchId, action) {
     if (error) throw error;
     if (!data?.success) throw new Error(data?.error || "The decision was not confirmed.");
     showToast(action === "approve" ? "Batch approved and saved to your manuscript." : "Batch rejected. Its text remains in your queue.");
+    await botLoading;
     await loadBotApprovals();
     window.loadBotBooks?.();
     if (action === "approve") await refreshLibrary();

@@ -282,9 +282,9 @@ h1,h2,h3,h4{font-weight:600}
 <link rel="stylesheet" href="./assets/screens.css?v=15">
 <link rel="stylesheet" href="./assets/writing-tools.css?v=18">
 <link rel="stylesheet" href="./assets/look.css?v=23">
-<link rel="stylesheet" href="./assets/hub.css?v=1">
+<link rel="stylesheet" href="./assets/hub.css?v=2">
 <link rel="stylesheet" href="./assets/magic.css?v=2">
-<link rel="stylesheet" href="./assets/bots-account.css?v=5">
+<link rel="stylesheet" href="./assets/bots-account.css?v=6">
 <link rel="stylesheet" href="./assets/game.css?v=3">
 <link rel="stylesheet" href="./assets/crisp.css?v=4">
 <link rel="stylesheet" href="./assets/desktop.css?v=4">
@@ -447,7 +447,7 @@ h1,h2,h3,h4{font-weight:600}
 <aside class="ws-drawer" id="bpDrawer" role="dialog" aria-label="Bot tools" inert><div class="ws-dhead"><div><b>Bot tools</b><span>Only you can see this</span></div><button type="button" class="ws-link" onclick="botPage.tools()">Close</button></div><div class="ws-dbody">
 <div id="liveDoor" hidden><h3>Live writing</h3><p id="liveDoorNote"></p><button type="button" class="btn" onclick="go('live')">Open live writing</button></div>
 <details class="profilebox fold" id="botReadBox" open hidden><summary>Read what the bots wrote</summary>
-  <p class="small" id="botReadStatus" role="status">Tap a chapter to read it. Reading changes nothing: it does not approve or publish anything.</p>
+  <p class="small" id="botReadStatus" role="status">Tap a book, then tap a chapter to read it. Reading changes nothing: it does not approve or publish anything.</p>
   <div id="botReadList"></div>
 </details>
 <details class="profilebox fold" id="botRunBox" open><summary>Have a bot write</summary><p class="small">It writes on the server, so you can close the app and come back. Allow about 10 minutes a chapter. Nothing changes in your story until you approve.</p><p class="small" id="botRunStatus" role="status"></p><button type="button" class="btn ghost" id="botRunStop" style="display:none" onclick="botRunStopped=true;this.textContent='Stopping…'">Pause</button><div id="botWheelHost"></div></details>
@@ -2597,7 +2597,7 @@ function addSimpleAutosaveStatus(){
 <script src="./assets/look.js?v=10"></script>
 <script src="./assets/recovery.js?v=3"></script>
 <script src="./assets/covers.js?v=3"></script>
-<script src="./assets/bot-approvals.js?v=12"></script>
+<script src="./assets/bot-approvals.js?v=13"></script>
 <script src="./assets/bot-wheel.js?v=9"></script>
 <script src="./assets/bot-page.js?v=1"></script>
 <script src="./assets/hub.js?v=2"></script>

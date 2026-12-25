@@ -1,7 +1,7 @@
 // The chapter marks add up honestly, and worn-out habits are caught without catching ordinary good prose.
 //   node --experimental-strip-types scripts/check-bot-craft.mjs
 import assert from "node:assert/strict";
-import { applyEdits, CHAPTER_MARKS, faultPenalty, planFaults, proseFaults, scoreFromMarks, withoutTitle } from "../supabase/functions/_shared/craft.ts";
+import { applyEdits, CHAPTER_MARKS, faultPenalty, planFaults, proseFaults, scoreFromMarks, withoutEditMarks, withoutTitle } from "../supabase/functions/_shared/craft.ts";
 
 const marks = (value, change = {}) => ({ ...Object.fromEntries(Object.keys(CHAPTER_MARKS).map((area) => [area, { mark: value, quote: "q" }])), ...change });
 assert.equal(scoreFromMarks(marks(9)), 90);
@@ -68,6 +68,9 @@ const mended = applyEdits(draft, reply);
 assert.equal(mended.applied, 2);
 assert.equal(mended.missed, 2, "a passage found twice, and one not found, are left out");
 assert.equal(mended.text, 'Nell opened the tin.\n\n"Sunday," she said, and cost nobody $1 & nothing. The gull sat down.\n\nThe gull sat down.');
+const doubled = applyEdits("The gull sat down.\n\nNell went home.", "<<<OLD\nThe gull sat down.\n===\nThe gull stood.\n===\nIt left.\n>>>");
+assert.equal(doubled.text, "The gull stood.\n\nIt left.\n\nNell went home.", "a second edit mark never stays in the chapter");
+assert.equal(withoutEditMarks("One.\n\n===\n\nTwo.\n\n* * *\n\na === b"), "One.\n\nTwo.\n\n* * *\n\na === b");
 assert.deepEqual(applyEdits(draft, "no edits here"), { text: draft, applied: 0, missed: 0 });
 
 assert.equal(withoutTitle("Chapter 1: The Amber Toll\n\nThe glass was cold.", "The Amber Toll"), "The glass was cold.");
