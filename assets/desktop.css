@@ -1,0 +1,68 @@
+/* Computers and wide screens, December 25, 2026. Loaded last. Nothing here touches a phone.
+   Curt asked for a real, full-screen web page: menu across the top, a full-width painting, and content that uses the room. */
+@media(min-width:1000px){
+ :root{--edge:0px!important;--nav-h:0px!important;--wide:1320px}
+ html body .app,html body:has(#write.active,#home.active,#stories.active,#community.active,#settings.active,#profile.active) .app{max-width:none!important;padding-bottom:0;box-shadow:none!important}
+ html body{overflow-x:clip}
+
+ /* One bar across the top */
+ html body header,html body:has(#write.active) header{height:76px;padding:0 28px!important;position:sticky!important;top:0!important;z-index:70;background:linear-gradient(180deg,#150a3d,#0d0730)!important;border-bottom:2px solid var(--cr-gold)!important;box-shadow:0 6px 18px #0007!important}
+ html body:has(#write.active) header{background:linear-gradient(180deg,#17111f,#0b0810)!important}
+ .brand{height:74px}.logo{margin:0!important}.logo b{font-size:30px!important}
+ html body .logo .logo-t{display:none!important}
+ .hd-jump{margin-left:auto!important;margin-right:8px!important;background:none}
+ .hd-name{max-width:150px!important}
+ html body .nav,html body:has(#write.active,#home.active,#stories.active,#community.active,#settings.active,#profile.active) .nav{top:0;bottom:auto;height:74px;width:clamp(470px,47vw,700px)!important;border:0!important;background:none!important;box-shadow:none!important}
+ .nav::before,.nav::after{display:none!important}
+ html body .nav button,html body .nav button.crest,html body .nav button.active{height:74px;min-height:0!important;padding:0 4px!important;border:0!important;background:none!important;font:600 16px/1 'SV Sans',sans-serif!important;color:#e9e4f7!important;gap:6px;transition:color .15s}
+ html body .nav:has(#navBots:not([hidden])) button{font-size:14.5px!important}
+ html body .nav button:hover{color:#ffe07a!important}
+ html body .nav button.active:is(.crest,:not(.crest)){color:#ffe07a!important;box-shadow:inset 0 -4px 0 #ffd970!important}
+ html body .nav button svg,html body .nav .crest svg,html body .nav .crest.active svg{width:25px;height:25px;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;fill:#d0c5f8}
+ html body .nav button.active svg,html body .nav .crest.active svg .f{fill:#ffd970}
+ html body .btn,html body .hm-map button,html body .big4 button,html body .book{transition:transform .12s,filter .12s}
+ html body .btn:hover:not(:disabled),html body .big4 button:hover{filter:brightness(1.09)}
+
+ /* Room to breathe */
+ main{padding:0!important}
+ .page:not(#write):not(#home){max-width:var(--wide);margin-inline:auto;padding:28px 36px 64px!important}
+ #read.page{max-width:900px}#admin.page{max-width:1080px}
+
+ /* Home: the painting runs from edge to edge, the quest and the map sit side by side */
+ #home{padding:0 0 64px!important}
+ #home.active{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:32px;align-items:stretch;padding-inline:max(36px,calc(50vw - var(--wide)/2))!important}
+ .hm-top{grid-column:1/-1;min-height:min(56vh,560px);margin:0 calc(-1*max(36px,50vw - var(--wide)/2));padding:0 max(36px,calc(50vw - var(--wide)/2)) 34px;background:linear-gradient(180deg,#0a062640 0,#0a062600 30%,#12083a00 62%,#150a3df2),url(./ui/castle.webp) 50% 38%/cover no-repeat}
+ .hm-hero{width:min(520px,100%);gap:18px;padding:18px 24px 18px 18px;border-width:2px;box-shadow:0 10px 30px #0009}
+ .hm-crest{width:78px;height:88px}.hm-crest b{font-size:40px}.hm-who>b{font-size:30px}.hm-who>span{font-size:18px}.hm-who small{font-size:15px}
+ .hm-quest{display:flex;flex-direction:column;justify-content:center;margin:0;padding:32px}
+ .hm-story{grid-template-columns:150px minmax(0,1fr);gap:24px}.hm-story img{width:150px;height:188px}
+ .page .hm-story h3{font-size:clamp(24px,2.2vw,31px);-webkit-line-clamp:3}.hm-story small{font-size:16px}.hm-story p{font-size:17px}
+ .hm-quest>.hm-go,.hm-acts{margin-top:26px}.hm-go,.hm-acts .btn{min-height:58px!important;font-size:18px}.hm-day{margin-top:26px;padding-top:18px;font-size:16.5px}
+ .hm-map{align-content:center;gap:26px 0;padding:44px 34px}.hm-trail{inset:44px 34px;width:calc(100% - 68px);height:calc(100% - 88px)}
+ .hm-map img{width:clamp(104px,10vw,138px);height:clamp(104px,10vw,138px);transition:transform .15s}.hm-map button:hover img{transform:scale(1.06)}.hm-map b{font-size:17px}
+
+ /* Banners, lists and forms */
+ html body .page .hero2,html body .page .hero2:is(.lib,.artc,.hub){min-height:270px;padding-left:46%;--fit:cover}
+ html body .page .hero2.artc{--fit:46% auto;--at:0px}
+ html body .page .hero2:is(.lib,.artc,.hub) h2{font-size:52px!important}.hero2 p{font-size:20px}
+ #storyList{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))!important;gap:26px 22px}
+ #storyList>:is(.lib-shelf,.empty,.notice){grid-column:1/-1}
+ .lib-tabs{max-width:720px}
+ #settings.active{column-gap:24px}
+
+ /* Writing: the page fills the screen, with lines short enough to read */
+ body:has(#write.active) .strip{padding:10px 28px;grid-template-columns:56px minmax(0,1fr) auto auto;border-radius:0}
+ .strip>img{width:56px;height:56px}#write .strip input{height:28px;font-size:21px}.strip em{font-size:15px}
+ body:has(#write.active) .ws-page{margin:10px 28px 0;background:linear-gradient(180deg,#0000 82%,#46290e40),url(./ui/scene.webp) bottom/100% auto no-repeat,url(./ui/paper.webp) center/cover no-repeat!important}
+ #pageName{font-size:29px}
+ #write #storyBody{padding-inline:max(40px,calc(50% - 390px))!important;line-height:1.75}
+ .dock{display:grid;grid-template-columns:minmax(380px,.8fr) minmax(0,1fr);align-items:center;gap:0 14px;padding:0 28px 12px}
+ .dock .ai-busy{grid-column:1/-1}
+ body:has(#write.active) .fmt{border:2px solid #8f6516!important;border-radius:12px;overflow:hidden}.fmt button{height:58px}
+ body:has(#write.active) .ai-row{margin:0;gap:10px}
+ body:has(#write.active) .ai-row button,body:has(#write.active) .ai-row .ai-play{flex-direction:row;gap:8px;min-height:60px;font-size:15px!important}
+ .ws-status{padding:0 28px}
+ .ws-drawer{width:460px}
+ body:has(#write.active) .ws-tabs{width:30px;height:120px}body:has(#write.active) .ws-tabs button:first-child{width:30px;height:120px}
+}
+@media(min-width:1000px) and (max-width:1180px){body:has(#write.active) .ai-row button,body:has(#write.active) .ai-row .ai-play{flex-direction:column;gap:4px;font-size:13px!important}}
