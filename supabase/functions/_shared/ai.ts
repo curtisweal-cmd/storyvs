@@ -218,7 +218,7 @@ export async function monthSpendCents(): Promise<number> {
   return (data || []).reduce((sum: number, r: { cents: unknown }) => sum + Number(r.cents || 0), 0);
 }
 /** Paid AI so far this UTC day, for every feature together. */
-async function todaySpendCents(): Promise<number> {
+export async function todaySpendCents(): Promise<number> {
   const now = new Date(Date.now());
   const start = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
   const { data, error } = await admin.from("ai_spend").select("cents, created_at").gte("created_at", new Date(start).toISOString()).gt("cents", 0)
@@ -226,6 +226,11 @@ async function todaySpendCents(): Promise<number> {
   if (error) throw new Error("Could not read the AI spend ledger: " + error.message);
   return (data || []).reduce((sum: number, r: { cents: unknown; created_at: string }) =>
     sum + (Date.parse(r.created_at) >= start ? Number(r.cents || 0) : 0), 0);
+}
+
+/** For work that writes its own spend row first, such as covers: is what is already recorded, that row included, over a limit? */
+export async function overBudget(): Promise<boolean> {
+  return await monthSpendCents() > MONTHLY_BUDGET_CENTS || await todaySpendCents() > DAILY_BUDGET_CENTS;
 }
 
 type Reservation = { id: string | null; cents: number };

@@ -30,5 +30,10 @@ const PRICES: Record<string, { inCents: number; outCents: number }> = {
   "@cf/zai-org/glm-4.7-flash": { inCents: 6, outCents: 40 },
   "@cf/meta/llama-4-scout-17b-16e-instruct": { inCents: 27, outCents: 85 },
 };
+/**
+ * One cover picture, in cents: two tries at 0.115 each, and the scene that is written first. Counted whole each time,
+ * so a second try is never missed.
+ */
+export const COVER_CENTS = 0.25;
 /** A model with no price here is counted as the dearest one, so the ceiling cannot be missed. */
 export const cloudflarePrice = (model: string) => PRICES[model] || PRICES["@cf/zai-org/glm-5.3"];
