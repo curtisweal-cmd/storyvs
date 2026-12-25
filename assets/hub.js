@@ -1,5 +1,5 @@
 // Collaboration Hub: My Projects and Live Activity. Both show only what is really there.
-{
+(()=>{ // A function, not a bare block: older iPhones lose a block's own names inside its async functions.
 const chapterCount=s=>{
  const text=String(s.editedBody||s.body||''),heads=chapterLines(text);
  return heads.length+(!heads.length||text.slice(0,heads[0].at).trim()?1:0);
@@ -36,4 +36,4 @@ window.loadActivity=async function(){
 const forumsBase=loadCollaboration;loadCollaboration=async function(){renderHubProject();await forumsBase();await loadActivity()};
 const cloudBase=loadCloud;loadCloud=async function(){await cloudBase();renderHubProject();if($('community').classList.contains('active'))loadActivity()};
 renderHubProject();
-}
+})();

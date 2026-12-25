@@ -1,6 +1,6 @@
 // A cover picture made for each story, from the story itself (server function story-cover).
 // coverArt() shows the made picture when there is one, and the genre's picture until then.
-{
+(()=>{ // A function, not a bare block: older iPhones lose a block's own names inside its async functions.
 const KEEP=5*864e5,PER_VISIT=5; // A picture's link lasts 7 days, so a kept one is used for 5.
 let coversReady=false,making=null,tried=new Set(),madeNow=0,askedFor;
 const kept=()=>load('sv_covers',{});
@@ -55,4 +55,4 @@ newCover=async function(id){
  try{await make(s);showToast('Your new cover is ready.')}catch(e){showToast(e.message)}
 };
 if(cloud.length)refresh(); // The stories arrived before this file did.
-}
+})();
