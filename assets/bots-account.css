@@ -1,4 +1,5 @@
 /* Bot Writing screen, and the Account page's own colors. Loaded last. */
+.fmt button,.nav button{margin:0!important} /* Older iPhones put 2px around every button, which cut off + Chapter. */
 .nav button[hidden]{display:none!important}
 .nav:has(#navBots:not([hidden])){grid-template-columns:repeat(5,minmax(0,1fr))!important}
 .nav:has(#navBots:not([hidden])) button{font-size:11.5px!important;white-space:nowrap}

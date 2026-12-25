@@ -284,7 +284,7 @@ h1,h2,h3,h4{font-weight:600}
 <link rel="stylesheet" href="./assets/look.css?v=21">
 <link rel="stylesheet" href="./assets/hub.css?v=1">
 <link rel="stylesheet" href="./assets/magic.css?v=1">
-<link rel="stylesheet" href="./assets/bots-account.css?v=1">
+<link rel="stylesheet" href="./assets/bots-account.css?v=2">
 </head>
 <body>
 <div class="app">
@@ -2190,7 +2190,8 @@ const membershipResult=new URLSearchParams(location.search).get('membership');
 if(membershipResult==='success'){showToast('Checkout returned successfully. Stripe is confirming your membership.');setTimeout(()=>{if(me)loadMembership()},2500)}
 else if(membershipResult==='cancelled')showToast('Checkout cancelled. Nothing was charged.');
 if(membershipResult)history.replaceState(history.state,'',location.pathname);
-window.addEventListener('unhandledrejection',e=>{console.error('Storyvs error:',e.reason);showToast('Something went wrong. Please refresh and try again.')});
+// The reason is kept on the page, so a fault on a phone we cannot plug in can still be found.
+window.addEventListener('unhandledrejection',e=>{console.error('Storyvs error:',e.reason);document.documentElement.dataset.fault=(String(e.reason?.name||'')+' '+String(e.reason?.message||e.reason)+' '+String(e.reason?.stack||'')).slice(0,900);showToast('Something went wrong. Please refresh and try again.')});
 
 /* Simple story-first actions and autosave */
 let storyMenuTimer=null,storyMenuId=null,suppressStoryClickTarget=null,storyMenuClickReset=null,autosaveTimer=null;
