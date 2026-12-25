@@ -1,5 +1,5 @@
 /* Storyvs owner-only bot approval queue.
-   Loaded only by index.html on the Account page. Database RLS and the decision
+   Shown on the Bot Writing screen. Database RLS and the decision
    Edge Function independently enforce ownership; this UI check is not security. */
 function botApprovalChapterList(batch) {
   const state = batch.working_state && typeof batch.working_state === "object" ? batch.working_state : {};
@@ -22,6 +22,52 @@ function botApprovalChapterList(batch) {
     const words = chapterBody.trim() ? chapterBody.trim().split(/\s+/).length : 0;
     return { number: Number(batch.start_chapter || 1) + index, title, body: chapterBody.trim(), words };
   });
+}
+
+/* Editing opens only on finished chapters that are waiting for the owner. The server checks that again on every save. */
+const botEditsOpen = new Set();
+const botWords = (text) => (text.trim() ? text.trim().split(/\s+/).length : 0);
+function botChapterEditor(batch, chapter, prose, count) {
+  const box = document.createElement("div"), key = batch.batch_id + ":" + chapter.number;
+  const button = (text, style, act) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "btn " + style; b.textContent = text; b.addEventListener("click", act);
+    return b;
+  };
+  const closed = () => { botEditsOpen.delete(key); prose.hidden = false; box.replaceChildren(button("Edit this chapter", "secondary", open)); };
+  function open() {
+    botEditsOpen.add(key);
+    const area = document.createElement("textarea");
+    area.className = "field bot-edit"; area.value = chapter.body; area.setAttribute("aria-label", "Chapter " + chapter.number);
+    const note = document.createElement("p");
+    note.className = "small"; note.setAttribute("role", "status");
+    const save = button("Save changes", "", async () => {
+      const body = area.value.trim();
+      if (body === chapter.body) return closed();
+      if (!body) { note.textContent = "The chapter is empty, so it was not saved."; return; }
+      save.disabled = area.readOnly = true; note.textContent = "Saving…";
+      let failed = "";
+      try {
+        const { data, error } = await sb.functions.invoke("story-bot-decision", { body: { batch_id: batch.batch_id, action: "edit", number: chapter.number, was: chapter.body, body } });
+        if (error) { try { failed = (await error.context.json())?.error; } catch (_) { /* no answer */ } failed ||= "No answer from the server. Try again."; }
+        else if (!data?.success) failed = data?.error || "The change was not confirmed.";
+      } catch (_) { failed = "No answer from the server. Try again."; }
+      save.disabled = area.readOnly = false;
+      if (failed) { note.textContent = "Not saved. " + failed + " Your words are still here."; return; }
+      chapter.body = prose.textContent = body; chapter.words = botWords(body);
+      count.textContent = chapter.words.toLocaleString() + " words";
+      closed(); showToast("Chapter " + chapter.number + " saved.");
+    });
+    const bar = document.createElement("div");
+    bar.className = "toolbar";
+    bar.append(save, button("Cancel", "ghost", async () => {
+      if (area.value.trim() !== chapter.body && !await askYes("Throw away your changes?", "The chapter goes back to how it was.", "Yes, throw them away", "Keep editing")) return;
+      closed();
+    }));
+    prose.hidden = true; box.replaceChildren(area, note, bar); area.focus();
+  }
+  closed();
+  return box;
 }
 
 function renderBotApprovalCard(batch) {
@@ -71,7 +117,7 @@ function renderBotApprovalCard(batch) {
   details.open = false;
   details.id = "botBatchDetails-" + batch.batch_id;
   const summary = document.createElement("summary");
-  summary.textContent = "Read the chapters";
+  summary.textContent = waiting ? "Read and edit the chapters" : "Read the chapters";
   summary.style.cssText = "cursor:pointer;font-weight:700";
   details.append(summary);
 
@@ -89,7 +135,7 @@ function renderBotApprovalCard(batch) {
     row.append(heading, count);
     const prose = document.createElement("div");
     prose.textContent = chapter.body;
-    prose.style.cssText = "white-space:pre-wrap;font:17px/1.75 Georgia,serif;margin-top:9px";
+    prose.className = "bot-prose";
     section.append(row);
     if (chapter.writer) {
       const by = document.createElement("div");
@@ -98,6 +144,7 @@ function renderBotApprovalCard(batch) {
       section.append(by);
     }
     section.append(prose);
+    if (waiting && Array.isArray(state.chapters)) section.append(botChapterEditor(batch, chapter, prose, count));
     details.append(section);
   });
   if (!chapters.length) {
@@ -156,7 +203,7 @@ function renderBotApprovalCard(batch) {
     const meaning = document.createElement("p");
     meaning.className = "small";
     meaning.style.marginTop = "12px";
-    meaning.textContent = "Approve adds these chapters to the story in your Library and does not publish it. Reject keeps them out. Neither one lets the bots write by themselves.";
+    meaning.textContent = "Edit anything you like first. Approve adds these chapters to the story in your Library and does not publish it. Reject keeps them out. Neither one lets the bots write by themselves.";
     article.append(meaning);
     const actions = document.createElement("div");
     actions.className = "toolbar";
@@ -204,6 +251,7 @@ async function loadBotApprovals() {
     return;
   }
   box.style.display = "block";
+  if (botEditsOpen.size) return; // Never reload over a chapter that is being edited.
   status.textContent = "Loading your approval queue…";
   list.replaceChildren();
   // The bot's own function checks this is the owner and returns their held batches.
@@ -225,7 +273,7 @@ async function loadBotApprovals() {
   const rows = (data || []).sort((a, b) => when(b) - when(a)).slice(0, 30);
   const waiting = rows.filter((row) => row.status === "reviewed" && row.review_state === "awaiting_approval").length;
   count.textContent = waiting ? "(" + waiting + ")" : "";
-  status.textContent = waiting ? waiting + " batch" + (waiting === 1 ? "" : "es") + " waiting for your decision." : "Nothing to approve yet. The Approve and Reject buttons show up here when a bot has finished its chapters. Bots only write when you start them below.";
+  status.textContent = waiting ? waiting + " batch" + (waiting === 1 ? "" : "es") + " waiting for your decision." : "Nothing to approve yet. The Approve and Reject buttons show up here when a bot has finished its chapters. Bots only write when you start them.";
   rows.forEach((row) => list.append(renderBotApprovalCard(row)));
 }
 
@@ -243,6 +291,7 @@ async function decideBotBatch(batchId, action) {
     return;
   }
   if (!["approve", "reject"].includes(action) || botDecisionBusy.has(batchId)) return;
+  if ([...botEditsOpen].some((key) => key.startsWith(batchId))) { showToast("Save or cancel your edit first."); return; }
   if (action === "reject" && !await askYes("Reject this batch?", "Its chapters stay here to read, and nothing is added to your story.", "Yes, reject it", "Not now")) return;
   botDecisionBusy.add(batchId);
   try {

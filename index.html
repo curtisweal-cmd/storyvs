@@ -284,6 +284,7 @@ h1,h2,h3,h4{font-weight:600}
 <link rel="stylesheet" href="./assets/look.css?v=21">
 <link rel="stylesheet" href="./assets/hub.css?v=1">
 <link rel="stylesheet" href="./assets/magic.css?v=1">
+<link rel="stylesheet" href="./assets/bots-account.css?v=1">
 </head>
 <body>
 <div class="app">
@@ -362,7 +363,7 @@ h1,h2,h3,h4{font-weight:600}
 </div>
 </section>
 
-<section id="settings" class="page" data-view="home"><div data-v="home"><div class="pg-h" id="accountTop"><h2>Account</h2></div>
+<section id="settings" class="page" data-view="home"><div data-v="home"><div class="ac-hero" id="accountTop"><img src="./assets/ui/avatar.webp" alt=""><div><h2>Account</h2><p id="acHello">Welcome to Storyvs</p></div></div>
 <div class="set" id="ownerRow"><button type="button" data-ic="shield" id="adminBtn" style="display:none" onclick="openAdmin()">Admin page</button></div>
 <div class="pnl" id="creditsBox">
 <div class="pnl-h"><i data-ic="user"></i><h3>Log in and credits</h3></div>
@@ -394,7 +395,7 @@ h1,h2,h3,h4{font-weight:600}
 <div class="plus" id="membershipBox"><div><b>Plus for beta testers</b><span class="small">$6.99 CAD a month for 100 AI generations. Opens on launch day.</span><span class="small" id="membershipStatus"></span></div>
 <button class="btn secondary" type="button" id="membershipBuy" onclick="startMembership()">Join Plus</button></div>
 </div>
-<div class="pnl"><div class="pnl-h"><i data-ic="flame" data-icc="g"></i><h3>Writing Streak</h3></div><div class="strk" id="acStreak"></div></div>
+<div class="pnl" id="streakBox"><div class="pnl-h"><i data-ic="flame" data-icc="g"></i><h3>Writing Streak</h3></div><div class="strk" id="acStreak"></div></div>
 <div class="sts"><div><b><i data-ic="open"></i><span id="stStories">0</span></b>Stories</div><div><b><i data-ic="pencil"></i><span id="stWords">0</span></b>Words</div></div>
 </div>
 <button type="button" class="btn ghost back" data-v="rewards" hidden onclick="showView('settings','home')">← Account</button>
@@ -411,18 +412,19 @@ h1,h2,h3,h4{font-weight:600}
 
 <section id="admin" class="page"><div class="section-head"><h2>Admin page</h2><button class="btn ghost" onclick="go('settings')">← Account</button></div>
 <p class="small">Only admins can see this. Changes here are live for everyone.</p>
-<div class="tabs" id="adminTabs"><button class="tabbtn on" data-at="overview" onclick="adminTab('overview')">Overview</button><button class="tabbtn" data-at="people" onclick="adminTab('people')">People</button><button class="tabbtn" data-at="rewards" hidden onclick="adminTab('rewards')">Rewards</button><button class="tabbtn" data-at="activity" onclick="adminTab('activity')">Activity</button><button class="tabbtn" data-at="approvals" onclick="adminTab('approvals')">Bots<span id="botTabCount"></span></button><button class="tabbtn" data-at="stories" onclick="adminTab('stories')">Stories</button><button class="tabbtn" data-at="sales" onclick="adminTab('sales')">Sales</button><button class="tabbtn" data-at="recovery" onclick="adminTab('recovery')">Recovery</button></div>
-<div id="adminBody"><p class="small">Loading…</p></div><div id="adminRewards" hidden></div><div id="adminApprovals" hidden><section class="profilebox" id="botApprovalsBox" style="display:none;margin-top:14px">
-  <div class="row" style="justify-content:space-between;align-items:center;gap:10px">
-    <h3 style="margin:0">Waiting for you <span class="small" id="botApprovalCount" style="margin-left:5px"></span></h3>
-    <button class="btn secondary" type="button" id="botApprovalRefresh">Refresh</button>
-  </div>
+<div class="tabs" id="adminTabs"><button class="tabbtn on" data-at="overview" onclick="adminTab('overview')">Overview</button><button class="tabbtn" data-at="people" onclick="adminTab('people')">People</button><button class="tabbtn" data-at="rewards" hidden onclick="adminTab('rewards')">Rewards</button><button class="tabbtn" data-at="activity" onclick="adminTab('activity')">Activity</button><button class="tabbtn" data-at="stories" onclick="adminTab('stories')">Stories</button><button class="tabbtn" data-at="sales" onclick="adminTab('sales')">Sales</button><button class="tabbtn" data-at="recovery" onclick="adminTab('recovery')">Recovery</button></div>
+<div id="adminBody"><p class="small">Loading…</p></div><div id="adminRewards" hidden></div></section>
+
+<section id="bots" class="page"><div class="pg-h"><h2>Bot Writing</h2></div>
+<p class="small bots-lead">Only you can see this screen.</p>
+<details class="profilebox fold" id="botRunBox" open><summary>Have a bot write</summary><p class="small">It writes on the server, so you can close the app and come back. Allow about 10 minutes a chapter. Nothing changes in your story until you approve.</p><p class="small" id="botRunStatus" role="status"></p><button type="button" class="btn ghost" id="botRunStop" style="display:none" onclick="botRunStopped=true;this.textContent='Stopping…'">Pause</button><div id="botWheelHost"></div></details>
+<details class="profilebox fold" id="botTeamFold"><summary>The writing bots</summary><div id="botTeamBox" hidden></div></details>
+<details class="profilebox fold" id="botApprovalsBox" style="display:none"><summary>Approve and edit <span class="small" id="botApprovalCount"></span></summary>
   <p class="small" id="botApprovalStatus" style="margin:8px 0">Loading your approval queue…</p>
+  <button class="btn secondary" type="button" id="botApprovalRefresh">Refresh</button>
   <div id="botApprovalList"></div>
+</details>
 </section>
-<section class="profilebox" id="botRunBox" style="margin-top:14px"><h3 style="margin:0 0 4px">Have a bot write</h3><p class="small">It writes on the server, so you can close the app and come back. Allow about 10 minutes a chapter. Nothing changes in your story until you approve.</p><p class="small" id="botRunStatus" role="status"></p><button type="button" class="btn ghost" id="botRunStop" style="display:none" onclick="botRunStopped=true;this.textContent='Stopping…'">Pause</button><div id="botWheelHost"></div></section>
-<section class="profilebox" id="botTeamBox" style="margin-top:14px" hidden></section>
-</div></section>
 </main>
 
 <nav class="nav" aria-label="Main navigation">
@@ -430,6 +432,7 @@ h1,h2,h3,h4{font-weight:600}
 <button type="button" data-page="community"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.500 7l4-1.500L12 7.500l3-1.500 3.500 1 4-1.500M22.500 14.500L19 16l-5.500 4.500c-1 .7-1.800.4-2.500-.2L4.500 15l-3-1M12 7.500l-3 4c1.200 1.300 3 1 4.500-.8l5.500 5.300"/></svg>Collab</button>
 <button class="mid" type="button" data-page="stories"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 2.500L1.500 12H5v9h5v-6h4v6h5v-9h3.500z"/></svg>Library</button>
 <button type="button" data-page="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="f" cx="12" cy="8" r="4.500"/><path class="f" d="M3 21c0-5 3.500-7.500 9-7.500s9 2.500 9 7.500z"/></svg>Account</button>
+<button type="button" data-page="bots" id="navBots" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" fill-rule="evenodd" d="M11 1h2v4h5a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3h5zM8.500 9.500a1.800 1.800 0 1 0 0 3.600 1.800 1.800 0 0 0 0-3.600zm7 0a1.800 1.800 0 1 0 0 3.600 1.800 1.800 0 0 0 0-3.600zM8 15.500V17h8v-1.500zM0 10h2v5H0zM22 10h2v5h-2z"/></svg><span>Bot Writing</span><em id="botTabCount" hidden></em></button>
 </nav>
 
 
@@ -465,7 +468,7 @@ h1,h2,h3,h4{font-weight:600}
 <div class="set"><button type="button" data-ic="lock" id="setRow_privacy" aria-expanded="false" aria-controls="setBox_privacy" onclick="sideSetting('privacy')">Privacy &amp; security</button></div>
 <div class="side-box" id="setBox_privacy" hidden><p class="hint">Your stories are private until you turn on Publish to everyone for that story. Your writing streak stays on this phone.</p><button type="button" class="btn secondary" style="width:100%;margin-top:14px" onclick="openCredits()">Back up my stories</button></div>
 <div class="set"><button type="button" data-ic="palette" onclick="soon('Changing the theme')">Theme<span class="soon">Soon</span></button>
-<button type="button" data-ic="gear" id="rowBots" onclick="openBots()">Story bots<span class="live" id="rowBotsCount" hidden></span></button>
+<button type="button" data-ic="gear" id="rowBots" onclick="openBots()">Bot Writing<span class="live" id="rowBotsCount" hidden></span></button>
 <button type="button" data-ic="help" onclick="sideMenu(false);openSuggestion()">Help &amp; suggestions</button></div>
 </aside>
 <div id="toast" class="toast"></div><div id="storyActionMenu" style="display:none;position:fixed;left:14px;right:14px;bottom:90px;z-index:10000;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 12px 40px #0005"></div><div class="read-bar" id="readBar" role="group" aria-label="Reading aloud" hidden><span id="assistantReadStatus" aria-live="polite"></span><button type="button" id="assistantReadToggle" onclick="playPause()">Pause</button><button type="button" id="assistantReadStop" onclick="stopReading()">Stop</button></div><button id="writerFloat" class="writer-float" aria-controls="writerFloatMenu" aria-expanded="false" onclick="toggleWriterMenu()">✦ Assistant</button>
@@ -571,6 +574,7 @@ function restoreActiveDraft(){
 function go(page,fromBack=false){
  const aliases={home:'write',profile:'settings',account:'settings',library:'stories',drafts:'stories'};
  page=aliases[page]||page;
+ if(page==='bots'&&!isAdmin)page='settings';
  if(page==='write'&&editingId===null){if(skipActiveDraftRestore)skipActiveDraftRestore=false;else restoreActiveDraft()}
  const target=$(page);
  if(!target||!target.classList.contains('page')){showToast('That section is not available yet.');return}
@@ -590,6 +594,7 @@ function go(page,fromBack=false){
  const tabFor={art:'community',admin:'settings',read:'stories'}[page]||page;
  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===tabFor));
  if(page==='stories'){renderStories();refreshLibrary()}
+ if(page==='bots')loadBotScreen();
  if(page==='community'){loadCollaboration();if(location.hash==='#suggestions')setTimeout(()=>$('suggestions')?.scrollIntoView({behavior:'smooth'}),120)}
  window.scrollTo({top:0,behavior:'auto'});
 }
@@ -2032,7 +2037,7 @@ async function watchBot(bot,start){
   if(!r.data&&(!r.status||r.status>=500)&&!botRunStopped)throw new Error((r.msg||'The server did not answer.')+' Everything finished so far is saved.'+again);
   if(r.status===401)throw new Error('Your sign-in has run out. Log out and back in, then tap Carry on. Everything finished so far is saved.');
   if(r.status&&r.status<500)throw new Error((r.msg||'The bot could not start.')+again);
-  if(r.data?.skipped==='awaiting-approval'){localStorage.removeItem(botKey(bot));throw new Error('This bot already has a batch waiting for you above. Decide on that one first.')}
+  if(r.data?.skipped==='awaiting-approval'){localStorage.removeItem(botKey(bot));throw new Error('This bot already has a batch waiting for you below. Decide on that one first.')}
  };
  try{
   if(start)await kick(false);
@@ -2043,7 +2048,7 @@ async function watchBot(bot,start){
     if(r.status===401)throw new Error('Your sign-in has run out. The bot may still be writing. Log out and back in to see it.');
     out.textContent='No signal right now. The bot keeps writing without your phone.';await wait(botRetryWait);continue;
    }
-   if(['reviewed','written','approved','published'].includes(d.status)){localStorage.removeItem(botKey(bot));note=d.status==='reviewed'?'Done. The '+name+' chapters are ready. Read and approve them above.':'';return}
+   if(['reviewed','written','approved','published'].includes(d.status)){localStorage.removeItem(botKey(bot));note=d.status==='reviewed'?'Done. The '+name+' chapters are ready. Read, edit and approve them below.':'';return}
    if(d.status&&d.status!=='running'){note=/^Paused by you/.test(d.reason||'')?'Paused. Tap Carry on when you are ready.':(d.reason||'The bot stopped.')+again;return}
    const now=[d.stage,d.chapters_written,d.rewrites,d.busy].join();if(now!==last){last=now;kicks=0}
    if(d.found)out.textContent=(d.busy?'The AI is busy. Trying again by itself…':(BOT_STAGES[d.stage]||'Working')+(d.stage==='rewrite'||d.stage==='review'&&d.rewrites?' again':''))+' · '+d.chapters_written+' of '+(d.chapters_planned===1?'1 chapter':(d.chapters_planned||3)+' chapters')+' done. You can close the app, it keeps writing.';
@@ -2059,10 +2064,11 @@ async function watchBot(bot,start){
 function watchStartedBot(){if(botRunning)return;const bot=['romance','dark-fantasy'].map(b=>[b,load(botKey(b),null)]).filter(x=>x[1]&&Date.now()-x[1].at<864e5).sort((a,b)=>b[1].at-a[1].at)[0];if(bot)watchBot(bot[0],false)}
 function showBotStatus(){
  const n=Number(($('botApprovalCount')?.textContent||'').replace(/\D/g,''))||0,row=$('rowBotsCount');
- $('botTabCount').textContent=n?' ('+n+')':'';if(row){row.hidden=!n;row.textContent=n+' to approve'}
+ $('botTabCount').textContent=n||'';$('botTabCount').hidden=!n;if(n)$('botApprovalsBox').open=true;if(row){row.hidden=!n;row.textContent=n+' to approve'}
 }
-// Everything about the bots is on one tab. A story id opens it with that story already picked.
-async function openBots(storyId){if(!isAdmin){showToast('Admins only.');return}if(storyId)window.pickBotStory?.(storyId);go('admin');adminTab('approvals');if(!adminData)await adminLoad()}
+// Everything about the bots is on the Bot Writing screen, which only the owner has. A story id opens it with that story already picked.
+function openBots(storyId){if(!isAdmin){showToast('Admins only.');return}if(storyId)window.pickBotStory?.(storyId);go('bots')}
+function loadBotScreen(){window.loadBotApprovals?.();window.loadBotBooks?.();watchStartedBot()}
 async function openAdmin(){if(!isAdmin){showToast('Admins only.');return}go('admin');await adminLoad()}
 async function adminLoad(){$('adminBody').innerHTML='<p class="small">Loading…</p>';
  const [pr,wa,st,id,ar,pu]=await Promise.all([
@@ -2083,8 +2089,7 @@ function aName(uid){const p=(adminData.profiles||[]).find(x=>x.id===uid);return 
 function aDate(d){return d?new Date(d).toLocaleDateString():''}
 function aRow(main,sub,btns){return `<div class="card" style="padding:11px;margin-top:8px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div style="min-width:0"><b style="word-break:break-word">${main}</b><div class="small">${sub}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${btns||''}</div></div></div>`}
 function aBtn(label,call,danger){return `<button class="btn ${danger?'ghost':'secondary'}" style="padding:7px 10px;margin:0;font-size:13px${danger?';color:#ff9b9b':''}" onclick="${call}">${label}</button>`}
-function adminRender(){const approvals=adminAt==='approvals',rewards=adminAt==='rewards';$('adminApprovals').hidden=!approvals;$('adminRewards').hidden=!rewards;$('adminBody').hidden=approvals||rewards;
- if(approvals){window.loadBotApprovals?.();window.loadBotBooks?.();watchStartedBot();return}
+function adminRender(){const rewards=adminAt==='rewards';$('adminRewards').hidden=!rewards;$('adminBody').hidden=rewards;
  if(rewards){const box=$('creatorEarningsBox');if(box&&box.parentElement!==$('adminRewards')){box.removeAttribute('data-v');$('adminRewards').append(box)}if(box)box.hidden=false;loadCreatorEarnings();return}
  if(adminAt==='recovery'){renderRecovery();return}
  if(!adminData)return;const d=adminData,b=$('adminBody');
@@ -2379,16 +2384,16 @@ function addSimpleAutosaveStatus(){
 
 </script>
 
-<script src="./assets/screens.js?v=11"></script>
+<script src="./assets/screens.js?v=12"></script>
 <script src="./assets/writing-tools.js?v=17"></script>
 <script src="./assets/chapters.js?v=5"></script>
 <script src="./assets/look.js?v=8"></script>
 <script src="./assets/recovery.js?v=3"></script>
 <script src="./assets/covers.js?v=2"></script>
-<script src="./assets/bot-approvals.js?v=9"></script>
-<script src="./assets/bot-wheel.js?v=6"></script>
+<script src="./assets/bot-approvals.js?v=10"></script>
+<script src="./assets/bot-wheel.js?v=7"></script>
 <script src="./assets/hub.js?v=1"></script>
-<script src="./assets/swipe.js?v=6"></script>
+<script src="./assets/swipe.js?v=7"></script>
 <script src="./assets/jump.js?v=4"></script>
 <script src="./assets/text-guard.js?v=1"></script>
 <script>
