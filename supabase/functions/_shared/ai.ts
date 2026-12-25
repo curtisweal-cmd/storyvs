@@ -1,7 +1,8 @@
 // Storyvs shared AI layer for the writing bots.
 //
-// The seven free bots in writers.ts do the work. Paid Gemini is the backup, and the monthly cap covers
-// Gemini only: when it is reached the free bots carry on, and a batch pauses only when they are out too (D-04).
+// The seven free bots in writers.ts do the work. Paid Gemini is the backup, and so is Cloudflare's paid writer once
+// CLOUDFLARE_PAID_PLAN is "yes" (cloudflare.ts). The monthly and daily caps cover everything that costs money: when
+// one is reached the bots that are still free carry on, and a batch pauses only when they are out too (D-04).
 //
 //   - Every call names the bot that answered, so a chapter's writer and checker are always known, and a
 //     caller can keep a bot from checking its own chapter with "avoid".
@@ -10,6 +11,7 @@
 //   - Every paid call is reserved against the cap BEFORE it is made and recorded in ai_spend after.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { CLOUDFLARE_PLAN_CENTS, cloudflarePaid, cloudflarePrice, PAID_THINKING_ROOM, PAID_WRITER } from "./cloudflare.ts";
 import { googleAllowed } from "./google.ts";
 import { LAST_WRITERS, team, WRITERS, type Service, type Writer } from "./writers.ts";
 
@@ -166,6 +168,7 @@ export async function retryWithBackoff<T>(
 // Cents per 1M tokens. Gemini 3.8 Flash is $0.75 in / $3.75 out through
 // 31 Dec 2026, then $1.50 / $7.50. The higher band is used from 1 Jan 2027 so
 // the ceiling cannot be quietly overshot by the price change.
+const cloudflareOn = () => cloudflarePaid(env("CLOUDFLARE_PAID_PLAN"));
 type Price = { inCents: number; outCents: number };
 
 function priceFor(provider: string, model: string): Price {
@@ -173,54 +176,78 @@ function priceFor(provider: string, model: string): Price {
     const afterNewYear = new Date() >= new Date("2027-01-01T00:00:00Z");
     return afterNewYear ? { inCents: 150, outCents: 750 } : { inCents: 75, outCents: 375 };
   }
+  // Counted from the first unit, so the 10,000 free units a day are overcounted rather than missed.
+  if (provider === "cloudflare" && cloudflareOn()) return cloudflarePrice(model);
   // The free services cost nothing, but are recorded so volume is visible.
   return { inCents: 0, outCents: 0 };
 }
 
-export const MONTHLY_BUDGET_CENTS = Number(env("BOT_MONTHLY_BUDGET_CENTS") || 3000);
+/** What is left for AI each month. Cloudflare's own monthly fee comes out of the ceiling first. */
+export const MONTHLY_BUDGET_CENTS = Math.max(
+  0,
+  Number(env("BOT_MONTHLY_BUDGET_CENTS") || 3000) - (cloudflareOn() ? CLOUDFLARE_PLAN_CENTS : 0),
+);
+/** Most paid AI in one UTC day, so bots that start by themselves cannot use up the month at once. */
+export const DAILY_BUDGET_CENTS = Number(env("BOT_DAILY_BUDGET_CENTS") || 100);
 
 /**
- * A pessimistic per-call reservation. A single chapter call at 6000 output
- * tokens on the paid provider is well under 30 cents, so 60 is a safe ceiling
- * for one call and cannot itself block a legitimate run.
- *
- * A retry inside one call does not take a second reservation: the reservation is
- * per generate() call, not per HTTP attempt.
+ * The most one call can cost: its question, counted generously, and every token it may write.
+ * A retry inside one call does not take a second reservation.
  */
-const RESERVE_CENTS_PER_CALL = Number(env("BOT_RESERVE_CENTS_PER_CALL") || 60);
+function mostItCanCost(provider: string, model: string, args: CallArgs): number {
+  const p = priceFor(provider, model);
+  const room = provider === "gemini" ? GEMINI_THINKING_ROOM : model === PAID_WRITER.model ? PAID_THINKING_ROOM : 0;
+  const input = (args.system.length + args.prompt.length) / 3;
+  return (input * p.inCents + (args.maxTokens + room) * p.outCents) / 1_000_000;
+}
 let inFlightReserveCents = 0;
 
-export async function monthSpendCents(): Promise<number> {
-  const { data, error } = await admin
-    .from("ai_spend")
-    .select("cents")
-    .gte("month_bucket", new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString().slice(0, 10));
-  if (error) throw new Error("Could not read the AI spend ledger: " + error.message);
-  return (data || []).reduce((sum, r) => sum + Number(r.cents || 0), 0);
+/** Spend this month and today (UTC). Read in pages, because the database returns at most 1,000 rows at a time. */
+async function spendCents(): Promise<{ month: number; today: number }> {
+  const now = new Date(Date.now());
+  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString().slice(0, 10);
+  const dayStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  let month = 0, today = 0;
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await admin
+      .from("ai_spend")
+      .select("cents, created_at")
+      .gte("month_bucket", monthStart)
+      .gt("cents", 0)
+      .order("created_at")
+      .range(from, from + 999);
+    if (error) throw new Error("Could not read the AI spend ledger: " + error.message);
+    for (const row of data || []) {
+      month += Number(row.cents || 0);
+      if (Date.parse(row.created_at) >= dayStart) today += Number(row.cents || 0);
+    }
+    if ((data || []).length < 1000) return { month, today };
+  }
 }
+export const monthSpendCents = async (): Promise<number> => (await spendCents()).month;
 
 /**
- * Check the month total plus everything currently being called, then reserve.
+ * Check the month and the day plus everything currently being called, then hold this call's cost.
  * Returns the committed spend before this call, or throws BudgetExceeded.
  */
-export async function reserveBudget(): Promise<number> {
-  const spent = await monthSpendCents();
-  if (spent + inFlightReserveCents + RESERVE_CENTS_PER_CALL > MONTHLY_BUDGET_CENTS) {
-    throw new BudgetExceeded(spent);
-  }
-  inFlightReserveCents += RESERVE_CENTS_PER_CALL;
-  return spent;
+export async function reserveBudget(cents: number): Promise<number> {
+  const { month, today } = await spendCents();
+  if (month + inFlightReserveCents + cents > MONTHLY_BUDGET_CENTS) throw new BudgetExceeded(month);
+  if (today + inFlightReserveCents + cents > DAILY_BUDGET_CENTS) throw new BudgetExceeded(today, "today");
+  inFlightReserveCents += cents;
+  return month;
 }
 
-export function releaseBudget() {
-  inFlightReserveCents = Math.max(0, inFlightReserveCents - RESERVE_CENTS_PER_CALL);
+export function releaseBudget(cents: number) {
+  inFlightReserveCents = Math.max(0, inFlightReserveCents - cents);
 }
 
 export class BudgetExceeded extends Error {
   spent: number;
-  constructor(spent: number) {
+  constructor(spent: number, period: "month" | "today" = "month") {
+    const cap = period === "today" ? DAILY_BUDGET_CENTS : MONTHLY_BUDGET_CENTS;
     super(
-      `This month's paid AI limit is reached ($${(spent / 100).toFixed(2)} of $${(MONTHLY_BUDGET_CENTS / 100).toFixed(2)}).`,
+      `${period === "today" ? "Today's" : "This month's"} paid AI limit is reached ($${(spent / 100).toFixed(2)} of $${(cap / 100).toFixed(2)}).`,
     );
     this.spent = spent;
     this.name = "BudgetExceeded";
@@ -285,7 +312,7 @@ type CallArgs = {
   avoid?: string[];
   /** Ask only this bot. For trying one out. */
   only?: string;
-  /** Paid Gemini: "backup" (default) after the free bots, "first" before them, "only" or "never". */
+  /** The paid AI: "backup" (default) after the free bots, "first" before them, "only" (Gemini alone) or "never". */
   gemini?: "backup" | "first" | "only" | "never";
   /** Bots that are resting. Changed in place, so the caller can save it. */
   rest?: Rest;
@@ -357,7 +384,7 @@ async function callWriter(
         { role: "user", content: prompt },
       ],
       // gpt-oss thinks before it writes, and that counts against the limit.
-      max_tokens: /gpt-oss/i.test(writer.model) ? maxTokens + 1500 : maxTokens,
+      max_tokens: maxTokens + (/gpt-oss/i.test(writer.model) ? 1500 : writer.model === PAID_WRITER.model ? PAID_THINKING_ROOM : 0),
       temperature,
       ...(writer.extra || {}),
     }),
@@ -472,7 +499,8 @@ export async function generate(
   const avoid = args.avoid || [];
   const mode = args.only ? "never" : args.gemini || "backup";
 
-  type Attempt = { bot: string; provider: string; model: string; paid: boolean; run: (timeoutMs: number) => Promise<Reply> };
+  // "paid" bots are the backup. "costs" is wider: on Cloudflare's paid plan its free bots are charged for too.
+  type Attempt = { bot: string; provider: string; model: string; paid: boolean; costs: boolean; run: (timeoutMs: number) => Promise<Reply> };
   const promptTokens = Math.ceil((args.system.length + args.prompt.length) / 4);
   const pool = mode === "only" ? [] : args.only ? WRITERS.filter((w) => w.id === args.only) : team(await droppedBots());
   const start = Math.max(0, pool.findIndex((w) => w.id === args.lead));
@@ -482,19 +510,28 @@ export async function generate(
     .flatMap((writer): Attempt[] => {
       const access = serviceAccess(writer.service);
       return access ? [{
-        bot: writer.id, provider: writer.service, model: writer.model, paid: false,
+        bot: writer.id, provider: writer.service, model: writer.model, paid: false, costs: writer.service === "cloudflare" && cloudflareOn(),
         run: (ms) => callWriter(writer, access, args, ms),
       }] : [];
     });
   const key = googleAllowed(env("GOOGLE_PAID_PLAN")) ? env("GEMINI_API_KEY") : undefined;
+  const sterling = cloudflareOn() && mode !== "only" && !avoid.includes(PAID_WRITER.id) && promptTokens <= PAID_WRITER.maxPrompt
+    ? serviceAccess(PAID_WRITER.service) : null;
   // A second Gemini model covers for the first when it is overloaded, and checks what the first one wrote.
-  const paid: Attempt[] = mode === "never" || !key ? [] : [...new Set([
+  const google: Attempt[] = !key ? [] : [...new Set([
     env("GEMINI_MODEL") || env("AI_MODEL") || "gemini-3.8-flash",
     ...(env("GEMINI_FALLBACK_MODELS") || "").split(",").map((name) => name.trim()).filter(Boolean),
     "gemini-3.8-flash",
     "gemini-3.5-flash-lite",
   ])].filter((model) => !avoid.includes("gemini:" + model))
-    .map((model) => ({ bot: "gemini:" + model, provider: "gemini", model, paid: true, run: (ms) => callGemini(key, args, model, ms) }));
+    .map((model) => ({ bot: "gemini:" + model, provider: "gemini", model, paid: true, costs: true, run: (ms) => callGemini(key, args, model, ms) }));
+  const paid: Attempt[] = mode === "never" ? [] : [
+    ...(sterling ? [{
+      bot: PAID_WRITER.id, provider: PAID_WRITER.service, model: PAID_WRITER.model, paid: true, costs: true,
+      run: (ms: number) => callWriter(PAID_WRITER, sterling, args, ms),
+    }] : []),
+    ...google,
+  ];
   const awake = free.filter((a) => args.only || !(rest[a.bot] > Date.now()));
   const attempts = mode === "first" ? [...paid, ...awake] : [...awake, ...paid];
 
@@ -510,11 +547,13 @@ export async function generate(
       errors.push("ran out of time");
       break;
     }
-    if (a.paid) {
-      try { await reserveBudget(); } catch (e) {
+    const hold = a.costs ? mostItCanCost(a.provider, a.model, args) : 0;
+    if (a.costs) {
+      try { await reserveBudget(hold); } catch (e) {
         if (!(e instanceof BudgetExceeded)) throw e;
         capReached = e;
         errors.push(e.message);
+        if (!a.paid) rest[a.bot] = nextUtcDay();
         continue;
       }
     }
@@ -542,6 +581,14 @@ export async function generate(
     } catch (e) {
       lastStatus = (e as ProviderHttpError)?.status ?? lastStatus;
       errors.push(`${a.bot}: ${(e as Error).message}`);
+      // Cloudflare may still charge for an answer we stopped waiting for, so count the most it could cost.
+      if (a.costs && a.provider === "cloudflare" && !(e instanceof ProviderHttpError)) {
+        await recordSpend({
+          provider: a.provider, model: a.model, function_name: functionName + ":no-answer",
+          input_tokens: Math.ceil((args.system.length + args.prompt.length) / 3),
+          output_tokens: args.maxTokens + (a.paid ? PAID_THINKING_ROOM : 0),
+        });
+      }
       if (!a.paid) {
         const back = restUntil(e);
         if (back) rest[a.bot] = back;
@@ -551,7 +598,7 @@ export async function generate(
         }
       }
     } finally {
-      if (a.paid) releaseBudget();
+      if (a.costs) releaseBudget(hold);
     }
   }
   if (unfinished) return unfinished;
