@@ -122,7 +122,7 @@ Decided by Curtis. Nothing here is built yet.
 - **Bot budget is $30 a month (D-04, as changed by Curtis on 24 Dec).** It is already in force: the
   `BOT_MONTHLY_BUDGET_CENTS` secret is unset, so the code default of 3000 applies. PR #62, which would
   have set $20, was closed unmerged.
-- **Beta testers Bela and Jimi:** 100 AI generations per calendar month, free Plus, no Stripe record
+- **The two beta testers:** 100 AI generations per calendar month, free Plus, no Stripe record
   (master handover §11).
 - **Content:** one dial (Clean, Mild or Mature) with no explicit content at any level, locked 22 Dec
   (`CONTENT-ONE-DIAL.md`). It reaches the bots through the story context, along with each story's
