@@ -26,6 +26,14 @@ function botApprovalChapterList(batch) {
 
 /* Editing opens only on finished chapters that are waiting for the owner. The server checks that again on every save. */
 const botEditsOpen = new Set();
+/* Words not saved yet are kept on this phone with every letter typed, so closing the app cannot lose them. */
+const BOT_DRAFTS = "sv_bot_edits";
+const botDrafts = () => { try { const all = JSON.parse(localStorage.getItem(BOT_DRAFTS)); return all && typeof all === "object" ? all : {}; } catch (_) { return {}; } };
+function keepBotDraft(key, draft) {
+  const all = botDrafts();
+  if (draft) all[key] = draft; else delete all[key];
+  try { localStorage.setItem(BOT_DRAFTS, JSON.stringify(all)); return true; } catch (_) { return false; }
+}
 const botWords = (text) => (text.trim() ? text.trim().split(/\s+/).length : 0);
 function botChapterEditor(batch, chapter, prose, count) {
   const box = document.createElement("div"), key = batch.batch_id + ":" + chapter.number;
@@ -34,16 +42,24 @@ function botChapterEditor(batch, chapter, prose, count) {
     b.type = "button"; b.className = "btn " + style; b.textContent = text; b.addEventListener("click", act);
     return b;
   };
-  const closed = () => { botEditsOpen.delete(key); prose.hidden = false; box.replaceChildren(button("Edit this chapter", "secondary", open)); };
+  const closed = () => { botEditsOpen.delete(key); prose.hidden = false; box.replaceChildren(button(botDrafts()[key] ? "Carry on with your unsaved edit" : "Edit this chapter", "secondary", open)); };
+  const done = () => { keepBotDraft(key, null); closed(); };
   function open() {
     botEditsOpen.add(key);
+    const draft = botDrafts()[key];
     const area = document.createElement("textarea");
-    area.className = "field bot-edit"; area.value = chapter.body; area.setAttribute("aria-label", "Chapter " + chapter.number);
+    area.className = "field bot-edit"; area.value = draft ? String(draft.text) : chapter.body; area.setAttribute("aria-label", "Chapter " + chapter.number);
     const note = document.createElement("p");
     note.className = "small"; note.setAttribute("role", "status");
+    if (draft) note.textContent = draft.was === chapter.body ? "These are your unsaved words. Tap Save changes to keep them."
+      : "These are your unsaved words. The chapter was changed after you typed them, and Save changes puts yours in its place.";
+    area.addEventListener("input", () => {
+      const kept = keepBotDraft(key, area.value.trim() === chapter.body ? null : { was: draft?.was ?? chapter.body, text: area.value, at: Date.now() });
+      note.textContent = kept ? "" : "This phone is full, so tap Save changes before you close the app.";
+    });
     const save = button("Save changes", "", async () => {
       const body = area.value.trim();
-      if (body === chapter.body) return closed();
+      if (body === chapter.body) return done();
       if (!body) { note.textContent = "The chapter is empty, so it was not saved."; return; }
       save.disabled = area.readOnly = true; note.textContent = "Saving…";
       let failed = "";
@@ -56,13 +72,13 @@ function botChapterEditor(batch, chapter, prose, count) {
       if (failed) { note.textContent = "Not saved. " + failed + " Your words are still here."; return; }
       chapter.body = prose.textContent = body; chapter.words = botWords(body);
       count.textContent = chapter.words.toLocaleString() + " words";
-      closed(); showToast("Chapter " + chapter.number + " saved.");
+      done(); showToast("Chapter " + chapter.number + " saved.");
     });
     const bar = document.createElement("div");
     bar.className = "toolbar";
     bar.append(save, button("Cancel", "ghost", async () => {
       if (area.value.trim() !== chapter.body && !await askYes("Throw away your changes?", "The chapter goes back to how it was.", "Yes, throw them away", "Keep editing")) return;
-      closed();
+      done();
     }));
     prose.hidden = true; box.replaceChildren(area, note, bar); area.focus();
   }
@@ -292,6 +308,7 @@ async function decideBotBatch(batchId, action) {
   }
   if (!["approve", "reject"].includes(action) || botDecisionBusy.has(batchId)) return;
   if ([...botEditsOpen].some((key) => key.startsWith(batchId))) { showToast("Save or cancel your edit first."); return; }
+  if (Object.keys(botDrafts()).some((key) => key.startsWith(batchId + ":"))) { showToast("You have an unsaved edit in this batch. Open it, then save or cancel it first."); return; }
   if (action === "reject" && !await askYes("Reject this batch?", "Its chapters stay here to read, and nothing is added to your story.", "Yes, reject it", "Not now")) return;
   botDecisionBusy.add(batchId);
   try {
