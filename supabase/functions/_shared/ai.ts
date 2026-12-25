@@ -1,6 +1,6 @@
 // Storyvs shared AI layer for the writing bots.
 //
-// The seven free bots in writers.ts do the work. Paid Gemini is the backup, and so is Cloudflare's paid writer once
+// The seven free bots in writers.ts do the work. Paid Gemini is the backup, and so are Cloudflare's paid writers once
 // CLOUDFLARE_PAID_PLAN is "yes" (cloudflare.ts). The monthly and daily caps cover everything that costs money: when
 // one is reached the bots that are still free carry on, and a batch pauses only when they are out too (D-04).
 //
@@ -11,7 +11,7 @@
 //   - Every paid call is reserved against the cap BEFORE it is made and recorded in ai_spend after.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { CLOUDFLARE_PLAN_CENTS, cloudflarePaid, cloudflarePrice, PAID_THINKING_ROOM, PAID_WRITER } from "./cloudflare.ts";
+import { CLOUDFLARE_PLAN_CENTS, cloudflarePaid, cloudflarePrice, isPaidModel, PAID_THINKING_ROOM, PAID_WRITERS } from "./cloudflare.ts";
 import { googleAllowed } from "./google.ts";
 import { LAST_WRITERS, team, WRITERS, type Service, type Writer } from "./writers.ts";
 
@@ -196,7 +196,7 @@ export const DAILY_BUDGET_CENTS = Number(env("BOT_DAILY_BUDGET_CENTS") || 100);
  */
 function mostItCanCost(provider: string, model: string, args: CallArgs): number {
   const p = priceFor(provider, model);
-  const room = provider === "gemini" ? GEMINI_THINKING_ROOM : model === PAID_WRITER.model ? PAID_THINKING_ROOM : 0;
+  const room = provider === "gemini" ? GEMINI_THINKING_ROOM : isPaidModel(model) ? PAID_THINKING_ROOM : 0;
   const input = (args.system.length + args.prompt.length) / 3;
   return (input * p.inCents + (args.maxTokens + room) * p.outCents) / 1_000_000;
 }
@@ -413,7 +413,7 @@ async function callWriter(
         { role: "user", content: prompt },
       ],
       // gpt-oss thinks before it writes, and that counts against the limit.
-      max_tokens: maxTokens + (/gpt-oss/i.test(writer.model) ? 1500 : writer.model === PAID_WRITER.model ? PAID_THINKING_ROOM : 0),
+      max_tokens: maxTokens + (/gpt-oss/i.test(writer.model) ? 1500 : isPaidModel(writer.model) ? PAID_THINKING_ROOM : 0),
       temperature,
       ...(writer.extra || {}),
     }),
@@ -545,8 +545,7 @@ export async function generate(
       }] : [];
     });
   const key = googleAllowed(env("GOOGLE_PAID_PLAN")) ? env("GEMINI_API_KEY") : undefined;
-  const sterling = cloudflareOn() && mode !== "only" && !avoid.includes(PAID_WRITER.id) && promptTokens <= PAID_WRITER.maxPrompt
-    ? serviceAccess(PAID_WRITER.service) : null;
+  const cloudflare = cloudflareOn() && mode !== "only" ? serviceAccess("cloudflare") : null;
   // A second Gemini model covers for the first when it is overloaded, and checks what the first one wrote.
   const google: Attempt[] = !key ? [] : [...new Set([
     env("GEMINI_MODEL") || env("AI_MODEL") || "gemini-3.8-flash",
@@ -556,10 +555,10 @@ export async function generate(
   ])].filter((model) => !avoid.includes("gemini:" + model))
     .map((model) => ({ bot: "gemini:" + model, provider: "gemini", model, paid: true, costs: true, run: (ms) => callGemini(key, args, model, ms) }));
   const paid: Attempt[] = mode === "never" ? [] : [
-    ...(sterling ? [{
-      bot: PAID_WRITER.id, provider: PAID_WRITER.service, model: PAID_WRITER.model, paid: true, costs: true,
-      run: (ms: number) => callWriter(PAID_WRITER, sterling, args, ms),
-    }] : []),
+    ...(cloudflare ? PAID_WRITERS.filter((w) => !avoid.includes(w.id) && promptTokens <= w.maxPrompt).map((writer) => ({
+      bot: writer.id, provider: writer.service, model: writer.model, paid: true, costs: true,
+      run: (ms: number) => callWriter(writer, cloudflare, args, ms),
+    })) : []),
     ...google,
   ];
   const awake = free.filter((a) => args.only || !(rest[a.bot] > Date.now()));

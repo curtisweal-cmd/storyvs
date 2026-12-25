@@ -7,7 +7,7 @@
 // Check a service again before adding it. Google's free tier trains on what it is sent, so it is never used here:
 // nothing is sent to Gemini until GOOGLE_PAID_PLAN is "yes" (google.ts), and then only inside the monthly cap in ai.ts.
 
-import { PAID_WRITER } from "./cloudflare.ts";
+import { PAID_WRITERS } from "./cloudflare.ts";
 
 export type Service = "groq" | "cloudflare" | "openrouter";
 export type Writer = {
@@ -58,6 +58,7 @@ export const isWriter = (id: unknown): id is string => WRITERS.some((writer) => 
 export function botLabel(id: unknown): string {
   const writer = WRITERS.find((item) => item.id === id);
   if (writer) return writer.name;
-  if (id === PAID_WRITER.id) return `${PAID_WRITER.name} (paid)`;
+  const paid = PAID_WRITERS.find((item) => item.id === id);
+  if (paid) return `${paid.name} (paid)`;
   return /^gemini/.test(String(id || "")) ? "Gemini (paid backup)" : String(id || "unknown");
 }

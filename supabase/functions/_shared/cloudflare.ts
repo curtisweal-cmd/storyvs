@@ -6,21 +6,23 @@ export const cloudflarePaid = (setting: string | undefined): boolean => /^(yes|o
 /** The plan itself, in cents a month. It comes out of the same monthly ceiling as the AI. */
 export const CLOUDFLARE_PLAN_CENTS = 500;
 
-/** Writes and repairs first when the plan is paid. Its own id, so it is never asked to check its own chapter. */
-export const PAID_WRITER = {
-  id: "sterling",
-  name: "Sterling",
-  service: "cloudflare" as const,
-  model: "@cf/zai-org/glm-5.3",
-  maxPrompt: 60000,
-  // It always thinks first. "low" is the least it takes; anything it does not know, "none" included, means "max".
-  extra: { reasoning_effort: "low" },
-};
-/** Its private thinking counts against the output limit. */
+/**
+ * They write and repair first when the plan is paid, in this order. The owner chose DeepSeek on 25 December 2026.
+ * Both run on Cloudflare's own computers, so no text goes to the companies that made them. Each has its own id,
+ * so neither is ever asked to check its own chapter.
+ */
+export const PAID_WRITERS = [
+  { id: "deepseek", name: "DeepSeek", service: "cloudflare" as const, model: "@cf/deepseek-ai/deepseek-v4.1-flash-1214", maxPrompt: 60000, extra: { reasoning_effort: "low" } },
+  // GLM always thinks first. "low" is the least it takes; anything it does not know, "none" included, means "max".
+  { id: "glm", name: "GLM", service: "cloudflare" as const, model: "@cf/zai-org/glm-5.3", maxPrompt: 60000, extra: { reasoning_effort: "low" } },
+];
+/** Their private thinking counts against the output limit. */
 export const PAID_THINKING_ROOM = 4000;
+export const isPaidModel = (model: string) => PAID_WRITERS.some((writer) => writer.model === model);
 
 /** Cents per 1M tokens, from Cloudflare's price page on 25 December 2026. */
 const PRICES: Record<string, { inCents: number; outCents: number }> = {
+  "@cf/deepseek-ai/deepseek-v4.1-flash-1214": { inCents: 30, outCents: 120 },
   "@cf/zai-org/glm-5.3": { inCents: 140, outCents: 440 },
   "@cf/google/gemma-4-26b-a4b-it": { inCents: 10, outCents: 30 },
   "@cf/mistralai/mistral-small-3.1-24b-instruct": { inCents: 35.1, outCents: 55.5 },
