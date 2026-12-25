@@ -45,6 +45,8 @@ Two bots take turns, a chapter each, on one private story. A third bot checks ev
 
 Order: merge, "Deploy the story bot" with `deploy`, Curt runs "Update the live database", then `BOT_LIVE_ENABLED`, then 2 chapters on a new test story with free AI, then one edit in the middle of a run. Only after that a real story, and only then `BOT_LIVE_AUDIENCE`.
 
+The Live writing button and menu row stay hidden, from the owner too, until the database update is in and `BOT_LIVE_ENABLED` is `true`.
+
 To undo it: set `BOT_LIVE_ENABLED` to `false` and stop the run on its page. The words are already in the story.
 
 Tests: `scripts/live-writing-test/run.sh` (needs PostgreSQL; a throwaway database called `storyvs_test`, the real server code and a stand-in AI).
