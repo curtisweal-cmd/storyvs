@@ -182,10 +182,10 @@ function draw(){
   const parts=[],marks=[];let from=0;
   for(const h of list){const span=document.createElement('span');span.textContent=h.line;parts.push(text.slice(from,h.at),span);marks.push(span);from=h.at+h.line.length}
   mirror.replaceChildren(...parts);
-  const row=parseFloat(c.lineHeight)||parseFloat(c.fontSize)*1.7,base=mirror.getBoundingClientRect().top;
+  const row=parseFloat(c.lineHeight)||parseFloat(c.fontSize)*1.7,zoom=mirror.currentCSSZoom||1,base=mirror.getBoundingClientRect().top;
   list.forEach((h,i)=>{
    const r=marks[i].getClientRects(),first=r[0],last=r[r.length-1];if(!first)return;
-   const y=(first.top+first.bottom)/2-base-row/2,end=(last.top+last.bottom)/2-base+row/2,to=h.at+h.line.length;
+   const y=((first.top+first.bottom)/2-base)/zoom-row/2,end=((last.top+last.bottom)/2-base)/zoom+row/2,to=h.at+h.line.length;
    const above=h.at===0||/\n[ \t]*\n$/.test(text.slice(Math.max(0,h.at-40),h.at))?row*.45:0,below=/^\n[ \t]*(?:\n|$)/.test(text.slice(to,to+40))?row*.45:0;
    const el=document.createElement('div'),b=document.createElement('b');el.className='ch-sign'+(above+below+end-y<row*1.8?' tight':'');
    el.style.top=y-above+'px';el.style.height=end-y+above+below+'px';b.textContent=h.show.top;el.append(b);

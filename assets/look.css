@@ -101,7 +101,7 @@ body:has(#write.active) .logo b{background:var(--gold-t);-webkit-background-clip
 body:has(#write.active) .logo em{font-style:normal}
 body:has(#write.active) .hd-save{display:flex;align-items:center;gap:7px;min-height:36px;padding:0 14px 0 8px;border:1.5px solid #2f6b40;border-radius:99px;background:linear-gradient(180deg,#05140c,#0a2a14);color:#84e195;font-size:15px;font-weight:600}
 .hd-save svg{width:20px;height:20px;fill:#4be96c}.hd-save path{fill:none;stroke:#04120a;stroke-width:3}
-.hd-save[data-state=busy]{opacity:.75}.hd-save[data-state=warn]{border-color:#b9791a!important;color:#ffc861!important}.hd-save[data-state=warn] svg{fill:#ffc861}
+.hd-save[data-state=busy]{opacity:.75}.hd-save[data-state=empty] svg{display:none}.hd-save[data-state=warn]{border-color:#b9791a!important;color:#ffc861!important}.hd-save[data-state=warn] svg{fill:#ffc861}
 body:has(#write.active) .hd-dots{display:grid;place-items:center;width:40px;height:44px;margin-right:-6px;border:0;background:none}
 .hd-dots i{width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 -9px var(--gold),0 9px var(--gold)}
 #write{padding:0 0 90px!important}

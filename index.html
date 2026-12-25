@@ -281,13 +281,14 @@ h1,h2,h3,h4{font-weight:600}
 <link rel="stylesheet" href="./assets/fantasy.css?v=7">
 <link rel="stylesheet" href="./assets/screens.css?v=14">
 <link rel="stylesheet" href="./assets/writing-tools.css?v=17">
-<link rel="stylesheet" href="./assets/look.css?v=21">
+<link rel="stylesheet" href="./assets/look.css?v=22">
 <link rel="stylesheet" href="./assets/hub.css?v=1">
 <link rel="stylesheet" href="./assets/magic.css?v=1">
 <link rel="stylesheet" href="./assets/bots-account.css?v=3">
 <link rel="stylesheet" href="./assets/game.css?v=2">
-<link rel="stylesheet" href="./assets/crisp.css?v=2">
+<link rel="stylesheet" href="./assets/crisp.css?v=3">
 <link rel="stylesheet" href="./assets/desktop.css?v=3">
+<link rel="stylesheet" href="./assets/tablet.css?v=1">
 <link rel="stylesheet" href="./assets/live-writing.css?v=1">
 </head>
 <body>
@@ -643,11 +644,27 @@ function restoreActiveDraft(){
  editorDoc++;editingId=source.id??null;newDraftKey=editingId===null&&isNewDraftKey(source.draft)?source.draft:null;editorBase=source.base||null;$('storyTitle').value=source.title||'';setSelectValue('storyGenre',source.genre||'Fantasy');$('storyDesc').value=source.desc||'';$('storyBody').value=source.body||'';writeStoryPlan(storyPlanFor(source));
  $('editorTitle').textContent=editingId!==null?'Edit story':'Create a story';setSaveLabel();updateDraftStats();updateActiveStoryIndicator();restoredDraftSavedAt=source.savedAt||null;markEditorClean();if(typeof renderStoryVersions==='function'){renderStoryVersions();loadStoryVersions()}return true;
 }
+// With nothing open, Writing brings up the writer's own last story. A page made blank with New story stays blank.
+let storiesReady=!sb,keepBlank=false;
+function lastStory(){
+ if(me&&!cloud.length)return null; // The account's stories did not load, so this phone can't tell which is last.
+ const drafts=load('sv_story_drafts',{}),text=s=>String(s.editedBody||s.body||'').trim();
+ const at=s=>{const d=drafts[String(s.id)];return Math.max(Date.parse(s.updatedAt||'')||Number(s.id)||0,d&&!d.synced?Date.parse(d.savedAt||'')||0:0)};
+ const own=[...cloud,...stories].filter(s=>canEdit(s)&&!s.ai).sort((a,b)=>at(b)-at(a)),last=own[0];if(!last)return null;
+ // An old copy can carry a later date than the full story it came from. Open the full one.
+ const words=text(last);
+ return words.length>200&&own.filter(s=>text(s).length>words.length&&text(s).includes(words)).sort((a,b)=>text(b).length-text(a).length)[0]||last;
+}
+function openLastStory(fromBack=false){
+ if(!storiesReady||keepBlank||editingId!==null||newDraftKey||['storyTitle','storyDesc','storyBody'].some(id=>$(id).value.trim()))return false;
+ const s=lastStory();if(!s)return false;
+ editStory(s.id,fromBack);return true;
+}
 function go(page,fromBack=false){
  const aliases={profile:'settings',account:'settings',library:'stories',drafts:'stories'};
  page=aliases[page]||page;
  if(page==='bots'&&!isAdmin)page='settings';
- if(page==='write'&&editingId===null){if(skipActiveDraftRestore)skipActiveDraftRestore=false;else restoreActiveDraft()}
+ if(page==='write'&&editingId===null){if(skipActiveDraftRestore)skipActiveDraftRestore=false;else if(!restoreActiveDraft()&&!fromBack&&openLastStory())return}
  const target=$(page);
  if(!target||!target.classList.contains('page')){showToast('That section is not available yet.');return}
  if(!fromBack){
@@ -980,7 +997,7 @@ function planForAI(plan){
 function currentStoryContext(){const plan=planForAI(readStoryPlan());return {storyId:editingId,title:$('storyTitle')?.value?.trim()||'Untitled',genre:$('storyGenre')?.value||'Other',description:isStockBlurb($('storyDesc')?.value)?'':$('storyDesc')?.value?.trim()||'',plan,chapterTitle:plan.chapterTitle,manuscript:$('storyBody')?.value||''};}
 function writeStoryPlan(p){if(p===undefined)p=NEW_STORY_PLAN;writeExtraPlan(p);loadPlanBoxes(p);if($('novelTone'))setSelectValue('novelTone',p?.tone||'');if($('novelPOV'))setSelectValue('novelPOV',p?.pov||'Third person omniscient');if($('novelTense'))setSelectValue('novelTense',p?.tense||'Past tense');if($('novelContentLevel'))setSelectValue('novelContentLevel',p?.contentLevel||'Clean');if($('novelPacing'))setSelectValue('novelPacing',p?.pacing||'');if($('novelAudience'))setSelectValue('novelAudience',p?.audience||'Adult');if($('novelLength'))setSelectValue('novelLength',p?.length||p?.bookLength||'Full-length novel');if($('chapterTitle'))$('chapterTitle').value=p?.chapterTitle||p?.chapterHeading||'Chapter 1';const f={...(p?.format||{})};if(f.layout!=='Plain page')f.layout='Printed book';/* older stories saved the old default, not a choice */for(const [key,id,def] of [['layout','formatLayout','Printed book'],['font','formatFont','Serif'],['screenSize','formatScreenSize',18],['printSize','formatPrintSize',11],['pageSize','formatPageSize','A5'],['margins','formatMargins',20],['screenAlignment','formatScreenAlignment','Left'],['printAlignment','formatPrintAlignment','Justified'],['screenParagraphs','formatScreenParagraphs','Blank line'],['printParagraphs','formatPrintParagraphs','First-line indent'],['chapterHeadingStyle','formatChapterHeading','Number and title, centred']]){const el=$(id);if(el)setSelectValue(id,f[key]??def)}applyManuscriptFormat();syncPlanMirrors()}
 
-function newStory(){flushWriting();clearEditor();store('sv_active_story',null);skipActiveDraftRestore=true;go('write')}
+function newStory(){flushWriting();clearEditor();keepBlank=true;store('sv_active_story',null);skipActiveDraftRestore=true;go('write')}
 function hideUndo(){const b=document.getElementById('undo-banner')||document.querySelector('.undo-toast');if(b)b.style.display='none'}
 function safeHideUndo(){try{if(typeof window.hideUndo==='function'){window.hideUndo();return}const banner=document.getElementById('undo-banner')||document.querySelector('.undo-toast');if(banner)banner.style.display='none'}catch(e){console.warn('Undo banner cleanup skipped:',e)}}
 async function saveStory(){
@@ -1100,7 +1117,7 @@ const words=unsentWords(s),kept=words&&words.ours?words.copy:null;
 if(words&&!words.ours){keepRecoveryCopy(s.id,words.copy);keepAsVersion(s.dbId,words.copy).catch(e=>console.warn('Keeping this phone\u2019s words:',e));showToast('This story changed somewhere else. Your words from this phone are in Saved versions.')}
 const unsent=kept||newerBoxesOnPhone(s),from=unsent||s;
 editorDoc++;newDraftKey=null;editorBase=s.cloud?textMark(s.cloudText):null;
-waitForStory(false);editingId=s.id;store('sv_active_story',s.id);$('storyTitle').value=from.title||s.title;setSelectValue('storyGenre',from.genre);$('storyDesc').value=from.desc||s.desc||'';$('storyBody').value=kept?kept.body:(s.cloud&&!(words&&!words.ours)?s.editedBody||s.body:s.cloud?s.cloudText:s.editedBody||s.body)||'';writeStoryPlan(storyPlanFor(from));$('storyPublish').checked=!!s.published;$('editorTitle').textContent='Edit story';hideUndo();go('write',fromBack);try{history.replaceState({...history.state,storyVersePage:'write',storyId:s.id},'',location.href)}catch(e){}setSaveLabel();updateActiveStoryIndicator();editorConflictId=null;if(unsent){editorClean=null;scheduleStoryAutosave()}else if(!s.cloud||s.cloudText===$('storyBody').value){markEditorClean();if(s.cloud)persistLocalStorySnapshot({...captureWritingSnapshot(),synced:true,savedAt:s.updatedAt||new Date().toISOString()})}else editorClean=null;renderStoryVersions()}
+waitForStory(false);keepBlank=false;editingId=s.id;store('sv_active_story',s.id);$('storyTitle').value=from.title||s.title;setSelectValue('storyGenre',from.genre);$('storyDesc').value=from.desc||s.desc||'';$('storyBody').value=kept?kept.body:(s.cloud&&!(words&&!words.ours)?s.editedBody||s.body:s.cloud?s.cloudText:s.editedBody||s.body)||'';writeStoryPlan(storyPlanFor(from));$('storyPublish').checked=!!s.published;$('editorTitle').textContent='Edit story';hideUndo();go('write',fromBack);try{history.replaceState({...history.state,storyVersePage:'write',storyId:s.id},'',location.href)}catch(e){}setSaveLabel();updateActiveStoryIndicator();editorConflictId=null;if(unsent){editorClean=null;scheduleStoryAutosave()}else if(!s.cloud||s.cloudText===$('storyBody').value){markEditorClean();if(s.cloud)persistLocalStorySnapshot({...captureWritingSnapshot(),synced:true,savedAt:s.updatedAt||new Date().toISOString()})}else editorClean=null;renderStoryVersions()}
 function findStory(id){id=String(id);return stories.find(x=>String(x.id)===id)||cloud.find(x=>x.id===id)||CLASSICS.find(x=>x.id===id)}
 function storyLabel(s){return s.classic?'Classic':s.ai?'✦ AI-written':s.cloud?(s.published?'by '+(s.author||'a creator'):'Private'):'Draft on phone'}
 function coverLetter(title){const t=String(title||'').trim().replace(/^(the|a|an)\s+/i,'');return t?[...t][0].toUpperCase():'✦'}
@@ -1550,6 +1567,7 @@ async function restoreStoryVerseSession(){
   if(!me)waitForStory(false);
   if(me){await loadCloud();waitForStory(false);reconcileRestoredDraft();if(isCloudStoryId(editingId)&&!editorUnchanged()&&editorConflictId===null)scheduleStoryAutosave();sendWaitingDrafts()}
   else if(newDraftKey)autosaveWorkingText();
+  storiesReady=true;if($('write').classList.contains('active'))openLastStory(true);
  }catch(e){
   authChecked=true;waitForStory(false);renderAcct();
   console.warn('Could not restore Storyvs login session:',e);
@@ -2560,9 +2578,9 @@ function addSimpleAutosaveStatus(){
 </script>
 
 <script src="./assets/screens.js?v=15"></script>
-<script src="./assets/writing-tools.js?v=20"></script>
-<script src="./assets/chapters.js?v=6"></script>
-<script src="./assets/look.js?v=9"></script>
+<script src="./assets/writing-tools.js?v=21"></script>
+<script src="./assets/chapters.js?v=7"></script>
+<script src="./assets/look.js?v=10"></script>
 <script src="./assets/recovery.js?v=3"></script>
 <script src="./assets/covers.js?v=3"></script>
 <script src="./assets/bot-approvals.js?v=11"></script>
