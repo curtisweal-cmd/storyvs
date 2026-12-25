@@ -31,13 +31,13 @@ body:not(:has(#write.active)){background:linear-gradient(180deg,#0a0626,#1d0c4d 
 .hero2 h2{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 
 /* Writing: the same page and castle, in moonlight */
-body:has(#write.active) .ws-page{background:url(./ui/sparkle.svg) bottom/100% auto no-repeat,linear-gradient(180deg,#c5dcff,#fff 24%,#fff 46%,#b9c4ff 72%,#7f92ff),url(./ui/scene.webp) bottom/100% auto no-repeat,url(./ui/paper.webp) top/100% 100% no-repeat!important;background-blend-mode:normal,multiply,normal,normal!important;box-shadow:0 0 0 1.5px #e8aa24,0 0 18px #6fb4ff99!important}
-body:has(#write.active) .strip{border-color:#ffcf5a!important;box-shadow:0 0 14px #6fb4ff80}
-body:has(#write.active) .strip img{box-shadow:0 0 10px #6fb4ff}
-body:has(#write.active) .ai-row{background:linear-gradient(100deg,#12296ee8,#0c1140f0) padding-box,linear-gradient(110deg,#6fb4ff,#ffcf5a 45%,#6fb4ff 75%,#ffcf5a) border-box!important;box-shadow:0 0 16px #6fb4ff8c!important}
-body:has(#write.active) .ai-row button:not(.ai-play){background:linear-gradient(180deg,#3a2466,#1a1036)!important;border-color:#ffcf5a!important}
-body:has(#write.active) .ai-row .ai-play{background:linear-gradient(180deg,#a24bff,#5b10cc)!important;box-shadow:0 0 12px #9a4dff99}
-body:has(#write.active) .fmt{background:linear-gradient(180deg,#1d1238,#0d0820)!important;border-top-color:#6fb4ff!important}
+body:has(:is(#write,#bots).active) .ws-page{background:url(./ui/sparkle.svg) bottom/100% auto no-repeat,linear-gradient(180deg,#c5dcff,#fff 24%,#fff 46%,#b9c4ff 72%,#7f92ff),url(./ui/scene.webp) bottom/100% auto no-repeat,url(./ui/paper.webp) top/100% 100% no-repeat!important;background-blend-mode:normal,multiply,normal,normal!important;box-shadow:0 0 0 1.5px #e8aa24,0 0 18px #6fb4ff99!important}
+body:has(:is(#write,#bots).active) .strip{border-color:#ffcf5a!important;box-shadow:0 0 14px #6fb4ff80}
+body:has(:is(#write,#bots).active) .strip img{box-shadow:0 0 10px #6fb4ff}
+body:has(:is(#write,#bots).active) .ai-row{background:linear-gradient(100deg,#12296ee8,#0c1140f0) padding-box,linear-gradient(110deg,#6fb4ff,#ffcf5a 45%,#6fb4ff 75%,#ffcf5a) border-box!important;box-shadow:0 0 16px #6fb4ff8c!important}
+body:has(:is(#write,#bots).active) .ai-row button:not(.ai-play){background:linear-gradient(180deg,#3a2466,#1a1036)!important;border-color:#ffcf5a!important}
+body:has(:is(#write,#bots).active) .ai-row .ai-play{background:linear-gradient(180deg,#a24bff,#5b10cc)!important;box-shadow:0 0 12px #9a4dff99}
+body:has(:is(#write,#bots).active) .fmt{background:linear-gradient(180deg,#1d1238,#0d0820)!important;border-top-color:#6fb4ff!important}
 
 /* No stars behind a story's words */
 body:has(#read.active)::after{display:none!important}

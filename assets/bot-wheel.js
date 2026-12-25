@@ -209,7 +209,7 @@
         <p class="small"><b>Your direction:</b> ${direction.trim() ? esc(direction.trim()) : "None – the selected options guide the bots."}</p>
         <details><summary class="small">Your selected options</summary><ul class="small">${summaryLines().map((l) => `<li>${esc(l)}</li>`).join("")}</ul></details>
         <div class="toolbar"><button type="button" class="btn" data-go="start">${left ? "Leave it and start this" : "Start writing"}</button><button type="button" class="btn secondary" data-go="back">Back</button></div></div>` : ""}
-      <p class="small bw-note">Finished chapters wait for you below, under Approve and edit. All bots follow the same 20 core writing rules.</p>`;
+      <p class="small bw-note">Finished chapters wait for your yes on the page behind this menu. All bots follow the same 20 core writing rules.</p>`;
   }
 
   document.addEventListener("click", (e) => {

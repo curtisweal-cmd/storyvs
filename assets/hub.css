@@ -6,7 +6,7 @@
 body:not(:has(#write.active)){--edge-l:#544c7c;--rule:#363455;background:#04050a!important}
 body:not(:has(#write.active))::before{display:none!important}
 body:not(:has(#write.active)) .app{background:#04050a!important}
-body:not(:has(#write.active)) .logo b{font-size:27px!important}
+body:not(:has(:is(#write,#bots).active)) .logo b{font-size:27px!important}
 
 /* Panels */
 body:not(:has(#write.active)) :is(.pnl,.sts div,.profilebox,.card,.collab-post,.balance,.tile,.pack){background:linear-gradient(180deg,#171629,#0e0d19)!important;border:1.5px solid var(--edge-l)!important;box-shadow:0 0 0 1px #000,0 1px 0 #ffffff1f inset!important}
@@ -75,9 +75,9 @@ body:has(#settings.active,#admin.active) .app{background:#04050a!important}
 .pg-h h2{text-shadow:none}
 
 @media(max-width:374px){.hero2{padding-left:42%}.hero2 h2,.page .hero2 h2{font-size:23px!important}.hero2 p{font-size:13.5px}body:not(:has(#write.active)) .big4 button{font-size:14.5px!important}.mp{grid-template-columns:92px minmax(0,1fr)}.mp>img{width:92px}.jn2{grid-template-columns:100px minmax(0,1fr)}.jn2 img{width:100px}}
-@media(max-width:430px){body:not(:has(#write.active)):has(.hd-jump:not([hidden])) .logo b{font-size:23px!important}}
+@media(max-width:430px){body:not(:has(:is(#write,#bots).active)):has(.hd-jump:not([hidden])) .logo b{font-size:23px!important}}
 @media(min-width:760px){
- .logo{position:relative}body:not(:has(#write.active)) .logo-t{display:block;position:absolute;left:41px;top:100%;margin-top:-1px;font-size:12px;font-weight:500;color:#cbc6db;white-space:nowrap}body:not(:has(#write.active)) .logo{margin-bottom:14px}
+ .logo{position:relative}body:not(:has(:is(#write,#bots).active)) .logo-t{display:block;position:absolute;left:41px;top:100%;margin-top:-1px;font-size:12px;font-weight:500;color:#cbc6db;white-space:nowrap}body:not(:has(:is(#write,#bots).active)) .logo{margin-bottom:14px}
  body:has(#stories.active) :is(.app){max-width:1040px}body:has(#stories.active) .nav{width:min(1040px,100%)!important}
  .hero2,.hero2.lib,.hero2.artc{min-height:200px;padding-left:44%}.hero2.lib,.hero2.artc{--fit:46% auto}.hero2 h2,.page .hero2 h2{font-size:42px!important}.hero2 p{font-size:18px}.hero2 em{font-size:27px}
  .big4.four{grid-template-columns:repeat(4,minmax(0,1fr))}

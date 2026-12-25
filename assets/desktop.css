@@ -2,17 +2,17 @@
    Curt asked for a real, full-screen web page: menu across the top, a full-width painting, and content that uses the room. */
 @media(min-width:1000px){
  :root{--edge:0px!important;--nav-h:0px!important;--wide:1320px}
- html body .app,html body:has(#write.active,#home.active,#stories.active,#community.active,#settings.active,#profile.active) .app{max-width:none!important;padding-bottom:0;box-shadow:none!important}
+ html body .app,html body:has(:is(#write,#bots).active,#home.active,#stories.active,#community.active,#settings.active,#profile.active) .app{max-width:none!important;padding-bottom:0;box-shadow:none!important}
  html body{overflow-x:clip}
 
  /* One bar across the top */
- html body header,html body:has(#write.active) header{height:76px;padding:0 28px!important;position:sticky!important;top:0!important;z-index:70;background:linear-gradient(180deg,#150a3d,#0d0730)!important;border-bottom:2px solid var(--cr-gold)!important;box-shadow:0 6px 18px #0007!important}
- html body:has(#write.active) header{background:linear-gradient(180deg,#17111f,#0b0810)!important}
+ html body header,html body:has(:is(#write,#bots).active) header{height:76px;padding:0 28px!important;position:sticky!important;top:0!important;z-index:70;background:linear-gradient(180deg,#150a3d,#0d0730)!important;border-bottom:2px solid var(--cr-gold)!important;box-shadow:0 6px 18px #0007!important}
+ html body:has(:is(#write,#bots).active) header{background:linear-gradient(180deg,#17111f,#0b0810)!important}
  .brand{height:74px}.logo{margin:0!important}.logo b{font-size:30px!important}
  html body .logo .logo-t{display:none!important}
  .hd-jump{margin-left:auto!important;margin-right:8px!important;background:none}
  .hd-name{max-width:150px!important}
- html body .nav,html body:has(#write.active,#home.active,#stories.active,#community.active,#settings.active,#profile.active) .nav{top:0;bottom:auto;height:74px;width:clamp(470px,47vw,700px)!important;border:0!important;background:none!important;box-shadow:none!important}
+ html body .nav,html body:has(:is(#write,#bots).active,#home.active,#stories.active,#community.active,#settings.active,#profile.active) .nav{top:0;bottom:auto;height:74px;width:clamp(470px,47vw,700px)!important;border:0!important;background:none!important;box-shadow:none!important}
  .nav::before,.nav::after{display:none!important}
  html body .nav button,html body .nav button.crest,html body .nav button.active{height:74px;min-height:0!important;padding:0 4px!important;border:0!important;background:none!important;font:600 16px/1 'SV Sans',sans-serif!important;color:#e9e4f7!important;gap:6px;transition:color .15s}
  html body .nav:has(#navBots:not([hidden])) button{font-size:14.5px!important}
@@ -25,7 +25,7 @@
 
  /* Room to breathe */
  main{padding:0!important}
- .page:not(#write):not(#home){max-width:var(--wide);margin-inline:auto;padding:28px 36px 64px!important}
+ .page:not(#write,#bots):not(#home){max-width:var(--wide);margin-inline:auto;padding:28px 36px 64px!important}
  #read.page{max-width:900px}#admin.page{max-width:1080px}
 
  /* Home: the painting runs from edge to edge, the quest and the map sit side by side */
@@ -64,21 +64,21 @@
  #settings.active{column-gap:24px}
 
  /* Writing: the page fills the screen, with lines short enough to read */
- body:has(#write.active) .strip{padding:10px 28px;grid-template-columns:56px minmax(0,1fr) auto auto;border-radius:0}
- .strip>img{width:56px;height:56px}#write .strip input{height:28px;font-size:21px}.strip em{font-size:15px}
- body:has(#write.active) .ws-page{margin:10px 28px 0;background:linear-gradient(180deg,#0000 82%,#46290e40),url(./ui/scene.webp) bottom/100% auto no-repeat,url(./ui/paper.webp) center/cover no-repeat!important}
- #pageName{font-size:29px}
- #write #storyBody{padding-inline:max(40px,calc(50% - 390px))!important;line-height:1.75}
+ body:has(:is(#write,#bots).active) .strip{padding:10px 28px;grid-template-columns:56px minmax(0,1fr) auto auto;border-radius:0}
+ .strip>img{width:56px;height:56px}:is(#write,#bots) .strip input{height:28px;font-size:21px}.strip em{font-size:15px}
+ body:has(:is(#write,#bots).active) .ws-page{margin:10px 28px 0;background:linear-gradient(180deg,#0000 82%,#46290e40),url(./ui/scene.webp) bottom/100% auto no-repeat,url(./ui/paper.webp) center/cover no-repeat!important}
+ :is(#pageName,#bpPageName){font-size:29px}
+ :is(#write,#bots) :is(#storyBody,#bpBody){padding-inline:max(40px,calc(50% - 390px))!important;line-height:1.75}
  .dock{display:grid;grid-template-columns:minmax(380px,.8fr) minmax(0,1fr);align-items:center;gap:0 14px;padding:0 28px 12px}
  .dock .ai-busy{grid-column:1/-1}
- body:has(#write.active) .fmt{border:2px solid #8f6516!important;border-radius:12px;overflow:hidden}.fmt button{height:58px}
- body:has(#write.active) .ai-row{margin:0;gap:10px}
- body:has(#write.active) .ai-row button,body:has(#write.active) .ai-row .ai-play{flex-direction:row;gap:8px;min-height:60px;font-size:15px!important}
+ body:has(:is(#write,#bots).active) .fmt{border:2px solid #8f6516!important;border-radius:12px;overflow:hidden}.fmt button{height:58px}
+ body:has(:is(#write,#bots).active) .ai-row{margin:0;gap:10px}
+ body:has(:is(#write,#bots).active) .ai-row button,body:has(:is(#write,#bots).active) .ai-row .ai-play{flex-direction:row;gap:8px;min-height:60px;font-size:15px!important}
  .ws-status{padding:0 28px}
  .ws-drawer{width:460px}
- body:has(#write.active) .ws-tabs{width:30px;height:120px}body:has(#write.active) .ws-tabs button:first-child{width:30px;height:120px}
+ body:has(:is(#write,#bots).active) .ws-tabs{width:30px;height:120px}body:has(:is(#write,#bots).active) .ws-tabs button:first-child{width:30px;height:120px}
 }
-@media(min-width:1000px) and (max-width:1180px){body:has(#write.active) .ai-row button,body:has(#write.active) .ai-row .ai-play{flex-direction:column;gap:4px;font-size:13px!important}}
+@media(min-width:1000px) and (max-width:1180px){body:has(:is(#write,#bots).active) .ai-row button,body:has(:is(#write,#bots).active) .ai-row .ai-play{flex-direction:column;gap:4px;font-size:13px!important}}
 
 /* Story tools stay open beside the page. assets/desktop.js adds ws-side. */
 @media(min-width:1100px){
