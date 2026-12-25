@@ -510,6 +510,17 @@ h1,h2,h3,h4{font-weight:600}
 // ===== Supabase connection =====
 const SUPABASE_URL='https://zneearpfdxhtongxzynd.supabase.co';
 const SUPABASE_KEY='sb_publishable_SBqZfYAmXg42flxYZ_yBgQ_iVNoFjow';
+// A phone whose storage is full looks signed out and keeps nothing, so make room first. Only copies the account also has are let go.
+function makeRoom(keep){
+ let freed=false;
+ try{
+  const drafts=JSON.parse(localStorage.getItem('sv_story_drafts')||'{}');
+  for(const k of Object.keys(drafts))if(drafts[k]?.synced&&k!==String(keep)){delete drafts[k];freed=true}
+  if(freed)localStorage.setItem('sv_story_drafts',JSON.stringify(drafts));
+ }catch(e){}
+ return freed;
+}
+try{localStorage.setItem('sv_room','x'.repeat(4000));localStorage.removeItem('sv_room')}catch(e){makeRoom()}
 const sb=(window.supabase&&!/PASTE/.test(SUPABASE_KEY))?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
 let me=null,authChecked=false,cloud=[],cloudIdeas=[],cloudArts=[];
 // AI requests are handled by the authenticated Supabase Edge Function. No provider key is stored in this page.
@@ -532,6 +543,34 @@ function setAiStatus(text){const el=$('aiStatus');if(el)el.textContent=text;if(m
    written to the account, and an edit is only written if the account still holds
    the text this phone started from. */
 let editorClean=null,editorConflictId=null;
+/* A story that has not reached the account yet has no number. Until it does it goes by its own key, "new-" and the
+   moment it was started, so two new stories can never share a copy or take each other's place. The same moment is
+   sent as created_at, so a save whose answer was lost is found again instead of being made twice. */
+let newDraftKey=null,lastDraftAt=0;
+// Goes up each time another story is put in the editor, so slow work can tell the page has moved on.
+let editorDoc=0;
+// The mark of the account text the open words grew from. If the account no longer holds it, something else changed the story.
+let editorBase=null;
+function isNewDraftKey(k){return /^new-\d+$/.test(String(k))}
+function draftKeyFor(id){
+ if(id!==null&&id!==undefined)return String(id);
+ if(!newDraftKey){lastDraftAt=Math.max(Date.now(),lastDraftAt+1);newDraftKey='new-'+lastDraftAt}
+ return newDraftKey;
+}
+function startedAt(key){const n=Number(String(key).replace(/^new-/,''));return n>1e12&&n<1e14?new Date(n).toISOString():null}
+function textMark(text){text=String(text||'');let h=0;for(let i=0;i<text.length;i++)h=(h*31+text.charCodeAt(i))|0;return text.length+':'+h}
+// This phone's words for a story when the account does not have them: {copy, ours}. ours is false when the account's text changed since.
+function unsentWords(s){
+ const d=load('sv_story_drafts',{})[String(s?.id)];
+ if(!s?.cloud||!d||d.synced||!String(d.body||'').trim()||(d.body||'')===(s.cloudText||''))return null;
+ return {copy:d,ours:d.base?d.base===textMark(s.cloudText):(Date.parse(d.savedAt||'')||0)+2000>(Date.parse(s.updatedAt||'')||0)};
+}
+// Puts a text in the story's saved versions, where the author can bring it back.
+async function keepAsVersion(dbId,v){
+ if(!sb||!me||!String(v.body||'').trim())return;
+ const {error}=await sb.from('story_versions').insert({story_id:dbId,user_id:me.id,title:v.title||'Untitled',genre:v.genre||'Other',description:v.desc||'',body:v.body,story_plan:v.plan||{}});
+ if(error)throw error;
+}
 function isCloudStoryId(id){return /^db\d+$/.test(String(id))}
 function editorFingerprint(x){x=x||{title:$('storyTitle').value,genre:$('storyGenre').value,desc:$('storyDesc').value,body:$('storyBody').value,plan:readStoryPlan()};return JSON.stringify([String(x.title||'').trim(),x.genre,x.desc||'',x.body||'',x.plan])}
 function markEditorClean(){editorClean=editorFingerprint()}
@@ -554,19 +593,26 @@ function reconcileRestoredDraft(){
  if(!isCloudStoryId(editingId))return;
  const s=cloud.find(x=>x.id===String(editingId));if(!s||!canEdit(s))return;
  const body=$('storyBody').value;
- const local=load('sv_story_drafts',{})[String(editingId)],touched=!editorUnchanged();
+ syncTyped();
+ const local=load('sv_story_drafts',{})[String(editingId)],touched=!editorUnchanged(),unsent=unsentWords(s);
  const cloudIsNewer=Date.parse(s.updatedAt||'')>(Date.parse(restoredDraftSavedAt||local?.savedAt||'')||0)+2000;
  if(body===(s.cloudText||'')){
+  editorBase=textMark(s.cloudText);
   // Same words, but the account may hold a newer genre and story boxes than this phone's copy.
   if(cloudIsNewer&&!touched){$('storyTitle').value=s.title||'';setSelectValue('storyGenre',s.genre);$('storyDesc').value=s.desc||'';writeStoryPlan(storyPlanFor(s));updateActiveStoryIndicator();markEditorClean()}
   else if(!touched&&newerBoxesOnPhone(s)){editorClean=null;scheduleStoryAutosave()} // Unsynced boxes on this phone: send them up.
   return;
  }
- if(!cloudIsNewer){editorClean=null;scheduleStoryAutosave();return} // Unsynced writing on this phone: send it up.
- keepRecoveryCopy(editingId,{id:editingId,title:$('storyTitle').value,genre:$('storyGenre').value,desc:$('storyDesc').value,body,plan:readStoryPlan()});
+ if(unsent?unsent.ours:!cloudIsNewer&&!local?.synced){
+  // Unsynced writing on this phone: send it up. If the account's text is not the one it grew from, that text is kept as a saved version first.
+  const known=local?.base===textMark(s.cloudText),doc=editorDoc;editorBase=textMark(s.cloudText);editorClean=null;
+  if(known)scheduleStoryAutosave();else keepAsVersion(s.dbId,{...s,body:s.cloudText}).catch(e=>console.warn('Keeping the account text:',e)).then(()=>{if(doc===editorDoc)scheduleStoryAutosave()});
+  return;
+ }
+ if(!local?.synced||touched)keepRecoveryCopy(editingId,{id:editingId,title:$('storyTitle').value,genre:$('storyGenre').value,desc:$('storyDesc').value,body,plan:readStoryPlan()});
  if(touched){editorConflictId=String(editingId);showStoryConflict();return}
  $('storyTitle').value=s.title||'';setSelectValue('storyGenre',s.genre);$('storyDesc').value=s.desc||'';$('storyBody').value=s.editedBody||'';writeStoryPlan(storyPlanFor(s));
- updateDraftStats();updateActiveStoryIndicator();markEditorClean();
+ updateDraftStats();updateActiveStoryIndicator();editorBase=textMark(s.cloudText);markEditorClean();
  const status=$('autosaveStatus');if(status)status.textContent='Loaded the newer version from your account · this phone\u2019s older copy was kept';
 }
 let restoredDraftSavedAt=null;
@@ -580,12 +626,13 @@ function storyPlanFor(s){
  return p;
 }
 function restoreActiveDraft(){
+ if(newDraftKey&&$('storyBody').value.trim())return true; // An unsaved story is already open here.
  const active=load('sv_active_story',null),backup=load('sv_editor_backup',null);
  let source=null;
  if(backup&&(backup.title||backup.body||backup.desc)&&(active===null||String(backup.id)===String(active)))source=backup;
- if(!source&&active!==null){const saved=findStory(active);if(saved&&canEdit(saved))source={id:saved.id,title:saved.title,genre:saved.genre,desc:saved.desc||'',body:saved.editedBody||saved.body||'',plan:storyPlanFor(saved)}}
+ if(!source&&active!==null){const saved=findStory(active);if(saved&&canEdit(saved))source={id:saved.id,title:saved.title,genre:saved.genre,desc:saved.desc||'',body:saved.editedBody||saved.body||'',plan:storyPlanFor(saved),base:saved.cloud?textMark(saved.cloudText):null}}
  if(!source)return false;
- editingId=source.id??null;$('storyTitle').value=source.title||'';setSelectValue('storyGenre',source.genre||'Fantasy');$('storyDesc').value=source.desc||'';$('storyBody').value=source.body||'';writeStoryPlan(storyPlanFor(source));
+ editorDoc++;editingId=source.id??null;newDraftKey=editingId===null&&isNewDraftKey(source.draft)?source.draft:null;editorBase=source.base||null;$('storyTitle').value=source.title||'';setSelectValue('storyGenre',source.genre||'Fantasy');$('storyDesc').value=source.desc||'';$('storyBody').value=source.body||'';writeStoryPlan(storyPlanFor(source));
  $('editorTitle').textContent=editingId!==null?'Edit story':'Create a story';setSaveLabel();updateDraftStats();updateActiveStoryIndicator();restoredDraftSavedAt=source.savedAt||null;markEditorClean();if(typeof renderStoryVersions==='function'){renderStoryVersions();loadStoryVersions()}return true;
 }
 function go(page,fromBack=false){
@@ -924,32 +971,45 @@ function planForAI(plan){
 function currentStoryContext(){const plan=planForAI(readStoryPlan());return {storyId:editingId,title:$('storyTitle')?.value?.trim()||'Untitled',genre:$('storyGenre')?.value||'Other',description:isStockBlurb($('storyDesc')?.value)?'':$('storyDesc')?.value?.trim()||'',plan,chapterTitle:plan.chapterTitle,manuscript:$('storyBody')?.value||''};}
 function writeStoryPlan(p){if(p===undefined)p=NEW_STORY_PLAN;writeExtraPlan(p);loadPlanBoxes(p);if($('novelTone'))setSelectValue('novelTone',p?.tone||'');if($('novelPOV'))setSelectValue('novelPOV',p?.pov||'Third person omniscient');if($('novelTense'))setSelectValue('novelTense',p?.tense||'Past tense');if($('novelContentLevel'))setSelectValue('novelContentLevel',p?.contentLevel||'Clean');if($('novelPacing'))setSelectValue('novelPacing',p?.pacing||'');if($('novelAudience'))setSelectValue('novelAudience',p?.audience||'Adult');if($('novelLength'))setSelectValue('novelLength',p?.length||p?.bookLength||'Full-length novel');if($('chapterTitle'))$('chapterTitle').value=p?.chapterTitle||p?.chapterHeading||'Chapter 1';const f={...(p?.format||{})};if(f.layout!=='Plain page')f.layout='Printed book';/* older stories saved the old default, not a choice */for(const [key,id,def] of [['layout','formatLayout','Printed book'],['font','formatFont','Serif'],['screenSize','formatScreenSize',18],['printSize','formatPrintSize',11],['pageSize','formatPageSize','A5'],['margins','formatMargins',20],['screenAlignment','formatScreenAlignment','Left'],['printAlignment','formatPrintAlignment','Justified'],['screenParagraphs','formatScreenParagraphs','Blank line'],['printParagraphs','formatPrintParagraphs','First-line indent'],['chapterHeadingStyle','formatChapterHeading','Number and title, centred']]){const el=$(id);if(el)setSelectValue(id,f[key]??def)}applyManuscriptFormat();syncPlanMirrors()}
 
-function newStory(){clearEditor();store('sv_active_story',null);skipActiveDraftRestore=true;go('write')}
+function newStory(){flushWriting();clearEditor();store('sv_active_story',null);skipActiveDraftRestore=true;go('write')}
 function hideUndo(){const b=document.getElementById('undo-banner')||document.querySelector('.undo-toast');if(b)b.style.display='none'}
 function safeHideUndo(){try{if(typeof window.hideUndo==='function'){window.hideUndo();return}const banner=document.getElementById('undo-banner')||document.querySelector('.undo-toast');if(banner)banner.style.display='none'}catch(e){console.warn('Undo banner cleanup skipped:',e)}}
 async function saveStory(){
  // Freeze the exact Writing Studio contents before any asynchronous history or cloud calls.
- const data={title:$('storyTitle').value.trim(),genre:$('storyGenre').value,desc:$('storyDesc').value,body:$('storyBody').value,plan:readStoryPlan()};
+ const data={title:$('storyTitle').value.trim(),genre:$('storyGenre').value,desc:$('storyDesc').value,body:$('storyBody').value,plan:readStoryPlan()},pressedAt=new Date().toISOString();
  let title=data.title;
  if(!title){showToast('Add a title first.');return}
  safeHideUndo();
- const saveId=editingId;
+ // Finish the save that is already on its way, so the button can't make the same story twice.
+ const doc=editorDoc,here=()=>doc===editorDoc;
+ flushWriting();
+ if(me&&sb){$('saveBtn').disabled=true;try{await Promise.race([autosavePromise,new Promise(done=>setTimeout(done,8000))])}finally{$('saveBtn').disabled=false}}
+ if(!here()){showToast('Saved.');return}
+ const saveId=editingId,key=draftKeyFor(saveId);
  let s=saveId!==null?findStory(saveId):null;
- const frozenSnapshot={id:saveId,title:data.title,genre:data.genre,desc:data.desc,body:data.body,plan:data.plan,savedAt:new Date().toISOString()};
- persistLocalStorySnapshot(frozenSnapshot);
+ persistLocalStorySnapshot({id:saveId,...data,body:$('storyBody').value,savedAt:new Date().toISOString()});
  let versionWarning='';if(saveId!==null){try{await saveStoryVersion(data.body)}catch(e){versionWarning=e.message;console.warn('Version history save failed; continuing with story save:',e)}}
+ if(!here()){showToast('Saved.');return}
  if(me&&sb){
   let row={title,genre:data.genre,description:data.desc,body:data.body,original_body:s?(s.originalBody??s.body??''):data.body,edited_body:data.body,story_plan:data.plan,published:$('storyPublish').checked,author_id:myName(),user_id:me.id,updated_at:new Date().toISOString()};
   let btn=$('saveBtn');btn.disabled=true;
-  try{let q=s?.cloud?sb.from('stories').update(row).eq('id',s.dbId).eq('user_id',me.id).select().single():sb.from('stories').insert(row).select().single();
-   let {data:r,error}=await q;if(error)throw error;
+  try{
+   let dbId=s?.cloud?s.dbId:await findStarted(key);
+   if(s?.cloud){
+    // The author chose to save, so their words go in. Text that came from somewhere else is kept as a saved version first.
+    const {data:now,error:readError}=await sb.from('stories').select('title,genre,description,body,edited_body,story_plan').eq('id',dbId).eq('user_id',me.id).single();if(readError)throw readError;
+    const text=now.edited_body||now.body||'';
+    if(text&&text!==data.body&&textMark(text)!==(editorBase||textMark(s.cloudText)))await keepAsVersion(dbId,{title:now.title,genre:now.genre,desc:now.description,body:text,plan:now.story_plan});
+   }
+   if(!s?.cloud&&startedAt(key))row.created_at=startedAt(key);
+   let {data:r,error}=await(dbId!==null?sb.from('stories').update(row).eq('id',dbId).eq('user_id',me.id).select().single():sb.from('stories').insert(row).select().single());if(error)throw error;
+   const savedId='db'+r.id;storyLanded(key,savedId,{...data,id:savedId,savedAt:pressedAt},r,here());
    await loadCloud();
-   if(s&&!s.cloud){stories=stories.filter(x=>String(x.id)!==String(s.id));store('sv_stories',stories)}
-   editingId='db'+r.id;
+   if(!here()){showToast('Saved to your account.');return}
+   editorConflictId=null;
    try{await saveStoryVersion(data.body);versionWarning=''}catch(versionError){versionWarning=versionError.message;console.warn('Initial story version could not be saved:',versionError)}
-   editingId='db'+r.id;store('sv_active_story',editingId);
-   const savedSnapshot={id:editingId,title:data.title,genre:data.genre,desc:data.desc,body:data.body,plan:data.plan,savedAt:new Date().toISOString()};
-   persistLocalStorySnapshot(savedSnapshot);setSaveLabel();updateActiveStoryIndicator();renderStoryVersions();
+   if(!here())return;
+   setSaveLabel();updateActiveStoryIndicator();renderStoryVersions();
    const savedCopy={title:data.title,genre:data.genre,desc:data.desc,body:data.body,plan:data.plan};
    showToast(versionWarning?'Story saved, but its first history version could not be saved.':(row.published?'Published for everyone!':'Saved to your account (private).'));
    offerStoryTextCopy(savedCopy)}
@@ -971,11 +1031,6 @@ function offerStoryTextCopy(story){
  const title=String(story?.title||'My Storyvs story').trim();
  const body=String(story?.body||'').trim();
  if(!body)return;
- // Preserve the exact saved manuscript locally before opening another app.
- const activeId=editingId;
- const recovery={id:activeId,title,genre:story?.genre||'Fantasy',desc:story?.desc||'',body,plan:story?.plan||{},savedAt:new Date().toISOString()};
- persistLocalStorySnapshot(recovery);
- if(activeId!==null&&activeId!==undefined)store('sv_active_story',activeId);
  const message=title+' — Storyvs\n\n'+body;
  const smsUrl='sms:?body='+encodeURIComponent(message);
  // Use a visible, user-tappable SMS link: hidden programmatic links are
@@ -1005,7 +1060,7 @@ function offerStoryTextCopy(story){
  document.body.appendChild(overlay);
  close.focus();
 }
-function clearEditor(){waitForStory(false);Object.keys(editHistory).forEach(k=>delete editHistory[k]);activeEditId='storyBody';editingId=null;try{localStorage.removeItem('sv_editor_backup');localStorage.removeItem('sv_active_story')}catch(e){}$('storyTitle').value='';$('storyDesc').value='';$('storyBody').value='';writeStoryPlan();$('storyGenre').selectedIndex=0;$('storyPublish').checked=false;$('editorTitle').textContent='Create a story';setSaveLabel();updateActiveStoryIndicator();hideUndo()}
+function clearEditor(){waitForStory(false);Object.keys(editHistory).forEach(k=>delete editHistory[k]);activeEditId='storyBody';clearTimeout(contextTimer);contextTimer=null;editorDoc++;editingId=null;newDraftKey=null;editorBase=null;editorClean=null;editorConflictId=null;try{localStorage.removeItem('sv_editor_backup');localStorage.removeItem('sv_active_story')}catch(e){}$('storyTitle').value='';$('storyDesc').value='';$('storyBody').value='';writeStoryPlan();$('storyGenre').selectedIndex=0;$('storyPublish').checked=false;$('editorTitle').textContent='Create a story';setSaveLabel();updateActiveStoryIndicator();hideUndo()}
 function updateActiveStoryIndicator(){
  const wrap=$('activeStoryIndicator'),name=$('activeStoryName');if(!wrap||!name)return;
  const saved=editingId!==null?findStory(editingId):null;
@@ -1031,8 +1086,12 @@ function flushWriting(){try{
  autosaveWorkingText();
 }catch(e){console.warn('flush',e)}}
 function editStory(id,fromBack=false){let s=findStory(id);if(!canEdit(s))return;flushWriting();
-const unsent=newerBoxesOnPhone(s),from=unsent||s;
-waitForStory(false);editingId=s.id;store('sv_active_story',s.id);$('storyTitle').value=from.title||s.title;setSelectValue('storyGenre',from.genre);$('storyDesc').value=from.desc||s.desc||'';$('storyBody').value=s.editedBody||s.body||'';writeStoryPlan(storyPlanFor(from));$('storyPublish').checked=!!s.published;$('editorTitle').textContent='Edit story';hideUndo();go('write',fromBack);try{history.replaceState({...history.state,storyVersePage:'write',storyId:s.id},'',location.href)}catch(e){}setSaveLabel();updateActiveStoryIndicator();editorConflictId=null;if(unsent){editorClean=null;scheduleStoryAutosave()}else if(!s.cloud||s.cloudText===(s.editedBody||'')){markEditorClean();if(s.cloud)persistLocalStorySnapshot({...captureWritingSnapshot(),synced:true,savedAt:s.updatedAt||new Date().toISOString()})}else editorClean=null;renderStoryVersions()}
+// Words typed here that never reached the account come first. If the account's text has changed since, that one opens and these are kept.
+const words=unsentWords(s),kept=words&&words.ours?words.copy:null;
+if(words&&!words.ours){keepRecoveryCopy(s.id,words.copy);keepAsVersion(s.dbId,words.copy).catch(e=>console.warn('Keeping this phone\u2019s words:',e));showToast('This story changed somewhere else. Your words from this phone are in Saved versions.')}
+const unsent=kept||newerBoxesOnPhone(s),from=unsent||s;
+editorDoc++;newDraftKey=null;editorBase=s.cloud?textMark(s.cloudText):null;
+waitForStory(false);editingId=s.id;store('sv_active_story',s.id);$('storyTitle').value=from.title||s.title;setSelectValue('storyGenre',from.genre);$('storyDesc').value=from.desc||s.desc||'';$('storyBody').value=kept?kept.body:(s.cloud&&!(words&&!words.ours)?s.editedBody||s.body:s.cloud?s.cloudText:s.editedBody||s.body)||'';writeStoryPlan(storyPlanFor(from));$('storyPublish').checked=!!s.published;$('editorTitle').textContent='Edit story';hideUndo();go('write',fromBack);try{history.replaceState({...history.state,storyVersePage:'write',storyId:s.id},'',location.href)}catch(e){}setSaveLabel();updateActiveStoryIndicator();editorConflictId=null;if(unsent){editorClean=null;scheduleStoryAutosave()}else if(!s.cloud||s.cloudText===$('storyBody').value){markEditorClean();if(s.cloud)persistLocalStorySnapshot({...captureWritingSnapshot(),synced:true,savedAt:s.updatedAt||new Date().toISOString()})}else editorClean=null;renderStoryVersions()}
 function findStory(id){id=String(id);return stories.find(x=>String(x.id)===id)||cloud.find(x=>x.id===id)||CLASSICS.find(x=>x.id===id)}
 function storyLabel(s){return s.classic?'Classic':s.ai?'✦ AI-written':s.cloud?(s.published?'by '+(s.author||'a creator'):'Private'):'Draft on phone'}
 function coverLetter(title){const t=String(title||'').trim().replace(/^(the|a|an)\s+/i,'');return t?[...t][0].toUpperCase():'✦'}
@@ -1431,7 +1490,7 @@ async function acctSubmit(){if(!sb){showToast('Supabase is not connected.');retu
   if(!me)throw new Error('Authentication returned no user. Please try again.');
   $('acctPass').value='';
   renderAcct();
-  await loadCloud();
+  await loadCloud();sendWaitingDrafts();
   showToast(acctMode==='signup'?'Welcome to Storyvs!':'Logged in. Your Library is loading.');
  }catch(e){
   const code=String(e?.code||'').toLowerCase(),message=String(e?.message||'');
@@ -1453,7 +1512,7 @@ async function logout(){
   if(sb)try{({error}=await sb.auth.signOut())}catch(e){error=e}
   // With no connection the sign-in stays on the phone and comes back on the next open, so take it off here.
   if(error)try{Object.keys(localStorage).filter(k=>/^sb-.+-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}
-  me=null;cloud=[];cloudIdeas=[];cloudArts=[];renderAcct();renderHome();renderStories();renderIdeas();renderArts();
+  me=null;saveQueue.clear();cloud=[];cloudIdeas=[];cloudArts=[];renderAcct();renderHome();renderStories();renderIdeas();renderArts();
   sideMenu(false);showToast('You are logged out.');
   if(sb)loadCloud().catch(e=>console.warn('Public stories after log out:',e)); // The public shelf stays full, as it is for any guest.
  }finally{loggingOut=false;buttons.forEach(b=>b.disabled=false)}
@@ -1480,7 +1539,8 @@ async function restoreStoryVerseSession(){
   me=data.session?.user||null;authChecked=true;
   renderAcct();
   if(!me)waitForStory(false);
-  if(me){await loadCloud();waitForStory(false);reconcileRestoredDraft();if(isCloudStoryId(editingId)&&!editorUnchanged()&&editorConflictId===null)scheduleStoryAutosave()}
+  if(me){await loadCloud();waitForStory(false);reconcileRestoredDraft();if(isCloudStoryId(editingId)&&!editorUnchanged()&&editorConflictId===null)scheduleStoryAutosave();sendWaitingDrafts()}
+  else if(newDraftKey)autosaveWorkingText();
  }catch(e){
   authChecked=true;waitForStory(false);renderAcct();
   console.warn('Could not restore Storyvs login session:',e);
@@ -2156,7 +2216,7 @@ function activityItems(){
 /* Recovery: copies this phone kept when a story changed somewhere else, or whose story is gone. */
 function recoveryCopies(){
  const all=load('sv_story_drafts',{});
- return Object.entries(all).map(([key,c])=>({key,c,kept:key.startsWith('recovery-')})).filter(({key,c,kept})=>c&&String(c.body||'').trim()&&(kept||(cloud.length&&key!=='new'&&key!=='working'&&!findStory(key)))).sort((a,b)=>new Date(b.c.savedAt||0)-new Date(a.c.savedAt||0));
+ return Object.entries(all).map(([key,c])=>({key,c,kept:key.startsWith('recovery-')})).filter(({key,c,kept})=>c&&String(c.body||'').trim()&&(kept||(cloud.length&&key!==newDraftKey&&key!=='working'&&!findStory(key)))).sort((a,b)=>new Date(b.c.savedAt||0)-new Date(a.c.savedAt||0));
 }
 let recoveryKeys=[];
 function renderRecovery(){
@@ -2279,99 +2339,147 @@ function installStoryHoldMenu(){
  document.addEventListener('click',e=>{const clicked=e.target.closest?.('.story');if(!suppressStoryClickTarget||clicked!==suppressStoryClickTarget)return;suppressStoryClickTarget=null;clearTimeout(storyMenuClickReset);e.preventDefault();e.stopImmediatePropagation()},true);
  document.addEventListener('contextmenu',e=>{const card=e.target.closest('.story');if(!card)return;e.preventDefault();const id=card.dataset.sid;if(id)openStoryMenu(id)});
 }
-let autosaveInFlight=false,autosavePending=false,autosavePromise=Promise.resolve();
+let autosaveInFlight=false,autosavePromise=Promise.resolve(),autosaveRetry=null,autosaveFails=0;
+// What is waiting to go to the account, one entry for each story, so opening another story never drops the last one's words.
+const saveQueue=new Map();
+const PLAN_DEFAULTS=['pov','tense','audience','length','chapterTitle','tone','contentLevel','pacing','format','dialogue','ending','bookFormat'];
+function hasWriting(x){return !!(x.title||String(x.body||'').trim()||String(x.desc||'').trim()||Object.entries(x.plan||{}).some(([k,v])=>!PLAN_DEFAULTS.includes(k)&&String(v||'').trim()))}
 function captureWritingSnapshot(){
  const title=$('storyTitle').value.trim(),body=$('storyBody').value,plan=readStoryPlan();
  const desc=$('storyDesc').value.trim()?$('storyDesc').value:String(plan.idea||'').slice(0,300);
  return {id:editingId,title,genre:$('storyGenre').value,desc,body,plan,savedAt:new Date().toISOString()};
 }
 async function autosaveWorkingText(){
- if(editorUnchanged()){if(!autosaveInFlight&&$('autosaveStatus')?.textContent==='Saving…')$('autosaveStatus').textContent='Saved to your account';return}
+ if(editorUnchanged()){if(!autosaveInFlight&&$('autosaveStatus')?.textContent==='Saving…')$('autosaveStatus').textContent='Saved to your account';return autosavePromise}
  const initial=captureWritingSnapshot();
- const hasContent=()=>initial.title||initial.body.trim()||initial.desc.trim()||Object.entries(initial.plan).some(([k,v])=>!['pov','tense','audience','length','chapterTitle','tone','contentLevel','pacing','format','dialogue','ending','bookFormat'].includes(k)&&String(v||'').trim());
- if(!hasContent())return;
+ if(!hasWriting(initial))return autosavePromise;
  persistLocalStorySnapshot(initial);
  if(editingId!==null)store('sv_active_story',editingId);
  const status=$('autosaveStatus');if(status)status.textContent='Saved on this device';
+ if(sb&&!me&&!authChecked)return; // The sign-in is still being checked. It sends or files this once it knows.
  if((!me||!sb)&&isCloudStoryId(editingId)){if(status)status.textContent='Saved on this device · log in to sync it to your account';return}
  if(!me||!sb){
-  let draft=editingId!==null?stories.find(x=>String(x.id)===String(editingId)):null;
-  if(!draft){draft=stories.find(x=>String(x.id)==='working');if(!draft){draft={id:'working'};stories.unshift(draft)}editingId='working'}
+  // Each story written while logged out has its own number, so a new one never replaces the last.
+  const key=draftKeyFor(editingId);
+  if(editingId===null){editingId=Number(key.slice(4));newDraftKey=null}
+  let draft=stories.find(x=>String(x.id)===String(editingId));
+  if(!draft){draft={id:editingId,originalBody:initial.body,date:new Date().toLocaleDateString()};stories.unshift(draft)}
   Object.assign(draft,{title:initial.title||'Untitled draft',genre:initial.genre,desc:initial.desc,body:initial.body,editedBody:initial.body,plan:initial.plan,updated:new Date().toLocaleDateString()});
-  store('sv_stories',stories);store('sv_active_story',editingId);store('sv_editor_backup',{...initial,id:editingId});renderHome();renderStories();return;
+  store('sv_stories',stories);store('sv_active_story',editingId);persistLocalStorySnapshot({...initial,id:editingId});dropDraft(key,String(editingId));renderHome();renderStories();return;
  }
  if(editorConflictId!==null&&editorConflictId===String(editingId)){showStoryConflict();return}
- // Coalesce overlapping autosaves, but make every caller wait for the cloud write.
- autosavePending=true;
+ saveQueue.set(draftKeyFor(editingId),{...initial,base:editorBase,owner:me.id});
+ return sendQueue();
+}
+function dropDraft(key,movedTo){if(key===movedTo)return;const drafts=load('sv_story_drafts',{});if(key in drafts){delete drafts[key];store('sv_story_drafts',drafts)}}
+// A phone that slept can leave a request that never answers. Give up on it, so the next try can run.
+function inTime(query){const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),25000);return Promise.resolve(query.abortSignal(stop.signal)).finally(()=>clearTimeout(timer))}
+// The number of a story whose first save arrived but whose answer was lost, or null.
+async function findStarted(key){
+ const at=startedAt(key);if(!at)return null;
+ const {data,error}=await inTime(sb.from('stories').select('id,created_at').eq('user_id',me.id).eq('created_at',at).limit(1));
+ if(error)throw error;
+ // Checked again here, because a wrong match would put these words over another story.
+ return data?.[0]&&Date.parse(data[0].created_at)===Date.parse(at)?data[0].id:null;
+}
+function sendQueue(){
  if(autosaveInFlight)return autosavePromise;
- autosaveInFlight=true;
- autosavePromise=(async()=>{
+ autosaveInFlight=true;clearTimeout(autosaveRetry);
+ return autosavePromise=(async()=>{
   try{
-   do{
-    autosavePending=false;
-    const snapshot=captureWritingSnapshot();
-    const meaningful=snapshot.title||snapshot.body.trim()||snapshot.desc.trim()||Object.entries(snapshot.plan).some(([k,v])=>!['pov','tense','audience','length','chapterTitle','tone','contentLevel','pacing','format','dialogue','ending','bookFormat'].includes(k)&&String(v||'').trim());
-    if(!meaningful)continue;
-    persistLocalStorySnapshot(snapshot);
-    const startedFor=editingId;
-    let existing=findStory(startedFor);
-    if(!existing&&isCloudStoryId(startedFor)){await loadCloud();existing=findStory(startedFor);if(!existing)throw new Error('your account copy could not be checked yet')}
-    if(existing?.cloud){
-     const {data:remote,error:remoteError}=await sb.from('stories').select('body,edited_body').eq('id',existing.dbId).eq('user_id',me.id).single();
-     if(remoteError)throw remoteError;
-     const remoteText=remote?.edited_body||remote?.body||'';
-     if(remoteText&&remoteText!==(existing.cloudText??'')&&remoteText!==snapshot.body){keepRecoveryCopy(startedFor,snapshot);if(String(editingId)===String(startedFor)){editorConflictId=String(startedFor);showStoryConflict()}break}
-    }
-    const row={title:snapshot.title||'Untitled draft',genre:snapshot.genre,description:snapshot.desc,body:snapshot.body,original_body:existing?(existing.originalBody??existing.body??''):snapshot.body,edited_body:snapshot.body,story_plan:snapshot.plan,published:!!existing?.published,author_id:myName(),user_id:me.id,updated_at:new Date().toISOString()};
-    const cloudId=existing?.cloud?existing.dbId:(/^db\d+$/.test(String(startedFor))?Number(String(startedFor).slice(2)):null);
-    const query=cloudId!==null
-      ?sb.from('stories').update(row).eq('id',cloudId).eq('user_id',me.id).select().single()
-      :sb.from('stories').insert(row).select().single();
-    const {data,error}=await query;if(error)throw error;
-    const stillHere=String(editingId)===String(startedFor);
-    const savedId='db'+data.id;
-    if(stillHere)editingId=savedId;
-    cloud=cloud.filter(x=>String(x.id)!==String(startedFor)&&String(x.id)!==savedId);
-    cloud.unshift({id:savedId,dbId:data.id,cloud:true,ai:!!data.ai_generated,user_id:data.user_id,author:data.author_id,title:data.title,genre:data.genre||'Other',desc:data.description||'',body:data.edited_body||data.body||'',editedBody:data.edited_body||data.body||'',originalBody:data.original_body??data.body??'',plan:data.story_plan||{},published:!!data.published,updatedAt:data.updated_at,cloudText:data.edited_body||data.body||''});
-    if(stillHere){
-     editorClean=editorFingerprint(snapshot);
-     store('sv_active_story',savedId);
-     const drafts=load('sv_story_drafts',{});
-     // Keep the on-device recovery copy after cloud sync; migrate its key to
-     // the permanent cloud story ID instead of deleting both recovery entries.
-     drafts[String(savedId)]={...snapshot,id:savedId,savedAt:new Date().toISOString()};
-     if(String(startedFor)!==String(savedId))delete drafts[String(startedFor)];
-     store('sv_story_drafts',drafts);
-     store('sv_editor_backup',{...snapshot,id:savedId});
-     if(status)status.textContent='Saved to your account · recovery copy kept on this phone';
-    }
-    renderHome();renderStories();
-   }while(autosavePending);
+   while(saveQueue.size&&me&&sb){
+    const [key,snapshot]=saveQueue.entries().next().value;saveQueue.delete(key);
+    if(snapshot.owner&&snapshot.owner!==me.id)continue; // Another account's words. This phone still has them.
+    try{await sendStory(key,snapshot)}catch(e){if(!saveQueue.has(key))saveQueue.set(key,snapshot);throw e}
+   }
+   autosaveFails=0;
   }catch(e){
-   if(status)status.textContent='Saved on this device · cloud sync failed: '+String(e?.message||e).slice(0,110);
+   const status=$('autosaveStatus');if(status)status.textContent='Saved on this device · cloud sync failed: '+String(e?.message||e).slice(0,110);
    console.warn('Story autosave:',e);
-  }finally{
-   autosaveInFlight=false;
-   if(autosavePending)scheduleStoryAutosave();
-  }
+   autosaveRetry=setTimeout(sendQueue,Math.min(60000,5000*2**autosaveFails++));
+  }finally{autosaveInFlight=false}
  })();
- return autosavePromise;
+}
+async function sendStory(key,snapshot){
+ const owner=me.id,openHere=()=>editingId===null?newDraftKey===key:String(editingId)===key;
+ const status=text=>{const s=$('autosaveStatus');if(s&&openHere())s.textContent=text};
+ let dbId=isCloudStoryId(key)?Number(key.slice(2)):await findStarted(key),published=false,original=snapshot.body;
+ if(dbId!==null){
+  const {data,error}=await inTime(sb.from('stories').select('body,edited_body,original_body,published').eq('id',dbId).eq('user_id',owner).limit(1));
+  if(error)throw error;
+  const remote=data?.[0];
+  if(!remote){keepRecoveryCopy(key,snapshot);status('Not sent: this story is no longer in your account. Your words are kept on this phone.');return}
+  const text=remote.edited_body||remote.body||'',from=snapshot.base||(findStory(key)?.cloud?textMark(findStory(key).cloudText):null);
+  if(isCloudStoryId(key)&&text&&text!==snapshot.body&&from&&textMark(text)!==from){
+   keepRecoveryCopy(key,snapshot);if(openHere()){editorConflictId=key;showStoryConflict()}return;
+  }
+  published=!!remote.published;original=remote.original_body??remote.body??'';
+ }
+ const row={title:snapshot.title||'Untitled draft',genre:snapshot.genre,description:snapshot.desc,body:snapshot.body,original_body:original,edited_body:snapshot.body,story_plan:snapshot.plan,published,author_id:myName(),user_id:owner,updated_at:new Date().toISOString()};
+ if(dbId===null&&startedAt(key))row.created_at=startedAt(key);
+ const {data,error}=await inTime(dbId!==null
+  ?sb.from('stories').update(row).eq('id',dbId).eq('user_id',owner).select().single()
+  :sb.from('stories').insert(row).select().single());
+ if(error)throw error;
+ if(me?.id!==owner)return;
+ const here=openHere();storyLanded(key,'db'+data.id,snapshot,data,here);
+ if(here&&$('autosaveStatus'))$('autosaveStatus').textContent='Saved to your account · recovery copy kept on this phone';
+ renderHome();renderStories();
+}
+// The account now holds this text. Files everything under the story's own number, and never touches a page that has moved on.
+function storyLanded(key,savedId,snapshot,data,here){
+ const text=data.edited_body||data.body||'',base=textMark(text);
+ if(!isCloudStoryId(key)&&stories.some(x=>String(x.id)===key)){stories=stories.filter(x=>String(x.id)!==key);store('sv_stories',stories)}
+ cloud=cloud.filter(x=>String(x.id)!==savedId);cloud.unshift(mapCloudStories([data])[0]);
+ const drafts=load('sv_story_drafts',{}),now=drafts[key]||drafts[savedId],same=x=>JSON.stringify([x.title||'',x.genre,x.body||'',x.plan])===JSON.stringify([snapshot.title||'',snapshot.genre,snapshot.body||'',snapshot.plan]);
+ // Words typed while this was on its way are newer, and still have to go.
+ const newer=now&&now.savedAt>snapshot.savedAt&&!same(now)?now:null,waiting=saveQueue.get(key);
+ drafts[savedId]=newer?{...newer,id:savedId,base,draft:undefined}:{...snapshot,id:savedId,base,draft:undefined,synced:true,savedAt:new Date().toISOString()};
+ if(key!==savedId)delete drafts[key];
+ storeDrafts(drafts,savedId);
+ if(waiting){saveQueue.delete(key);if(waiting.savedAt>snapshot.savedAt)saveQueue.set(savedId,{...waiting,id:savedId,base})}
+ if(here){
+  editingId=savedId;newDraftKey=null;editorBase=base;editorClean=editorFingerprint(snapshot);
+  store('sv_active_story',savedId);keepBackup(drafts[savedId]);
+ }
+}
+// New stories that were left before they reached the account, by a closed app or a lost connection.
+function sendWaitingDrafts(){
+ if(!me||!sb)return;
+ const drafts=load('sv_story_drafts',{});let changed=false;
+ // Older versions kept one shared copy for every new story and never let it go, so it kept coming back as a new story.
+ if(drafts.new){
+  const text=String(drafts.new.body||'').trim();
+  if(text&&!cloud.some(s=>s.user_id===me.id&&(s.cloudText||'').includes(text)))drafts['recovery-new-'+(Date.parse(drafts.new.savedAt||'')||Date.now())]=drafts.new;
+  delete drafts.new;changed=true;
+ }
+ for(const [k,d] of Object.entries(drafts)){
+  const s=isCloudStoryId(k)&&!d.synced&&cloud.find(x=>x.id===k);
+  if(s&&(d.body||'')===(s.cloudText||'')&&!newerBoxesOnPhone(s)){d.synced=true;changed=true}
+  if(isNewDraftKey(k)&&k!==newDraftKey&&d.owner===me.id&&hasWriting(d)&&!saveQueue.has(k))saveQueue.set(k,{...d,id:null});
+ }
+ if(changed)storeDrafts(drafts,editingId);
+ if(newDraftKey)autosaveWorkingText();
+ if(saveQueue.size)sendQueue();
 }
 function scheduleStoryAutosave(){const status=$('autosaveStatus');if(status)status.textContent='Saving…';clearTimeout(autosaveTimer);autosaveTimer=setTimeout(autosaveWorkingText,450)}
 function restoreWorkingBackup(){
  const active=load('sv_active_story',null),drafts=load('sv_story_drafts',{}),backup=load('sv_editor_backup',null);
- const perStory=active!==null?drafts[String(active)]:drafts.new;
- // Never restore another story's global backup over the currently selected story.
- const b=perStory||(backup&&(active===null||String(backup.id)===String(active))?backup:null);
+ // Never restore another story's global backup over the currently selected story. With no story selected, only a
+ // new one that was left open comes back: tapping New story lets the last one go.
+ const own=backup&&(active===null?backup.id===null||backup.id===undefined:String(backup.id)===String(active))?backup:null;
+ const perStory=active!==null?drafts[String(active)]:own&&drafts[own.draft];
+ const b=perStory&&own?(String(own.savedAt||'')>String(perStory.savedAt||'')?own:perStory):perStory||own;
  if(!b||(!b.title&&!b.body&&!b.desc)){
   const saved=active!==null?findStory(active):null;
   if(!saved&&sb&&isCloudStoryId(active))waitForStory(true);
-  if(saved&&canEdit(saved)){editingId=saved.id;$('storyTitle').value=saved.title||'';setSelectValue('storyGenre',saved.genre||'Fantasy');$('storyDesc').value=saved.desc||'';$('storyBody').value=saved.editedBody||saved.body||'';writeStoryPlan(storyPlanFor(saved));$('editorTitle').textContent='Continue your story';setSaveLabel();updateDraftStats();markEditorClean();return true}
+  if(saved&&canEdit(saved)){editorDoc++;editingId=saved.id;$('storyTitle').value=saved.title||'';setSelectValue('storyGenre',saved.genre||'Fantasy');$('storyDesc').value=saved.desc||'';$('storyBody').value=saved.editedBody||saved.body||'';writeStoryPlan(storyPlanFor(saved));$('editorTitle').textContent='Continue your story';setSaveLabel();updateDraftStats();markEditorClean();return true}
   return false;
  }
  // Always restore the editor snapshot. Cloud data may load after startup;
  // retaining its ID lets the next autosave update the same story instead of duplicating it.
- editingId=(b.id!==undefined&&b.id!==null)?b.id:null;
+ editorDoc++;editingId=(b.id!==undefined&&b.id!==null)?b.id:null;editorBase=b.base||null;
+ newDraftKey=editingId===null&&isNewDraftKey(b.draft)?b.draft:null;
  $('storyTitle').value=b.title||'';
  setSelectValue('storyGenre',b.genre||'Fantasy');
  $('storyDesc').value=b.desc||'';
@@ -2383,14 +2491,22 @@ function restoreWorkingBackup(){
  if(status)status.textContent='Your last writing session has been restored';
  restoredDraftSavedAt=b.savedAt||null;markEditorClean();
 }
+function putLocal(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+function storeDrafts(drafts,keep){
+ if(putLocal('sv_story_drafts',drafts))return true;
+ // The phone is full. Let go of copies the account also has, and never of unsent words.
+ for(const k of Object.keys(drafts))if(drafts[k]?.synced&&k!==String(keep))delete drafts[k];
+ return putLocal('sv_story_drafts',drafts);
+}
+function keepBackup(copy){if(putLocal('sv_editor_backup',copy))return true;try{localStorage.removeItem('sv_editor_backup')}catch(e){}return putLocal('sv_editor_backup',copy)}
 function persistLocalStorySnapshot(snapshot){
  // Keep a separate recovery copy for each story so switching stories cannot
  // overwrite the only local backup of another unfinished manuscript.
- const drafts=load('sv_story_drafts',{});
- const key=String(snapshot.id===null||snapshot.id===undefined?'new':snapshot.id);
- drafts[key]=snapshot;
- store('sv_story_drafts',drafts);
- store('sv_editor_backup',snapshot);
+ const drafts=load('sv_story_drafts',{}),key=draftKeyFor(snapshot.id),was=drafts[key];
+ const copy={...snapshot,draft:isNewDraftKey(key)?key:undefined,owner:me?.id??was?.owner,base:snapshot.synced||String(editingId)===key?editorBase??was?.base:was?.base};
+ drafts[key]=copy;
+ const kept=storeDrafts(drafts,key),backed=keepBackup(copy);
+ if(!kept&&!backed)showToast('This phone\u2019s storage is full, so it can\u2019t keep a copy.'+(me?' Stay online so your words reach your account.':' Log in so your words reach your account.'));
 }
 function syncTyped(){if(contextTimer!==null)syncWritingContext()}
 function syncWritingContext(){
@@ -2429,6 +2545,7 @@ function addSimpleAutosaveStatus(){
  const flushPendingWriting=()=>{clearTimeout(autosaveTimer);syncWritingContext();autosaveWorkingText()};
  document.addEventListener('visibilitychange',()=>{if(document.hidden)flushPendingWriting()});
  window.addEventListener('pagehide',flushPendingWriting);
+ window.addEventListener('online',()=>{if(saveQueue.size)sendQueue()});
 }
 
 </script>
@@ -2452,6 +2569,12 @@ function addSimpleAutosaveStatus(){
 let appTouched = false, firstVersion = null;
 ["pointerdown", "keydown", "input"].forEach(type =>
   addEventListener(type, () => { appTouched = true; }, { capture: true, once: true, passive: true }));
+// The last words go up before the page is replaced. The phone has them too, so a slow connection can't hold it up.
+async function reloadSaved() {
+  flushWriting();
+  await Promise.race([autosavePromise, new Promise(done => setTimeout(done, 4000))]);
+  location.reload();
+}
 function loadNewVersion(live) {
   // Never in the middle of a sign-in, and once for each new version, so a copy that stays old can't reload over and over.
   if (/[?#&](code|access_token|refresh_token|token_hash)=/.test(location.href)) return false;
@@ -2459,8 +2582,7 @@ function loadNewVersion(live) {
     if (appTouched || sessionStorage.getItem("sv_auto_update") === String(live)) return false;
     sessionStorage.setItem("sv_auto_update", String(live));
   } catch (_) { return false; }
-  flushWriting();
-  location.reload();
+  reloadSaved();
   return true;
 }
 async function checkForUpdate() {
@@ -2481,7 +2603,7 @@ async function checkForUpdate() {
     bar.id = "updateBar"; bar.type = "button"; bar.className = "btn";
     bar.style.cssText = "position:fixed;left:14px;right:14px;top:78px;z-index:80;margin:auto;max-width:490px";
     bar.textContent = "New version ready. Tap to update.";
-    bar.onclick = () => { if (botRunning) { showToast("Let the bot finish first."); return; } flushWriting(); location.reload(); };
+    bar.onclick = () => { if (botRunning) { showToast("Let the bot finish first."); return; } reloadSaved(); };
     document.body.append(bar);
   } catch (_) { /* offline: try again next time */ }
 }
