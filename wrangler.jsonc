@@ -4,6 +4,9 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "preview_urls": false,
+  // Lets Cloudflare's test build of a branch run. It gets no public address while preview_urls is false:
+  // a test copy would use the real database, so keep it that way.
+  "previews": {},
   // www.storyvs.ca is sent to storyvs.ca by a redirect rule in Cloudflare, so stories stay under one address.
   "routes": [{ "pattern": "storyvs.ca", "custom_domain": true }],
   "build": { "command": "sh scripts/build-site.sh" },
