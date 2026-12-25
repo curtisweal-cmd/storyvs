@@ -396,15 +396,18 @@ function writeOwn(id){
  if(!isOwn(id)){const key='myOwn_'+PLAN_KEY[id],kept=planPassthrough[key]||'';if(kept)planPassthrough[key]='';writingOwn.add(id);putPick(id,kept)}
  $(id).focus();
 }
+function countBox(e){
+ let c=e.nextElementSibling;if(!c?.classList.contains('box-count')){c=document.createElement('div');c.className='box-count';e.after(c)}
+ const n=e.value.trim().length,max=limitOf(e);c.hidden=!n;c.classList.toggle('over',n>max);c.textContent=n.toLocaleString()+' / '+max.toLocaleString()+(n>max?' · longer than it needs to be':'');
+}
+let boxesTimer=null;
 function refreshBoxes(){
+ clearTimeout(boxesTimer);
  // The grey examples read like another story's notes, so they only show on a blank new story.
  const started=wordsIn($('storyBody').value)>0,all=drawerBoxes(),full=all.filter(e=>!boxEmpty(e)).length;
  document.querySelectorAll('.ws-drawer textarea').forEach(e=>{e.dataset.example??=e.placeholder;e.placeholder=started?'Empty. Tap “Fill empty boxes from my story” to fill it.':e.dataset.example});
  $('wsGuide').textContent=full+' of '+all.length+' parts are set for this story. The AI follows all of them when it writes.';
- document.querySelectorAll('.ws-drawer textarea').forEach(e=>{
-  let c=e.nextElementSibling;if(!c?.classList.contains('box-count')){c=document.createElement('div');c.className='box-count';e.after(c)}
-  const n=e.value.trim().length,max=limitOf(e);c.hidden=!n;c.classList.toggle('over',n>max);c.textContent=n.toLocaleString()+' / '+max.toLocaleString()+(n>max?' · longer than it needs to be':'');
- });
+ document.querySelectorAll('.ws-drawer textarea').forEach(countBox);
  showPicks();
  document.querySelectorAll('[data-fill]').forEach(b=>{if(!b.disabled)b.hidden=!emptyBoxes(b.dataset.fill).length&&!emptyPicks().length});
 }
@@ -546,6 +549,10 @@ $('planCast').addEventListener('blur',()=>{
  const el=$('planCast'),next=nameCommas(el.value);if(next===el.value||next===el.dataset.commas)return;
  el.dataset.commas=next;el.value=next;el.dispatchEvent(new Event('input',{bubbles:true}));
 });
-document.querySelectorAll('.ws-drawer textarea').forEach(e=>e.addEventListener('input',refreshBoxes));$('storyBody').addEventListener('change',refreshBoxes);
+document.querySelectorAll('.ws-drawer textarea').forEach(e=>e.addEventListener('input',()=>{
+ // Only this box's own count moves with each letter. The rest reads the whole story, so it waits for a pause.
+ countBox(e);clearTimeout(boxesTimer);boxesTimer=setTimeout(refreshBoxes,250);
+}));
+$('storyBody').addEventListener('change',refreshBoxes);
 const goWriteBase=go;go=function(page,back){goWriteBase(page,back);if(!$('write').classList.contains('active'))closeAskBar()};
 chaptersSeen=chapterLines($('storyBody').value).length;refreshWriteStrip();refreshBoxes();showFontSample();
