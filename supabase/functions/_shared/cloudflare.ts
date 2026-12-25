@@ -8,7 +8,8 @@ export const cloudflarePaid = (setting: string | undefined): boolean => !/^(no|o
 export const CLOUDFLARE_PLAN_CENTS = 500;
 
 /**
- * They write and repair first when the plan is paid, in this order. The owner chose DeepSeek on 25 December 2026.
+ * They write and repair first when the plan is paid, in this order unless the
+ * owner picks the other one for a batch. The owner chose DeepSeek on 25 December 2026.
  * Both run on Cloudflare's own computers, so no text goes to the companies that made them. Each has its own id,
  * so neither is ever asked to check its own chapter.
  */
@@ -19,6 +20,7 @@ export const PAID_WRITERS = [
 ];
 /** Their private thinking counts against the output limit. */
 export const PAID_THINKING_ROOM = 4000;
+export const isPaidWriter = (id: unknown): id is string => PAID_WRITERS.some((writer) => writer.id === id);
 export const isPaidModel = (model: string) => PAID_WRITERS.some((writer) => writer.model === model);
 
 /** Cents per 1M tokens, from Cloudflare's price page on 25 December 2026. */
