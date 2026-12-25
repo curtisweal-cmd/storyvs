@@ -64,7 +64,9 @@ function botChapterEditor(batch, chapter, prose, count) {
       save.disabled = area.readOnly = true; note.textContent = "Saving…";
       let failed = "";
       try {
-        const { data, error } = await sb.functions.invoke("story-bot-decision", { body: { batch_id: batch.batch_id, action: "edit", number: chapter.number, was: chapter.body, body } });
+        const { data, error } = window.botDecideReady
+          ? await window.botPageActions.save(batch.book || { id: batch.batch_id, chapters: [chapter] }, chapter, body).then((answer) => ({ data: answer, error: null }))
+          : await sb.functions.invoke("story-bot-decision", { body: { batch_id: batch.batch_id, action: "edit", number: chapter.number, was: chapter.body, body } });
         if (error) { try { failed = (await error.context.json())?.error; } catch (_) { /* no answer */ } failed ||= "No answer from the server. Try again."; }
         else if (!data?.success) failed = data?.error || "The change was not confirmed.";
       } catch (_) { failed = "No answer from the server. Try again."; }
@@ -72,7 +74,7 @@ function botChapterEditor(batch, chapter, prose, count) {
       if (failed) { note.textContent = "Not saved. " + failed + " Your words are still here."; return; }
       chapter.body = prose.textContent = body; chapter.words = botWords(body);
       count.textContent = chapter.words.toLocaleString() + " words";
-      done(); showToast("Chapter " + chapter.number + " saved.");
+      done(); showToast("Chapter " + chapter.number + " saved."); loadBotApprovals(true);
     });
     const bar = document.createElement("div");
     bar.className = "toolbar";
@@ -255,7 +257,7 @@ function renderBotApprovalCard(batch) {
 }
 
 /* Reading only: every chapter the bots have written, finished batch or not. Nothing here can approve, change or publish. */
-const BOT_READ_HINT = "Tap a book, then tap a chapter to read it. Reading changes nothing: it does not approve or publish anything.";
+const BOT_READ_HINT = "Tap a book, then tap a chapter to read it. Reading changes nothing: nothing is approved until you tap Approve.";
 let botReadShown = "";
 /** A repair can leave one of its own marker lines behind. They are not part of the story. */
 const withoutMarks = (text) => String(text || "").split("\n").filter((line) => !/^\s*(?:={3,}|<<<\s*OLD|<<<|>>>)\s*$/.test(line)).join("\n").replace(/\n{4,}/g, "\n\n").trim();
@@ -283,22 +285,36 @@ function botReadProse(text) {
   });
   return prose;
 }
-function botReadBooks(held, reading) {
-  const waiting = (held || []).map((batch) => ({
-    id: batch.batch_id, bot: batch.bot_id, at: batch.started_at, title: batch.working_state?.title, chapters: botApprovalChapterList(batch), draft: null,
-    state: batch.status === "reviewed" ? "Waiting for your decision. Edit or approve it below, under Approve and edit." : "You rejected this one. It is not in your story.",
-  }));
+function botReadBooks(held, reading, decided) {
+  const turnedDown = (list) => (Array.isArray(list) ? list : []).filter((c) => c?.decision === "turned_down" && c.body)
+    .map((c) => ({ number: Number(c.number), title: String(c.title || ""), body: String(c.body), turned_down: true }));
+  const inOrder = (list) => list.sort((a, b) => a.number - b.number);
+  const waiting = (held || []).map((batch) => {
+    const state = batch.working_state || {}, rejected = batch.review_state === "owner_rejected", left = botApprovalChapterList(batch);
+    return {
+      id: batch.batch_id, bot: batch.bot_id, at: batch.started_at, title: String(state.title || "Untitled novel"), story_id: Number(state.story_id) || null,
+      chapters: inOrder([...left.map((c) => (rejected ? { ...c, turned_down: true } : c)), ...turnedDown(state.decided)]),
+      draft: state.unfinished_draft?.body ? state.unfinished_draft : null,
+      notes: (Array.isArray(state.review_summary?.needs_attention) ? state.review_summary.needs_attention : []).map(String),
+      state: rejected ? "You turned this down. It is not in your story, and the words are kept." : left.length === 1 ? "One chapter is waiting for you." : left.length + " chapters are waiting for you.",
+    };
+  });
   const rest = (reading || []).map((batch) => ({
-    id: batch.batch_id, bot: batch.bot_id, at: batch.started_at, title: batch.title, chapters: batch.chapters, draft: batch.draft,
+    id: batch.batch_id, bot: batch.bot_id, at: batch.started_at, title: batch.title, chapters: batch.chapters, draft: batch.draft, story_id: batch.story_id || null,
+    running: batch.status === "running", unfinished: batch.status !== "skipped",
     state: batch.status === "running" ? "The bot is still working on this, so the words may change."
-      : batch.status === "skipped" ? "Set aside. It is not in your story." : "Paused before it was finished, so the words may change.",
+      : batch.status === "skipped" ? "Set aside. It is not in your story." : "The bot stopped before the end. You can still approve the finished chapters.",
   }));
-  return [...waiting, ...rest].filter((book) => book.chapters.length || book.draft).sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0));
+  const done = (decided || []).map((batch) => ({
+    id: batch.batch_id, bot: batch.bot_id, at: batch.started_at, title: String(batch.title || "Untitled novel"), chapters: turnedDown(batch.decided), draft: null, story_id: Number(batch.story_id) || null,
+    state: "The rest of this batch is in your story. You turned these down, and the words are kept.",
+  }));
+  return [...waiting, ...rest, ...done].filter((book) => book.chapters.length || book.draft).sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0));
 }
-function renderBotReading(held, reading) {
+function renderBotReading(held, reading, decided) {
   const box = $("botReadBox"), list = $("botReadList"), status = $("botReadStatus");
   if (!box) return;
-  const books = botReadBooks(held, reading);
+  const books = botReadBooks(held, reading, decided);
   box.hidden = false;
   status.textContent = !Array.isArray(reading) ? "Unfinished chapters could not load. They are safe. Tap Refresh under Approve and edit to try again."
     : books.length ? BOT_READ_HINT : "The bots have not written anything to read yet.";
@@ -323,14 +339,24 @@ function renderBotReading(held, reading) {
       (book.bot === "contemporary_romance" ? "Romance bot" : "Dark Fantasy bot") + " · " + chapters.length + (chapters.length === 1 ? " chapter" : " chapters") + " to read");
     const state = document.createElement("p");
     state.className = "small"; state.textContent = book.state;
-    d.append(state, ...chapters.map((chapter) => {
+    if (book.notes?.length) {
+      const notes = document.createElement("details"), head = document.createElement("summary");
+      notes.className = "bot-notes"; head.className = "small"; head.textContent = "What the checking bots said"; notes.append(head);
+      book.notes.forEach((text) => { const p = document.createElement("p"); p.className = "small"; p.textContent = text; notes.append(p); });
+      d.append(notes);
+    }
+    const all = window.botDecideReady && window.botApproveAllButton?.(book);
+    d.append(state, ...(all ? [all] : []), ...chapters.map((chapter) => {
       const { title, body } = botReadable(chapter);
       const c = fold(book.id + ":" + chapter.number, "bot-chapter", "Chapter " + chapter.number + (title ? ": " + title : ""),
-        botWords(body).toLocaleString() + " words" + (chapter.draft ? " · Draft, not finished" : ""));
+        botWords(body).toLocaleString() + " words" + (chapter.draft ? " · Draft, not finished" : chapter.turned_down ? " · Turned down" : ""));
       const close = document.createElement("button");
       close.type = "button"; close.className = "btn secondary"; close.textContent = "Close this chapter";
       close.addEventListener("click", () => { c.open = false; c.scrollIntoView({ block: "center" }); });
-      c.append(botReadProse(body), close);
+      const prose = botReadProse(body), now = { book, chapter, title, body, el: prose };
+      c.append(prose, ...(window.botDecideReady && window.botChapterButtons ? [window.botChapterButtons(now)] : []));
+      if (window.botDecideReady && window.botPageActions?.can("edit", now) === true) c.append(botChapterEditor({ batch_id: book.id, book }, chapter, prose, c.querySelector("summary .small")));
+      c.append(close);
       return c;
     }));
     return d;
@@ -339,7 +365,8 @@ function renderBotReading(held, reading) {
 
 /* Opening the page asks for this list from several places at once. They share one load, so the list is not rebuilt under a finger. */
 let botLoading = null;
-function loadBotApprovals() {
+async function loadBotApprovals(fresh) {
+  if (fresh === true) await botLoading; // After a decision the list must be asked for again, not shared with an older request.
   botLoading ||= loadBotLists().finally(() => { botLoading = null; });
   return botLoading;
 }
@@ -355,7 +382,7 @@ async function loadBotLists() {
     return;
   }
   box.style.display = "block";
-  if (botEditsOpen.size) return; // Never reload over a chapter that is being edited.
+  if (botEditsOpen.size && $("bots")?.classList.contains("active")) return; // Never reload over a chapter that is being edited.
   status.textContent = "Loading your approval queue…";
   // The bot's own function checks this is the owner and returns their held batches.
   let { data: held, error: heldError } = await askBotList();
@@ -368,7 +395,10 @@ async function loadBotLists() {
     .in("review_state", ["awaiting_approval", "owner_rejected"])
     .limit(100);
   if (!me || !isAdmin) { clearBotApprovals(); return; } // Logged out while it loaded.
-  if (!error) renderBotReading(data, heldError ? null : held?.reading);
+  // Each chapter has its own buttons now. The older box is only shown when the server can't take those yet, or the list didn't load.
+  box.hidden = !heldError && held?.decide === true;
+  window.botDecideReady = !heldError && held?.decide === true;
+  if (!error) renderBotReading(data, heldError ? null : held?.reading, held?.decided);
   else if ($("botReadBox")) { $("botReadBox").hidden = false; $("botReadStatus").textContent = "The chapters could not load. They are safe. Tap Refresh under Approve and edit to try again."; }
   if (error) {
     status.textContent = error.code === "42501"
@@ -387,6 +417,7 @@ async function loadBotLists() {
 
 function clearBotApprovals() {
   const box = $("botApprovalsBox");
+  window.botDecideReady = false;
   if (box) box.style.display = "none";
   if ($("botApprovalList")) $("botApprovalList").replaceChildren();
   if ($("botApprovalCount")) $("botApprovalCount").textContent = "";
@@ -409,8 +440,7 @@ async function decideBotBatch(batchId, action) {
     if (error) throw error;
     if (!data?.success) throw new Error(data?.error || "The decision was not confirmed.");
     showToast(action === "approve" ? "Batch approved and saved to your manuscript." : "Batch rejected. Its text remains in your queue.");
-    await botLoading;
-    await loadBotApprovals();
+    await loadBotApprovals(true);
     window.loadBotBooks?.();
     if (action === "approve") await refreshLibrary();
   } catch (error) {

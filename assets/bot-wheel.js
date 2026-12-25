@@ -128,17 +128,19 @@
   }
 
   /* How much to write. A new book also gets a genre and a reading age; a story already begun keeps its own. */
-  const SIZES = [1, 3, 5, 10], LENGTHS = [2200, 2600, 3000, 3500, 4000, 5000], AGES = ["Young Adult", "Adult", "Middle Grade"];
+  const SIZES = [1, 3, 5, 10], LENGTHS = [2200, 2600, 3000, 3500, 4000, 5000], AGES = ["Young Adult", "Adult", "Middle Grade"], LEADS = [["deepseek", "DeepSeek"], ["glm", "GLM"]];
   const plural = (n) => n + (n === 1 ? " chapter" : " chapters");
   function plan() {
     const saved = read("sv_wheel_plan_" + bot, {}) || {}, has = (list, v, d) => (list.includes(v) ? v : d);
-    return { chapters: has(SIZES, saved.chapters, 10), words: has(LENGTHS, saved.words, 2600), genre: has(genres(), saved.genre, ""), audience: has(AGES, saved.audience, AGES[0]) };
+    return { chapters: has(SIZES, saved.chapters, 10), words: has(LENGTHS, saved.words, 2600), genre: has(genres(), saved.genre, ""), audience: has(AGES, saved.audience, AGES[0]), lead: has(LEADS.map(([id]) => id), saved.lead, "deepseek") };
   }
   const setPlan = (change) => write("sv_wheel_plan_" + bot, { ...plan(), ...change });
   const genres = () => [...($("storyGenre")?.options || [])].map((o) => o.value).filter((g) => g && g !== "Other");
   function planPicker(now) {
     const p = plan(), pick = (id, label, items, cur) => `<div><label for="${id}">${label}</label><select id="${id}" class="field">${items.map(([v, n]) => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></div>`;
-    return `<div class="bw-gkey" id="bwSizeName">How many chapters?</div>
+    return `<div class="bw-gkey" id="bwLeadName">Who writes it?</div>
+      <div class="bw-seg" role="radiogroup" aria-labelledby="bwLeadName">${LEADS.map(([id, n]) => `<button type="button" role="radio" aria-checked="${p.lead === id}" class="${p.lead === id ? "on" : ""}" data-lead="${id}">${n}</button>`).join("")}</div>
+      <div class="bw-gkey" id="bwSizeName">How many chapters?</div>
       <div class="bw-seg bw-four" role="radiogroup" aria-labelledby="bwSizeName">${SIZES.map((n) => `<button type="button" role="radio" aria-checked="${p.chapters === n}" class="${p.chapters === n ? "on" : ""}" data-size="${n}">${n}</button>`).join("")}</div>
       <div class="bw-two">${pick("bwWords", "Chapter length", LENGTHS.map((n) => [n, "About " + n.toLocaleString() + " words"]), p.words)}
       ${now ? "" : pick("bwGenre", "Genre", [["", "This bot's usual"], ...genres().map((g) => [g, g])], p.genre) + pick("bwAge", "Written for", AGES.map((a) => [a, a]), p.audience)}</div>`;
@@ -189,7 +191,7 @@
 
     panel.innerHTML = `
       ${leftOver().map(stoppedCard).join("")}
-      <div class="bw-seg" role="radiogroup" aria-label="Which bot writes">
+      <div class="bw-seg" role="radiogroup" aria-label="Which kind of book">
         ${[["dark-fantasy", "Dark Fantasy"], ["romance", "Romance"]].map(([id, n]) => `<button type="button" role="radio" aria-checked="${bot === id}" class="${bot === id ? "on" : ""}" data-bot="${id}">${n}</button>`).join("")}
       </div>
       ${storyPicker()}
@@ -205,11 +207,11 @@
         <p class="small"><b>Bot:</b> ${bot === "romance" ? "Romance" : "Dark Fantasy"} · ${plural(size)} of about ${p.words.toLocaleString()} words. Each one is written, then checked by a different bot, then held for your approval.</p>
         <p class="small"><b>Story:</b> ${now ? esc(now.title) + ", next " + plural(size) : "A new book" + (p.genre ? ", " + esc(p.genre) : "") + ", " + esc(p.audience)}</p>
         ${left ? `<p class="small"><b>Heads up:</b> this bot has an unfinished batch for ${esc(left.title)}, ${left.chapters_written} of ${plural(left.chapters || 3)} done. Starting this one leaves those chapters behind.${left.moved ? "" : ` To keep them, tap Back, then ${left.working ? "Watch it" : "Carry on"}.`}</p>` : ""}
-        <p class="small">The free bots go first. Paid AI is only the backup, up to $${cap()} a month.</p>
+        <p class="small"><b>Writer:</b> ${LEADS.find(([id]) => id === p.lead)[1]}. The other one checks and steps in if needed. Never more than $1 a day and $${cap()} a month.</p>
         <p class="small"><b>Your direction:</b> ${direction.trim() ? esc(direction.trim()) : "None – the selected options guide the bots."}</p>
         <details><summary class="small">Your selected options</summary><ul class="small">${summaryLines().map((l) => `<li>${esc(l)}</li>`).join("")}</ul></details>
         <div class="toolbar"><button type="button" class="btn" data-go="start">${left ? "Leave it and start this" : "Start writing"}</button><button type="button" class="btn secondary" data-go="back">Back</button></div></div>` : ""}
-      <p class="small bw-note">Finished chapters wait for you below, under Approve and edit. All bots follow the same 20 core writing rules.</p>`;
+      <p class="small bw-note">Finished chapters wait for you under Read what the bots wrote. All bots follow the same 20 core writing rules.</p>`;
   }
 
   document.addEventListener("click", (e) => {
@@ -220,6 +222,7 @@
     if (t.dataset.carry) { carryOnBot(t.dataset.carryBot, t.dataset.carry); return; }
     if (t.dataset.aside) { setAside(t.dataset.carryBot, t.dataset.aside); return; }
     if (t.dataset.size) { keepDirection(); setPlan({ chapters: Number(t.dataset.size) }); return render(); }
+    if (t.dataset.lead) { keepDirection(); setPlan({ lead: t.dataset.lead }); return render(); }
     if (t.dataset.bot) { keepDirection(); bot = t.dataset.bot; write("sv_wheel_bot", bot); choices = loadChoices(); return render(); }
     if (t.dataset.box) { keepDirection(); openBox = openBox === t.dataset.box ? null : t.dataset.box; return render(); }
     if (t.dataset.opt !== undefined) {
@@ -266,6 +269,8 @@
   }
 
   /* The writing bots: who is writing, trying one out, dropping one, and what the checkers said in the last 30 days. */
+  // The box with the try-out buttons is off the page. Curt asked for that on 25 December 2026. Say true here to bring it back.
+  const SHOW_TEAM = false;
   let crew = null, tried = {}, busyBot = "";
   const cap = () => Math.round((crew?.cap_cents ?? 3000) / 100);
   const KEYS = { cloudflare: "Needs the two Cloudflare keys", groq: "Needs the Groq key", openrouter: "Needs the OpenRouter key" };
@@ -296,7 +301,8 @@
   }
   function renderTeam() {
     const host = $("botTeamBox");
-    if (!host || !crew) return;
+    if ($("botTeamFold")) $("botTeamFold").hidden = !SHOW_TEAM;
+    if (!host || !crew || !SHOW_TEAM) return;
     const open = [...host.querySelectorAll("details[id][open]")].map((d) => d.id), ready = crew.writers.filter((w) => w.on_team && w.has_key).length;
     const money = "$" + (Number(crew.spent_cents || 0) / 100).toFixed(2);
     host.innerHTML = `<p class="small">${ready} of ${crew.writers.filter((w) => w.on_team).length} are ready. They are free, and their services do not train on your writing. A different bot checks each chapter. Paid Gemini is the backup: ${money} of $${cap()} used this month.</p>

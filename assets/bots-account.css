@@ -50,3 +50,10 @@ body:has(#settings.active) #settings .set button{border-color:#ffc43d;background
 .log-out,body .side .set .log-out{border:1.5px solid #ff8f8c!important;background:linear-gradient(#a3202f,#74131f)!important;color:#fff!important}
 .log-out .ic,body .side .set .log-out .ic{flex:none;width:22px;height:22px;color:#fff!important}
 .side .set .log-out{margin-top:0}.log-out[hidden]{display:none!important}.log-out:disabled{opacity:.6}
+/* A chapter's own buttons, and the box that shows the words while they are read aloud */
+.bot-acts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 14px 4px}.bot-acts .btn{flex:1 1 calc(50% - 8px);min-height:48px;margin:0!important}.bot-acts .btn[aria-disabled=true]{opacity:.55}.bot-acts+.small{margin:4px 14px 10px}
+.bot-book>.btn{display:block;width:calc(100% - 20px);min-height:50px;margin:10px}.bot-notes{margin:0 14px}.bot-notes summary{min-height:40px;cursor:pointer}
+.bot-hear{position:fixed;z-index:10022;left:calc(var(--edge,0px) + 8px);right:calc(var(--edge,0px) + 8px);bottom:calc(84px + env(safe-area-inset-bottom));max-width:620px;margin:0 auto;padding:12px 14px;border:2px solid #c79a3a;border-radius:14px;background:#f3e2bf;color:#2a1a0c;box-shadow:0 10px 30px #000b}
+.bot-hear[hidden]{display:none}.bot-hear-title{display:block;margin-bottom:6px;font-size:16px;color:#3b1466}
+.bot-hear-text{position:relative;max-height:26vh;overflow-y:auto;overscroll-behavior:contain;font:18px/1.6 'SV Book',Georgia,serif;color:#2a1a0c}.bot-hear-text p{margin:0 0 10px;color:inherit}.bot-hear-text .now{border-radius:4px;background:#5a1cc0;color:#fff}
+.bot-hear-row{display:flex;gap:8px;margin-top:10px}.bot-hear-row .btn{flex:1;min-height:46px;margin:0}.bot-hear-row .btn[hidden]{display:none}
