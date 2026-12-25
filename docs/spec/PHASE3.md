@@ -16,7 +16,7 @@ Started 24 December 2026. Curt confirmed the whole list the same day. Limits: no
 
 - **Seven free writers and two reserves** (`_shared/writers.ts`), on Groq, Cloudflare and OpenRouter. The file says why each service was picked and when its terms were read. Read them again before adding one. Google's free tier trains on what it is sent, so it is never used.
 - **One bot leads a batch** and the lead rotates. A bot never checks its own chapter. Paid Gemini is the backup for chapters, and goes first for the plan and the final read.
-- **1, 3 or 5 chapters** of about 2,200 to 5,000 words. A new book can have a genre and a reading age; Young Adult is the default.
+- **1, 3, 5 or 10 chapters** of about 2,200 to 5,000 words. A new book can have a genre and a reading age; Young Adult is the default.
 - **One repair per chapter.** If it still does not pass, the better version is kept and flagged for the owner.
 - **When the free bots are used up and the $30 is spent**, the batch stops with one notice and a time. The owner taps Carry on; nothing restarts by itself, because timers are off.
 - **A story changed after a batch began** stops that batch, because its chapters no longer follow on.

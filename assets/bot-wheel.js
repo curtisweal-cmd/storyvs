@@ -1,6 +1,6 @@
 /* Storyvs Bot Wheel
  * Lives on the Bot Writing screen, which only the owner has. The owner picks a bot and a story, writes an optional
- * direction, sets each writing bot's options, and starts a batch of 1, 3 or 5 chapters.
+ * direction, sets each writing bot's options, and starts a batch of 1, 3, 5 or 10 chapters.
  * The batch runs through the existing story-bot pipeline and always waits in
  * Approvals: nothing is published until the owner approves it.
  *
@@ -128,18 +128,18 @@
   }
 
   /* How much to write. A new book also gets a genre and a reading age; a story already begun keeps its own. */
-  const SIZES = [1, 3, 5], LENGTHS = [2200, 2600, 3000, 3500, 4000, 5000], AGES = ["Young Adult", "Adult", "Middle Grade"];
+  const SIZES = [1, 3, 5, 10], LENGTHS = [2200, 2600, 3000, 3500, 4000, 5000], AGES = ["Young Adult", "Adult", "Middle Grade"];
   const plural = (n) => n + (n === 1 ? " chapter" : " chapters");
   function plan() {
     const saved = read("sv_wheel_plan_" + bot, {}) || {}, has = (list, v, d) => (list.includes(v) ? v : d);
-    return { chapters: has(SIZES, saved.chapters, 3), words: has(LENGTHS, saved.words, 2600), genre: has(genres(), saved.genre, ""), audience: has(AGES, saved.audience, AGES[0]) };
+    return { chapters: has(SIZES, saved.chapters, 10), words: has(LENGTHS, saved.words, 2600), genre: has(genres(), saved.genre, ""), audience: has(AGES, saved.audience, AGES[0]) };
   }
   const setPlan = (change) => write("sv_wheel_plan_" + bot, { ...plan(), ...change });
   const genres = () => [...($("storyGenre")?.options || [])].map((o) => o.value).filter((g) => g && g !== "Other");
   function planPicker(now) {
     const p = plan(), pick = (id, label, items, cur) => `<div><label for="${id}">${label}</label><select id="${id}" class="field">${items.map(([v, n]) => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></div>`;
     return `<div class="bw-gkey" id="bwSizeName">How many chapters?</div>
-      <div class="bw-seg bw-three" role="radiogroup" aria-labelledby="bwSizeName">${SIZES.map((n) => `<button type="button" role="radio" aria-checked="${p.chapters === n}" class="${p.chapters === n ? "on" : ""}" data-size="${n}">${n}</button>`).join("")}</div>
+      <div class="bw-seg bw-four" role="radiogroup" aria-labelledby="bwSizeName">${SIZES.map((n) => `<button type="button" role="radio" aria-checked="${p.chapters === n}" class="${p.chapters === n ? "on" : ""}" data-size="${n}">${n}</button>`).join("")}</div>
       <div class="bw-two">${pick("bwWords", "Chapter length", LENGTHS.map((n) => [n, "About " + n.toLocaleString() + " words"]), p.words)}
       ${now ? "" : pick("bwGenre", "Genre", [["", "This bot's usual"], ...genres().map((g) => [g, g])], p.genre) + pick("bwAge", "Written for", AGES.map((a) => [a, a]), p.audience)}</div>`;
   }
@@ -147,7 +147,7 @@
   function stoppedCard(u) {
     const total = u.chapters || 3, why = u.moved || (u.working ? "It is writing now." : u.reason || "It stopped part way.");
     const next = u.moved ? "You can only set it aside. A copy of its chapters is kept."
-      : u.working ? "" : u.resume_at ? "The free bots are ready again " + at(u.resume_at) + ". Tap Carry on after that." : "Tap Carry on and it starts from where it got to.";
+      : u.working ? "" : u.resume_at ? "The bot carries on by itself after " + at(u.resume_at) + "." : "Tap Carry on and it starts from where it got to.";
     return `<div class="bw-summary"><b>${nameOf(u.bot)}: ${esc(u.title)}</b><p class="small">${u.chapters_written} of ${plural(total)} done. ${esc(why)} ${next}</p><div class="toolbar">${u.moved ? "" : `<button type="button" class="btn secondary" data-carry="${esc(u.run_id)}" data-carry-bot="${esc(u.bot)}">${u.working ? "Watch it" : "Carry on"}</button>`}${u.working ? "" : `<button type="button" class="btn ghost" data-aside="${esc(u.run_id)}" data-carry-bot="${esc(u.bot)}">Set aside</button>`}</div></div>`;
   }
   async function setAside(id, run) {
