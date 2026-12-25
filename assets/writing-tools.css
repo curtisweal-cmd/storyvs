@@ -90,3 +90,11 @@ button.strip-c{min-height:44px;border-width:0 0 0 1px;border-radius:0;background
 .story-menu .auto-list.ch-list{max-height:52dvh}.story-menu .ch-list li{display:block;padding:0}
 .story-menu .ch-list button{display:flex;align-items:baseline;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:14px 0;border:0;background:none;color:var(--text);font-size:16px;text-align:left}.ch-list span{flex:none}
 .cut-bar button[data-ok]{min-width:52px;background:none;border-color:var(--line)}
+/* Chapter headings in their own bold lettering, on the writing page and the reading page */
+.ws-page{position:relative}.ch-signs{position:absolute;overflow:hidden;pointer-events:none}
+.ch-mirror{position:absolute;top:0;left:0;height:0;overflow:hidden;visibility:hidden;box-sizing:border-box;border:0;white-space:pre-wrap;pointer-events:none}
+.ch-sign{position:absolute;left:14px;right:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;color:#3a0f5e;text-align:center;font-family:'SV Title','SV Serif',Georgia,serif;font-weight:700}
+.ch-sign.away{visibility:hidden}.ch-sign b{font-size:34px;line-height:1.1;font-weight:700}.ch-sign span{max-width:100%;overflow:hidden;font-size:22px;line-height:1.15;white-space:nowrap;text-overflow:ellipsis}.ch-sign span.long{font-size:17px;white-space:normal}
+.ch-sign.tight{flex-direction:row;gap:8px}.ch-sign.tight b{flex:none;font-size:26px}.ch-sign.tight span{font-size:18px}
+.reader-body p.ch-head{margin:1.3em 0 .7em!important;text-align:center!important;text-indent:0!important;font:700 1.75em/1.2 'SV Title','SV Serif',Georgia,serif;color:var(--gold-bright)}
+#write #pageName{font-family:'SV Title','SV Serif',Georgia,serif;font-size:32px;font-weight:700;line-height:1.05;letter-spacing:0;color:#3a0f5e}#write #pageName.long{font-size:25px}#write #pageName.longer{font-size:19px}

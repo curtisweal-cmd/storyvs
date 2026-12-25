@@ -9,7 +9,10 @@ const TIME_MOVES=/^\s*(?:(?:early|late|later)\b[^.]{0,30}\b(?:morning|day|night|
 const countWords=t=>(t.match(/\S+/g)||[]).length;
 
 // Places where the story may be cut, with how good each one is (lower is better).
-function chapterStops(text,from,to){
+// "loose" is for text with few full stops or capitals, as when a story is spoken into the phone: then the end of
+// any paragraph will do, and inside a very long one, any sentence end or a gap before a joining word.
+const JOINING=/^(?:and then|then|so then|after that|later|when|suddenly|meanwhile|but|so)\b/i;
+function chapterStops(text,from,to,loose){
  const lines=[];let at=from;for(const line of text.slice(from,to).split('\n')){if(line.trim())lines.push({at,end:at+line.length,line});at+=line.length+1}
  const stops=[];let words=0;
  lines.forEach((l,i)=>{
@@ -21,12 +24,23 @@ function chapterStops(text,from,to){
     if(straight%2||open>0||/(?:^|[\s(])(?:Mr|Mrs|Ms|Dr|St|Prof|Sr|Jr|Mt|vs|\p{Lu})\.$/u.test(before)||/(?:\*\*|__)/.test(before)&&((before.match(/\*\*/g)||[]).length%2||(before.match(/__/g)||[]).length%2))continue;
     stops.push({at:l.at+before.length,words:words+countWords(before),cost:.6});
    }
+   if(loose){
+    let count=0,since=0;
+    for(const m of l.line.matchAll(/(\S+)(\s+)(?=\S)/g)){
+     count++;since++;const ended=SENTENCE_END.test(m[1])&&!/^(?:Mr|Mrs|Ms|Dr|St|Prof|Sr|Jr|Mt|vs|\p{L})\.$/u.test(m[1]),end=m.index+m[1].length,join=!ended&&JOINING.test(l.line.slice(end+m[2].length,end+m[2].length+20));
+     if(!ended&&!join&&since<40)continue;
+     const before=l.line.slice(0,end);if((before.match(/\*\*/g)||[]).length%2||(before.match(/__/g)||[]).length%2)continue;
+     stops.push({at:l.at+end,words:words+count,cost:ended?.7:join?1:1.6});since=0;
+    }
+   }
   }
   words+=n;const next=lines[i+1];if(!next||SCENE_LINE.test(next.line))return;
   if(SCENE_LINE.test(l.line)){if(i)stops.push({at:l.end,words,cost:-.15});return}
+  if(loose){stops.push({at:l.end,words,cost:SENTENCE_END.test(l.line.trimEnd())?.3:.5});return}
   if(!SENTENCE_END.test(l.line.trimEnd())||/^\s*\p{Ll}/u.test(next.line)||/^\s*(?:[-•]|\d+[.)])\s/.test(next.line))return;
   stops.push({at:l.end,words,cost:(TIME_MOVES.test(next.line)?.05:.25)+(SPEECH.test(l.line)||SPEECH.test(next.line)?.25:0)});
  });
+ if(loose)stops.sort((a,b)=>a.at-b.at);
  return {stops,words};
 }
 // The set of stops that keeps every chapter near the wanted length and prefers the ends of scenes.
@@ -37,7 +51,7 @@ function pickStops(stops,total,size){
   let score=Infinity,prev=0;
   for(let i=j-1;i>=0;i--){
    const len=all[j].words-all[i].words;if(len>size*3&&score<Infinity)break;
-   const s=best[i].score+(len/size-1)**2+(len<size*.5?10:0)+all[j].cost;if(s<score){score=s;prev=i}
+   const s=best[i].score+(len/size-1)**2+(len<size*.5?10:0)+(i===0&&j===all.length-1?2:0)+all[j].cost;if(s<score){score=s;prev=i}
   }
   best.push({score,prev});
  }
@@ -50,7 +64,11 @@ function planChapters(text,size){
  const marks=[...new Set(starts)],picked=[];
  marks.forEach((from,i)=>{
   const head=CHAPTER_LINE.test(text.slice(from).split('\n',1)[0])||OTHER_HEADING.test(text.slice(from).split('\n',1)[0]),body=head?from+(text.slice(from).split('\n',1)[0].length):from;
-  const {stops,words}=chapterStops(text,body,marks[i+1]??text.length);picked.push(...pickStops(stops,words,size));
+  const {stops,words}=chapterStops(text,body,marks[i+1]??text.length);let found=pickStops(stops,words,size);
+  // Far too long a piece left over means there were no good places, so look again and take the next best.
+  const cuts=[0,...found.map(p=>p.words),words];
+  if(words>=size*1.4&&(!found.length||cuts.some((w,k)=>k&&w-cuts[k-1]>size*2)))found=pickStops(chapterStops(text,body,marks[i+1]??text.length,true).stops,words,size);
+  picked.push(...found);
  });
  let out='',done=0;const style=chapterStyle(text);
  for(const p of picked){
@@ -67,7 +85,7 @@ function planChapters(text,size){
  const body=(from,to)=>next.slice(from,to).split('\n').filter(l=>l.trim()&&!SCENE_LINE.test(l)).join('\n').trim();
  const lead0=body(0,now[0]?.at??next.length);if(lead0)list.push({name:$('chapterTitle').value.trim()||'Chapter 1',text:lead0,fresh:false});
  for(const c of now)list.push({name:c.line.trim(),text:body(c.at+c.line.length,now[k+1]?.at??next.length),fresh:isNew[k++]});
- return {text:next,added:picked.length,renumbered:old.some(o=>!next.includes(o.line)) ,list:list.map(c=>({name:c.name,fresh:c.fresh,words:countWords(c.text),start:c.text.split('\n',1)[0]}))};
+ return {text:next,added:picked.length,firstNew:isNew.indexOf(true),renumbered:old.some(o=>!next.includes(o.line)) ,list:list.map(c=>({name:c.name,fresh:c.fresh,words:countWords(c.text),start:c.text.split('\n',1)[0]}))};
 }
 
 function autoChapters(){
@@ -95,7 +113,10 @@ function autoChapters(){
   if(b?.dataset.act==='shorter'){size=Number(b.dataset.next);show();return}
   if(e.target!==back&&!b?.dataset.act)return;back.remove();if(b?.dataset.act!=='go')return;
   if(ta.value!==text||ta.readOnly){showToast('The story changed, so nothing was added. Open Auto chapters again.');return}
-  setBody(plan.text);showToast(plan.added+(plan.added===1?' chapter break':' chapter breaks')+' added. The Undo arrow takes '+(plan.added===1?'it':'them')+' out.');
+  setBody(plan.text);
+  // The breaks land far down the page, so go to the first new one. Otherwise it looks as if nothing happened.
+  const head=chapterLines(plan.text)[plan.firstNew];if(head){goToChapter(head.at);$('storyBody').scrollTop-=90}
+  showToast(plan.added+(plan.added===1?' chapter':' chapters')+' added. This is the first new one. The Undo arrow takes '+(plan.added===1?'it':'them')+' out.');
  });
  back.addEventListener('keydown',e=>{if(e.key==='Escape')back.remove()});
  show();document.body.append(back);back.querySelector('.bw-chip.on').focus({preventScroll:true});
@@ -126,4 +147,73 @@ function chapterList(){
  });
  back.addEventListener('keydown',e=>{if(e.key==='Escape')back.remove()});
  document.body.append(back);back.querySelector('button').focus({preventScroll:true});
+}
+
+/* ---- Chapter headings in their own bold lettering ----
+   A writing box can only show one kind of letter. So the heading is drawn over its line in the title font, and a hole in
+   the box hides the plain one below it. The story's text is not touched, and the plain line is back while the cursor is on it. */
+const headingShown=line=>{const t=line.replace(/^[\s#*_]+|[\s*_]+$/g,''),m=t.match(CHAPTER_LINE);if(!m)return null;const n=(m[1]+m[2]).length;return {top:t.slice(0,n),name:t.slice(n).replace(/^\s*[:.|\-–—]+\s*/,'').trim()}};
+{
+const ta=$('storyBody'),page=ta.parentElement,layer=document.createElement('div'),strip=document.createElement('div'),mirror=document.createElement('div');
+layer.className='ch-signs';layer.setAttribute('aria-hidden','true');mirror.className='ch-mirror';mirror.setAttribute('aria-hidden','true');layer.append(strip);page.append(layer,mirror);
+let signs=[],drawn=null,timer=null,frame=0,tall=0;
+function place(){
+ frame=0;const top=ta.scrollTop,h=ta.clientHeight;strip.style.transform='translateY('+-top+'px)';
+ const holes=signs.filter(s=>!s.away&&s.y+s.h>top&&s.y<top+h).map(s=>[Math.max(0,s.y-top),s.y+s.h-top]);
+ const mask=holes.length?'linear-gradient('+holes.map(([a,b])=>'#000 '+a+'px,#0000 '+a+'px,#0000 '+b+'px,#000 '+b+'px').join(',')+')':'';
+ if(ta.dataset.mask!==mask){ta.dataset.mask=mask;ta.style.webkitMaskImage=ta.style.maskImage=mask}
+}
+function caret(){
+ const on=document.activeElement===ta,a=ta.selectionStart,b=ta.selectionEnd;let moved=false;
+ for(const s of signs){const away=on&&a<=s.to&&b>=s.at;if(away!==s.away){s.away=away;s.el.classList.toggle('away',away);moved=true}}
+ if(moved)place();
+}
+const heads=text=>{const out=[];let at=0;for(const line of text.split('\n')){const show=/chapter/i.test(line)&&line.length<140&&headingShown(line);if(show)out.push({at,line,show});at+=line.length+1}return out};
+function draw(){
+ clearTimeout(timer);timer=null;const text=ta.value;if(!ta.clientWidth)return;
+ const c=getComputedStyle(ta),look=[c.fontFamily,c.fontSize,c.fontWeight,c.lineHeight,c.textAlign,c.hyphens,c.padding,ta.clientWidth].join('|');
+ Object.assign(layer.style,{top:ta.offsetTop+'px',left:ta.offsetLeft+'px',width:ta.clientWidth+'px',height:ta.clientHeight+'px'});tall=ta.scrollHeight;
+ if(drawn&&drawn.text===text&&drawn.look===look){caret();place();return}
+ drawn={text,look};signs=[];strip.replaceChildren();const list=heads(text);
+ if(list.length){
+  for(const k of ['fontFamily','fontSize','fontWeight','fontStyle','lineHeight','letterSpacing','wordSpacing','textAlign','textIndent','hyphens','paddingTop','paddingRight','paddingBottom','paddingLeft','overflowWrap','wordBreak','tabSize'])mirror.style[k]=c[k];
+  mirror.style.width=ta.clientWidth+'px';
+  // What follows the last heading can't move the ones above it, so it is left out.
+  const parts=[],marks=[];let from=0;
+  for(const h of list){const span=document.createElement('span');span.textContent=h.line;parts.push(text.slice(from,h.at),span);marks.push(span);from=h.at+h.line.length}
+  mirror.replaceChildren(...parts);
+  const row=parseFloat(c.lineHeight)||parseFloat(c.fontSize)*1.7,base=mirror.getBoundingClientRect().top;
+  list.forEach((h,i)=>{
+   const r=marks[i].getClientRects(),first=r[0],last=r[r.length-1];if(!first)return;
+   const y=(first.top+first.bottom)/2-base-row/2,end=(last.top+last.bottom)/2-base+row/2,to=h.at+h.line.length;
+   const above=h.at===0||/\n[ \t]*\n$/.test(text.slice(Math.max(0,h.at-40),h.at))?row*.45:0,below=/^\n[ \t]*(?:\n|$)/.test(text.slice(to,to+40))?row*.45:0;
+   const el=document.createElement('div'),b=document.createElement('b');el.className='ch-sign'+(above+below+end-y<row*1.8?' tight':'');
+   el.style.top=y-above+'px';el.style.height=end-y+above+below+'px';b.textContent=h.show.top;el.append(b);
+   if(h.show.name){const i=document.createElement('span');i.textContent=h.show.name;if(h.show.name.length>26)i.className='long';el.append(i)}
+   strip.append(el);signs.push({el,at:h.at,to,y,h:end-y,top:y-above,away:false});
+  });
+  mirror.replaceChildren();
+ }
+ caret();place();
+}
+const soon=(wait=60)=>{clearTimeout(timer);timer=setTimeout(draw,wait)};
+ta.addEventListener('scroll',()=>{frame||=requestAnimationFrame(place)},{passive:true});
+ta.addEventListener('input',()=>{
+ // Measuring a long story takes a moment, so while typing the headings below only move by as much as the page grew.
+ const text=ta.value,old=drawn?.text,at=ta.selectionEnd,grew=text.length-(old?.length??0),list=old===undefined?[]:heads(text);
+ const same=old!==undefined&&list.length===signs.length&&list.every((h,i)=>h.line===old.slice(signs[i].at,signs[i].to)&&h.at===signs[i].at+(h.at>=at?grew:0));
+ if(!same){draw();return}
+ const by=ta.scrollHeight-tall;tall+=by;drawn.text=text;drawn.look='';
+ list.forEach((h,i)=>{const s=signs[i];if(h.at>=at){s.y+=by;s.top+=by;s.el.style.top=s.top+'px'}s.at=h.at;s.to=h.at+h.line.length});
+ caret();place();soon(700);
+});
+for(const ev of ['focus','blur','keyup','pointerup','select'])ta.addEventListener(ev,caret);document.addEventListener('selectionchange',caret);
+new ResizeObserver(()=>soon()).observe(ta);new MutationObserver(l=>{if(ta.dataset.look!==(ta.dataset.look=ta.className+ta.style.fontFamily+ta.style.fontSize+ta.style.lineHeight+ta.style.textAlign))soon()}).observe(ta,{attributes:true,attributeFilter:['style','class']});
+document.fonts?.addEventListener('loadingdone',()=>{drawn=null;soon()});
+// Opening a story or restoring a version sets the text without an event, but always refreshes the strip above the page.
+const stripBase=refreshWriteStrip;refreshWriteStrip=function(w){stripBase(w);if(drawn?.text!==ta.value)soon()};
+const goBase=go;go=function(...a){goBase(...a);soon()};
+soon();
+// The reading page gets the same lettering.
+const readerBase=buildReader;buildReader=function(s){readerBase(s);for(const p of document.querySelectorAll('#readBody p'))if(p.textContent.length<140&&headingShown(p.textContent))p.classList.add('ch-head')};
 }
