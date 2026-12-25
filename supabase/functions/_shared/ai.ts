@@ -657,7 +657,8 @@ export async function generate(
   // With no paid backup, or none left this month, the batch waits for the free bots to come back.
   if ((capReached || (!paid.length && free.length)) && !args.only) {
     const back = free.length ? Math.min(...free.map((a) => rest[a.bot] || 0)) : nextUtcDay();
-    if (back > Date.now() + 15 * MINUTE) throw new BotsPaused(back);
+    // The daily refill counts however near it is. Anything else that short is only a busy bot.
+    if (back > Date.now() + 15 * MINUTE || back === nextUtcDay()) throw new BotsPaused(back);
   }
   throw new Error("All AI providers failed: " + (errors.join(" | ") || "every bot is resting or has no key"));
 }
