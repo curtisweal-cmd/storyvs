@@ -30,6 +30,7 @@ import {
 import { isPaidWriter, PAID_WRITERS } from "../_shared/cloudflare.ts";
 import { applyEdits, CHAPTER_TARGET, CRAFT_GUIDE, EDIT_FORMAT, PLAN_GUIDE, withoutEditMarks, withoutTitle } from "../_shared/craft.ts";
 import { FIRST_WRITER, LAST_WRITERS, botLabel, isWriter, team, WRITERS } from "../_shared/writers.ts";
+import { decideChapters, isApprovalRecord } from "../_shared/decide.ts";
 import { seriesNote } from "../_shared/series.ts";
 import { getConfig } from "../_shared/config/chapterLengthConfig.ts";
 import chapterLengthConfig from "../_shared/config/chapter-length.config.json" with { type: "json" };
@@ -475,15 +476,17 @@ async function runStep(req: Request): Promise<Response> {
       // The Approvals list. Read only, and only batches held for this signed-in owner,
       // which is the same ownership check story-bot-decision makes.
       if (asked.action === "list") {
-        const { data, error } = await admin.from("bot_batches").select("*")
+        const { data: heldRows, error } = await admin.from("bot_batches").select("*")
           .in("status", ["reviewed", "blocked"])
           .in("review_state", ["awaiting_approval", "owner_rejected"])
           .eq("working_state->>user_id", signedIn.user.id)
           .limit(100);
+        // The short record of an approval that is on its way is not a batch to decide on.
+        const data = (heldRows || []).filter((row: Record<string, unknown>) => !isApprovalRecord(row.idempotency_key));
         if (error) return json({ error: "Could not read the approval queue: " + error.message }, 500);
         // Everything written so far in batches that are not finished, so the owner can read it at any time. Reading changes nothing.
         const { data: unfinished, error: readError } = await admin.from("bot_batches")
-          .select("batch_id,bot_id,status,blocked_reason,started_at,start_chapter,title:working_state->>title,written:working_state->written,draft:working_state->>draft,best_draft:working_state->>best_draft")
+          .select("batch_id,bot_id,status,blocked_reason,started_at,start_chapter,title:working_state->>title,story_id:working_state->>story_id,written:working_state->written,draft:working_state->>draft,best_draft:working_state->>best_draft")
           .in("status", ["running", "blocked", "skipped"]).neq("review_state", "owner_rejected")
           .not("working_state", "is", null)
           .order("started_at", { ascending: false }).limit(20);
@@ -494,12 +497,18 @@ async function runStep(req: Request): Promise<Response> {
           const draft = String(row.draft || row.best_draft || "").trim();
           return {
             batch_id: row.batch_id, bot_id: row.bot_id, status: row.status, reason: row.blocked_reason || null,
-            started_at: row.started_at, title: String(row.title || "Untitled novel"),
+            started_at: row.started_at, title: String(row.title || "Untitled novel"), story_id: Number(row.story_id) || null,
             chapters: done.map((chapter) => ({ number: Number(chapter.number), title: String(chapter.title || ""), body: String(chapter.body || "") })),
             draft: draft ? { number: Number(row.start_chapter || 1) + done.length, body: draft } : null,
           };
         }).filter((row: { chapters: unknown[]; draft: unknown }) => row.chapters.length || row.draft);
-        return json({ batches: data || [], reading });
+        // Batches decided on in full that still hold turned down words, so they can be read or approved after all.
+        const { data: decidedRows, error: decidedError } = await admin.from("bot_batches")
+          .select("batch_id,bot_id,started_at,title:working_state->>title,story_id:working_state->>story_id,decided:working_state->decided")
+          .eq("status", "approved").not("working_state->decided", "is", null).order("started_at", { ascending: false }).limit(20);
+        if (decidedError) console.warn("The decided chapters could not be read:", decidedError.message);
+        // `decide` tells the app that this server takes a decision on one chapter.
+        return json({ batches: data, reading, decided: decidedRows || [], decide: true });
       }
       manualRun = String(asked.run_id || "").replace(/[^a-zA-Z0-9-]/g, "").slice(0, 40);
       if (asked.manual !== true || manualRun.length < 8) return json({ error: "Start a batch from the Approvals tab." }, 400);
@@ -550,7 +559,7 @@ async function runStep(req: Request): Promise<Response> {
       batch = existingBatch;
       const { error } = await admin.from("bot_batches").update({
         status: "running", error: null, blocked_reason: null, review_state: "pending",
-      }).eq("batch_id", batch.batch_id);
+      }).eq("batch_id", batch.batch_id).in("status", ["running", "blocked"]);
       if (error) throw new Error("Could not resume the batch: " + error.message);
     } else {
       const { data: waiting, error: waitingError } = await admin.from("bot_batches")
@@ -592,6 +601,11 @@ async function runStep(req: Request): Promise<Response> {
     const savedState = batchStateRow?.working_state && typeof batchStateRow.working_state === "object"
       ? batchStateRow.working_state as Record<string, unknown>
       : {};
+    // The owner decided on its chapters while this step was starting. There is nothing left to write.
+    if (savedState.stage === "awaiting_approval" || savedState.stage === "decided") {
+      await admin.from("bot_batches").update({ locked_until: null }).eq("batch_id", batch.batch_id);
+      return json({ bot, skipped: "already-ran", batch_id: batch.batch_id });
+    }
     // A batch saved by an older version has no pick, and carries on as it did.
     const pick = cleanPick((savedState.owner_pick || {}) as Record<string, unknown>);
     const CHAPTERS_PER_BATCH = pick.chapters;
@@ -1779,7 +1793,7 @@ Deno.serve(async (req) => {
       return json({ error: (error as Error).message }, 500);
     }
   }
-  const isRunAction = ["books", "status", "pause", "set_aside", "bots", "drop_bot", "keep_bot", "try_bot", "delete_check"].includes(String(body.action)) || body.background === true;
+  const isRunAction = ["books", "status", "pause", "set_aside", "bots", "drop_bot", "keep_bot", "try_bot", "delete_check", "decide"].includes(String(body.action)) || body.background === true;
   if (!isRunAction) return await runStep(req);
 
   // Starting, watching and pausing a run in the background: the signed-in owner only.
@@ -1788,6 +1802,10 @@ Deno.serve(async (req) => {
     if (!signedIn?.user || signedIn.user.id !== await ownerAccount()) return json({ error: "Not authorised." }, 401);
     if (body.action === "books") return json(await ownerBooks(signedIn.user.id));
     if (body.action === "bots") return json(await botsPage(signedIn.user.id));
+    if (body.action === "decide") {
+      const answer = await decideChapters(admin, signedIn.user.id, body);
+      return json(answer.body, answer.status);
+    }
     if (body.action === "delete_check") {
       const { error } = await admin.from("bot_checks").delete().eq("id", Number(body.id)).eq("user_id", signedIn.user.id);
       if (error) throw new Error("Could not delete that record: " + error.message);
@@ -1869,7 +1887,8 @@ Deno.serve(async (req) => {
       const { error: resumeError } = await admin.from("bot_batches").update({
         status: "running", review_state: "pending", error: null, blocked_reason: null, finished_at: null,
         working_state: { ...state, busy_count: 0, wait_until: null },
-      }).eq("batch_id", row.batch_id);
+      // Not over a decision the owner made on its chapters in this same moment.
+      }).eq("batch_id", row.batch_id).eq("status", row.status);
       if (resumeError) throw new Error("Could not restart the batch: " + resumeError.message);
     }
 
