@@ -23,16 +23,7 @@ jobs:
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Prepare site
-        run: |
-          mkdir -p _site
-          cp index.html _site/index.html
-          if [ -d assets ]; then cp -R assets _site/assets; fi
-          if [ -f manifest.webmanifest ]; then cp manifest.webmanifest _site/; fi
-          if [ -f service-worker.js ]; then cp service-worker.js _site/; fi
-          if [ -f sw.js ]; then cp sw.js _site/; fi
-          if [ -f favicon.svg ]; then cp favicon.svg _site/; fi
-          if [ -f app-icon.svg ]; then cp app-icon.svg _site/; fi
-          if [ -f favicon.ico ]; then cp favicon.ico _site/; fi
+        run: sh scripts/build-site.sh
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
