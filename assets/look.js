@@ -9,7 +9,9 @@ const stripSync=()=>{
 };
 // Long titles shrink to fit the strip before they are cut short.
 const fit=(el,size,least)=>{if(!el.clientWidth)return;do el.style.setProperty('--fit',size+'px');while(el.scrollWidth>el.clientWidth&&(size-=.5)>=least)};
-const fitStrip=()=>{fit($('storyTitle'),14.5,11)};
+// An iPhone zooms the page when a box with text under 16px is tapped, so there the title stays at 16.
+const iPhone=!!window.CSS?.supports?.('-webkit-touch-callout','none');
+const fitStrip=()=>{fit($('storyTitle'),iPhone?16:14.5,iPhone?16:11)};
 new ResizeObserver(fitStrip).observe(document.querySelector('.strip'));document.fonts?.ready.then(fitStrip);
 const stripBase=refreshWriteStrip;refreshWriteStrip=function(words){stripBase(words);stripSync();fitStrip()};
 for(const [id,ev] of [['chapterTitle','input'],['storyGenre','change']])$(id).addEventListener(ev,()=>refreshWriteStrip());
