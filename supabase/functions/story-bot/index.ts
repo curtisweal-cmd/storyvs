@@ -752,7 +752,7 @@ ${wheelText}`;
         };
         if (!savedState.plan_draft) {
         const planResult = await generate(
-          { system: PLANNER_SYSTEM, prompt: planPrompt, maxTokens: 4000, temperature: 0.9, lead, rest, budgetMs: 85000, attemptMs: 55000 },
+          { system: PLANNER_SYSTEM, prompt: planPrompt, maxTokens: 4000, temperature: 0.9, lead, rest, gemini: "first", ...PROSE_TIME },
           "story-bot:plan",
           400,
         );
@@ -861,7 +861,7 @@ Revise the plan to address the review's specific problems. Make the dramatic que
 
 Return ONLY valid JSON with: title, blurb, premise, setting, hero, conflict, characters (array of named characters with roles and wants), chapters (${objectWord(CHAPTERS_PER_BATCH)} with number, title, goal and beats), world, continuity, pov, tense and audience.`;
           const revised = await generate(
-            { system: PLANNER_SYSTEM, prompt: revisionPrompt, maxTokens: 4000, temperature: 0.65, lead, rest, budgetMs: 85000, attemptMs: 55000 },
+            { system: PLANNER_SYSTEM, prompt: revisionPrompt, maxTokens: 4000, temperature: 0.65, lead, rest, gemini: "first", ...PROSE_TIME },
             "story-bot:plan-revision",
             400,
           );
@@ -1005,7 +1005,7 @@ Return ONLY JSON with: chapters (${objectWord(CHAPTERS_PER_BATCH)} with number, 
 Each chapter must have a distinct purpose, escalate cause-and-effect and avoid repeating earlier scenes.
 Do not change the established title, genre, premise, characters, point of view, tense, audience or book length.`;
       const generated = await generate(
-        { system: PLANNER_SYSTEM, prompt: continuationPrompt, maxTokens: 3000, temperature: 0.75, lead, rest, budgetMs: 85000, attemptMs: 55000 },
+        { system: PLANNER_SYSTEM, prompt: continuationPrompt, maxTokens: 3000, temperature: 0.75, lead, rest, gemini: "first", ...PROSE_TIME },
         `story-bot:${bot}:continuation-plan`,
         250,
       );
@@ -1087,7 +1087,7 @@ ${JSON.stringify(currentPlan, null, 2)}
 
 Revise ONLY the outlines of the next ${chapterWord(CHAPTERS_PER_BATCH)} and the continuity. Keep the established characters, premise, genre, POV, tense, audience and book length unchanged. Address the review findings directly. Make each chapter goal distinct, causal and escalating; preserve unresolved threads and do not repeat scenes from the existing manuscript. Return ONLY JSON with chapters (${objectWord(CHAPTERS_PER_BATCH)} with number, title, goal and beats) and continuity${cast.length ? "" : ", and keep the characters array as it is"}.`;
       const revised = await generate(
-        { system: PLANNER_SYSTEM, prompt: revisionPrompt, maxTokens: 3000, temperature: 0.6, lead, rest, budgetMs: 85000, attemptMs: 55000 },
+        { system: PLANNER_SYSTEM, prompt: revisionPrompt, maxTokens: 3000, temperature: 0.6, lead, rest, gemini: "first", ...PROSE_TIME },
         `story-bot:${bot}:continuation-plan-revision`,
         250,
       );
