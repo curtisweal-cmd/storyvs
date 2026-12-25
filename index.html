@@ -370,7 +370,7 @@ h1,h2,h3,h4{font-weight:600}
 <p id="acctPending" class="small">Checking your account…</p>
 <form id="acctOut" style="display:none" onsubmit="event.preventDefault();acctSubmit()">
 <div class="tabs"><button type="button" class="tabbtn on" id="tabLogin" onclick="acctTab('login')">Log in</button><button type="button" class="tabbtn" id="tabSignup" onclick="acctTab('signup')">Create account</button></div>
-<div id="nameWrap" style="display:none"><label>Creator name</label><input class="field" id="acctName" placeholder="What should we call you?" autocomplete="nickname"></div>
+<div id="nameWrap" style="display:none"><label>Creator name</label><input class="field" id="acctName" placeholder="What should we call you?" autocomplete="nickname"><p class="small">Storyvs is by invitation only right now. Use the email you were invited with.</p></div>
 <label>Email</label><input class="field" id="acctEmail" type="email" placeholder="you@example.com" autocomplete="email">
 <label>Password</label><input class="field" id="acctPass" type="password" placeholder="At least 8 characters" autocomplete="current-password">
 <button class="btn" id="acctBtn" type="submit" style="width:100%">Log in</button>
@@ -1346,9 +1346,10 @@ if(window.speechSynthesis)window.speechSynthesis.onvoiceschanged=()=>initReadSet
 let acctMode='login';
 function myName(){return $('displayName').value.trim()||me?.user_metadata?.name||(me?.email||'').split('@')[0]||'A creator'}
 function acctTab(m){acctMode=m;$('tabLogin').classList.toggle('on',m==='login');$('tabSignup').classList.toggle('on',m==='signup');$('nameWrap').style.display=m==='signup'?'block':'none';$('acctBtn').textContent=m==='signup'?'Create account':'Log in';$('acctPass').autocomplete=m==='signup'?'new-password':'current-password'}
-function showConfirmHelp(message){
+function showConfirmHelp(message,resend=true){
  const panel=$('confirmHelp'),label=$('confirmHelpText');
  if(label&&message)label.textContent=message;
+ $('resendConfirmBtn').style.display=resend?'':'none';
  if(panel)panel.style.display='block';
 }
 function hideConfirmHelp(){if($('confirmHelp'))$('confirmHelp').style.display='none'}
@@ -1405,6 +1406,9 @@ async function acctSubmit(){if(!sb){showToast('Supabase is not connected.');retu
    showToast('Please confirm your email before logging in.');
   }else if(code==='invalid_credentials'||/invalid login credentials/i.test(message)){
    showToast('Email or password did not match. If this is a new account, use Create account or resend its confirmation email.');
+  }else if(acctMode==='signup'&&/database error saving new user|invitation only/i.test(message)){
+   // The database turned the new account down. It only says why in its own log.
+   showConfirmHelp('No account was made. Storyvs is by invitation only right now, so use the exact email you were invited with, or ask for an invitation.',false);
   }else showToast(message||'Account request failed.');
  }finally{btn.disabled=false;btn.textContent=acctMode==='signup'?'Create account':'Log in'}}
 async function logout(){if(sb)await sb.auth.signOut();me=null;cloud=[];cloudIdeas=[];cloudArts=[];renderAcct();renderHome();renderStories();renderIdeas();renderArts();showToast('Logged out.')}
@@ -2063,10 +2067,10 @@ async function adminLoad(){$('adminBody').innerHTML='<p class="small">Loading…
   sb.from('ideas').select('*').order('created_at',{ascending:false}).limit(300),
   sb.from('art').select('*').order('created_at',{ascending:false}).limit(300),
   sb.from('purchases').select('*').order('created_at',{ascending:false}).limit(300)]);
- const [pl,lg]=await Promise.all([sb.from('storyverse_subscriptions').select('user_id,status,current_period_end').limit(500),sb.from('story_log').select('*').order('id',{ascending:false}).limit(300)]);
+ const [pl,lg,iv]=await Promise.all([sb.from('storyverse_subscriptions').select('user_id,status,current_period_end').limit(500),sb.from('story_log').select('*').order('id',{ascending:false}).limit(300),sb.rpc('admin_invites')]);
  const err=[pr,wa,st,id,ar,pu].find(r=>r.error);
  if(err){$('adminBody').innerHTML='<div class="notice">Could not load admin data: '+escapeHtml(err.error.message)+'</div>';return}
- adminData={profiles:pr.data,wallets:wa.data,stories:st.data,ideas:id.data,art:ar.data,purchases:pu.data,plus:pl.error?null:pl.data,log:lg.error?[]:lg.data,views:{}};
+ adminData={profiles:pr.data,wallets:wa.data,stories:st.data,ideas:id.data,art:ar.data,purchases:pu.data,plus:pl.error?null:pl.data,log:lg.error?[]:lg.data,invites:iv.error?null:iv.data,inviteError:iv.error,views:{}};
  try{const vw=await sb.from('story_views').select('story_id,viewed_at').order('viewed_at',{ascending:false}).limit(5000);if(!vw.error)(vw.data||[]).forEach(v=>{const o=adminData.views[v.story_id]||(adminData.views[v.story_id]={n:0,last:v.viewed_at});o.n++})}catch(e){}
  adminRender()}
 function adminTab(t){adminAt=t;document.querySelectorAll('#adminTabs .tabbtn').forEach(b=>b.classList.toggle('on',b.dataset.at===t));adminRender()}
@@ -2083,8 +2087,8 @@ function adminRender(){const approvals=adminAt==='approvals',rewards=adminAt==='
   const tile=(n,l,t)=>`<button type="button" class="card admin-tile" onclick="adminTab('${t}')"><span class="bignum">${n}</span><span class="small">${l} ›</span></button>`;
   b.innerHTML=`<div class="admin-tiles">${tile(d.profiles.length,'People','people')}${tile(d.stories.length,'Stories','stories')}${tile(cr,'Credits people hold','people')}${tile(salesTotal(real),'Sales, real money','sales')}${tile(tests,'Test purchases','sales')}${tile(recoveryCopies().length,'Recovery copies','recovery')}</div>${aBtn('↻ Refresh','adminLoad()')}`;return}
  if(adminAt==='activity'){const rows=activityItems();b.innerHTML=rows.length?rows.slice(0,80).map(x=>aRow(x.what,x.who+' · '+new Date(x.at).toLocaleString(),x.btn)).join(''):'<div class="empty">Nothing has happened yet.</div>';return}
- if(adminAt==='people'){b.innerHTML=d.profiles.length?d.profiles.map(p=>{const w=d.wallets.find(x=>x.user_id===p.id);const bal=w?w.balance:0,plus=plusKind(p.id);
-   return aRow(escapeHtml(p.name||'(no name)'),`${plus==='free'?'<b>Free Plus</b> · ':plus==='paid'?'<b>Paid Plus</b> · ':plus==='unknown'?'Plus could not load · ':''}${bal} credits · joined ${aDate(p.created_at)} · ${d.stories.filter(s=>s.user_id===p.id).length} stories`,aBtn('Give credits',`adminGiveCredits('${p.id}')`)+aBtn('Set credits',`adminCredits('${p.id}',${bal})`)+(plus==='free'?aBtn('Remove Plus',`adminPlus('${p.id}',false)`,1):plus==='none'?aBtn('Give Plus',`adminPlus('${p.id}',true)`):'')+aBtn('Credit history',`adminHistory('${p.id}')`))+`<div class="card" id="hist-${p.id}" hidden style="padding:4px 11px 8px"></div>`}).join(''):'<div class="empty">No profiles yet.</div>';return}
+ if(adminAt==='people'){b.innerHTML=inviteBox()+(d.profiles.length?d.profiles.map(p=>{const w=d.wallets.find(x=>x.user_id===p.id);const bal=w?w.balance:0,plus=plusKind(p.id);
+   return aRow(escapeHtml(p.name||'(no name)'),`${plus==='free'?'<b>Free Plus</b> · ':plus==='paid'?'<b>Paid Plus</b> · ':plus==='unknown'?'Plus could not load · ':''}${bal} credits · joined ${aDate(p.created_at)} · ${d.stories.filter(s=>s.user_id===p.id).length} stories`,aBtn('Give credits',`adminGiveCredits('${p.id}')`)+aBtn('Set credits',`adminCredits('${p.id}',${bal})`)+(plus==='free'?aBtn('Remove Plus',`adminPlus('${p.id}',false)`,1):plus==='none'?aBtn('Give Plus',`adminPlus('${p.id}',true)`):'')+aBtn('Credit history',`adminHistory('${p.id}')`))+`<div class="card" id="hist-${p.id}" hidden style="padding:4px 11px 8px"></div>`}).join(''):'<div class="empty">No profiles yet.</div>');return}
  if(adminAt==='stories'){b.innerHTML=d.stories.length?d.stories.map(s=>aRow(escapeHtml(s.title||'Untitled'),`${s.ai_generated?'✦ AI · ':''}${escapeHtml(s.author||aName(s.user_id))} · ${escapeHtml(s.genre||'')} · ${s.published?'Published':'Draft'} · ${aDate(s.updated_at)}${d.views[s.id]?` · 👁 ${d.views[s.id].n} reads, last ${new Date(d.views[s.id].last).toLocaleString()}`:' · 👁 0 reads'}`,
    aBtn(s.published?'Unpublish':'Publish',`adminPublish(${s.id},${!s.published})`)+aBtn('Delete',`adminDelete('stories',${s.id})`,1))).join(''):'<div class="empty">No stories yet.</div>';return}
  if(adminAt==='sales'){const real=d.purchases.filter(x=>!isTestSale(x));b.innerHTML=`<p class="small">Real money: <b>${salesTotal(real)}</b> from ${real.length} purchase${real.length===1?'':'s'}. Test purchases are marked and not counted.</p>`+(d.purchases.length?d.purchases.map(x=>aRow(`${escapeHtml(x.pack||'Credit pack')} · ${x.credits} credits`,`${isTestSale(x)?'<b>TEST</b> · ':''}${escapeHtml(aName(x.user_id))} · $${((x.amount||0)/100).toFixed(2)} ${escapeHtml((x.currency||'').toUpperCase())} · ${aDate(x.created_at)}`)).join(''):'<div class="empty">No purchases yet.</div>')}}
@@ -2146,6 +2150,34 @@ function plusKind(uid){if(!adminData.plus)return 'unknown';const x=adminData.plu
  return !x?'none':x.status==='beta'?'free':['active','trialing','past_due','unpaid','incomplete','paused'].includes(x.status)?'paid':'none'}
 async function adminHistory(uid){const box=$('hist-'+uid);if(!box)return;if(!box.hidden){box.hidden=true;return}box.hidden=false;box.innerHTML='<p class="small">Loading…</p>';
  try{box.innerHTML=await creditLines(uid)}catch(e){box.innerHTML='<p class="small">Could not load: '+escapeHtml(e.message)+'</p>'}}
+// Invitations. The database refuses a new account for any email that is not on this list.
+function needsUpdate(e){return e?.code==='PGRST202'?'the database update for this button has not been run yet.':e?.message||'please try again.'}
+function inviteBox(){
+ const list=adminData.invites,label={waiting:'Invited, no account yet',unconfirmed:'Account made, email not confirmed yet',joined:'Joined'};
+ return `<section class="profilebox"><h3 style="margin:0 0 4px">Invite a tester</h3><p class="small">Only people you invite can make an account.</p><form onsubmit="event.preventDefault();adminInvite()"><label for="inviteEmail">Their email</label><input class="field" id="inviteEmail" type="email" placeholder="friend@example.com" autocomplete="off" autocapitalize="none" required><button class="btn" type="submit" style="width:100%">Invite</button></form>${list?list.map((x,i)=>aRow(escapeHtml(x.email),`${label[x.status]||''} · ${aDate(x.invited_at)}`,x.status==='waiting'?aBtn('Send link',`sendInvite(${i})`)+aBtn('Remove',`adminUninvite(${i})`,1):'')).join(''):`<p class="small">Invitations could not load: ${escapeHtml(needsUpdate(adminData.inviteError))}</p>`}</section>`;
+}
+let inviteBusy=false;
+async function adminInvite(){
+ const email=$('inviteEmail').value.trim();if(inviteBusy||!email)return;inviteBusy=true;
+ try{
+  const {data,error}=await sb.rpc('admin_invite',{p_email:email});
+  if(error)throw error;if(!data)throw new Error('The database did not confirm the change.');
+  showToast(data+' is invited. Tap Send link to tell them.');await adminLoad();
+ }catch(e){console.warn('Invite:',e);showToast('Not invited: '+needsUpdate(e))}
+ finally{inviteBusy=false}
+}
+async function sendInvite(i){
+ const x=adminData.invites?.[i];if(!x)return;
+ const url=new URL('./?page=account',location.href).href,text='You are invited to test Storyvs, my story writing app. Open the link, tap Create account and use this email: '+x.email;
+ try{if(navigator.share)await navigator.share({title:'Storyvs invitation',text,url});else{await navigator.clipboard.writeText(text+' '+url);showToast('Invitation copied. Paste it in a message to them.')}}
+ catch(e){if(e?.name!=='AbortError')showToast('Could not share it. Send them this link: '+url)}
+}
+async function adminUninvite(i){
+ const x=adminData.invites?.[i];if(inviteBusy||!x||!confirm('Take back the invitation for '+x.email+'?'))return;inviteBusy=true;
+ try{const {error}=await sb.rpc('admin_uninvite',{p_email:x.email});if(error)throw error;showToast('Invitation removed.');await adminLoad()}
+ catch(e){console.warn('Invite:',e);showToast('Not removed: '+needsUpdate(e))}
+ finally{inviteBusy=false}
+}
 let plusBusy=false;
 async function adminPlus(uid,on){
  if(plusBusy)return;const name=aName(uid);
