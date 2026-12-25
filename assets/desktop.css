@@ -41,6 +41,19 @@
  .hm-map{align-content:center;gap:26px 0;padding:44px 34px}.hm-trail{inset:44px 34px;width:calc(100% - 68px);height:calc(100% - 88px)}
  .hm-map img{width:clamp(104px,10vw,138px);height:clamp(104px,10vw,138px);transition:transform .15s}.hm-map button:hover img{transform:scale(1.06)}.hm-map b{font-size:17px}
 
+ #home.visitor .hm-map{grid-column:1/-1}#home.visitor .hm-map{grid-template-columns:repeat(6,minmax(0,1fr))}#home.visitor .hm-trail{display:none}#home.visitor .hm-map button{padding-top:0}
+ .hm-welcome{width:min(640px,100%);padding:30px 34px 34px;border-width:2px;box-shadow:0 10px 30px #0009}
+ .page .hm-welcome h3{margin-bottom:12px;font-size:46px}.hm-welcome p{font-size:20px}
+ .hm-books:not([hidden]){display:block;grid-column:1/-1;min-width:0}
+ .hm-books-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}.page .hm-books-h h3{margin:0;font:700 30px/1.1 var(--fancy);color:#ffd970}
+ .hm-books-h .ws-link{min-height:44px;padding:0 18px;border:2px solid var(--cr-line);border-radius:10px;background:#150b3d;color:#ffe07a;font-weight:700}
+ .hm-row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:20px}
+ .hm-book{position:relative;min-width:0;aspect-ratio:3/4;padding:0;overflow:hidden;border:2px solid var(--cr-gold);border-radius:5px 12px 12px 5px;background:#120a35;box-shadow:0 5px 0 #07031c;transition:transform .15s}
+ .hm-book:hover{transform:translateY(-5px)}.hm-book:focus-visible{outline:3px solid #fff;outline-offset:3px}
+ .hm-book img{display:block;width:100%;height:100%;object-fit:cover}
+ .hm-book b{position:absolute;inset:auto 0 0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;padding:0 10px;margin:0 0 12px;font:700 18px/1.2 var(--fancy);color:#fff;text-align:center;overflow-wrap:anywhere;text-shadow:0 1px 3px #000}
+ .hm-book::after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(#0000,#04050af0);pointer-events:none}.hm-book b{z-index:1}
+
  /* Banners, lists and forms */
  html body .page .hero2,html body .page .hero2:is(.lib,.artc,.hub){min-height:270px;padding-left:46%;--fit:cover}
  html body .page .hero2.artc{--fit:46% auto;--at:0px}
@@ -66,3 +79,16 @@
  body:has(#write.active) .ws-tabs{width:30px;height:120px}body:has(#write.active) .ws-tabs button:first-child{width:30px;height:120px}
 }
 @media(min-width:1000px) and (max-width:1180px){body:has(#write.active) .ai-row button,body:has(#write.active) .ai-row .ai-play{flex-direction:column;gap:4px;font-size:13px!important}}
+
+/* Story tools stay open beside the page. assets/desktop.js adds ws-side. */
+@media(min-width:1100px){
+ body.ws-side:not(.ws-focus):has(#write.active) #write{--edge:400px;padding-left:400px!important}
+ body.ws-side .ws-drawer{left:0;top:76px;z-index:60;width:400px;box-shadow:none;transition:none}
+ body.ws-side.ws-focus .ws-drawer{display:none}
+ body.ws-side #wsShade,body.ws-side:has(#write.active) .ws-tabs{display:none!important}
+ body.ws-side:has(#write.active) .ws-page{margin-inline:20px}
+ body.ws-side:has(#write.active) .strip,body.ws-side .ws-status,body.ws-side .dock{padding-inline:20px}
+}
+@media(min-width:1100px) and (max-width:1599px){
+ body.ws-side .dock{grid-template-columns:minmax(0,1fr);gap:8px}
+}
