@@ -25,6 +25,7 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: latest
+          github-token: ${{ github.token }}
       - name: Live Edge Functions
         run: supabase functions list --project-ref "$PROJECT_REF" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Live secret names (names only, never values)
