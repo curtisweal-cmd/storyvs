@@ -160,6 +160,11 @@ console.log("\n35 the timers");{ENV.GOOGLE_PAID_PLAN="";
  console.log("\n43 $1 spent yesterday");reset();spent=100;spentAgo=26*3600000;await call2({background:true,new_book:true});b=await wait();ok("today has its own limit",b.status==="reviewed"&&deep().length>0);
  console.log("\n44 the paid writer is refused");reset();AI=async(who,p,q)=>/deepseek|glm-5/.test(q?.model||"")?{status:403,msg:"This model requires the Workers Paid plan"}:normal(who,p);await call2({background:true,new_book:true});b=await wait();ok("the free bots write instead",b.status==="reviewed"&&!/deepseek|glm$/.test(b.working_state.chapter_writers[1]));
  console.log("\n45 DeepSeek is down");reset();AI=async(who,p,q)=>/deepseek/.test(q?.model||"")?{status:500,msg:"busy"}:normal(who,p);await call2({background:true,new_book:true});b=await wait();ok("GLM writes instead and never checks itself",b.status==="reviewed"&&[1,2,3].every(n=>b.working_state.chapter_writers[n]==="glm")&&!checks.some(c=>c.writer===c.checker));
+ const marked=(f:(n:number)=>any)=>{let n=0;AI=async(who,p,q)=>/Review this chapter/.test(p)?{text:rev(f(n++))}:normal(who,p,q)};const run=async(f:(n:number)=>any)=>{reset();marked(f);await call2({background:true,new_book:true,chapters:1});const b=await wait();const c=b.working_state.review_summary.chapters[0];return{rewrites:c.rewrites,reviewScore:c.score}};
+ console.log("\n45b a good chapter by the paid writer");let ch=await run(n=>({score:[84,85,86][n]??86}));ok("gets one repair, and the first draft stays unless the new one is clearly better",ch.rewrites===1&&ch.reviewScore===84);
+ ch=await run(n=>({score:[82,88][n]??88}));ok("a clearly better repair is kept",ch.rewrites===1&&ch.reviewScore===88);
+ ch=await run(n=>n===0?{score:82,blocking:["Mara is dead in chapter 1"]}:{score:81});ok("a repair that clears a serious fault replaces the faulty draft",ch.rewrites===1&&ch.reviewScore===81);
+ ch=await run(n=>({score:[60,65,70,72][n]??72}));ok("a weak chapter still gets every repair",ch.rewrites===3);
  ENV.CLOUDFLARE_PAID_PLAN="no";ENV.GOOGLE_PAID_PLAN="yes";}
 // ---- Cover pictures and the money limits
 {await import("./fn/story-cover/index.ts");const realFrom=G.DB.from,realFetch=G.fetch;let rows:any[]=[],old=0,painted=0,broken=false;

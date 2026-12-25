@@ -27,6 +27,7 @@ import {
   randomizeMissingContext,
   type StoryContext,
 } from "../_shared/story-context.ts";
+import { PAID_WRITERS } from "../_shared/cloudflare.ts";
 import { applyEdits, CHAPTER_TARGET, CRAFT_GUIDE, EDIT_FORMAT, PLAN_GUIDE, withoutTitle } from "../_shared/craft.ts";
 import { FIRST_WRITER, LAST_WRITERS, botLabel, isWriter, team, WRITERS } from "../_shared/writers.ts";
 import { seriesNote } from "../_shared/series.ts";
@@ -106,6 +107,11 @@ const WRITER_MAX_TOKENS = Math.max(4500, Math.ceil(MAX_WORDS * 1.6));
 /** Repairs per chapter. If it still does not pass, the best draft is kept, flagged, and the batch goes on. */
 const MAX_REWRITES = BOT_LENGTH.max_rewrite_attempts;
 /** A whole chapter takes the best free writer over a minute, so it gets most of a step (150 s) before another bot is asked. */
+// Real test chapters on 25 December 2026: DeepSeek and GLM wrote better first drafts than their third repairs. The small
+// checking bots move a mark by five points either way, and each round of their notes added padding. So a chapter by a
+// paid writer that scores 80 or more gets one repair, for its worst problems only, and a new version has to be clearly better.
+const GOOD_DRAFT = 80, CLEARLY_BETTER = 3;
+const byPaidWriter = (ids: unknown[]) => ids.some(Boolean) && ids.filter(Boolean).every((id) => PAID_WRITERS.some((writer) => writer.id === id));
 const PROSE_TIME = { budgetMs: 135000, attemptMs: 105000 };
 const NOVEL_LENGTH_CHAPTERS = Number(env("BOT_NOVEL_LENGTH_CHAPTERS") || 12);
 const ABANDON_AFTER_HOURS = Number(env("BOT_ABANDON_AFTER_HOURS") || 72);
@@ -1262,24 +1268,27 @@ Return only the complete chapter prose.`;
         const problems = Array.isArray(review.findings?.problems)
           ? review.findings!.problems as Record<string, unknown>[]
           : [];
+        const goodDraft = byPaidWriter([draftWriter, ...draftWriters]) && score >= GOOD_DRAFT && !blocking.length;
         const notes = [
           `Editor's score: ${score}; verdict: ${verdict}.`,
           ...(tooShort ? [`The chapter has ${words} words; aim for about ${TARGET_WORDS} and at least ${ASK_AT_LEAST}, without padding. Add meaningful action, character decisions and consequences, not filler.`] : []),
           ...blocking.map((item) => String(item)),
-          ...problems.slice(0, 12).map((problem) =>
+          ...problems.slice(0, goodDraft ? 4 : 12).map((problem) =>
             `- ${String(problem.issue || "")} Fix: ${String(problem.fix || "")}`
           ),
         ].filter(Boolean).join("\n");
         // Remember the best draft so far, so a rewrite can improve it instead of starting over.
-        const isBest = !workingState.best_draft || (approved && !workingState.best_passed) || (approved === !!workingState.best_passed && score >= Number(workingState.best_score || 0));
+        const isBest = !workingState.best_draft || (approved && !workingState.best_passed) || (approved === !!workingState.best_passed && score >= Number(workingState.best_score || 0) + (byPaidWriter((workingState.best_writers || []) as unknown[]) ? CLEARLY_BETTER : 0))
+          || (workingState.best_blocked === true && !blocking.length && score >= Number(workingState.best_score || 0) - CLEARLY_BETTER);
         const best = isBest
-          ? { best_draft: draft, best_score: score, best_notes: notes, best_provider: kept.provider, best_writers: draftWriters, best_trimmed: trimmedWords, best_checker: kept.checker, best_passed: approved }
+          ? { best_draft: draft, best_score: score, best_notes: notes, best_provider: kept.provider, best_writers: draftWriters.length ? draftWriters : [draftWriter], best_trimmed: trimmedWords, best_checker: kept.checker, best_passed: approved, best_blocked: blocking.length > 0 }
           : {
             best_draft: workingState.best_draft, best_score: workingState.best_score, best_notes: workingState.best_notes,
             best_provider: workingState.best_provider, best_writers: workingState.best_writers, best_trimmed: workingState.best_trimmed,
-            best_checker: workingState.best_checker, best_passed: workingState.best_passed,
+            best_checker: workingState.best_checker, best_passed: workingState.best_passed, best_blocked: workingState.best_blocked,
           };
-        if (rewriteCount < MAX_REWRITES) {
+        const bestIsGood = byPaidWriter((best.best_writers || []) as unknown[]) && Number(best.best_score || 0) >= GOOD_DRAFT && best.best_blocked !== true;
+        if (rewriteCount < (bestIsGood ? 1 : MAX_REWRITES)) {
           return await saveCheckpoint({ ...workingState, ...best, stage: "rewrite", review_notes: notes }, {
             stage: "rewrite", chapter: number, score, verdict, blocking_count: blocking.length,
           });
@@ -1322,7 +1331,7 @@ Return only the complete chapter prose.`;
         draft_words: 0,
         rewrite_count: 0,
         review_notes: "",
-        best_draft: "", best_score: 0, best_notes: "", best_provider: "", best_writers: [], best_trimmed: 0, best_checker: "", best_passed: false,
+        best_draft: "", best_score: 0, best_notes: "", best_provider: "", best_writers: [], best_trimmed: 0, best_checker: "", best_passed: false, best_blocked: false,
       }, { stage: nextStage, chapter: number, chapter_approved: kept.passed, review_score: kept.score });
     }
 
@@ -1439,7 +1448,7 @@ ${EDIT_FORMAT}`;
       }, { writers: [...new Set([editWriter, target.provider, String(workingState.edit_by || "")])], chapter: target.number, excerpt: editText });
       // An edit is kept when it reaches the mark or beats the chapter it replaces.
       const editScore = Number(reReview.score || 0);
-      if (editScore < Math.min(CHAPTER_TARGET, Number(target.reviewScore || 0) + 1)
+      if (editScore < Math.min(CHAPTER_TARGET, Number(target.reviewScore || 0) + (byPaidWriter([target.provider]) ? CLEARLY_BETTER : 1))
           || (Array.isArray(reReview.blocking) && reReview.blocking.length)) {
         return await dropEdit(`edit scored ${Number(reReview.score || 0)} on re-review`);
       }
