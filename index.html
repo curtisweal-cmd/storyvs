@@ -285,9 +285,9 @@ h1,h2,h3,h4{font-weight:600}
 <link rel="stylesheet" href="./assets/hub.css?v=1">
 <link rel="stylesheet" href="./assets/magic.css?v=1">
 <link rel="stylesheet" href="./assets/bots-account.css?v=3">
-<link rel="stylesheet" href="./assets/game.css?v=1">
+<link rel="stylesheet" href="./assets/game.css?v=2">
 <link rel="stylesheet" href="./assets/crisp.css?v=2">
-<link rel="stylesheet" href="./assets/desktop.css?v=1">
+<link rel="stylesheet" href="./assets/desktop.css?v=2">
 </head>
 <body>
 <div class="app">
@@ -295,7 +295,7 @@ h1,h2,h3,h4{font-weight:600}
 
 <main>
 <section id="home" class="page"><h2 class="ws-sr">Home</h2>
-<div class="hm-top"><div class="hm-hero"><div class="hm-crest" aria-hidden="true"><svg viewBox="0 0 64 72"><path d="M32 2l28 8v26c0 18-12 28-28 34C16 64 4 54 4 36V10z"/></svg><b id="hmLevel">1</b></div><div class="hm-who"><b id="hmName">Guest</b><span id="hmRank"></span><div class="bar" aria-hidden="true"><i id="hmBar"></i></div><small id="hmNext"></small></div></div></div>
+<div class="hm-top"><div class="hm-welcome" id="hmWelcome" hidden><h3>Every writer has a world inside.</h3><p>Write your story, read others, and find people to build it with.</p><div class="hm-acts"><button type="button" class="btn hm-go" onclick="newStory()">Start writing</button><button type="button" class="btn secondary" onclick="go('settings')">Log in or join</button></div></div><div class="hm-hero"><div class="hm-crest" aria-hidden="true"><svg viewBox="0 0 64 72"><path d="M32 2l28 8v26c0 18-12 28-28 34C16 64 4 54 4 36V10z"/></svg><b id="hmLevel">1</b></div><div class="hm-who"><b id="hmName">Guest</b><span id="hmRank"></span><div class="bar" aria-hidden="true"><i id="hmBar"></i></div><small id="hmNext"></small></div></div></div>
 <div class="hm-quest" id="hmQuest"></div>
 <nav class="hm-map" aria-label="Places"><svg class="hm-trail" viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true"><path d="M50 52C90 20 110 88 150 70S215 28 250 52 292 118 250 142 185 172 150 160 90 118 50 142"/></svg>
 <button type="button" onclick="go('write')"><img src="./assets/ui/map-write.webp" alt="" width="84" height="84"><b>Writing</b></button>
@@ -304,6 +304,7 @@ h1,h2,h3,h4{font-weight:600}
 <button type="button" onclick="go('art')"><img src="./assets/ui/map-art.webp" alt="" width="84" height="84"><b>Artist’s Corner</b></button>
 <button type="button" onclick="go('community');showView('community','ideas')"><img src="./assets/ui/map-ideas.webp" alt="" width="84" height="84"><b>Share an idea</b></button>
 <button type="button" onclick="go('community');openForums()"><img src="./assets/ui/map-forums.webp" alt="" width="84" height="84"><b>Forums</b></button></nav>
+<div class="hm-books" id="hmBooks" hidden><div class="hm-books-h"><h3 id="hmBooksT"></h3><button type="button" class="ws-link" onclick="go('stories')">See all in Library</button></div><div class="hm-row" id="hmRow"></div></div>
 </section>
 <section id="stories" class="page"><div class="hero2 lib"><h2>Library</h2><p>Every story you write, and every story you can read.</p></div><div class="lib-top"><input class="field" id="storySearch" type="search" aria-label="Search your library" placeholder="Search titles, genres or authors…" oninput="renderStories()"><button class="btn" onclick="newStory()">New story</button></div><div class="lib-tabs" id="libTabs" role="group" aria-label="Which stories to show"><button type="button" data-lib="all" aria-pressed="true">All</button><button type="button" data-lib="mine" aria-pressed="false">Mine</button><button type="button" data-lib="others" aria-pressed="false">Others</button><button type="button" data-lib="classics" aria-pressed="false">Classics</button></div><div id="storyList"></div><section id="libraryVersionPanel" class="card" style="display:none;padding:14px;margin-top:14px"><div class="row" style="justify-content:space-between;align-items:center"><h3 id="libraryVersionTitle" style="margin:0">Saved versions</h3><button class="btn ghost" onclick="closeLibraryVersions()">Close</button></div><p class="small">Choose a previous saved version to restore it in the editor. Your current draft is preserved first.</p><div id="libraryVersionList" class="toolbar"></div></section></section>
 
@@ -2565,7 +2566,8 @@ function addSimpleAutosaveStatus(){
 <script src="./assets/swipe.js?v=7"></script>
 <script src="./assets/jump.js?v=4"></script>
 <script src="./assets/text-guard.js?v=1"></script>
-<script src="./assets/game.js?v=1"></script>
+<script src="./assets/game.js?v=2"></script>
+<script src="./assets/desktop.js?v=1"></script>
 <script>
 // A phone can keep this page open for days, or open a saved older copy. When a newer version is live,
 // load it by itself if nothing has been touched since the app opened, and otherwise offer it.
