@@ -1614,7 +1614,10 @@ async function loadCloud(){
  if(editingId===null&&active!==null&&$('write')?.classList.contains('active'))restoreActiveDraft();
  openDeepLink();
 }
-function updateDraftStats(){const t=$('storyBody').value,words=t.trim()?t.trim().split(/\s+/).length:0;refreshWriteStrip(words);if(!$('draftStats')||!$('draftTip'))return;$('draftStats').textContent=words+' words · '+t.length+' characters';$('draftTip').textContent=words<100?'Keep drafting. A rough beginning is a real beginning.':words<500?'Good start. Add a goal, an obstacle and a change in the scene.':'You have material to shape. Try the revision lesson before polishing every sentence.'}
+let statsTimer=null;
+// Counting reads the whole story, so while typing it runs a few times a second, not on every letter.
+function countWhileTyping(e){if(!e.isTrusted)updateDraftStats();else statsTimer??=setTimeout(updateDraftStats,400)}
+function updateDraftStats(){clearTimeout(statsTimer);statsTimer=null;const t=$('storyBody').value,words=t.trim()?t.trim().split(/\s+/).length:0;refreshWriteStrip(words);if(!$('draftStats')||!$('draftTip'))return;$('draftStats').textContent=words+' words · '+t.length+' characters';$('draftTip').textContent=words<100?'Keep drafting. A rough beginning is a real beginning.':words<500?'Good start. Add a goal, an obstacle and a change in the scene.':'You have material to shape. Try the revision lesson before polishing every sentence.'}
 function readDraftAloud(){
  if(!canSpeak&&!useAppVoice()){showToast('Open Storyvs in Chrome to use read aloud.');return}
  const readerOpen=$('read')?.classList.contains('active');
@@ -1632,7 +1635,7 @@ function refreshHistory(){const x=hist(activeEditId);$('editorUndo').disabled=!x
 function recordEdit(id,before,after){if(before===after)return;const x=hist(id);x.undo.push(before);if(x.undo.length>100)x.undo.shift();x.redo=[];activeEditId=id;refreshHistory()}
 function undoEdit(){const el=$(activeEditId),x=hist(activeEditId);if(!el||!x.undo.length)return;x.redo.push(el.value);el.value=x.undo.pop();el.dispatchEvent(new Event('input',{bubbles:true}));refreshHistory()}
 function redoEdit(){const el=$(activeEditId),x=hist(activeEditId);if(!el||!x.redo.length)return;x.undo.push(el.value);el.value=x.redo.pop();el.dispatchEvent(new Event('input',{bubbles:true}));refreshHistory()}
-function installEditorHistory(){document.querySelectorAll('#write textarea,#write input').forEach(el=>{if(el.dataset.historyReady)return;el.dataset.historyReady='1';const id=el.id,x=hist(id);el.addEventListener('focus',()=>{activeEditId=id;refreshHistory()});el.addEventListener('beforeinput',()=>{x.pending=el.value});el.addEventListener('input',()=>{if(x.pending!==null&&x.pending!==el.value){recordEdit(id,x.pending,el.value);x.pending=null}if(id==='storyBody')updateDraftStats();if(id.startsWith('format'))applyManuscriptFormat()})});refreshHistory()}
+function installEditorHistory(){document.querySelectorAll('#write textarea,#write input').forEach(el=>{if(el.dataset.historyReady)return;el.dataset.historyReady='1';const id=el.id,x=hist(id);el.addEventListener('focus',()=>{activeEditId=id;refreshHistory()});el.addEventListener('beforeinput',()=>{x.pending=el.value});el.addEventListener('input',()=>{if(x.pending!==null&&x.pending!==el.value){recordEdit(id,x.pending,el.value);x.pending=null}if(id.startsWith('format'))applyManuscriptFormat()})});refreshHistory()}
 const SECTION_AI_ACTIONS=[['Help me write','help'],['Continue this part','continue'],['Improve my writing','improve'],['Fix spelling & grammar','grammar'],['Expand my ideas','expand'],['Make it more interesting','engaging']];
 function addSectionAiTools(){
  if(document.body.dataset.sectionAiReady)return;document.body.dataset.sectionAiReady='1';
@@ -2203,7 +2206,7 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 
 try{localStorage.removeItem('sv_ai_key');localStorage.removeItem('sv_ai_on')}catch(e){}
 $('displayName').value=localStorage.getItem('sv_name')||'';$('aboutMe').value=localStorage.getItem('sv_about')||'';
-renderStories();renderIdeas();renderArts();restoreStoryVerseSession();const openCommunityOnLoad=new URLSearchParams(location.search).get('page')==='community'||location.hash==='#suggestions';$('storyBody').addEventListener('input',updateDraftStats);updateDraftStats();installEditorHistory();setupWritingBoxes();writeStoryPlan();addSimpleAutosaveStatus();restoreWorkingBackup();installStoryHoldMenu();go('write',true);openDeepLink();if(openCommunityOnLoad){go('community',true);if(location.hash==='#suggestions')setTimeout(()=>$('suggestions')?.scrollIntoView({behavior:'smooth'}),250)}
+renderStories();renderIdeas();renderArts();restoreStoryVerseSession();const openCommunityOnLoad=new URLSearchParams(location.search).get('page')==='community'||location.hash==='#suggestions';$('storyBody').addEventListener('input',countWhileTyping);updateDraftStats();installEditorHistory();setupWritingBoxes();writeStoryPlan();addSimpleAutosaveStatus();restoreWorkingBackup();installStoryHoldMenu();go('write',true);openDeepLink();if(openCommunityOnLoad){go('community',true);if(location.hash==='#suggestions')setTimeout(()=>$('suggestions')?.scrollIntoView({behavior:'smooth'}),250)}
 else{const pg=new URLSearchParams(location.search).get('page');if(['home','write','stories','library','profile','account','settings','art','community'].includes(pg))go(pg,true)}
 const membershipResult=new URLSearchParams(location.search).get('membership');
 if(membershipResult==='success'){showToast('Checkout returned successfully. Stripe is confirming your membership.');setTimeout(()=>{if(me)loadMembership()},2500)}
@@ -2372,7 +2375,7 @@ function persistLocalStorySnapshot(snapshot){
  store('sv_story_drafts',drafts);
  store('sv_editor_backup',snapshot);
 }
-function syncTypedOptions(){if(contextTimer!==null)syncWritingContext()}
+function syncTyped(){if(contextTimer!==null)syncWritingContext()}
 function syncWritingContext(){
  clearTimeout(contextTimer);contextTimer=null;
  if(editorUnchanged())return;
@@ -2398,12 +2401,13 @@ function addSimpleAutosaveStatus(){
  [...Object.keys(EXTRA_PLAN),'planLowPoint','storyTitle','storyGenre','storyDesc','storyBody','planIdea','planConflict','planSetting','planPlot','planCast','planChapters','planPoints','novelTone','novelPOV','novelTense','novelContentLevel','novelPacing','novelAudience','novelLength','chapterTitle','formatLayout','formatFont','formatScreenSize','formatPrintSize','formatPageSize','formatMargins','formatScreenAlignment','formatPrintAlignment','formatScreenParagraphs','formatPrintParagraphs','formatChapterHeading'].forEach(id=>{
   const el=$(id);if(!el)return;
   const sync=()=>{syncWritingContext();if(id.startsWith("format"))applyManuscriptFormat();scheduleStoryAutosave()};
-  // Saving copies every draft on the phone, so in the options boxes it runs at most every 300 ms, not on every letter.
-  el.addEventListener('input',el.tagName==='TEXTAREA'&&el.closest('.ws-drawer')?()=>{contextTimer??=setTimeout(syncTypedOptions,300);scheduleStoryAutosave()}:sync);
+  // Saving copies every draft on the phone, so while typing in the story or an options box it runs at most every 300 ms, not on every letter.
+  const often=el.tagName==='TEXTAREA';
+  el.addEventListener('input',e=>{if(!often||(id==='storyBody'&&!e.isTrusted)){sync();return}contextTimer??=setTimeout(syncTyped,300);scheduleStoryAutosave()});
   el.addEventListener('change',sync)
  });
  // Any tap may read or switch the story, so the last letters are kept before it lands.
- ['pointerdown','click'].forEach(ev=>document.addEventListener(ev,syncTypedOptions,true));
+ ['pointerdown','click'].forEach(ev=>document.addEventListener(ev,syncTyped,true));
  // Flush the pending debounce when the app is backgrounded or the page is closed.
  const flushPendingWriting=()=>{clearTimeout(autosaveTimer);syncWritingContext();autosaveWorkingText()};
  document.addEventListener('visibilitychange',()=>{if(document.hidden)flushPendingWriting()});
@@ -2412,7 +2416,7 @@ function addSimpleAutosaveStatus(){
 
 </script>
 
-<script src="./assets/screens.js?v=13"></script>
+<script src="./assets/screens.js?v=14"></script>
 <script src="./assets/writing-tools.js?v=19"></script>
 <script src="./assets/chapters.js?v=6"></script>
 <script src="./assets/look.js?v=9"></script>

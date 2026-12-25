@@ -47,11 +47,13 @@ $('sideMenu').querySelector('.set').addEventListener('click',()=>sideMenu(false)
 
 /* ---- Writing days: kept on this phone only ---- */
 const DAILY_GOAL=250;
-let typedFrom=null;
-$('storyBody').addEventListener('beforeinput',()=>{typedFrom=wordsIn($('storyBody').value)});
+let typedFrom=null,counted={text:'',n:0};
+// The count after one letter is the count before the next, so a long story is counted once a letter, not twice.
+const countBody=()=>{const text=$('storyBody').value;if(text!==counted.text)counted={text,n:wordsIn(text)};return counted.n};
+$('storyBody').addEventListener('beforeinput',()=>{typedFrom=countBody()});
 $('storyBody').addEventListener('input',e=>{
  if(!e.isTrusted||typedFrom===null)return;
- const d=load('sv_write_days',{}),k=dayKey(),diff=wordsIn($('storyBody').value)-typedFrom;typedFrom=null;
+ const d=load('sv_write_days',{}),k=dayKey(),diff=countBody()-typedFrom;typedFrom=null;
  d[k]=Math.max(0,(d[k]||0)+diff);store('sv_write_days',d);
 });
 function streak(){
