@@ -92,7 +92,9 @@ const NUMBER_WORDS = ["", "one", "two", "three", "four", "five", "six", "seven",
 const chapterWord = (size: number) => `${NUMBER_WORDS[size]} chapter${size === 1 ? "" : "s"}`;
 const objectWord = (size: number) => `${NUMBER_WORDS[size]} object${size === 1 ? "" : "s"}`;
 /** Room for a plan. Each chapter outline takes a few hundred tokens. */
-const planRoom = (base: number, size: number) => base + Math.max(0, size - 3) * 400;
+const planRoom = (base: number, size: number) => base + 1500 + Math.max(0, size - 3) * 300;
+/** On 25 December 2026 a DeepSeek plan ran past its room and was cut off, and the step had no time left to try again. */
+const planLimit = (base: number, size: number) => ` Keep the whole reply under ${base + size * 120} words: short, exact sentences, and nothing said twice.`;
 /** What a paid writer reads of the book so far: about ten chapters. The free bots only have room for the last part. */
 const LONG_MEMORY = 150000;
 /** Many chapters are written before the owner reads any, so the plan has to stop them blurring together. */
@@ -782,7 +784,7 @@ async function runStep(req: Request): Promise<Response> {
 
 The genre is ${bookGenre} and nothing else. The audience is ${pick.audience}: plan a story that suits those readers.
 
-Return ONLY JSON with: title, blurb, premise, setting, hero, conflict, characters (array of named characters with roles and wants), chapters (${objectWord(CHAPTERS_PER_BATCH)} with number, title, goal and beats), world, continuity, pov and tense.
+Return ONLY JSON with: title, blurb, premise, setting, hero, conflict, characters (array of named characters with roles and wants), chapters (${objectWord(CHAPTERS_PER_BATCH)} with number, title, goal and beats), world, continuity, pov and tense.${planLimit(900, CHAPTERS_PER_BATCH)}
 ${CHAPTERS_PER_BATCH === 1 ? "The chapter plan must have a clear purpose and leave a reason to read on." : `The ${CHAPTERS_PER_BATCH} chapter plans must escalate and have distinct purposes.${longBatchPlan(CHAPTERS_PER_BATCH)}`} Avoid recycled plots and titles.
 ${usedTitles.length ? "Do not reuse these titles: " + usedTitles.join("; ") : ""}
 ${wheelText}`;
@@ -901,7 +903,7 @@ ${JSON.stringify(plan, null, 2)}
 
 Revise the plan to address the review's specific problems. Make the dramatic question sharper, give the protagonist agency and a meaningful cost, make each chapter goal distinct and escalating, and make each character's role and want specific. Keep the same genre, POV, tense, audience, book length and chapter heading style shown in the canonical context. You may improve the title, premise, blurb, setting, cast and chapter outline, but do not contradict the canonical context.
 
-Return ONLY valid JSON with: title, blurb, premise, setting, hero, conflict, characters (array of named characters with roles and wants), chapters (${objectWord(CHAPTERS_PER_BATCH)} with number, title, goal and beats), world, continuity, pov, tense and audience.`;
+Return ONLY valid JSON with: title, blurb, premise, setting, hero, conflict, characters (array of named characters with roles and wants), chapters (${objectWord(CHAPTERS_PER_BATCH)} with number, title, goal and beats), world, continuity, pov, tense and audience.${planLimit(900, CHAPTERS_PER_BATCH)}`;
           const revised = await generate(
             { system: PLANNER_SYSTEM, prompt: revisionPrompt, maxTokens: planRoom(4000, CHAPTERS_PER_BATCH), temperature: 0.65, lead, paidLead, rest, waitForPaid: true, gemini: "first", ...PROSE_TIME },
             "story-bot:plan-revision",
@@ -1043,7 +1045,7 @@ STORY SO FAR:
 <manuscript>
 ${existingBody.slice(-memory)}
 </manuscript>
-Return ONLY JSON with: chapters (${objectWord(CHAPTERS_PER_BATCH)} with number, title, goal and beats), continuity (one text: who is where, injuries, objects, secrets and who knows them, promises and unresolved threads)${cast.length ? "" : ", characters (array of everyone who matters so far, taken from the manuscript, with name, role, wants, fears and speech)"}.
+Return ONLY JSON with: chapters (${objectWord(CHAPTERS_PER_BATCH)} with number, title, goal and beats), continuity (one text: who is where, injuries, objects, secrets and who knows them, promises and unresolved threads)${cast.length ? "" : ", characters (array of everyone who matters so far, taken from the manuscript, with name, role, wants, fears and speech)"}.${planLimit(500, CHAPTERS_PER_BATCH)}
 Each chapter must have a distinct purpose, escalate cause-and-effect and avoid repeating earlier scenes.${longBatchPlan(CHAPTERS_PER_BATCH)}
 Do not change the established title, genre, premise, characters, point of view, tense, audience or book length.`;
       const generated = await generate(
@@ -1127,7 +1129,7 @@ ${JSON.stringify(review.findings || review.blocking || {}, null, 2)}
 CURRENT NEXT-CHAPTER PLAN:
 ${JSON.stringify(currentPlan, null, 2)}
 
-Revise ONLY the outlines of the next ${chapterWord(CHAPTERS_PER_BATCH)} and the continuity. Keep the established characters, premise, genre, POV, tense, audience and book length unchanged. Address the review findings directly. Make each chapter goal distinct, causal and escalating; preserve unresolved threads and do not repeat scenes from the existing manuscript. Return ONLY JSON with chapters (${objectWord(CHAPTERS_PER_BATCH)} with number, title, goal and beats) and continuity${cast.length ? "" : ", and keep the characters array as it is"}.`;
+Revise ONLY the outlines of the next ${chapterWord(CHAPTERS_PER_BATCH)} and the continuity. Keep the established characters, premise, genre, POV, tense, audience and book length unchanged. Address the review findings directly. Make each chapter goal distinct, causal and escalating; preserve unresolved threads and do not repeat scenes from the existing manuscript. Return ONLY JSON with chapters (${objectWord(CHAPTERS_PER_BATCH)} with number, title, goal and beats) and continuity${cast.length ? "" : ", and keep the characters array as it is"}.${planLimit(500, CHAPTERS_PER_BATCH)}`;
       const revised = await generate(
         { system: PLANNER_SYSTEM, prompt: revisionPrompt, maxTokens: planRoom(3000, CHAPTERS_PER_BATCH), temperature: 0.6, lead, paidLead, rest, waitForPaid: true, gemini: "first", ...PROSE_TIME },
         `story-bot:${bot}:continuation-plan-revision`,
