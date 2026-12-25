@@ -1,40 +1,32 @@
 /* The Bot Writing page, laid out like the Writing page: one bot chapter at a time on the framed page, the same strip above it and the same bar below.
-   Only the owner sees it. The chapters come from botReadBooks(). What the buttons do can be set in window.botPageActions:
-   play, approve, turnDown, edit and assistant each get {book, chapter, title, body, el}. can(name, now) returns true, or a sentence saying why not yet. */
+   Only the owner sees it. The chapters come from botReadBooks(), and what the buttons do is in bot-actions.js. */
 window.botPage = (() => {
-  const KEEP = "sv_bot_page", actions = () => window.botPageActions || {};
+  const KEEP = "sv_bot_page", { can: allowed, play, approve, approveAll, allOf, turnDown, assistant, save } = window.botPageActions;
   const wordCount = (text) => (text.trim() ? text.trim().split(/\s+/).length : 0);
-  let books = [], held = [], loaded = false, failed = false, editing = null, shown = "";
+  let books = [], loaded = false, failed = false, editing = null, shown = "";
   let at = load(KEEP, null) || {};
 
   const chaptersOf = (book) => [...book.chapters, ...(book.draft ? [{ ...book.draft, draft: true }] : [])];
-  const waiting = (book) => held.find((b) => b.batch_id === book.id && b.status === "reviewed" && b.review_state === "awaiting_approval");
   const nameOf = (chapter) => { const { title } = botReadable(chapter); return title || "Chapter " + chapter.number; };
+
+  const ready = (book) => allOf(book).length > 0;
 
   /** The chapter on the page. A chapter that is gone gives way to the first one waiting for a yes, then to the newest book. */
   function now() {
-    const book = books.find((b) => b.id === at.book) || books.find(waiting) || books[0];
+    const book = books.find((b) => b.id === at.book) || books.find(ready) || books[0];
     if (!book) return null;
     const list = chaptersOf(book), chapter = list.find((c) => Number(c.number) === Number(at.number)) || list[0];
     const { title, body } = botReadable(chapter);
     return { book, chapter, list, index: list.indexOf(chapter), title, body, el: $("bpBody") };
   }
-  const can = (name, n) => {
-    if (!n) return loaded ? "The bots have not written anything yet. Tap Write to start one." : "The chapters are still loading.";
-    const own = actions();
-    if (own[name]) return own.can ? own.can(name, n) : true;
-    if (name === "play") return true;
-    if (name === "assistant") return "The Assistant can't change bot chapters yet. Tap Edit to change the words yourself.";
-    const batch = waiting(n.book);
-    if (batch) return name !== "edit" || Array.isArray(batch.working_state?.chapters) || "This one can't be edited here. Approve it, then edit it on the Writing page.";
-    return n.chapter.draft ? "This chapter is a draft. The bot has not finished it yet." : "This story is not ready for your yes. " + n.book.state;
-  };
+  const can = (name, n) => n ? allowed(name, n) : loaded ? "The bots have not written anything yet. Tap Write to start one." : "The chapters are still loading.";
 
   function status(n) {
     if (editing) return editing.note || "You are editing this chapter.";
     if (!n) return "";
-    if (n.chapter.draft) return "Draft. The bot has not finished this chapter.";
-    return waiting(n.book) ? "Finished. Waiting for your yes or no." : n.book.state;
+    if (n.chapter.draft) return n.book.running ? "The bot is writing this chapter now." : "Draft. The bot has not finished this chapter.";
+    if (n.chapter.turned_down) return "You turned this chapter down. Its words are kept.";
+    return can("approve", n) === true ? "Finished. Waiting for your yes or no." : n.book.state;
   }
   function render() {
     const n = now(), el = $("bpBody");
@@ -57,9 +49,9 @@ window.botPage = (() => {
     }
     $("bpWords").textContent = wordCount(el.value && n ? el.value : "").toLocaleString();
     $("bpStatus").textContent = status(n);
-    const pill = $("hdBot"), yes = n && waiting(n.book); pill.hidden = !n;
+    const pill = $("hdBot"), yes = n && !n.chapter.turned_down && can("approve", n) === true; pill.hidden = !n;
     pill.dataset.state = editing ? "busy" : yes ? "warn" : n?.chapter.draft ? "busy" : "ok";
-    pill.querySelector("span").textContent = editing ? "Editing" : yes ? "Your turn" : n?.chapter.draft ? "Draft" : "Written";
+    pill.querySelector("span").textContent = editing ? "Editing" : yes ? "Your turn" : n?.chapter.draft ? "Draft" : n?.chapter.turned_down ? "Turned down" : "Written";
     pill.setAttribute("aria-label", "Choose a bot chapter");
     // While you edit, the thin row holds only the two ways out of it.
     $("bpPrev").hidden = $("bpNext").hidden = !!editing; $("bpBooks").hidden = !!editing;
@@ -83,23 +75,15 @@ window.botPage = (() => {
   function run(name) {
     const n = now(), ok = editing ? "Save or cancel your edit first." : can(name, n);
     if (ok !== true) { showToast(ok); return; }
-    if (actions()[name]) return actions()[name](n);
-    if (name === "play") return play(n);
     if (name === "edit") return edit(n);
-    return decide(name, n);
-  }
-  function play(n) {
-    if (speaking) return stopReading();
-    if (!canSpeak && !useAppVoice()) { showToast("Open Storyvs in Chrome to use read aloud."); return; }
-    stopReading(); narrationSource = "draft";
-    chunks = botPlain(n.body).split(/\n+/).flatMap((p) => splitSentences(p)); chunkInfo = chunks.map(() => ({ role: "narrator" }));
-    startSpeaking();
-  }
-  async function decide(name, n) {
-    const yes = name === "approve", count = n.list.length, all = count === 1 ? "this chapter" : "all " + count + " chapters";
-    const notes = waiting(n.book).working_state?.review_summary?.needs_attention;
-    if (yes && !await askYes("Approve " + all + "?", "They go into the story in your Library. Nothing is published." + (Array.isArray(notes) && notes.length ? " The checker says: " + notes.join(" ") : ""), "Yes, approve", "Not yet")) return;
-    await decideBotBatch(n.book.id, yes ? "approve" : "reject"); // Turning down asks its own question.
+    if (name === "play") return play(n);
+    if (name === "assistant") return assistant(n);
+    if (name === "turnDown") return turnDown(n);
+    const all = allOf(n.book);
+    if (all.length < 2 || n.chapter.turned_down) return approve(n);
+    sheet("Approve", "Approved chapters go into your story. Nothing is published.", [
+      ["Approve all " + all.length + " chapters", "", () => approveAll(n.book)], ["Approve chapter " + n.chapter.number, "Only this one", () => approve(n)],
+    ]);
   }
 
   /** The same unsaved-words store as the old approval list, so nothing typed is lost when the app closes. */
@@ -117,18 +101,12 @@ window.botPage = (() => {
     if (!body) { showToast("The chapter is empty, so it was not saved."); return; }
     if (body !== e.was) {
       e.saving = el.readOnly = true; e.note = "Saving…"; render();
-      let why = "";
-      try {
-        const { data, error } = await sb.functions.invoke("story-bot-decision", { body: { batch_id: e.n.book.id, action: "edit", number: e.n.chapter.number, was: e.was, body } });
-        if (error) { try { why = (await error.context.json())?.error; } catch (_) { /* no answer */ } why ||= "No answer from the server. Try again."; }
-        else if (!data?.success) why = data?.error || "The change was not confirmed.";
-      } catch (_) { why = "No answer from the server. Try again."; }
+      const { error: why } = await save(e.n.book, e.n.chapter, body);
       e.saving = el.readOnly = false;
       if (why) { e.note = "Not saved. " + why + " Your words are still here."; render(); showToast(e.note); return; }
-      const kept = books.find((b) => b.id === e.n.book.id)?.chapters.find((c) => c.number === e.n.chapter.number); if (kept) kept.body = body;
       showToast("Chapter " + e.n.chapter.number + " saved.");
     }
-    keepBotDraft(e.key, null); endEdit(); window.loadBotApprovals();
+    keepBotDraft(e.key, null); endEdit(); window.loadBotApprovals(true);
   }
   async function cancelEdit() {
     const e = editing; if (e.saving) return;
@@ -158,14 +136,15 @@ window.botPage = (() => {
     if (editing) { showToast("Save or cancel your edit first."); return; }
     if (!books.length) { if (failed || loaded) { showToast("Looking for chapters…"); refresh(); } return; }
     sheet("Bot chapters", "Tap one to read it.", books.flatMap((book) => [
-      [String(book.title || "Untitled novel"), waiting(book) ? "Waiting for you" : /still working/.test(book.state) ? "Being written" : /rejected/.test(book.state) ? "Turned down" : /Set aside/.test(book.state) ? "Set aside" : "Not finished", null],
-      ...chaptersOf(book).map((c) => { const { title, body } = botReadable(c); return ["Chapter " + c.number + (title ? ": " + title : ""), wordCount(body).toLocaleString() + " words" + (c.draft ? ", draft" : ""), () => { stopReading(); open(book.id, c.number); }]; }),
+      [String(book.title || "Untitled novel"), book.running ? "Being written" : ready(book) ? "Waiting for you" : book.draft ? "Not finished" : "Turned down", null],
+      ...chaptersOf(book).map((c) => { const { title, body } = botReadable(c); return ["Chapter " + c.number + (title ? ": " + title : ""), wordCount(body).toLocaleString() + " words" + (c.draft ? ", draft" : c.turned_down ? ", turned down" : ""), () => { stopReading(); open(book.id, c.number); }]; }),
     ]));
   }
   function dots() {
     const n = now();
     sheet("Bot Writing", n ? String(n.book.title || "Untitled novel") : "Only you can see this page.", [
       ["Choose a chapter", "", list], ["Look for new chapters", "", () => { showToast("Looking for chapters…"); refresh(); }],
+      ...(n?.book.notes?.length ? [["What the checking bots said", "", () => sheet("What the checking bots said", n.book.notes.join(" "), [])]] : []),
       ["Have a bot write", "", () => tools("botRunBox")], ["Go to another page", "", () => sideMenu(true)],
     ]);
   }
@@ -180,9 +159,9 @@ window.botPage = (() => {
 
   // The lists are loaded by bot-approvals.js. This page takes the same books each time they arrive.
   const listBase = renderBotReading;
-  renderBotReading = function (batches, reading) {
-    listBase(batches, reading);
-    held = batches || []; books = botReadBooks(batches, reading).filter((b) => chaptersOf(b).length); loaded = true; failed = false; render();
+  renderBotReading = function (...lists) {
+    listBase(...lists);
+    books = botReadBooks(...lists).filter((b) => chaptersOf(b).length); loaded = true; failed = false; render();
   };
   const loadBase = window.loadBotApprovals;
   window.loadBotApprovals = async function () {
@@ -192,7 +171,7 @@ window.botPage = (() => {
     }
   };
   const clearBase = window.clearBotApprovals;
-  window.clearBotApprovals = function () { clearBase(); if (editing) { botEditsOpen.delete(editing.key); editing = null; } books = []; held = []; loaded = failed = false; shown = ""; render(); };
+  window.clearBotApprovals = function () { clearBase(); if (editing) { botEditsOpen.delete(editing.key); editing = null; } books = []; loaded = failed = false; shown = ""; render(); };
 
   const dotsBase = storyDots; storyDots = function () { $("bots").classList.contains("active") ? dots() : dotsBase(); };
   const goBase = go; go = function (page, ...rest) { tools(); goBase(page, ...rest); };
@@ -208,5 +187,5 @@ window.botPage = (() => {
   $("bpWrite").addEventListener("click", () => tools("botRunBox")); $("bpOptions").addEventListener("click", () => tools("botRunBox"));
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") tools(); });
   render();
-  return { refresh, render, open, list, tools, now, get editing() { return !!editing; } };
+  return { refresh: render, open, list, tools, now, get editing() { return !!editing; } };
 })();

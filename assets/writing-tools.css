@@ -98,3 +98,7 @@ button.strip-c{min-height:44px;border-width:0 0 0 1px;border-radius:0;background
 .ch-sign.tight{flex-direction:row;gap:8px}.ch-sign.tight b{flex:none;font-size:26px}.ch-sign.tight span{font-size:18px}
 .reader-body p.ch-head{margin:1.3em 0 .7em!important;text-align:center!important;text-indent:0!important;font:700 1.75em/1.2 'SV Title','SV Serif',Georgia,serif;color:var(--gold-bright)}
 :is(#write,#bots) :is(#pageName,#bpPageName){font-family:'SV Title','SV Serif',Georgia,serif;font-size:32px;font-weight:700;line-height:1.05;letter-spacing:0;color:#3a0f5e}:is(#write,#bots) :is(#pageName,#bpPageName).long{font-size:25px}:is(#write,#bots) :is(#pageName,#bpPageName).longer{font-size:19px}
+/* The talk sits on parchment since December 25, 2026, so its boxes are cream with dark ink. */
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) .writer-float-menu .chat-log :is(.theirs,.change){background:#fffaf0!important;border:1.5px solid #c79a3a!important;color:#2a1a0c!important}
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) .writer-float-menu .chat-log .change :is(b,p){color:#2a1a0c!important}
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) .writer-float-menu .chat-log .mine{background:#4f0db7!important;color:#fff!important}
