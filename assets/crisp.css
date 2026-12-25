@@ -43,7 +43,12 @@ html body:not(:has(#write.active)) .btn.ghost:is(.back,#read>.btn){min-height:44
 body details.pnl>summary{min-height:48px!important;margin:0}details.pnl{padding-block:2px!important}details.pnl[open]{padding-bottom:14px!important}
 
 /* Top bar: a menu button where the thumb looks for it, in place of the thin tab on the edge */
-.side-tab,.ws-tabs{display:none!important}
+.side-tab{display:none!important}
+/* Writing: the gold pull tab opens the story tools, as well as Options in the bar. */
+body:has(#write.active) .ws-tabs{width:24px;height:96px;top:38%}
+body:has(#write.active) .ws-tabs button:first-child{position:relative;width:24px;height:96px;overflow:visible;border:2px solid #f5c542!important;border-left:0!important;border-radius:0 14px 14px 0;background:linear-gradient(180deg,#7c3aed,#3b0764)!important;box-shadow:2px 3px 8px #0009}
+body:has(#write.active) .ws-tabs button:first-child::before{content:"";position:absolute;inset:-8px -14px -8px 0}
+body:has(#write.active) .ws-tabs button:first-child::after{width:10px;height:10px;border-color:#ffe28a}
 .hd-menu{flex:none;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:2px solid var(--cr-gold);border-radius:10px;background:#2a1470;color:#ffe07a}
 .hd-menu svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
 body:has(#write.active) .hd-menu{background:#17111f}
