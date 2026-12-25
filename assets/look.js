@@ -13,11 +13,11 @@ const fit=(el,size,least)=>{if(!el.clientWidth)return;do el.style.setProperty('-
 const iPhone=!!window.CSS?.supports?.('-webkit-touch-callout','none');
 const fitStrip=()=>{fit($('storyTitle'),iPhone?16:14.5,iPhone?16:11)};
 new ResizeObserver(fitStrip).observe(document.querySelector('.strip'));document.fonts?.ready.then(fitStrip);
-const stripBase=refreshWriteStrip;refreshWriteStrip=function(words){stripBase(words);stripSync();fitStrip()};
+const stripBase=refreshWriteStrip;refreshWriteStrip=function(words){stripBase(words);stripSync();fitStrip();savedNow()};
 for(const [id,ev] of [['chapterTitle','input'],['storyGenre','change']])$(id).addEventListener(ev,()=>refreshWriteStrip());
 const savedNow=()=>{
- const t=$('autosaveStatus').textContent,state=/not sent|pending|could not|failed|error/i.test(t)?'warn':/saving…/i.test(t)?'busy':'ok';
- $('hdSave').dataset.state=state;$('hdSave').querySelector('span').textContent={ok:'Saved',busy:'Saving…',warn:'Not sent'}[state];
+ const t=$('autosaveStatus').textContent,state=/not sent|pending|could not|failed|error/i.test(t)?'warn':/saving…/i.test(t)?'busy':editingId===null&&!$('storyBody').value.trim()&&!$('storyTitle').value.trim()?'empty':'ok';
+ $('hdSave').dataset.state=state;$('hdSave').querySelector('span').textContent={ok:'Saved',busy:'Saving…',warn:'Not sent',empty:'Empty'}[state];
 };
 new MutationObserver(savedNow).observe($('autosaveStatus'),{childList:true,characterData:true,subtree:true});
 refreshWriteStrip();savedNow();
