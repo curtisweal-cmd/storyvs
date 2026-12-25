@@ -31,7 +31,7 @@
  /* Home: the painting runs from edge to edge, the quest and the map sit side by side */
  #home{padding:0 0 64px!important}
  #home.active{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:32px;align-items:stretch;padding-inline:max(36px,calc(50vw - var(--wide)/2))!important}
- .hm-top{grid-column:1/-1;min-height:min(56vh,560px);margin:0 calc(-1*max(36px,50vw - var(--wide)/2));padding:0 max(36px,calc(50vw - var(--wide)/2)) 34px;background:linear-gradient(180deg,#0a062640 0,#0a062600 30%,#12083a00 62%,#150a3df2),url(./ui/castle.webp) 50% 38%/cover no-repeat}
+ .hm-top{grid-column:1/-1;min-height:min(56vh,560px);margin:0 calc(-1*max(36px,50vw - var(--wide)/2));padding:0 max(36px,calc(50vw - var(--wide)/2)) 34px;background:linear-gradient(180deg,#0a062640 0,#0a062600 30%,#12083a00 62%,#150a3df2),url(./ui/home-wide.webp) 50% 30%/cover no-repeat}
  .hm-hero{width:min(520px,100%);gap:18px;padding:18px 24px 18px 18px;border-width:2px;box-shadow:0 10px 30px #0009}
  .hm-crest{width:78px;height:88px}.hm-crest b{font-size:40px}.hm-who>b{font-size:30px}.hm-who>span{font-size:18px}.hm-who small{font-size:15px}
  .hm-quest{display:flex;flex-direction:column;justify-content:center;margin:0;padding:32px}
