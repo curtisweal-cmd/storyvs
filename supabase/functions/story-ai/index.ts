@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { googleAllowed } from "../_shared/google.ts";
 import { buildAssistantPrompt, estimateTokens } from "../_shared/assistant-prompt.ts";
 
 // StoryVerse "Take over writing".
@@ -7,7 +8,7 @@ import { buildAssistantPrompt, estimateTokens } from "../_shared/assistant-promp
 //   GROQ_API_KEY        (console.groq.com)        optional GROQ_MODEL
 //   OPENROUTER_API_KEY  (openrouter.ai)           optional OPENROUTER_MODEL
 //   MISTRAL_API_KEY     (console.mistral.ai)      optional MISTRAL_MODEL
-//   GEMINI_API_KEY      (aistudio.google.com)     optional AI_MODEL  <- last
+//   GEMINI_API_KEY      (aistudio.google.com)     optional AI_MODEL  <- last, only with GOOGLE_PAID_PLAN = yes
 // Optional AI_ORDER, e.g. "groq,openrouter,mistral,gemini".
 
 const cors = {
@@ -71,7 +72,7 @@ function openAiStyle(id: string, url: string, keyName: string, modelName: string
 }
 
 function gemini(): Provider {
-  const key = env("GEMINI_API_KEY");
+  const key = googleAllowed(env("GOOGLE_PAID_PLAN")) ? env("GEMINI_API_KEY") : undefined;
   return {
     id: "gemini",
     key,

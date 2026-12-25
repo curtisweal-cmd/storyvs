@@ -10,6 +10,7 @@
 //   - Every paid call is reserved against the cap BEFORE it is made and recorded in ai_spend after.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { googleAllowed } from "./google.ts";
 import { team, WRITERS, type Service, type Writer } from "./writers.ts";
 
 export const admin = createClient(
@@ -307,7 +308,7 @@ export class ProviderUnavailable extends Error {
 export class BotsPaused extends Error {
   resumeAt: number;
   constructor(resumeAt: number) {
-    super("Paused: the free AI is used up for now and this month's paid AI limit is reached. Every finished chapter is saved.");
+    super("Paused: the free AI is used up for now and there is no paid AI to take over. Every finished chapter is saved.");
     this.resumeAt = resumeAt;
     this.name = "BotsPaused";
   }
@@ -480,7 +481,7 @@ export async function generate(
         run: (ms) => callWriter(writer, access, args, ms),
       }] : [];
     });
-  const key = env("GEMINI_API_KEY");
+  const key = googleAllowed(env("GOOGLE_PAID_PLAN")) ? env("GEMINI_API_KEY") : undefined;
   // A second Gemini model covers for the first when it is overloaded, and checks what the first one wrote.
   const paid: Attempt[] = mode === "never" || !key ? [] : [...new Set([
     env("GEMINI_MODEL") || env("AI_MODEL") || "gemini-3.8-flash",
@@ -550,7 +551,8 @@ export async function generate(
   }
   if (unfinished) return unfinished;
   if (mode === "only") throw new ProviderUnavailable("gemini", errors.join(" | ") || "no API key configured", tries, lastStatus);
-  if (capReached && !args.only) {
+  // With no paid backup, or none left this month, the batch waits for the free bots to come back.
+  if ((capReached || (!paid.length && free.length)) && !args.only) {
     const back = free.length ? Math.min(...free.map((a) => rest[a.bot] || 0)) : nextUtcDay();
     if (back > Date.now() + 15 * MINUTE) throw new BotsPaused(back);
   }

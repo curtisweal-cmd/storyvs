@@ -5,7 +5,7 @@
 //   Cloudflare   Workers AI privacy page: "does not use Customer Content processed by Workers AI to train AI models".
 //   OpenRouter   Only with provider.data_collection "deny" on every request, which leaves out services that collect.
 // Check a service again before adding it. Google's free tier trains on what it is sent, so it is never used here:
-// Gemini runs on the paid key only, as the backup, inside the monthly cap in ai.ts.
+// nothing is sent to Gemini until GOOGLE_PAID_PLAN is "yes" (google.ts), and then only inside the monthly cap in ai.ts.
 
 export type Service = "groq" | "cloudflare" | "openrouter";
 export type Writer = {
@@ -37,6 +37,8 @@ export const WRITERS: readonly Writer[] = [
   { id: "pip", name: "Pip", service: "groq", model: "openai/gpt-oss-20b", maxPrompt: 6500, extra: { reasoning_effort: "low" } },
 ];
 export const TEAM_SIZE = 7;
+/** Writes and repairs the chapters first when Google is off. It wrote the best free chapter in the test of 25 December 2026. */
+export const FIRST_WRITER = "wren";
 
 export function team(dropped: readonly string[] = []): Writer[] {
   return WRITERS.filter((writer) => !dropped.includes(writer.id)).slice(0, TEAM_SIZE);

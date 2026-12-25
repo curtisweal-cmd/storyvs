@@ -19,13 +19,16 @@ import {
 } from "../_shared/ai.ts";
 import {
   buildPromptContext as baseBuildPromptContext,
+  isMissing,
   mergeStoryPlan,
   DEFAULT_FORMAT,
   normalizeStoryContext,
+  plainText,
   randomizeMissingContext,
   type StoryContext,
 } from "../_shared/story-context.ts";
-import { botLabel, isWriter, team, WRITERS } from "../_shared/writers.ts";
+import { CHAPTER_TARGET, CRAFT_GUIDE, PLAN_GUIDE } from "../_shared/craft.ts";
+import { FIRST_WRITER, botLabel, isWriter, team, WRITERS } from "../_shared/writers.ts";
 import { seriesNote } from "../_shared/series.ts";
 import { getConfig } from "../_shared/config/chapterLengthConfig.ts";
 import chapterLengthConfig from "../_shared/config/chapter-length.config.json" with { type: "json" };
@@ -50,7 +53,8 @@ const json = (body: unknown, status = 200): Response => {
 };
 
 type BotId = "dark-fantasy" | "romance";
-type ChapterOutline = { number?: number; title?: string; goal?: string; beats?: string };
+/** The planner may send beats as text or as a list. */
+type ChapterOutline = { number?: number; title?: string; goal?: string; beats?: unknown };
 
 const BOTS: Record<BotId, { label: string; genre: string; brief: string }> = {
   "dark-fantasy": {
@@ -83,7 +87,7 @@ const sizeOf = (pick: unknown) => {
 const chapterWord = (size: number) => size === 1 ? "one chapter" : size === 5 ? "five chapters" : "three chapters";
 const objectWord = (size: number) => size === 1 ? "one object" : size === 5 ? "five objects" : "three objects";
 // Chapter length comes from the shared config, never from numbers in this file. The bot may aim,
-// retry once and warn. It never trims a chapter and never fails a batch because of length.
+// ask for a repair and warn. It never trims a chapter and never fails a batch because of length.
 const BOT_LENGTH = getConfig(chapterLengthConfig).bot_production;
 if (!BOT_LENGTH?.target_words || !BOT_LENGTH.accept_min || !BOT_LENGTH.accept_max
     || BOT_LENGTH.max_rewrite_attempts === undefined) {
@@ -97,22 +101,21 @@ const MAX_WORDS = BOT_LENGTH.accept_max;
 const MIN_REPLY_CHARS = 2000;
 // Room for the longest allowed chapter (about 1.6 tokens a word), never below the old 4,500.
 const WRITER_MAX_TOKENS = Math.max(4500, Math.ceil(MAX_WORDS * 1.6));
-/** One repair pass per chapter. If it still does not pass it is kept, flagged, and the batch goes on. */
-const MAX_REWRITES = 1;
+/** Repairs per chapter. If it still does not pass, the best draft is kept, flagged, and the batch goes on. */
+const MAX_REWRITES = BOT_LENGTH.max_rewrite_attempts;
 const NOVEL_LENGTH_CHAPTERS = Number(env("BOT_NOVEL_LENGTH_CHAPTERS") || 12);
 const ABANDON_AFTER_HOURS = Number(env("BOT_ABANDON_AFTER_HOURS") || 72);
 
 const WRITER_SYSTEM = withRules(
-  "You are a prize-calibre novelist writing original long-form fiction for StoryVerse. "
-  + "Write vivid, well-paced prose with a distinct human voice, grounded sensory detail, subtext in dialogue "
-  + "and characters with agency. Never copy or retell an existing work. Avoid interchangeable speeches, "
-  + "filler, repetitive beats and exposition dumps. Output only finished prose.");
+  "You are a novelist writing original long-form fiction for StoryVerse. Your books are loved for their people, "
+  + "their humour and their plain, exact sentences. Never copy or retell an existing work. Output only finished prose, "
+  + "with no title, notes or commentary.\n\n" + CRAFT_GUIDE);
 const PLANNER_SYSTEM = withRules(
   "You are a story architect. Return only valid JSON, with no markdown fences or commentary. "
-  + "Every field must be specific to the premise rather than generic.");
+  + "Every field must be specific to the premise rather than generic.\n\n" + PLAN_GUIDE);
 const REVISION_SYSTEM = withRules(
   "You are a novelist revising a chapter to an editor's notes. Return only revised prose. "
-  + "Preserve everything the editor did not ask you to change and maintain continuity.");
+  + "Preserve everything the editor did not ask you to change and maintain continuity.\n\n" + CRAFT_GUIDE);
 
 /** What the owner picked for this batch. It is kept with the batch, so every step and restart uses it. */
 type OwnerPick = {
@@ -332,6 +335,12 @@ async function parkBatch(batchId: string, reason: string, detail = reason) {
   }).eq("batch_id", batchId);
 }
 
+function outlineText(chapters: ChapterOutline[], first = 1): string {
+  return chapters.map((chapter, index) =>
+    `Chapter ${chapter.number || first + index}: ${chapter.title || ""}\nGoal: ${chapter.goal || ""}\nBeats:\n${plainText(chapter.beats)}`
+  ).join("\n");
+}
+
 function toContext(
   source: Record<string, unknown>,
   title: string,
@@ -344,10 +353,7 @@ function toContext(
   const legacyCharacters = named.characters || source.characterList;
   const legacyChapters = source.chapterOutline ?? source.chapters;
   const chaptersText = named.chapterIdeas ? named.chapterIdeas : Array.isArray(legacyChapters)
-    ? legacyChapters.map((chapter, index) => {
-      const item = chapter as ChapterOutline;
-      return `Chapter ${item.number || index + 1}: ${item.title || ""}. Goal: ${item.goal || ""}. Beats: ${item.beats || ""}`;
-    }).join("\n")
+    ? outlineText(legacyChapters as ChapterOutline[])
     : String(source.chapterIdeas || "");
   const povValue = String(source.pov || DEFAULT_FORMAT.pov);
   const pov: StoryContext["pov"] = povValue === "First person" || povValue === "Second person" || povValue === "Third person omniscient"
@@ -525,7 +531,10 @@ async function runStep(req: Request): Promise<Response> {
     const TARGET_WORDS = pick.words;
     // The writer is asked for this much. Anything over the locked floor of MIN_WORDS is accepted.
     const ASK_AT_LEAST = Math.max(MIN_WORDS, Math.round(TARGET_WORDS * 0.85));
+    const ASK_AT_MOST = Math.min(MAX_WORDS, Math.round(TARGET_WORDS * 1.2));
     const lead = pick.lead || undefined;
+    // The bots take turns at planning. Chapters go to the best free writer first, then to the others.
+    const proseLead = team(await droppedBots()).some((w) => w.id === FIRST_WRITER && hasKey(w)) ? FIRST_WRITER : lead;
     for (const [id, until] of Object.entries((savedState.rest || {}) as Rest)) if (Number(until) > Date.now()) rest[id] = Number(until);
     let series = String(savedState.series_note || "");
     const wheelText = wheelGuidanceBlock(pick.wheel);
@@ -582,7 +591,7 @@ async function runStep(req: Request): Promise<Response> {
       plan = (savedState.plan || {}) as Record<string, unknown>;
       context = savedState.context as StoryContext;
       cast = Array.isArray(savedState.cast) ? savedState.cast : [];
-      continuity = String(savedState.continuity || "");
+      continuity = plainText(savedState.continuity);
       existingBody = String(savedState.existing_body || "");
       planChapters = Array.isArray(savedState.plan_chapters) ? savedState.plan_chapters as ChapterOutline[] : [];
       written = Array.isArray(savedState.written) ? savedState.written as WrittenChapter[] : [];
@@ -672,12 +681,12 @@ async function runStep(req: Request): Promise<Response> {
         const { data: serial, error: serialError } = await admin.from("story_series").select("summary,chapters").eq("story_id", storyId).maybeSingle();
         if (serialError) throw new Error("Could not read the series notes: " + serialError.message);
         if (serial) series = seriesNote(storyId, String(serial.summary || ""), Number(serial.chapters || 0));
-        plan = { ...savedPlan };
+        plan = Object.fromEntries(Object.entries(savedPlan).filter(([, value]) => !isMissing(value)));
         planChapters = Array.isArray(savedPlan.chapterOutline)
           ? savedPlan.chapterOutline as ChapterOutline[]
           : Array.isArray(savedPlan.chapters) ? savedPlan.chapters as ChapterOutline[] : [];
         cast = Array.isArray(savedPlan.characterList) ? savedPlan.characterList as unknown[] : [];
-        continuity = String(savedPlan.continuity || context.plotPoints || "");
+        continuity = plainText(savedPlan.continuity) || plainText(context.plotPoints);
       } else {
         bookGenre = pick.genre || spec.genre;
         const { data: past, error: pastError } = await admin.from("stories")
@@ -686,7 +695,7 @@ async function runStep(req: Request): Promise<Response> {
         if (pastError) throw new Error("Could not check existing bot titles: " + pastError.message);
         const usedTitles = (past || []).map((row) => row.title).filter(Boolean);
 
-        const planPrompt = `${request.test_story === true ? "PRIVATE ACCEPTANCE TEST: prefix the title with [TEST]. This is a test manuscript and must remain unpublished.\\n" : ""}Plan an original ${briefFor(bot, bookGenre)}
+        const planPrompt = `${request.test_story === true ? "PRIVATE ACCEPTANCE TEST: prefix the title with [TEST]. This is a test manuscript and must remain unpublished.\n" : ""}Plan an original ${briefFor(bot, bookGenre)}
 
 The genre is ${bookGenre} and nothing else. The audience is ${pick.audience}: plan a story that suits those readers.
 
@@ -731,7 +740,10 @@ ${wheelText}`;
           const rawCast = Array.isArray(rawPlan.characters) ? rawPlan.characters : [];
           const heroAlreadyListed = !!heroName && rawCast.some((person) => {
             const item = person && typeof person === "object" ? person as Record<string, unknown> : {};
-            return String(item.name || item.character || person || "").toLowerCase() === heroName.toLowerCase();
+            const listed = String(item.name || item.character || person || "").trim().toLowerCase();
+            const hero = heroName.trim().toLowerCase();
+            // The planner may put a whole description in "hero", such as "Ada, 12. Shy, polite...".
+            return !!listed && (hero === listed || (hero.startsWith(listed) && !/[\p{L}\p{N}]/u.test(hero[listed.length] || "")));
           });
           const normalizedCast = heroName && !heroAlreadyListed
             ? [{ name: heroName, role: "Protagonist", wants: String(rawPlan.conflict || "Achieve the chapter goal.") }, ...rawCast]
@@ -748,7 +760,7 @@ ${wheelText}`;
             chapterHeading: priorContext?.chapterHeading || "Chapter 1",
             characters: normalizedCast.length ? normalizedCast : priorContext?.characters || "",
             chapterIdeas: rawChapters,
-            plotPoints: rawPlan.continuity || rawPlan.premise || priorContext?.plotPoints || "",
+            plotPoints: plainText(rawPlan.continuity) || rawPlan.premise || priorContext?.plotPoints || "",
             idea: rawPlan.premise || priorContext?.idea || "",
             mainCharacter: heroName || priorContext?.mainCharacter || "",
             conflict: rawPlan.conflict || priorContext?.conflict || "",
@@ -768,12 +780,12 @@ ${wheelText}`;
           description = context.description;
           planChapters = rawChapters;
           cast = normalizedCast;
-          continuity = String(rawPlan.continuity || context.plotPoints || "");
+          continuity = plainText(rawPlan.continuity) || plainText(context.plotPoints);
           plan = {
             ...context,
             blurb: description,
             premise: String(rawPlan.premise || context.description),
-            world: String(rawPlan.world || ""),
+            world: plainText(rawPlan.world),
             continuity,
             chapterOutline: rawChapters,
             characterList: cast,
@@ -916,7 +928,16 @@ Return ONLY valid JSON with: title, blurb, premise, setting, hero, conflict, cha
     const outline = planChapters[chapterIndex] || {}; // The plan holds this batch's chapters only.
     const chapterTitle = String(outline.title || `Chapter ${number}`);
     const goal = String(outline.goal || "Advance the central conflict and force a meaningful character choice.");
-    const beats = String(outline.beats || "");
+    const beats = plainText(outline.beats);
+    // The writer sees the beats of its own chapter only. Given all of them, it ran ahead and used up the next ones.
+    const later = planChapters.slice(chapterIndex + 1).map((chapter, index) => `Chapter ${number + index + 1}: ${chapter.title || ""}`);
+    const writerContextText = buildPromptContext({
+      ...context,
+      chapterIdeas: [
+        outlineText([{ ...outline, number, title: chapterTitle }]),
+        ...(later.length ? [`COMING LATER, not in this chapter: ${later.join("; ")}`] : []),
+      ].join("\n"),
+    });
 
     const saveCheckpoint = async (next: Record<string, unknown>, response: Record<string, unknown>) => {
       workingState = { ...next, busy_count: 0, wait_until: null, resume_at: null, rest };
@@ -939,7 +960,7 @@ STORY SO FAR:
 <manuscript>
 ${existingBody.slice(-12000)}
 </manuscript>
-Return ONLY JSON with: chapters (${objectWord(CHAPTERS_PER_BATCH)} with number, title, goal and beats), continuity (updated facts and unresolved threads).
+Return ONLY JSON with: chapters (${objectWord(CHAPTERS_PER_BATCH)} with number, title, goal and beats), continuity (one text: who is where, injuries, objects, secrets and who knows them, promises and unresolved threads)${cast.length ? "" : ", characters (array of everyone who matters so far, taken from the manuscript, with name, role, wants, fears and speech)"}.
 Each chapter must have a distinct purpose, escalate cause-and-effect and avoid repeating earlier scenes.
 Do not change the established title, genre, premise, characters, point of view, tense, audience or book length.`;
       const generated = await generate(
@@ -966,15 +987,16 @@ Do not change the established title, genre, premise, characters, point of view, 
         await saveCheckpoint({ ...workingState, stage: "continuation_plan_generate" }, {});
         throw new Error(`Continuation planner returned ${nextChapters.length} outlines; expected ${CHAPTERS_PER_BATCH}.`);
       }
-      const nextContinuity = String(continuationPlan.continuity || continuity || context.plotPoints);
+      const nextContinuity = plainText(continuationPlan.continuity) || continuity || plainText(context.plotPoints);
+      // Some older books were saved without their people. The planner has just read the story, so its list fills the gap.
+      const nextCast = cast.length || !Array.isArray(continuationPlan.characters) ? cast : continuationPlan.characters as unknown[];
       const candidateContext: StoryContext = {
         ...context,
-        chapterIdeas: nextChapters.map((chapter, index) =>
-          `Chapter ${chapter.number || startNumber + index}: ${chapter.title || ""}. Goal: ${chapter.goal || ""}. Beats: ${chapter.beats || ""}`
-        ).join("\\n"),
+        chapterIdeas: outlineText(nextChapters, startNumber),
         plotPoints: nextContinuity,
+        characters: plainText(context.characters) || plainText(nextCast),
       };
-      const candidatePlan = { ...plan, chapterOutline: nextChapters, chapters: nextChapters, continuity: nextContinuity };
+      const candidatePlan = { ...plan, chapterOutline: nextChapters, chapters: nextChapters, continuity: nextContinuity, characterList: nextCast };
       const review = await check({
         kind: "plan",
         bot,
@@ -990,6 +1012,7 @@ Do not change the established title, genre, premise, characters, point of view, 
           plan: candidatePlan,
           context: candidateContext,
           continuity: nextContinuity,
+          cast: nextCast,
           plan_chapters: nextChapters,
           continuation_review: review,
         }, { stage: "write", continuation_plan_approved: true, score });
@@ -1021,7 +1044,7 @@ ${JSON.stringify(review.findings || review.blocking || {}, null, 2)}
 CURRENT NEXT-CHAPTER PLAN:
 ${JSON.stringify(currentPlan, null, 2)}
 
-Revise ONLY the outlines of the next ${chapterWord(CHAPTERS_PER_BATCH)} and the continuity. Keep the established characters, premise, genre, POV, tense, audience and book length unchanged. Address the review findings directly. Make each chapter goal distinct, causal and escalating; preserve unresolved threads and do not repeat scenes from the existing manuscript. Return ONLY JSON with chapters (${objectWord(CHAPTERS_PER_BATCH)} with number, title, goal and beats) and continuity.`;
+Revise ONLY the outlines of the next ${chapterWord(CHAPTERS_PER_BATCH)} and the continuity. Keep the established characters, premise, genre, POV, tense, audience and book length unchanged. Address the review findings directly. Make each chapter goal distinct, causal and escalating; preserve unresolved threads and do not repeat scenes from the existing manuscript. Return ONLY JSON with chapters (${objectWord(CHAPTERS_PER_BATCH)} with number, title, goal and beats) and continuity${cast.length ? "" : ", and keep the characters array as it is"}.`;
       const revised = await generate(
         { system: PLANNER_SYSTEM, prompt: revisionPrompt, maxTokens: 3000, temperature: 0.6, lead, rest, budgetMs: 85000, attemptMs: 55000 },
         `story-bot:${bot}:continuation-plan-revision`,
@@ -1046,7 +1069,7 @@ Revise ONLY the outlines of the next ${chapterWord(CHAPTERS_PER_BATCH)} and the 
         if (checkpointError) throw new Error("Could not checkpoint the completed chapter batch: " + checkpointError.message);
         return json({ bot, batch_id: batch.batch_id, status: "running", stage: "finalize", chapters_written: written.length, continue: true });
       }
-      const chapterPrompt = `${contextText}
+      const chapterPrompt = `${writerContextText}
 
 BOT SPECIALTY: ${briefFor(bot, bookGenre)}
 NOVEL TITLE: ${title}
@@ -1054,11 +1077,11 @@ CHAPTER ${number}: ${chapterTitle}
 CHAPTER GOAL: ${goal}
 CHAPTER BEATS: ${beats}
 CONTINUITY FACTS: ${continuity}
-${priorText ? "STORY SO FAR — continue from the exact ending; do not recap or repeat it:\\n" + priorText.slice(-10000) : "This is the opening chapter. Establish the protagonist, setting and central tension."}
+${priorText ? "STORY SO FAR — continue from the exact ending; do not recap or repeat it:\n" + priorText.slice(-10000) : "This is the opening chapter. Establish the protagonist, setting and central tension."}
 
-Write approximately ${TARGET_WORDS} words of finished prose, and at least ${ASK_AT_LEAST}. Never pad to reach a length. Follow the context's point of view, tense, audience, characters and plot plan strictly. No filler, verbal padding, repetitive scenes or generic transitions. Output only the chapter prose.`;
+Write approximately ${TARGET_WORDS} words of finished prose, at least ${ASK_AT_LEAST} and never more than ${ASK_AT_MOST}. Share the words out between the beats before you start, so the last beat gets its full scene inside that length. Never pad. Follow the context's point of view, tense, audience, characters and plot plan strictly. No filler, verbal padding, repetitive scenes or generic transitions. Output only the chapter prose.`;
       const result = await generate(
-        { system: WRITER_SYSTEM, prompt: chapterPrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.9, lead, rest },
+        { system: WRITER_SYSTEM, prompt: chapterPrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.9, lead: proseLead, rest, gemini: "first" },
         `story-bot:${bot}:chapter${number}`,
         MIN_REPLY_CHARS,
       );
@@ -1081,16 +1104,16 @@ Write approximately ${TARGET_WORDS} words of finished prose, and at least ${ASK_
     if (stage === "rewrite") {
       const rewriteCount = Number(workingState.rewrite_count || 0);
       const draft = String(workingState.draft || "");
-      // A batch saved by an older version may be past its one repair. It goes back to the check, which keeps the best draft.
+      // A batch saved by an older version may be past its repairs. It goes back to the check, which keeps the best draft.
       if (rewriteCount >= MAX_REWRITES && draft.trim()) return await saveCheckpoint({ ...workingState, stage: "review" }, { stage: "review", chapter: number });
       if (!draft.trim()) throw new Error(`Cannot revise chapter ${number}: draft is empty.`);
       const notes = String(workingState.review_notes || "Rewrite from scratch with clear forward progression and no repetition.");
       const bestScore = Number(workingState.best_score || 0);
       const buildOn = bestScore >= 40 ? String(workingState.best_draft || "") : "";
       const buildNotes = String(workingState.best_notes || "") || notes;
-      const revisionPrompt = buildOn ? `${contextText}
+      const revisionPrompt = buildOn ? `${writerContextText}
 
-Revise Chapter ${number}: ${chapterTitle}. The editor scored this draft ${bestScore} out of 100 and it needs 70 to pass.
+Revise Chapter ${number}: ${chapterTitle}. The editor scored this draft ${bestScore} out of 100 and it needs ${CHAPTER_TARGET} to pass.
 Keep what works: the scenes, voice, order of events and strongest lines. Change only what the notes call for, but fix each note fully, rewriting whole passages where needed.
 CHAPTER GOAL: ${goal}
 CHAPTER BEATS (follow in this exact order):
@@ -1111,8 +1134,8 @@ ${buildOn.slice(0, 40000)}
 
 - Preserve canonical names, character roles, point of view, tense, audience and plot facts.
 - No repeated actions, images or descriptions. Do not add characters or subplots that are not in the outline.
-- About ${TARGET_WORDS} meaningful words and at least ${ASK_AT_LEAST}; no padding.
-Return only the complete revised chapter prose.` : `${contextText}
+- About ${TARGET_WORDS} meaningful words at least ${ASK_AT_LEAST} and never more than ${ASK_AT_MOST}; no padding.
+Return only the complete revised chapter prose.` : `${writerContextText}
 
 Create a completely NEW replacement for Chapter ${number}: ${chapterTitle}. Do not patch or paraphrase the rejected draft. Treat it as rejected and do not copy any of its sentences or paragraphs.
 CHAPTER GOAL: ${goal}
@@ -1134,10 +1157,10 @@ MANDATORY CONTINUITY RULES:
 - Every paragraph adds a new action, fact, decision, consequence or character revelation.
 - Preserve canonical names, character roles, point of view, tense, audience and plot facts.
 - Do not introduce characters or subplots that are not in the approved outline.
-- About ${TARGET_WORDS} meaningful words and at least ${ASK_AT_LEAST}; no padding, verbal diarrhea or repeated atmospheric descriptions.
+- About ${TARGET_WORDS} meaningful words at least ${ASK_AT_LEAST} and never more than ${ASK_AT_MOST}; no padding, verbal diarrhea or repeated atmospheric descriptions.
 Return only the complete chapter prose.`;
       const revised = await generate(
-        { system: REVISION_SYSTEM, prompt: revisionPrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.62, lead, rest },
+        { system: REVISION_SYSTEM, prompt: revisionPrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.62, lead: proseLead, rest, gemini: "first" },
         `story-bot:${bot}:chapter${number}:repair`,
         MIN_REPLY_CHARS,
       );
@@ -1160,7 +1183,7 @@ Return only the complete chapter prose.`;
       if (!draft.trim()) throw new Error(`Reviewer received an empty body for chapter ${number}.`);
       const words = countWords(draft);
       const rewriteCount = Number(workingState.rewrite_count || 0);
-      // Length is reported, never enforced. A short chapter is asked to grow in the same single repair as everything else.
+      // Length is reported, never enforced. A short chapter is asked to grow in the same repairs as everything else.
       const lengthWarning = words < MIN_WORDS
         ? `chapter_below_bot_accept_min: ${words} words (asked for at least ${MIN_WORDS})`
         : words > MAX_WORDS ? `chapter_above_bot_accept_max: ${words} words (most asked for ${MAX_WORDS})` : "";
@@ -1185,7 +1208,7 @@ Return only the complete chapter prose.`;
       const score = Number(review.score || 0);
       const verdict = String(review.verdict || "revise");
       const blocking = Array.isArray(review.blocking) ? review.blocking : [];
-      const approved = score >= 70 && verdict === "approve" && blocking.length === 0;
+      const approved = score >= CHAPTER_TARGET && verdict === "approve" && blocking.length === 0;
       const tooShort = words < MIN_WORDS && rewriteCount < MAX_REWRITES;
       let kept = { text: draft, score, words, provider: draftWriter || "unknown", trimmed: trimmedWords, checker: String(review.bot || ""), passed: approved };
       if (!approved || tooShort) {
@@ -1196,10 +1219,10 @@ Return only the complete chapter prose.`;
           `Editor's score: ${score}; verdict: ${verdict}.`,
           ...(tooShort ? [`The chapter has ${words} words; aim for about ${TARGET_WORDS} and at least ${ASK_AT_LEAST}, without padding. Add meaningful action, character decisions and consequences, not filler.`] : []),
           ...blocking.map((item) => String(item)),
-          ...problems.slice(0, 8).map((problem) =>
+          ...problems.slice(0, 12).map((problem) =>
             `- ${String(problem.issue || "")} Fix: ${String(problem.fix || "")}`
           ),
-        ].filter(Boolean).join("\\n");
+        ].filter(Boolean).join("\n");
         // Remember the best draft so far, so a rewrite can improve it instead of starting over.
         const isBest = !workingState.best_draft || (approved && !workingState.best_passed) || (approved === !!workingState.best_passed && score >= Number(workingState.best_score || 0));
         const best = isBest
@@ -1214,7 +1237,7 @@ Return only the complete chapter prose.`;
             stage: "rewrite", chapter: number, score, verdict, blocking_count: blocking.length,
           });
         }
-        // The repair is used up. The better draft is kept and flagged for the owner, and the batch goes on.
+        // The repairs are used up. The better draft is kept and flagged for the owner, and the batch goes on.
         const bestText = String(best.best_draft);
         kept = {
           text: bestText, score: Number(best.best_score), words: countWords(bestText),
@@ -1239,7 +1262,7 @@ Return only the complete chapter prose.`;
           : {}),
       };
       written.push(chapter);
-      priorText += `\\n\\n${chapterHeading(context, number)} — ${chapterTitle}\\n\\n${chapter.body}`;
+      priorText += `\n\n${chapterHeading(context, number)} — ${chapterTitle}\n\n${chapter.body}`;
       const nextStage = written.length >= CHAPTERS_PER_BATCH ? "finalize" : "write";
       return await saveCheckpoint({
         ...workingState,
@@ -1330,7 +1353,7 @@ APPROVED CHANGES:
 ${edit.changes.map((item) => `- TARGET: ${item.target}\n  CHANGE: ${item.change}`).join("\n")}
 Return the complete revised chapter. Preserve everything else and keep about the same length. Output only prose.`;
       const revised = await generate(
-        { system: REVISION_SYSTEM, prompt: improvePrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.8, lead, rest },
+        { system: REVISION_SYSTEM, prompt: improvePrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.8, lead: proseLead, rest, gemini: "first" },
         `story-bot:${bot}:chapter${target.number}:director`,
         MIN_REPLY_CHARS,
       );
@@ -1363,7 +1386,9 @@ Return the complete revised chapter. Preserve everything else and keep about the
         word_count: editWords,
         story_context: contextText,
       }, { writers: [editWriter, target.provider], chapter: target.number, excerpt: editText });
-      if (String(reReview.verdict || "") !== "approve" || Number(reReview.score || 0) < 70
+      // An edit is kept when it reaches the mark or beats the chapter it replaces.
+      const editScore = Number(reReview.score || 0);
+      if (editScore < Math.min(CHAPTER_TARGET, Number(target.reviewScore || 0) + 1)
           || (Array.isArray(reReview.blocking) && reReview.blocking.length)) {
         return await dropEdit(`edit scored ${Number(reReview.score || 0)} on re-review`);
       }
@@ -1372,7 +1397,7 @@ Return the complete revised chapter. Preserve everything else and keep about the
       target.provider = String(workingState.edit_provider || target.provider);
       target.checker = String(reReview.bot || "");
       target.reviewScore = Number(reReview.score || 0);
-      target.approved = true;
+      target.approved = editScore >= CHAPTER_TARGET && String(reReview.verdict || "") === "approve";
       target.trimmedWords = Number(workingState.edit_trimmed || 0);
       target.lengthWarning = editWords < MIN_WORDS || editWords > MAX_WORDS
         ? `${editWords} words after the director's edit, outside ${MIN_WORDS}–${MAX_WORDS}`
@@ -1397,7 +1422,7 @@ Return the complete revised chapter. Preserve everything else and keep about the
     const firstFlagged = written.find((chapter) => !chapter.approved);
     const needsAttention = [
       ...written.filter((chapter) => !chapter.approved).map((chapter) =>
-        `Chapter ${chapter.number} scored ${chapter.reviewScore ?? 0} after one repair. The pass mark is 70.`),
+        `Chapter ${chapter.number} scored ${chapter.reviewScore ?? 0} after ${chapter.rewrites === 1 ? "one repair" : `${chapter.rewrites ?? 0} repairs`}. The mark to reach is ${CHAPTER_TARGET}.`),
       ...(firstFlagged && firstFlagged !== written[written.length - 1]
         ? [`Later chapters build on chapter ${firstFlagged.number}, so read that one first.`] : []),
       ...(failed(continuityReview, continuityBlocking)
@@ -1419,7 +1444,7 @@ Return the complete revised chapter. Preserve everything else and keep about the
     const storyPlan = mergeStoryPlan(plan, {
       ...context,
       premise: String(plan.premise || context.description),
-      world: String(plan.world || ""),
+      world: plainText(plan.world),
       continuity,
       chapterOutline: planChapters,
       characterList: cast,

@@ -3,7 +3,7 @@
 //  - "form_gap not lining up": the original used 40000/50000, which DOES line up with
 //    novella.total.max and novel.total.min, so it could never fail. It now uses 39999/50001.
 //  - "bot_production": the original only re-read a value it had just set. It now checks the
-//    shipped bot numbers against the locked spec (2,200–5,000, one repair, never trim or fail).
+//    shipped bot numbers against the locked spec (2,200–5,000, up to three repairs, never trim or fail).
 import { assertEquals, assertThrows } from "jsr:@std/assert@1";
 import {
   loadChapterLengthConfig,
@@ -78,7 +78,7 @@ Deno.test("shipped bot numbers follow the locked spec", () => {
   const b = config.bot_production;
   assertEquals(b.accept_min >= 2200 && b.accept_max <= 5000, true);
   assertEquals(b.target_words >= b.accept_min && b.target_words <= b.accept_max, true);
-  assertEquals(b.max_rewrite_attempts, 1);
+  assertEquals(b.max_rewrite_attempts, 3);
   assertEquals(b.on_long, "warn"); // never trim
   assertEquals(b.on_short === "fail", false); // never fail a batch on length
 });
