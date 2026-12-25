@@ -31,6 +31,6 @@ Files were cropped and resized for the app.
 The fantasy pictures below are not paintings. They were cut from the two reference
 pictures the app's owner supplied and enlarged: camp, dusk-tree, ember-castle, fire-keep,
 hub-castle, hub-pines, hub-tree, lantern, mist-castle, night-keep, star-book, vale-castle,
-vale-lake, violet-castle, and everything in assets/ui.
+vale-lake, violet-castle, and everything in assets/ui (castle-dusk and hub-dusk are recolored for the violet look).
 
 assets/art/blue holds blue copies of the fantasy pictures, used for the book covers in the Library.

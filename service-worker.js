@@ -1,4 +1,4 @@
-const CACHE_NAME = "storyverse-shell-v32";
+const CACHE_NAME = "storyverse-shell-v33";
 const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./app-icon.svg", "./favicon.svg"];
 
 self.addEventListener("install", event => {

@@ -28,8 +28,8 @@ body,.small,.hint,.muted{color:#f4f1fb}.small,.hint,.muted{color:#cbc6db}
 
 /* Library and Collaboration: the picture fills the screen behind the page and stays still while the page scrolls.
    It is its own layer, sized to the tallest screen, so scrolling never redraws or resizes it. */
-body:has(#stories.active){--back:url(./ui/castle-tall.webp);--at:50%}
-body:has(#community.active){--back:url(./ui/hub-tall.webp);--at:50%}
+body:has(#stories.active){--back:url(./ui/castle-dusk.webp);--at:50%}
+body:has(#community.active){--back:url(./ui/hub-dusk.webp);--at:50%}
 body:has(#stories.active,#community.active)::before{content:"";position:fixed;z-index:-1;top:0;left:0;width:100%;height:100vh;height:100lvh;background:linear-gradient(180deg,#04050ae6,#04050a99 130px,#04050a8c 45%,#04050acc),var(--back) var(--at) 50%/cover no-repeat;will-change:transform;pointer-events:none}
 body:has(#stories.active,#community.active) .app{background:none!important}
 :is(#stories,#community) .ttl h2{text-shadow:0 2px 3px #000,0 0 10px #000}
