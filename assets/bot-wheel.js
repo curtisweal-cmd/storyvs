@@ -87,17 +87,17 @@
   }
 
   /* Which story: the server says which ones a bot can add to, and which batches stopped part way. */
-  let books = [], unfinished = [], server = "loading", asked = 0;
+  let books = [], unfinished = [], server = "loading", asked = 0, canFinish = false;
   window.loadBotBooks = async function () {
     if (typeof isAdmin === "undefined" || !isAdmin) return;
     const turn = ++asked, r = await botCall({ action: "books" });
     if (turn !== asked) return;
-    if (Array.isArray(r.data?.books)) { books = r.data.books; unfinished = r.data.unfinished || []; server = "ready"; }
+    if (Array.isArray(r.data?.books)) { books = r.data.books; unfinished = r.data.unfinished || []; canFinish = r.data.can_finish === true; server = "ready"; }
     else server = r.status === 400 ? "old" : r.status === 401 ? "signin" : "down";
-    keepDirection(); render();
+    keepDirection(); render(); renderUnfinished();
     loadTeam();
   };
-  window.renderBotWheel = () => { keepDirection(); render(); };
+  window.renderBotWheel = () => { keepDirection(); render(); renderUnfinished(); };
   const mineToWrite = () => books.filter((b) => !b.bot || b.bot === bot);
   function story() {
     const list = mineToWrite(), saved = read("sv_wheel_story_" + bot, null);
@@ -128,17 +128,19 @@
   }
 
   /* How much to write. A new book also gets a genre and a reading age; a story already begun keeps its own. */
-  const SIZES = [1, 3, 5, 10], LENGTHS = [2200, 2600, 3000, 3500, 4000, 5000], AGES = ["Young Adult", "Adult", "Middle Grade"];
+  const SIZES = [1, 3, 5, 10], LENGTHS = [2200, 2600, 3000, 3500, 4000, 5000], AGES = ["Young Adult", "Adult", "Middle Grade"], LEADS = [["deepseek", "DeepSeek"], ["glm", "GLM"]];
   const plural = (n) => n + (n === 1 ? " chapter" : " chapters");
   function plan() {
     const saved = read("sv_wheel_plan_" + bot, {}) || {}, has = (list, v, d) => (list.includes(v) ? v : d);
-    return { chapters: has(SIZES, saved.chapters, 10), words: has(LENGTHS, saved.words, 2600), genre: has(genres(), saved.genre, ""), audience: has(AGES, saved.audience, AGES[0]) };
+    return { chapters: has(SIZES, saved.chapters, 10), words: has(LENGTHS, saved.words, 2600), genre: has(genres(), saved.genre, ""), audience: has(AGES, saved.audience, AGES[0]), lead: has(LEADS.map(([id]) => id), saved.lead, "deepseek") };
   }
   const setPlan = (change) => write("sv_wheel_plan_" + bot, { ...plan(), ...change });
   const genres = () => [...($("storyGenre")?.options || [])].map((o) => o.value).filter((g) => g && g !== "Other");
   function planPicker(now) {
     const p = plan(), pick = (id, label, items, cur) => `<div><label for="${id}">${label}</label><select id="${id}" class="field">${items.map(([v, n]) => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></div>`;
-    return `<div class="bw-gkey" id="bwSizeName">How many chapters?</div>
+    return `<div class="bw-gkey" id="bwLeadName">Who writes it?</div>
+      <div class="bw-seg" role="radiogroup" aria-labelledby="bwLeadName">${LEADS.map(([id, n]) => `<button type="button" role="radio" aria-checked="${p.lead === id}" class="${p.lead === id ? "on" : ""}" data-lead="${id}">${n}</button>`).join("")}</div>
+      <div class="bw-gkey" id="bwSizeName">How many chapters?</div>
       <div class="bw-seg bw-four" role="radiogroup" aria-labelledby="bwSizeName">${SIZES.map((n) => `<button type="button" role="radio" aria-checked="${p.chapters === n}" class="${p.chapters === n ? "on" : ""}" data-size="${n}">${n}</button>`).join("")}</div>
       <div class="bw-two">${pick("bwWords", "Chapter length", LENGTHS.map((n) => [n, "About " + n.toLocaleString() + " words"]), p.words)}
       ${now ? "" : pick("bwGenre", "Genre", [["", "This bot's usual"], ...genres().map((g) => [g, g])], p.genre) + pick("bwAge", "Written for", AGES.map((a) => [a, a]), p.audience)}</div>`;
@@ -189,7 +191,7 @@
 
     panel.innerHTML = `
       ${leftOver().map(stoppedCard).join("")}
-      <div class="bw-seg" role="radiogroup" aria-label="Which bot writes">
+      <div class="bw-seg" role="radiogroup" aria-label="Which kind of book">
         ${[["dark-fantasy", "Dark Fantasy"], ["romance", "Romance"]].map(([id, n]) => `<button type="button" role="radio" aria-checked="${bot === id}" class="${bot === id ? "on" : ""}" data-bot="${id}">${n}</button>`).join("")}
       </div>
       ${storyPicker()}
@@ -205,11 +207,11 @@
         <p class="small"><b>Bot:</b> ${bot === "romance" ? "Romance" : "Dark Fantasy"} · ${plural(size)} of about ${p.words.toLocaleString()} words. Each one is written, then checked by a different bot, then held for your approval.</p>
         <p class="small"><b>Story:</b> ${now ? esc(now.title) + ", next " + plural(size) : "A new book" + (p.genre ? ", " + esc(p.genre) : "") + ", " + esc(p.audience)}</p>
         ${left ? `<p class="small"><b>Heads up:</b> this bot has an unfinished batch for ${esc(left.title)}, ${left.chapters_written} of ${plural(left.chapters || 3)} done. Starting this one leaves those chapters behind.${left.moved ? "" : ` To keep them, tap Back, then ${left.working ? "Watch it" : "Carry on"}.`}</p>` : ""}
-        <p class="small">The free bots go first. Paid AI is only the backup, up to $${cap()} a month.</p>
+        <p class="small"><b>Writer:</b> ${LEADS.find(([id]) => id === p.lead)[1]}. The other one checks and steps in if needed. Never more than $1 a day and $${cap()} a month.</p>
         <p class="small"><b>Your direction:</b> ${direction.trim() ? esc(direction.trim()) : "None – the selected options guide the bots."}</p>
         <details><summary class="small">Your selected options</summary><ul class="small">${summaryLines().map((l) => `<li>${esc(l)}</li>`).join("")}</ul></details>
         <div class="toolbar"><button type="button" class="btn" data-go="start">${left ? "Leave it and start this" : "Start writing"}</button><button type="button" class="btn secondary" data-go="back">Back</button></div></div>` : ""}
-      <p class="small bw-note">Finished chapters wait for you below, under Approve and edit. All bots follow the same 20 core writing rules.</p>`;
+      <p class="small bw-note">Finished chapters wait for you under Read what the bots wrote. All bots follow the same 20 core writing rules.</p>`;
   }
 
   document.addEventListener("click", (e) => {
@@ -220,6 +222,7 @@
     if (t.dataset.carry) { carryOnBot(t.dataset.carryBot, t.dataset.carry); return; }
     if (t.dataset.aside) { setAside(t.dataset.carryBot, t.dataset.aside); return; }
     if (t.dataset.size) { keepDirection(); setPlan({ chapters: Number(t.dataset.size) }); return render(); }
+    if (t.dataset.lead) { keepDirection(); setPlan({ lead: t.dataset.lead }); return render(); }
     if (t.dataset.bot) { keepDirection(); bot = t.dataset.bot; write("sv_wheel_bot", bot); choices = loadChoices(); return render(); }
     if (t.dataset.box) { keepDirection(); openBox = openBox === t.dataset.box ? null : t.dataset.box; return render(); }
     if (t.dataset.opt !== undefined) {
@@ -265,7 +268,56 @@
     await started;
   }
 
+  /* Finish this story: every story with no ending yet, and one button that has the bots write on to a proper one. */
+  const LONG_ENOUGH = 12; // The bots plan a book of about 12 chapters.
+  const toTheEnd = (b) => Math.min(10, Math.max(3, LONG_ENOUGH - (Number(b.chapters) || 1)));
+  // Chapters that wait for a yes or no would clash with new ones, because both follow the same last page.
+  const inTheWay = (b) => (window.botBooksToRead?.() || []).find((x) => x.story_id === b.story_id && (x.running || (x.unfinished !== false && x.chapters.some((c) => !c.turned_down))));
+  function renderUnfinished() {
+    const host = $("botFinishBox"), list = $("botFinishList");
+    if (!host || !list) return;
+    const open = books.filter((b) => !b.ended), ended = books.filter((b) => b.ended);
+    host.hidden = !canFinish || !books.length;
+    if (host.hidden) return;
+    $("botFinishCount").textContent = open.length ? "(" + open.length + ")" : "";
+    const size = (b) => (b.chapters ? plural(b.chapters) + " · " : "") + Number(b.words).toLocaleString() + " words";
+    list.innerHTML = (open.length ? open.map((b) => {
+      const block = inTheWay(b), n = block ? block.chapters.filter((c) => !c.turned_down).length : 0;
+      return `<div class="bot-finish"><b>${esc(b.title)}</b> <span class="bot-unfinished">Unfinished</span><p class="small">${size(b)}</p>
+        ${block ? `<p class="small">${block.running ? "The bots are writing on this now." : "First approve or turn down the " + plural(n) + " waiting above. Then the bots can finish it."}</p>`
+          : `<button type="button" class="btn" data-finish="${Number(b.story_id)}">Finish this story</button>`}</div>`;
+    }).join("") : '<p class="small">Every story here has an ending.</p>')
+      + (ended.length ? `<p class="small"><b>Finished:</b> ${ended.map((b) => esc(b.title)).join(", ")}</p>` : "");
+  }
+  async function finishStory(id) {
+    const b = books.find((x) => x.story_id === id);
+    if (!b) return;
+    if (typeof botRunning !== "undefined" && botRunning) { showToast("A bot is writing now. Let it finish, or pause it first."); return; }
+    if (inTheWay(b)) { renderUnfinished(); showToast("Decide on this story's waiting chapters first."); return; }
+    if (b.bot && b.bot !== bot || !b.bot) {
+      keepDirection();
+      bot = b.bot || (/romance/i.test(b.genre) ? "romance" : "dark-fantasy");
+      write("sv_wheel_bot", bot); choices = loadChoices();
+    }
+    const n = toTheEnd(b), p = plan(), left = leftOver().find((u) => u.bot === bot);
+    const yes = await askYes("Finish " + b.title + "?",
+      `${LEADS.find(([x]) => x === p.lead)[1]} writes ${plural(n)}, and the last one ends the story. Every chapter waits for your yes. Nothing is published. It stays inside $1 a day, so it may take a few days.`
+      + (left ? ` This bot also has a stopped batch for ${left.title}. That one stays here to read, but the bot stops working on it.` : ""), "Yes, finish it", "Not yet");
+    if (!yes) return;
+    asking = false;
+    write("sv_wheel_story_" + bot, String(b.story_id));
+    const flat = {};
+    for (const [k, v] of Object.entries(choices)) flat[k] = Array.isArray(v) ? v.join(", ") : v;
+    const started = runBotBatch(bot, { direction: "", choices: flat }, { ...p, chapters: n, story_id: b.story_id, finish: true }, left?.run_id);
+    render();
+    $("botRunBox").open = true; $("botRunStatus").scrollIntoView({ block: "center", behavior: "smooth" });
+    await started;
+  }
+  document.addEventListener("click", (e) => { const t = e.target.closest?.("[data-finish]"); if (t) finishStory(Number(t.dataset.finish)); });
+
   /* The writing bots: who is writing, trying one out, dropping one, and what the checkers said in the last 30 days. */
+  // The box with the try-out buttons is off the page. Curt asked for that on 25 December 2026. Say true here to bring it back.
+  const SHOW_TEAM = false;
   let crew = null, tried = {}, busyBot = "";
   const cap = () => Math.round((crew?.cap_cents ?? 3000) / 100);
   const KEYS = { cloudflare: "Needs the two Cloudflare keys", groq: "Needs the Groq key", openrouter: "Needs the OpenRouter key" };
@@ -296,7 +348,8 @@
   }
   function renderTeam() {
     const host = $("botTeamBox");
-    if (!host || !crew) return;
+    if ($("botTeamFold")) $("botTeamFold").hidden = !SHOW_TEAM;
+    if (!host || !crew || !SHOW_TEAM) return;
     const open = [...host.querySelectorAll("details[id][open]")].map((d) => d.id), ready = crew.writers.filter((w) => w.on_team && w.has_key).length;
     const money = "$" + (Number(crew.spent_cents || 0) / 100).toFixed(2);
     host.innerHTML = `<p class="small">${ready} of ${crew.writers.filter((w) => w.on_team).length} are ready. They are free, and their services do not train on your writing. A different bot checks each chapter. Paid Gemini is the backup: ${money} of $${cap()} used this month.</p>

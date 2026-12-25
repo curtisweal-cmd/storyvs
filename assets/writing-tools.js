@@ -36,9 +36,9 @@ function aiBusy(text,canStop){
  aiWorking=!!text;$('aiBusy').hidden=!text;$('aiBusyText').textContent=text||'';$('aiBusyStop').hidden=!canStop;if(!text)aiStop=false;
  document.querySelectorAll('.ai-row button:not(.ai-play,[data-ws-open]),.assistant-action,#chatGo,.chat-log .change .btn:not([data-used])').forEach(b=>{b.disabled=!!text});
 }
-async function askAI({ask,...body}){
+async function askAI({ask,about,...body}){
  // The server reads the plan with every request, so what the author asked for travels at the top of it.
- const c=currentStoryContext(),plan={};
+ const c=about||currentStoryContext(),plan={}; // about: a bot's chapter, which is not on the Writing page.
  if(ask)plan['WHAT THE AUTHOR WANTS FROM YOU NOW (follow this first)']=ask;
  if(c.manuscript.length>12000)plan['Opening pages of the book']=c.manuscript.slice(0,2900);
  Object.assign(plan,c.plan);delete plan.format;

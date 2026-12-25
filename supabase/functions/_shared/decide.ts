@@ -22,6 +22,8 @@ type Db = any;
 /** The most chapters one tap can approve. */
 export const MOST_AT_ONCE = 10;
 const BOOK_CHAPTERS = 12;
+/** What a book's record says once its last chapter is approved. */
+export const FINISHED_BOOK = "Finished";
 const SIDE = "approve:";
 export const isApprovalRecord = (key: unknown) => String(key || "").startsWith(SIDE);
 
@@ -88,7 +90,8 @@ function open(row: Row, owner: string) {
         ...context, premise: String(plan.premise || context.description || ""), world: plainText(plan.world),
         continuity: plainText(state.continuity), chapterOutline: list(state.plan_chapters), characterList: list(state.cast),
       }),
-      expected_body: before, planned_chapters: BOOK_CHAPTERS,
+      expected_body: before,
+      ...(object(state.owner_pick).finish === true && Number(state.end_number) > 0 ? { planned_chapters: Number(state.end_number), ends_book: true } : { planned_chapters: BOOK_CHAPTERS }),
       chapter_writers: Object.fromEntries(written.map((c) => [Number(c.number), String(c.provider || "unknown")])),
       review_summary: {
         needs_attention: ["You decided on these chapters before the bots' last check of the whole batch."],
@@ -253,6 +256,12 @@ export async function decideChapters(db: Db, owner: string, body: Row): Promise<
         story = await addToStory(db, row, now, owner, picked);
         now.state.story_id = story.id;
         markApproved(now, picked.map((c) => c.number));
+        if (state.ends_book === true || now.state.ends_book === true) {
+          // The app shows this book as finished only when its last chapter is in. A miss here loses a label, not a chapter.
+          const over = Math.max(...picked.map((c) => c.number)) >= Number(now.state.planned_chapters);
+          const mark = over ? await db.from("novels").update({ status_detail: FINISHED_BOOK }).eq("story_id", story.id).eq("user_id", owner).eq("abandoned", true) : null;
+          if (mark?.error) console.warn("The book could not be marked as finished:", mark.error.message);
+        }
       }
     } else {
       const at = new Date().toISOString(), numbers = picked.map((c) => c.number);

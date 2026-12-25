@@ -280,11 +280,11 @@ h1,h2,h3,h4{font-weight:600}
 </style>
 <link rel="stylesheet" href="./assets/fantasy.css?v=7">
 <link rel="stylesheet" href="./assets/screens.css?v=14">
-<link rel="stylesheet" href="./assets/writing-tools.css?v=17">
+<link rel="stylesheet" href="./assets/writing-tools.css?v=18">
 <link rel="stylesheet" href="./assets/look.css?v=22">
 <link rel="stylesheet" href="./assets/hub.css?v=1">
 <link rel="stylesheet" href="./assets/magic.css?v=1">
-<link rel="stylesheet" href="./assets/bots-account.css?v=5">
+<link rel="stylesheet" href="./assets/bots-account.css?v=7">
 <link rel="stylesheet" href="./assets/game.css?v=2">
 <link rel="stylesheet" href="./assets/crisp.css?v=3">
 <link rel="stylesheet" href="./assets/desktop.css?v=3">
@@ -440,11 +440,12 @@ h1,h2,h3,h4{font-weight:600}
 <p class="small bots-lead">Only you can see this screen.</p>
 <div id="liveDoor" hidden><h3>Live writing</h3><p id="liveDoorNote"></p><button type="button" class="btn" onclick="go('live')">Open live writing</button></div>
 <details class="profilebox fold" id="botReadBox" open hidden><summary>Read what the bots wrote</summary>
-  <p class="small" id="botReadStatus" role="status">Tap a book, then tap a chapter to read it. Reading changes nothing: it does not approve or publish anything.</p>
+  <p class="small" id="botReadStatus" role="status">Tap a book, then tap a chapter to read it. Reading changes nothing: nothing is approved until you tap Approve.</p>
   <div id="botReadList"></div>
 </details>
+<details class="profilebox fold" id="botFinishBox" open hidden><summary>Unfinished stories <span class="small" id="botFinishCount"></span></summary><p class="small">These have no ending yet. Tap Finish this story and the bots write on to a proper ending.</p><div id="botFinishList"></div></details>
 <details class="profilebox fold" id="botRunBox" open><summary>Have a bot write</summary><p class="small">It writes on the server, so you can close the app and come back. Allow about 10 minutes a chapter. Nothing changes in your story until you approve.</p><p class="small" id="botRunStatus" role="status"></p><button type="button" class="btn ghost" id="botRunStop" style="display:none" onclick="botRunStopped=true;this.textContent='Stopping…'">Pause</button><div id="botWheelHost"></div></details>
-<details class="profilebox fold" id="botTeamFold"><summary>The writing bots</summary><div id="botTeamBox" hidden></div></details>
+<details class="profilebox fold" id="botTeamFold" hidden><summary>The writing bots</summary><div id="botTeamBox" hidden></div></details>
 <details class="profilebox fold" id="botApprovalsBox" style="display:none"><summary>Approve and edit <span class="small" id="botApprovalCount"></span></summary>
   <p class="small" id="botApprovalStatus" style="margin:8px 0">Loading your approval queue…</p>
   <button class="btn secondary" type="button" id="botApprovalRefresh">Refresh</button>
@@ -1288,7 +1289,7 @@ function finishReading(){dropPlayer();dropSegments();speaking=false;readerActive
 // The lock screen and headphone buttons.
 function lockScreenControls(){
  const m=navigator.mediaSession;if(!m||!window.MediaMetadata)return;
- const title=(narrationSource==='draft'?$('storyTitle')?.value:$('readTitle')?.textContent)||'My story';
+ const title=(narrationSource==='bot'?window.botHearTitle:narrationSource==='draft'?$('storyTitle')?.value:$('readTitle')?.textContent)||'My story';
  m.metadata=new MediaMetadata({title,artist:'Storyvs',artwork:[{src:new URL('./app-icon.svg',document.baseURI).href,sizes:'any',type:'image/svg+xml'}]});
  const jump=by=>{if(voicePlayer&&Number.isFinite(voicePlayer.duration))voicePlayer.currentTime=Math.max(0,Math.min(voicePlayer.duration-0.1,voicePlayer.currentTime+by))};
  for(const [name,act] of [['play',()=>{if(!speaking)playPause()}],['pause',()=>{if(speaking)playPause()}],['stop',stopReading],['seekbackward',()=>jump(-15)],['seekforward',()=>jump(15)]])try{m.setActionHandler(name,act)}catch(_){}
@@ -2162,14 +2163,14 @@ async function watchBot(bot,start){
  botRunning=true;botRunStopped=false;window.renderBotWheel?.();stop.style.display='';stop.textContent='Pause';
  let note='',idle=0,kicks=0,last='';
  const kick=async chained=>{
-  const first={...body,background:true,chained,...(!chained?{wheel:run.wheel,story_id:run.story_id,new_book:run.new_book===true,chapters:run.chapters,words:run.words,genre:run.genre,audience:run.audience}:{})};
+  const first={...body,background:true,chained,...(!chained?{wheel:run.wheel,story_id:run.story_id,new_book:run.new_book===true,chapters:run.chapters,words:run.words,genre:run.genre,audience:run.audience,lead:run.lead,finish:run.finish===true}:{})};
   let r=await botCall(first);
   // The server was busy or the signal dropped: keep trying for about two minutes.
   for(let n=0;n<14&&!r.data&&(!r.status||r.status>=500)&&!botRunStopped;n++){out.textContent='Starting the '+name+' bot. The server is busy, trying again…';await wait(Math.min(botRetryWait,9000));r=await botCall(first)}
   if(!r.data&&(!r.status||r.status>=500)&&!botRunStopped)throw new Error((r.msg||'The server did not answer.')+' Everything finished so far is saved.'+again);
   if(r.status===401)throw new Error('Your sign-in has run out. Log out and back in, then tap Carry on. Everything finished so far is saved.');
   if(r.status&&r.status<500)throw new Error((r.msg||'The bot could not start.')+again);
-  if(r.data?.skipped==='awaiting-approval'){localStorage.removeItem(botKey(bot));throw new Error('This bot already has a batch waiting for you below. Decide on that one first.')}
+  if(r.data?.skipped==='awaiting-approval'){localStorage.removeItem(botKey(bot));throw new Error('This bot already has a batch waiting for you, under Read what the bots wrote. Decide on that one first.')}
  };
  try{
   if(start)await kick(false);
@@ -2180,7 +2181,7 @@ async function watchBot(bot,start){
     if(r.status===401)throw new Error('Your sign-in has run out. The bot may still be writing. Log out and back in to see it.');
     out.textContent='No signal right now. The bot keeps writing without your phone.';await wait(botRetryWait);continue;
    }
-   if(['reviewed','written','approved','published'].includes(d.status)){localStorage.removeItem(botKey(bot));note=d.status==='reviewed'?'Done. The '+name+' chapters are ready. Read, edit and approve them below.':'';return}
+   if(['reviewed','written','approved','published'].includes(d.status)){localStorage.removeItem(botKey(bot));note=d.status==='reviewed'?'Done. The '+name+' chapters are ready. Read, listen and approve them under Read what the bots wrote.':'';return}
    if(d.status&&d.status!=='running'){note=/^Paused by you/.test(d.reason||'')?'Paused. Tap Carry on when you are ready.':(d.reason||'The bot stopped.')+again;return}
    const now=[d.stage,d.chapters_written,d.rewrites,d.busy].join();if(now!==last){last=now;kicks=0}
    if(d.found)out.textContent=(d.busy?'The AI is busy. Trying again by itself…':(BOT_STAGES[d.stage]||'Working')+(d.stage==='rewrite'||d.stage==='review'&&d.rewrites?' again':''))+' · '+d.chapters_written+' of '+(d.chapters_planned===1?'1 chapter':(d.chapters_planned||3)+' chapters')+' done. You can close the app, it keeps writing.';
@@ -2584,13 +2585,14 @@ function addSimpleAutosaveStatus(){
 </script>
 
 <script src="./assets/screens.js?v=15"></script>
-<script src="./assets/writing-tools.js?v=21"></script>
+<script src="./assets/writing-tools.js?v=22"></script>
 <script src="./assets/chapters.js?v=7"></script>
 <script src="./assets/look.js?v=10"></script>
 <script src="./assets/recovery.js?v=3"></script>
 <script src="./assets/covers.js?v=3"></script>
-<script src="./assets/bot-approvals.js?v=13"></script>
-<script src="./assets/bot-wheel.js?v=8"></script>
+<script src="./assets/bot-approvals.js?v=15"></script>
+<script src="./assets/bot-wheel.js?v=10"></script>
+<script src="./assets/bot-actions.js?v=1"></script>
 <script src="./assets/hub.js?v=2"></script>
 <script src="./assets/swipe.js?v=7"></script>
 <script src="./assets/jump.js?v=4"></script>

@@ -110,6 +110,15 @@ id = await batch({}, { story_id: 9999, start_number: 3 }); a = await say(id, "ap
 a = await say(id, "turn_down", [3, 4, 5]); r = await row(id); ok("everything turned down: closed, words kept", a.status === 200 && r.review_state === "owner_rejected" && r.working_state.decided.every((d: any) => d.body));
 await pg.query("update stories set published=true where id=$1", [old]).catch(() => 0); id = await batch({}, { story_id: old, start_number: 4 }); a = await say(id, "approve", [4]); ok("a published story is never added to", a.status === 409 && /published/.test(a.body.error));
 
+console.log("a batch that ends the book");
+const record = async (sid: any) => (await pg.query("select abandoned,status_detail from novels where story_id=$1", [sid])).rows[0] as any;
+id = await batch(); await say(id, "approve", [1, 2, 3]); const ending = Number((await row(id)).working_state.story_id), soFar = (await stories()).find((x) => Number(x.id) === ending).body;
+ok("an ordinary batch leaves the book open", (await record(ending)).abandoned === false);
+id = await batch({}, { story_id: ending, start_number: 4, end_number: 6, existing_body: soFar, owner_pick: { finish: true, chapters: 3 } });
+await say(id, "approve", [4]); ok("a chapter before the last does not finish it", (await record(ending)).abandoned === false && (await record(ending)).status_detail !== "Finished");
+a = await say(id, "approve", [5, 6]); ok("the last chapter finishes it, private", a.status === 200 && (await record(ending)).abandoned === true && (await record(ending)).status_detail === "Finished" && (await stories()).find((x) => Number(x.id) === ending).published === false);
+id = await batch({}, { story_id: ending, start_number: 7, end_number: 9, existing_body: "" }); await say(id, "approve", [7]); ok("writing on opens it again", (await record(ending)).abandoned === false && (await record(ending)).status_detail !== "Finished");
+
 console.log("a finished batch, and who may do this");
 id = await batch(); await say(id, "turn_down", [1]); a = await decideChapters(db, ME, { batch_id: id, decision: "edit", chapters: [{ number: 2, was: T(2), body: "New two." }] }); r = await row(id);
 ok("an edit reaches the copy that approving uses", a.status === 200 && r.status === "reviewed" && r.working_state.versions[0].body === "Chapter 2 — Title 2\n\nNew two.");
