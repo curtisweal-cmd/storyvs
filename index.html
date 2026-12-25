@@ -2213,7 +2213,7 @@ if(membershipResult)history.replaceState(history.state,'',location.pathname);
 window.addEventListener('unhandledrejection',e=>{console.error('Storyvs error:',e.reason);document.documentElement.dataset.fault=(String(e.reason?.name||'')+' '+String(e.reason?.message||e.reason)+' '+String(e.reason?.stack||'')).slice(0,900);showToast('Something went wrong. Please refresh and try again.')});
 
 /* Simple story-first actions and autosave */
-let storyMenuTimer=null,storyMenuId=null,suppressStoryClickTarget=null,storyMenuClickReset=null,autosaveTimer=null;
+let storyMenuTimer=null,storyMenuId=null,suppressStoryClickTarget=null,storyMenuClickReset=null,autosaveTimer=null,contextTimer=null;
 
 function openStoryMenu(id){
  const s=findStory(id);if(!s)return;closeStoryMenu();storyMenuId=String(id);const mine=canEdit(s),kept=selectedLibraryIds().includes(String(id)),item=(act,label,cls)=>'<button type="button"'+(cls?' class="'+cls+'"':'')+' onclick="storyMenuAction(\''+act+'\')">'+label+'</button>';
@@ -2372,7 +2372,9 @@ function persistLocalStorySnapshot(snapshot){
  store('sv_story_drafts',drafts);
  store('sv_editor_backup',snapshot);
 }
+function syncTypedOptions(){if(contextTimer!==null)syncWritingContext()}
 function syncWritingContext(){
+ clearTimeout(contextTimer);contextTimer=null;
  if(editorUnchanged())return;
  // One shared snapshot is the source of truth for story details, plot, format,
  // chapter text, AI context and the active-story indicator.
@@ -2394,8 +2396,14 @@ function addSimpleAutosaveStatus(){
  $('storyTitle').addEventListener('input',updateActiveStoryIndicator);updateActiveStoryIndicator();
  const status=document.createElement('div');status.id='autosaveStatus';status.className='save-status';status.textContent='Your writing saves automatically on this device';$('wsStatus').prepend(status);
  [...Object.keys(EXTRA_PLAN),'planLowPoint','storyTitle','storyGenre','storyDesc','storyBody','planIdea','planConflict','planSetting','planPlot','planCast','planChapters','planPoints','novelTone','novelPOV','novelTense','novelContentLevel','novelPacing','novelAudience','novelLength','chapterTitle','formatLayout','formatFont','formatScreenSize','formatPrintSize','formatPageSize','formatMargins','formatScreenAlignment','formatPrintAlignment','formatScreenParagraphs','formatPrintParagraphs','formatChapterHeading'].forEach(id=>{
-  const el=$(id);if(el){const sync=()=>{syncWritingContext();if(id.startsWith("format"))applyManuscriptFormat();scheduleStoryAutosave()};el.addEventListener('input',sync);el.addEventListener('change',sync)}
+  const el=$(id);if(!el)return;
+  const sync=()=>{syncWritingContext();if(id.startsWith("format"))applyManuscriptFormat();scheduleStoryAutosave()};
+  // Saving copies every draft on the phone, so in the options boxes it runs at most every 300 ms, not on every letter.
+  el.addEventListener('input',el.tagName==='TEXTAREA'&&el.closest('.ws-drawer')?()=>{contextTimer??=setTimeout(syncTypedOptions,300);scheduleStoryAutosave()}:sync);
+  el.addEventListener('change',sync)
  });
+ // Any tap may read or switch the story, so the last letters are kept before it lands.
+ ['pointerdown','click'].forEach(ev=>document.addEventListener(ev,syncTypedOptions,true));
  // Flush the pending debounce when the app is backgrounded or the page is closed.
  const flushPendingWriting=()=>{clearTimeout(autosaveTimer);syncWritingContext();autosaveWorkingText()};
  document.addEventListener('visibilitychange',()=>{if(document.hidden)flushPendingWriting()});
@@ -2405,7 +2413,7 @@ function addSimpleAutosaveStatus(){
 </script>
 
 <script src="./assets/screens.js?v=13"></script>
-<script src="./assets/writing-tools.js?v=18"></script>
+<script src="./assets/writing-tools.js?v=19"></script>
 <script src="./assets/chapters.js?v=6"></script>
 <script src="./assets/look.js?v=9"></script>
 <script src="./assets/recovery.js?v=3"></script>
