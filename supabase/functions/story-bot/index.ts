@@ -28,7 +28,7 @@ import {
   type StoryContext,
 } from "../_shared/story-context.ts";
 import { CHAPTER_TARGET, CRAFT_GUIDE, PLAN_GUIDE } from "../_shared/craft.ts";
-import { botLabel, isWriter, team, WRITERS } from "../_shared/writers.ts";
+import { FIRST_WRITER, botLabel, isWriter, team, WRITERS } from "../_shared/writers.ts";
 import { seriesNote } from "../_shared/series.ts";
 import { getConfig } from "../_shared/config/chapterLengthConfig.ts";
 import chapterLengthConfig from "../_shared/config/chapter-length.config.json" with { type: "json" };
@@ -533,6 +533,8 @@ async function runStep(req: Request): Promise<Response> {
     const ASK_AT_LEAST = Math.max(MIN_WORDS, Math.round(TARGET_WORDS * 0.85));
     const ASK_AT_MOST = Math.min(MAX_WORDS, Math.round(TARGET_WORDS * 1.2));
     const lead = pick.lead || undefined;
+    // The bots take turns at planning. Chapters go to the best free writer first, then to the others.
+    const proseLead = team(await droppedBots()).some((w) => w.id === FIRST_WRITER && hasKey(w)) ? FIRST_WRITER : lead;
     for (const [id, until] of Object.entries((savedState.rest || {}) as Rest)) if (Number(until) > Date.now()) rest[id] = Number(until);
     let series = String(savedState.series_note || "");
     const wheelText = wheelGuidanceBlock(pick.wheel);
@@ -1079,7 +1081,7 @@ ${priorText ? "STORY SO FAR — continue from the exact ending; do not recap or 
 
 Write approximately ${TARGET_WORDS} words of finished prose, at least ${ASK_AT_LEAST} and never more than ${ASK_AT_MOST}. Share the words out between the beats before you start, so the last beat gets its full scene inside that length. Never pad. Follow the context's point of view, tense, audience, characters and plot plan strictly. No filler, verbal padding, repetitive scenes or generic transitions. Output only the chapter prose.`;
       const result = await generate(
-        { system: WRITER_SYSTEM, prompt: chapterPrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.9, lead, rest, gemini: "first" },
+        { system: WRITER_SYSTEM, prompt: chapterPrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.9, lead: proseLead, rest, gemini: "first" },
         `story-bot:${bot}:chapter${number}`,
         MIN_REPLY_CHARS,
       );
@@ -1158,7 +1160,7 @@ MANDATORY CONTINUITY RULES:
 - About ${TARGET_WORDS} meaningful words at least ${ASK_AT_LEAST} and never more than ${ASK_AT_MOST}; no padding, verbal diarrhea or repeated atmospheric descriptions.
 Return only the complete chapter prose.`;
       const revised = await generate(
-        { system: REVISION_SYSTEM, prompt: revisionPrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.62, lead, rest, gemini: "first" },
+        { system: REVISION_SYSTEM, prompt: revisionPrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.62, lead: proseLead, rest, gemini: "first" },
         `story-bot:${bot}:chapter${number}:repair`,
         MIN_REPLY_CHARS,
       );
@@ -1351,7 +1353,7 @@ APPROVED CHANGES:
 ${edit.changes.map((item) => `- TARGET: ${item.target}\n  CHANGE: ${item.change}`).join("\n")}
 Return the complete revised chapter. Preserve everything else and keep about the same length. Output only prose.`;
       const revised = await generate(
-        { system: REVISION_SYSTEM, prompt: improvePrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.8, lead, rest, gemini: "first" },
+        { system: REVISION_SYSTEM, prompt: improvePrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.8, lead: proseLead, rest, gemini: "first" },
         `story-bot:${bot}:chapter${target.number}:director`,
         MIN_REPLY_CHARS,
       );

@@ -37,6 +37,8 @@ export const WRITERS: readonly Writer[] = [
   { id: "pip", name: "Pip", service: "groq", model: "openai/gpt-oss-20b", maxPrompt: 6500, extra: { reasoning_effort: "low" } },
 ];
 export const TEAM_SIZE = 7;
+/** Writes and repairs the chapters first when Google is off. It wrote the best free chapter in the test of 25 December 2026. */
+export const FIRST_WRITER = "wren";
 
 export function team(dropped: readonly string[] = []): Writer[] {
   return WRITERS.filter((writer) => !dropped.includes(writer.id)).slice(0, TEAM_SIZE);
