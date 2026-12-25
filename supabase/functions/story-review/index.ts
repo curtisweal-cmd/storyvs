@@ -140,6 +140,9 @@ Deno.serve(async (req) => {
       : REVIEW_SYSTEM;
 
     const deadline = Date.now() + Math.min(105000, Math.max(15000, Number(body.budget_ms) || 105000), workerTimeLeftMs());
+    // Live writing says whether paid AI may help, and its spending has a daily limit of its own.
+    const live = body.live && typeof body.live === "object" ? body.live as Record<string, unknown> : null;
+    const liveCents = Math.max(0, Math.min(100, Number(live?.paid_cents) || 0));
     const avoid = Array.isArray(body.avoid) ? body.avoid.map(String) : [];
     let problem: Error = new Error("Reviewer did not return JSON.");
     // A reply that is not a usable verdict goes to another bot.
@@ -150,13 +153,14 @@ Deno.serve(async (req) => {
           prompt,
           maxTokens: kind === "plan" ? 2500 : 3500,
           temperature: 0.4,
-          gemini: GEMINI_FIRST.includes(kind) ? "first" : "backup",
+          gemini: live ? (liveCents ? "backup" : "never") : GEMINI_FIRST.includes(kind) ? "first" : "backup",
+          ...(live ? { paidDayCents: liveCents, last: String(live.last || ""), lead: String(live.lead || "") } : {}),
           avoid,
           rest,
           budgetMs: deadline - Date.now(),
           attemptMs: 50000,
         },
-        `story-review:${kind}`,
+        live ? `story-bot-live:check-${kind}` : `story-review:${kind}`,
         120,
       );
       try {

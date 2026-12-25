@@ -104,7 +104,7 @@ function isRetryable(e: unknown): boolean {
   const err = e as Error & { status?: number };
   // A daily quota reset hours away will not recover with a 5/10/20-second
   // retry loop. Skip this model immediately and try the next Gemini model.
-  if (err?.status === 429 && /per day|daily.{0,20}quota|retry in \\d+h/i.test(String(err.message || ""))) {
+  if (err?.status === 429 && /per day|daily.{0,20}quota|retry in \d+h/i.test(String(err.message || ""))) {
     return false;
   }
   if (typeof err?.status === "number") return RETRYABLE_STATUS.has(err.status);
@@ -202,67 +202,92 @@ function mostItCanCost(provider: string, model: string, args: CallArgs): number 
 }
 let inFlightReserveCents = 0;
 
-/** Spend this month and today (UTC). Read in pages, because the database returns at most 1,000 rows at a time. */
-async function spendCents(): Promise<{ month: number; today: number }> {
-  const now = new Date(Date.now());
-  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString().slice(0, 10);
-  const dayStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  let month = 0, today = 0;
-  for (let from = 0; ; from += 1000) {
-    const { data, error } = await admin
-      .from("ai_spend")
-      .select("cents, created_at")
-      .gte("month_bucket", monthStart)
-      .gt("cents", 0)
-      .order("created_at")
-      .range(from, from + 999);
-    if (error) throw new Error("Could not read the AI spend ledger: " + error.message);
-    for (const row of data || []) {
-      month += Number(row.cents || 0);
-      if (Date.parse(row.created_at) >= dayStart) today += Number(row.cents || 0);
-    }
-    if ((data || []).length < 1000) return { month, today };
-  }
+/** The database update that adds a function is a separate step, so its absence means "use the old way", and nothing else does. */
+const notThere = (error: { code?: string; message?: string } | null) =>
+  !!error && (error.code === "PGRST202" || /could not find the function/i.test(String(error.message || "")));
+
+export async function monthSpendCents(): Promise<number> {
+  const total = await admin.rpc("ai_month_spend_cents");
+  if (!total.error) return Number(total.data || 0);
+  if (!notThere(total.error)) throw new Error("Could not read the AI spend ledger: " + total.error.message);
+  const month = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString().slice(0, 10);
+  // Supabase returns at most 1,000 rows at a time. The free calls cost nothing, so only the paid ones are read.
+  const { data, error } = await admin.from("ai_spend").select("cents").gte("month_bucket", month).gt("cents", 0)
+    .order("cents", { ascending: false }).limit(1000);
+  if (error) throw new Error("Could not read the AI spend ledger: " + error.message);
+  return (data || []).reduce((sum: number, r: { cents: unknown }) => sum + Number(r.cents || 0), 0);
 }
-export const monthSpendCents = async (): Promise<number> => (await spendCents()).month;
+/** Paid AI so far this UTC day, for every feature together. */
+async function todaySpendCents(): Promise<number> {
+  const now = new Date(Date.now());
+  const start = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const { data, error } = await admin.from("ai_spend").select("cents, created_at").gte("created_at", new Date(start).toISOString()).gt("cents", 0)
+    .order("cents", { ascending: false }).limit(1000);
+  if (error) throw new Error("Could not read the AI spend ledger: " + error.message);
+  return (data || []).reduce((sum: number, r: { cents: unknown; created_at: string }) =>
+    sum + (Date.parse(r.created_at) >= start ? Number(r.cents || 0) : 0), 0);
+}
+
+type Reservation = { id: string | null; cents: number };
 
 /**
- * Check the month and the day plus everything currently being called, then hold this call's cost.
- * Returns the committed spend before this call, or throws BudgetExceeded.
+ * Check this month's total plus every paid call on its way, in every worker, then reserve. The day limit is for all
+ * paid AI together, and live writing has its own on top.
+ * Throws BudgetExceeded when the money is not there.
  */
-export async function reserveBudget(cents: number): Promise<number> {
-  const { month, today } = await spendCents();
-  if (month + inFlightReserveCents + cents > MONTHLY_BUDGET_CENTS) throw new BudgetExceeded(month);
-  if (today + inFlightReserveCents + cents > DAILY_BUDGET_CENTS) throw new BudgetExceeded(today, "today");
+async function reserveBudget(cents: number, dayCap?: number): Promise<Reservation> {
+  const today = await todaySpendCents();
+  if (today + inFlightReserveCents + cents > DAILY_BUDGET_CENTS) throw new BudgetExceeded(today, true);
+  const { data, error } = await admin.rpc("ai_reserve_paid", {
+    p_cents: cents, p_month_cap: MONTHLY_BUDGET_CENTS, p_feature: dayCap === undefined ? "bots" : "live", p_day_cap: dayCap ?? null,
+  });
+  if (!error) {
+    const row = Array.isArray(data) ? data[0] : data;
+    if (!row?.id) throw new BudgetExceeded(Number(row?.spent || 0), row?.why === "day");
+    return { id: String(row.id), cents };
+  }
+  if (!notThere(error)) throw new Error("Could not reserve paid AI: " + error.message);
+  const spent = await monthSpendCents();
+  if (spent + inFlightReserveCents + cents > MONTHLY_BUDGET_CENTS) throw new BudgetExceeded(spent);
   inFlightReserveCents += cents;
-  return month;
+  return { id: null, cents };
 }
 
-export function releaseBudget(cents: number) {
-  inFlightReserveCents = Math.max(0, inFlightReserveCents - cents);
+/** Ends a reservation. With a row, what the call really cost is saved in the same step. */
+async function settleBudget(held: Reservation, row?: SpendRow) {
+  if (held.id === null) {
+    inFlightReserveCents = Math.max(0, inFlightReserveCents - held.cents);
+    if (row) await recordSpend(row);
+    return;
+  }
+  const { error } = await admin.rpc("ai_settle_paid", {
+    p_id: held.id, ...(row ? {
+      p_provider: row.provider, p_model: row.model, p_function: row.function_name,
+      p_input: row.input_tokens, p_output: row.output_tokens, p_cents: centsFor(row),
+    } : {}),
+  });
+  // The reservation stays for ten minutes, so the money is never counted as free meanwhile.
+  if (error) { console.error("ai_settle_paid failed:", error.message); if (row) await recordSpend(row); }
 }
 
 export class BudgetExceeded extends Error {
   spent: number;
-  constructor(spent: number, period: "month" | "today" = "month") {
-    const cap = period === "today" ? DAILY_BUDGET_CENTS : MONTHLY_BUDGET_CENTS;
+  constructor(spent: number, today = false) {
     super(
-      `${period === "today" ? "Today's" : "This month's"} paid AI limit is reached ($${(spent / 100).toFixed(2)} of $${(cap / 100).toFixed(2)}).`,
+      today ? "Today's paid AI limit is reached." : `This month's paid AI limit is reached ($${(spent / 100).toFixed(2)} of $${(MONTHLY_BUDGET_CENTS / 100).toFixed(2)}).`,
     );
     this.spent = spent;
     this.name = "BudgetExceeded";
   }
 }
 
-export async function recordSpend(row: {
-  provider: string;
-  model: string;
-  function_name: string;
-  input_tokens: number;
-  output_tokens: number;
-}) {
+type SpendRow = { provider: string; model: string; function_name: string; input_tokens: number; output_tokens: number };
+function centsFor(row: SpendRow): number {
   const p = priceFor(row.provider, row.model);
-  const cents = (row.input_tokens / 1_000_000) * p.inCents + (row.output_tokens / 1_000_000) * p.outCents;
+  return (row.input_tokens / 1_000_000) * p.inCents + (row.output_tokens / 1_000_000) * p.outCents;
+}
+export async function recordSpend(row: SpendRow) {
+  const cents = centsFor(row);
   const { error } = await admin.from("ai_spend").insert({ ...row, cents });
   if (error) console.error("ai_spend write failed:", error.message);
   return cents;
@@ -314,6 +339,10 @@ type CallArgs = {
   only?: string;
   /** The paid AI: "backup" (default) after the free bots, "first" before them, "only" (Gemini alone) or "never". */
   gemini?: "backup" | "first" | "only" | "never";
+  /** Asked only after every other free bot. */
+  last?: string;
+  /** Live writing: most cents a day that its paid calls may cost. */
+  paidDayCents?: number;
   /** Bots that are resting. Changed in place, so the caller can save it. */
   rest?: Rest;
   /** Most time this whole call may take, retries and waits included. */
@@ -507,6 +536,7 @@ export async function generate(
   const free = [...pool.slice(start), ...pool.slice(0, start)]
     .filter((w) => !avoid.includes(w.id) && promptTokens <= w.maxPrompt)
     .sort((a, b) => Number(a.id !== args.lead && LAST_WRITERS.includes(a.id)) - Number(b.id !== args.lead && LAST_WRITERS.includes(b.id)))
+    .sort((a, b) => Number(a.id === args.last) - Number(b.id === args.last))
     .flatMap((writer): Attempt[] => {
       const access = serviceAccess(writer.service);
       return access ? [{
@@ -547,9 +577,9 @@ export async function generate(
       errors.push("ran out of time");
       break;
     }
-    const hold = a.costs ? mostItCanCost(a.provider, a.model, args) : 0;
+    let held: Reservation | null = null, used: SpendRow | undefined;
     if (a.costs) {
-      try { await reserveBudget(hold); } catch (e) {
+      try { held = await reserveBudget(mostItCanCost(a.provider, a.model, args), args.paidDayCents); } catch (e) {
         if (!(e instanceof BudgetExceeded)) throw e;
         capReached = e;
         errors.push(e.message);
@@ -563,10 +593,11 @@ export async function generate(
         count++; tries++;
         return await a.run(Math.max(1000, Math.min(attemptMs, until - Date.now())));
       }, a.paid ? MAX_PROVIDER_ATTEMPTS : 2, until);
-      await recordSpend({
+      const row = {
         provider: a.provider, model: a.model, function_name: functionName,
         input_tokens: usage.input, output_tokens: usage.output,
-      });
+      };
+      if (held) used = row; else await recordSpend(row);
       const out = clean(text);
       const result: AiResult = { text: out, provider: a.provider, model: a.model, attempts: count, bot: a.bot };
       if (out.length >= minChars && !cut) return result;
@@ -583,11 +614,11 @@ export async function generate(
       errors.push(`${a.bot}: ${(e as Error).message}`);
       // Cloudflare may still charge for an answer we stopped waiting for, so count the most it could cost.
       if (a.costs && a.provider === "cloudflare" && !(e instanceof ProviderHttpError)) {
-        await recordSpend({
+        used = {
           provider: a.provider, model: a.model, function_name: functionName + ":no-answer",
           input_tokens: Math.ceil((args.system.length + args.prompt.length) / 3),
           output_tokens: args.maxTokens + (a.paid ? PAID_THINKING_ROOM : 0),
-        });
+        };
       }
       if (!a.paid) {
         const back = restUntil(e);
@@ -598,7 +629,7 @@ export async function generate(
         }
       }
     } finally {
-      if (a.costs) releaseBudget(hold);
+      if (held) await settleBudget(held, used);
     }
   }
   if (unfinished) return unfinished;

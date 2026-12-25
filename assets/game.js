@@ -22,6 +22,15 @@ function questHtml(mine){
  const act=open?"go('write')":`editStory('${String(s.id).replace(/[^a-zA-Z0-9_-]/g,'')}')`;
  return `<div class="hm-story"><img src="${escapeHtml(coverArt(genre,s?.id??'new'))}" alt=""><div><small>Your main quest</small><h3>${escapeHtml(title||'Untitled')}</h3><p>${escapeHtml(genre||'Other')} · ${n} ${n===1?'chapter':'chapters'} · ${count(words)} words</p></div></div><div class="hm-acts"><button type="button" class="btn hm-go" onclick="${act}">Continue writing</button><button type="button" class="btn secondary" onclick="newStory()">New story</button></div>${daily}`;
 }
+// The writer's own books in a row, or the classics for someone who has none yet.
+let drawnBooks='';
+function drawBooks(mine){
+ const list=(mine.length?mine:CLASSICS).slice(0,6),html=list.map(s=>{
+  const id=String(s.id).replace(/[^a-zA-Z0-9_-]/g,''),name=escapeHtml(s.title||'Untitled');
+  return `<button type="button" class="hm-book" aria-label="${mine.length?'Write':'Read'} ${name}" onclick="${mine.length?'editStory':'openStory'}('${id}')"><img src="${escapeHtml(coverArt(s.genre,s.id))}" alt="" loading="lazy" width="360" height="360"><b>${name}</b></button>`}).join('');
+ $('hmBooksT').textContent=mine.length?'Your books':'Read a classic tale';$('hmBooks').hidden=!list.length;
+ if(html!==drawnBooks){drawnBooks=html;$('hmRow').innerHTML=html}
+}
 function drawHome(){
  if(!$('home').classList.contains('active'))return;
  const mine=myStories(),words=mine.reduce((n,s)=>n+storyWords(s),0),level=levelOf(words),from=wordsFor(level),to=wordsFor(level+1);
@@ -30,6 +39,10 @@ function drawHome(){
  $('hmBar').style.width=Math.round((words-from)/(to-from)*100)+'%';
  $('hmNext').textContent=count(to-words)+(to-words===1?' word':' words')+' to level '+(level+1);
  $('hmQuest').innerHTML=questHtml(mine);
+ // Someone new: not logged in, and nothing written on this device.
+ const visitor=!me&&(authChecked||!sb)&&!mine.length&&!$('storyBody').value.trim();
+ $('hmWelcome').hidden=!visitor;$('home').classList.toggle('visitor',visitor);
+ drawBooks(mine);
 }
 function drawTrophies(){
  const mine=myStories(),words=mine.reduce((n,s)=>n+storyWords(s),0),days=load('sv_write_days',{});

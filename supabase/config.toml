@@ -15,6 +15,10 @@ verify_jwt = false
 [functions.story-review]
 verify_jwt = false
 
+# Live writing. The browser sends the author's sign-in and the timer sends BOT_SCHEDULE_TOKEN, and the function checks both itself.
+[functions.story-bot-live]
+verify_jwt = false
+
 # Closed. It only answers that series chapters are bot batches now.
 [functions.story-series]
 verify_jwt = false

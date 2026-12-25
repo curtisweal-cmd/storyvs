@@ -52,6 +52,8 @@ All 19 writing rules go to every bot as instructions. Severity only decides how 
 
 Keep the existing bot wheel design and interface.
 
+Live writing (PHASE3.md) has no set review after chapter 1 and every 5: the author reads along and stops it when they like.
+
 ## Before building (Phase 0, closed 23 December 2026, see `PHASE0-CLOSED.md`)
 
 Inspect the live app and Bot Wheel branch, AI providers, database, test stories, classic stories, saved versions, existing writing code and deployment. Back up saved versions before any migration.

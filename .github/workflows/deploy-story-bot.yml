@@ -1,14 +1,14 @@
 name: Deploy the story bot
 
 # Started by hand only. "compare" changes nothing. "deploy" keeps a copy of the live
-# version first and puts story-bot, its reviewer story-review, the writing assistant story-ai, and the
-# closed story-series live from main.
+# version first and puts story-bot, story-bot-live, their reviewer story-review, the writing
+# assistant story-ai, and the closed story-series live from main.
 # It never touches the database, secrets, schedules or any other function.
 on:
   workflow_dispatch:
     inputs:
       action:
-        description: compare changes nothing, deploy puts story-bot, story-review, story-ai and story-series live
+        description: compare changes nothing, deploy puts story-bot, story-bot-live, story-review, story-ai and story-series live
         type: choice
         options: [compare, deploy]
         default: compare
@@ -35,6 +35,7 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: latest
+          github-token: ${{ github.token }}
       - name: Check the key is there
         run: |
           if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then echo "::error::Add the SUPABASE_ACCESS_TOKEN secret first."; exit 1; fi
@@ -58,6 +59,12 @@ jobs:
           mkdir -p "$RUNNER_TEMP/live-ai/supabase"
           cp supabase/config.toml "$RUNNER_TEMP/live-ai/supabase/config.toml"
           (cd "$RUNNER_TEMP/live-ai" && supabase functions download story-ai --project-ref "$PROJECT_REF" --use-api)
+          # story-bot-live has no live version before its first deploy.
+          mkdir -p "$RUNNER_TEMP/live-live/supabase/functions"
+          cp supabase/config.toml "$RUNNER_TEMP/live-live/supabase/config.toml"
+          if supabase functions list --project-ref "$PROJECT_REF" | grep -q 'story-bot-live'; then
+            (cd "$RUNNER_TEMP/live-live" && supabase functions download story-bot-live --project-ref "$PROJECT_REF" --use-api)
+          fi
           test -n "$(find "$RUNNER_TEMP/live-ai/supabase/functions" -path '*story-ai*' -name index.ts -size +0)"
           test -n "$(find "$RUNNER_TEMP/live-review/supabase/functions" -path '*story-review*' -name index.ts -size +0)"
           test -n "$(find supabase/functions -name '*.ts' -size +0 | head -1)"
@@ -71,21 +78,23 @@ jobs:
             ${{ runner.temp }}/live-review/supabase/functions
             ${{ runner.temp }}/live-series/supabase/functions
             ${{ runner.temp }}/live-ai/supabase/functions
+            ${{ runner.temp }}/live-live/supabase/functions
           if-no-files-found: error
       - name: Show what is different
         run: |
           show() {
             live=$(find "$RUNNER_TEMP/$2/supabase/functions" -path "*$1*" -name index.ts | head -1)
             echo "## Live $1"; echo; echo '```diff'
-            diff -u "$live" "supabase/functions/$1/index.ts" | head -600 || true
+            diff -u "${live:-/dev/null}" "supabase/functions/$1/index.ts" | head -600 || true
             echo '```'
           }
-          { show story-bot live; show story-review live-review; show story-ai live-ai; } | tee -a "$GITHUB_STEP_SUMMARY"
+          { show story-bot live; show story-review live-review; show story-ai live-ai; show story-bot-live live-live; } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Put story-bot live
         if: inputs.action == 'deploy'
         run: |
           supabase functions deploy story-review --project-ref "$PROJECT_REF" --use-api --no-verify-jwt --yes
           supabase functions deploy story-bot --project-ref "$PROJECT_REF" --use-api --no-verify-jwt --yes
+          supabase functions deploy story-bot-live --project-ref "$PROJECT_REF" --use-api --no-verify-jwt --yes
           supabase functions deploy story-series --project-ref "$PROJECT_REF" --use-api --no-verify-jwt --yes
           # Signed-in people call this one, so Supabase keeps checking their sign-in.
           supabase functions deploy story-ai --project-ref "$PROJECT_REF" --use-api --yes
@@ -93,7 +102,7 @@ jobs:
         if: inputs.action == 'deploy'
         run: |
           sleep 5
-          for f in story-bot story-review story-ai; do
+          for f in story-bot story-review story-ai story-bot-live; do
             code=$(curl -s -o /tmp/out -w '%{http_code}' -X POST "https://$PROJECT_REF.supabase.co/functions/v1/$f" -H 'content-type: application/json' -d '{"bot":"romance"}')
             cat /tmp/out; echo; echo "$f status $code"; test "$code" = 401
           done

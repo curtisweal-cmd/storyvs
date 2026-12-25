@@ -101,3 +101,11 @@ body:has(#home.active) .app{background:none!important}body:has(#home.active) .wr
 @media(max-width:374px){.hm-map img{width:74px;height:74px}.hm-map b{font-size:12px}.page .hero2 h2{font-size:23px!important}.page .hero2:is(.hub,.artc) h2{font-size:18px!important}.lib-go .btn{font-size:13.5px}.nav:has(#navBots:not([hidden])) button{font-size:10.5px!important}}
 @media(min-width:760px){.hm-top{min-height:320px}}
 @media(prefers-reduced-motion:reduce){.btn{transition:none!important}}
+
+/* Home for someone new: what this is, and one clear button */
+#home.visitor .hm-hero,#home.visitor .hm-quest{display:none}
+.hm-welcome{width:100%;padding:18px 16px;border:1.5px solid #ffcf5a;border-radius:16px;background:#120833e8}.hm-welcome[hidden]{display:none}
+.page .hm-welcome h3{margin:0 0 6px;font:700 27px/1.12 var(--fancy);color:#ffe9a3}.hm-welcome p{margin:0;font-size:16px;line-height:1.4;color:#fff}
+.hm-welcome .hm-acts{grid-template-columns:1fr 1fr}
+/* The row of books is for wide screens. A phone has the Library one tap away. */
+.hm-books{display:none}
