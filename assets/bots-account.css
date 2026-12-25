@@ -37,3 +37,8 @@ body:has(#settings.active) #settings .sts div:last-child{background:linear-gradi
 #settings .plus{margin-top:16px;padding:14px;border:1.5px solid #ffc43d;border-radius:14px;background:linear-gradient(120deg,#7a1fe8,#b01f8c)}
 #settings .plus .small{color:#fff}
 body:has(#settings.active) #settings .set button{border-color:#ffc43d;background:linear-gradient(120deg,#5a2be0,#8a1fc0);color:#fff}
+/* Log out: red, the same in the menu and near the top of Account, so it is never hunted for. */
+.log-out{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;margin-top:12px;border-radius:11px;font-size:17px;font-weight:700}
+.log-out,body .side .set .log-out{border:1.5px solid #ff8f8c!important;background:linear-gradient(#a3202f,#74131f)!important;color:#fff!important}
+.log-out .ic,body .side .set .log-out .ic{flex:none;width:22px;height:22px;color:#fff!important}
+.side .set .log-out{margin-top:0}.log-out[hidden]{display:none!important}.log-out:disabled{opacity:.6}
