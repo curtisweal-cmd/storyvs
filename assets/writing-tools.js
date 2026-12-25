@@ -251,8 +251,10 @@ function chatParts(text){
 function findOnce(body,words){
  // The AI may straighten quotes or change spaces. The words themselves must match, in one place only.
  const loose=words.trim().split(/\s+/).map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/["“”]/g,'["“”]').replace(/['‘’]/g,"['‘’]").replace(/…|\\\.\\\.\\\./g,'(?:…|\\.\\.\\.)').replace(/[–—]/g,'[–—]')).join('\\s+');
- const edge='[\\p{L}\\p{N}]',t=words.trim(),whole=(/^[\p{L}\p{N}]/u.test(t)?'(?<!'+edge+')':'')+loose+(/[\p{L}\p{N}]$/u.test(t)?'(?!'+edge+')':'');
- const hits=[...body.matchAll(new RegExp(whole,'gu'))];return hits.length===1?{start:hits[0].index,end:hits[0].index+hits[0][0].length}:null;
+ const edge='[\\p{L}\\p{N}]',t=words.trim(),whole=loose+(/[\p{L}\p{N}]$/u.test(t)?'(?!'+edge+')':'');
+ // Older iPhones cannot look behind a match in a pattern, so a match that starts inside a word is dropped here.
+ const inWord=i=>/^[\p{L}\p{N}]/u.test(t)&&/[\p{L}\p{N}]$/u.test(body.slice(Math.max(0,i-2),i));
+ const hits=[...body.matchAll(new RegExp(whole,'gu'))].filter(h=>!inWord(h.index));return hits.length===1?{start:hits[0].index,end:hits[0].index+hits[0][0].length}:null;
 }
 function chatChange(c){
  const card=chatLine('change',''),open=storyOpens,id=editingId,part=(name,text)=>{const b=document.createElement('b'),p=document.createElement('p');b.textContent=name;p.textContent=text;card.append(b,p)};

@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="./app-icon.svg">
-<link rel="apple-touch-icon" href="./app-icon.svg">
+<link rel="apple-touch-icon" href="./assets/app-icon-180.png">
 <title>Storyvs</title>
 <style>
 :root{--bg:#100e19;--panel:#1b1828;--panel2:#242036;--text:#f7f3ff;--muted:#b9b1ca;--gold:#f1c66d;--purple:#a88bff;--line:#39334b;--green:#8fe0b0}
@@ -629,15 +629,15 @@ function showToast(msg){let t=$('toast');t.textContent=msg;t.style.display='bloc
 (function(){
  const bar=document.querySelector('.nav');
  if(!bar)return;
- let lastActivation=0;
+ let lastActivation=0,lastPage='';
  function activate(event){
   const button=event.target.closest?.('.nav button[data-page]');
   if(!button||!bar.contains(button))return;
   const page=button.dataset.page;
   if(!page)return;
   const now=Date.now();
-  if(event.type==='click'&&now-lastActivation<800)return;
-  lastActivation=now;
+  if(event.type==='click'&&page===lastPage&&now-lastActivation<800)return; // The same tap twice. Another tab is always a real tap.
+  lastActivation=now;lastPage=page;
   event.preventDefault();
   event.stopPropagation();
   go(page);
@@ -1117,7 +1117,7 @@ function openDeepLink(){if(deepLinkDone)return;let q='';try{q=new URLSearchParam
 function splitSentences(par){let sents=par.match(/[^.!?…]+[.!?…]+["'”’)\]]*|[^.!?…]+$/g)||[par];let out=[];
  sents.forEach(x=>{x=x.trim();if(!x)return;
   // break very long sentences at commas so phones don't cut them off
-  let pieces=x.length>260?x.split(/(?<=[,;:—])\s+/):[x];
+  let pieces=x.length>260?x.replace(/([,;:—])\s+/g,'$1\u0001').split('\u0001'):[x];
   pieces.forEach(p=>{let last=out[out.length-1];if(last&&last.length<40&&last.length+p.length<220)out[out.length-1]=last+' '+p;else out.push(p)})});
  return out}
 function buildReader(s){chunks=[];chunkInfo=[];ci=0;castMap={};let html='',recent=[];
@@ -2385,9 +2385,9 @@ function addSimpleAutosaveStatus(){
 </script>
 
 <script src="./assets/screens.js?v=12"></script>
-<script src="./assets/writing-tools.js?v=17"></script>
+<script src="./assets/writing-tools.js?v=18"></script>
 <script src="./assets/chapters.js?v=5"></script>
-<script src="./assets/look.js?v=8"></script>
+<script src="./assets/look.js?v=9"></script>
 <script src="./assets/recovery.js?v=3"></script>
 <script src="./assets/covers.js?v=2"></script>
 <script src="./assets/bot-approvals.js?v=10"></script>
