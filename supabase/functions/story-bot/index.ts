@@ -1118,6 +1118,7 @@ Write approximately ${TARGET_WORDS} words of finished prose, at least ${ASK_AT_L
         draft: draftText,
         draft_trimmed: 0,
         draft_provider: result.bot,
+        draft_writers: [result.bot],
         draft_words: words,
         rewrite_count: 0,
         review_notes: "",
@@ -1196,6 +1197,8 @@ Return only the complete chapter prose.`;
         draft: revisedText,
         draft_trimmed: 0,
         draft_provider: revisedBy,
+        // Everyone whose words may be in it. None of them checks it.
+        draft_writers: [...new Set([...(buildOn ? (workingState.best_writers as string[] || [String(workingState.best_provider || "")]) : []), revised.bot].filter(Boolean))],
         draft_words: revisedWords,
         rewrite_count: rewriteCount + 1,
         review_notes: "",
@@ -1214,6 +1217,7 @@ Return only the complete chapter prose.`;
         : words > MAX_WORDS ? `chapter_above_bot_accept_max: ${words} words (most asked for ${MAX_WORDS})` : "";
 
       const draftWriter = String(workingState.draft_provider || "");
+      const draftWriters = Array.isArray(workingState.draft_writers) ? workingState.draft_writers.map(String) : [];
       const review = await check({
         kind: "chapter",
         bot,
@@ -1229,7 +1233,7 @@ Return only the complete chapter prose.`;
         text: draft,
         word_count: words,
         story_context: contextText,
-      }, { writers: [draftWriter], chapter: number, excerpt: draft });
+      }, { writers: [...new Set([draftWriter, ...draftWriters])], chapter: number, excerpt: draft });
       const score = Number(review.score || 0);
       const verdict = String(review.verdict || "revise");
       const blocking = Array.isArray(review.blocking) ? review.blocking : [];
@@ -1251,10 +1255,10 @@ Return only the complete chapter prose.`;
         // Remember the best draft so far, so a rewrite can improve it instead of starting over.
         const isBest = !workingState.best_draft || (approved && !workingState.best_passed) || (approved === !!workingState.best_passed && score >= Number(workingState.best_score || 0));
         const best = isBest
-          ? { best_draft: draft, best_score: score, best_notes: notes, best_provider: kept.provider, best_trimmed: trimmedWords, best_checker: kept.checker, best_passed: approved }
+          ? { best_draft: draft, best_score: score, best_notes: notes, best_provider: kept.provider, best_writers: draftWriters, best_trimmed: trimmedWords, best_checker: kept.checker, best_passed: approved }
           : {
             best_draft: workingState.best_draft, best_score: workingState.best_score, best_notes: workingState.best_notes,
-            best_provider: workingState.best_provider, best_trimmed: workingState.best_trimmed,
+            best_provider: workingState.best_provider, best_writers: workingState.best_writers, best_trimmed: workingState.best_trimmed,
             best_checker: workingState.best_checker, best_passed: workingState.best_passed,
           };
         if (rewriteCount < MAX_REWRITES) {
@@ -1296,10 +1300,11 @@ Return only the complete chapter prose.`;
         prior_text: priorText,
         draft: "",
         draft_provider: "",
+        draft_writers: [],
         draft_words: 0,
         rewrite_count: 0,
         review_notes: "",
-        best_draft: "", best_score: 0, best_notes: "", best_provider: "", best_trimmed: 0, best_checker: "", best_passed: false,
+        best_draft: "", best_score: 0, best_notes: "", best_provider: "", best_writers: [], best_trimmed: 0, best_checker: "", best_passed: false,
       }, { stage: nextStage, chapter: number, chapter_approved: kept.passed, review_score: kept.score });
     }
 
@@ -1390,7 +1395,7 @@ ${EDIT_FORMAT}`;
       if (editText === target.body) return await dropEdit("the edit could not be placed in the chapter");
       if (countWords(editText) < target.words * 0.6) return await dropEdit("the edit lost too much of the chapter");
       return await saveCheckpoint({
-        ...workingState, stage: "finalize_recheck", edit_text: editText, edit_provider: editWriter, edit_trimmed: 0,
+        ...workingState, stage: "finalize_recheck", edit_text: editText, edit_provider: editWriter, edit_by: revised.bot, edit_trimmed: 0,
       }, { stage: "finalize_recheck" });
     }
 
@@ -1413,7 +1418,7 @@ ${EDIT_FORMAT}`;
         text: editText,
         word_count: editWords,
         story_context: contextText,
-      }, { writers: [editWriter, target.provider], chapter: target.number, excerpt: editText });
+      }, { writers: [...new Set([editWriter, target.provider, String(workingState.edit_by || "")])], chapter: target.number, excerpt: editText });
       // An edit is kept when it reaches the mark or beats the chapter it replaces.
       const editScore = Number(reReview.score || 0);
       if (editScore < Math.min(CHAPTER_TARGET, Number(target.reviewScore || 0) + 1)
