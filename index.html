@@ -331,6 +331,7 @@ h1,h2,h3,h4{font-weight:600}
 
 <section id="community" class="page">
 <div data-v="home"><div class="hero2 hub"><h2>Collaboration Hub</h2><p>Work together, find partners, and bring your stories to life!</p><em>Great stories are better together!</em></div>
+<details class="pnl" id="bioBox"><summary>Your bio</summary><p class="hint">Other writers see your name on your posts. Changes save by themselves.</p><label for="displayName">Name</label><input class="field" id="displayName" placeholder="Your creator name" onchange="saveProfile()"><label for="aboutMe">About you</label><textarea class="field" id="aboutMe" rows="3" placeholder="What do you love writing?" onchange="saveProfile()"></textarea></details>
 <div class="big4 four"><button type="button" class="b-v" data-ic="plus" onclick="newStory()">Create new project</button><button type="button" class="b-b" data-ic="people" onclick="openForums(true)">Join a project or group</button><button type="button" class="b-g" data-ic="chat" onclick="openForums()">Open forums</button><button type="button" class="b-gold" data-ic="bulb" onclick="showView('community','ideas')">Share an idea</button></div></div>
 <button type="button" class="btn ghost back" data-v="ideas forum" hidden onclick="showView('community','home')">← Collaboration Hub</button>
 <div class="pnl" id="suggestions" data-v="ideas" hidden>
@@ -347,7 +348,6 @@ h1,h2,h3,h4{font-weight:600}
 </div><div>
 <div class="pnl" id="hubActivity"><div class="pnl-h"><i data-ic="bolt" data-icc="g"></i><h3>Live Activity</h3></div><div id="activityList"><p class="hint">Loading…</p></div></div>
 <div class="pnl" id="hubSuggest"><div class="pnl-h"><i data-ic="bulb" data-icc="g"></i><h3>Suggestions</h3></div><div class="sug" data-ic="sprout"><div><p>Share your ideas to help improve Storyvs.</p><button type="button" class="btn" onclick="openSuggestion()">Add suggestion</button></div></div></div>
-<details class="pnl" id="bioBox"><summary>Your bio</summary><p class="hint">Other writers see your name on your posts. Changes save by themselves.</p><label for="displayName">Name</label><input class="field" id="displayName" placeholder="Your creator name" onchange="saveProfile()"><label for="aboutMe">About you</label><textarea class="field" id="aboutMe" rows="3" placeholder="What do you love writing?" onchange="saveProfile()"></textarea></details>
 </div></div>
 <div class="pnl" id="collaborationForums" data-v="forum" hidden>
  <div class="pnl-h"><i data-ic="chat" data-icc="n"></i><h3 id="forumTitle"></h3></div>
