@@ -4,7 +4,7 @@ Summary of the specification. Read before changing code. Nothing here is verifie
 
 ## Locked decisions
 
-- Batches of 1, 3 or 5 chapters; default 3.
+- Batches of 1, 3, 5 or 10 chapters. Timers write up to 10, or 3 for a new book.
 - Chapter length is chosen by the writer: 2,200-5,000 words per chapter. Batch total is the sum of the chapter targets.
 - First review after chapter 1, then every 5 completed chapters (configurable).
 - One repair pass per chapter. If it still fails: save, flag, notify, continue, and mark dependent chapters.
