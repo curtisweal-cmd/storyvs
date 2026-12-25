@@ -1531,12 +1531,25 @@ Return the complete revised chapter. Preserve everything else and keep about the
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 /** Far more steps than a batch can need, so a fault cannot run for ever. */
 const MAX_CHAIN = 200;
+/** Time kept back in every worker to start the next one. */
+const HANDOFF_MS = 25000;
+/** A step holds its batch for at most 170 seconds, so this many 20-second waits always outlast it. */
+const MAX_LOCK_WAITS = 12;
+/** Steps in a row that ran out of time before the batch is stopped and the owner is told. */
+const MAX_SLOW_STEPS = 20;
+
+/** Every step ran out of time, so stop and say so instead of trying for ever. */
+async function parkSlowRun(body: Record<string, unknown>) {
+  const { data: row } = await admin.from("bot_batches").select("batch_id,status").eq("idempotency_key", `${body.bot}:manual:${body.run_id}`).maybeSingle();
+  if (row?.status === "running") await parkBatch(row.batch_id, "The AI was too slow for a long time, so the bot stopped to wait for you. Everything finished so far is saved.");
+}
 
 /** Do one step, then have a new request do the next. The owner's phone is not involved. */
 async function runAndContinue(url: string, authorization: string, body: Record<string, unknown>) {
   const headers = { "content-type": "application/json", authorization };
   try {
-    const { wait_ms: owed, ...step } = body;
+    const { wait_ms: owed, lock_waits: waits, slow_steps: slow, ...step } = body;
+    let lockWaits = Number(waits) || 0, slowSteps = Number(slow) || 0;
     let left = Math.max(0, Math.min(Number(owed) || 0, 180000));
     const rest = async () => {
       const ms = Math.max(0, Math.min(left, workerTimeLeftMs() - 12000));
@@ -1546,13 +1559,31 @@ async function runAndContinue(url: string, authorization: string, body: Record<s
     let link = Number(body.link || 0);
     if (left) await rest(); // This worker only waits. A fresh one does the step.
     else {
-      const response = await runStep(new Request(url, { method: "POST", headers, body: JSON.stringify(step) }));
-      const result = await response.json().catch(() => ({}));
-      if (!result.continue || ++link > MAX_CHAIN) return;
-      left = Math.max(0, Number(result.wait_ms) || 0);
-      if (left) await rest();
+      // Supabase stops this worker at a set time, whatever it is doing. So a step that is still going near
+      // the end is left to finish if it can, and the next worker is started now, while there is time to.
+      const response = await Promise.race([
+        runStep(new Request(url, { method: "POST", headers, body: JSON.stringify(step) })),
+        pause(Math.max(0, workerTimeLeftMs() - HANDOFF_MS)).then(() => null),
+      ]);
+      const result = response ? await response.json().catch(() => ({})) : {};
+      if (!response) {
+        if (++slowSteps > MAX_SLOW_STEPS) return await parkSlowRun(body);
+        lockWaits = 1;
+        left = 20000;
+      } else if (lockWaits && result.skipped === "batch-locked") {
+        // The slow step still holds the batch. Look again soon.
+        if (++lockWaits > MAX_LOCK_WAITS) return;
+        left = 20000;
+      } else {
+        if (!result.continue) return;
+        lockWaits = slowSteps = 0;
+        left = Math.max(0, Number(result.wait_ms) || 0);
+      }
+      if (++link > MAX_CHAIN) return;
+      if (left && response) await rest();
     }
-    const next = JSON.stringify({ ...step, chained: true, link, ...(left > 1000 ? { wait_ms: left } : {}) });
+    const next = JSON.stringify({ ...step, chained: true, link, ...(left > 1000 ? { wait_ms: left } : {}),
+      ...(lockWaits ? { lock_waits: lockWaits } : {}), ...(slowSteps ? { slow_steps: slowSteps } : {}) });
     for (let attempt = 0; attempt < 9 && workerTimeLeftMs() > 3000; attempt++) {
       const started = await fetch(`${env("SUPABASE_URL")}/functions/v1/story-bot`, {
         method: "POST", headers, body: next, signal: AbortSignal.timeout(10000),
@@ -1669,6 +1700,7 @@ Deno.serve(async (req) => {
     const work = runAndContinue(req.url, authorization, {
       bot, manual: true, run_id: runId, chained: body.chained === true, link: Number(body.link || 0), background: true,
       ...(body.chained === true && Number(body.wait_ms) > 0 ? { wait_ms: Number(body.wait_ms) } : {}),
+      ...(body.chained === true && Number(body.link) > 0 ? { lock_waits: Number(body.lock_waits) || 0, slow_steps: Number(body.slow_steps) || 0 } : {}),
       // Only the first step uses these: they are saved with the new batch.
       ...(body.chained !== true ? cleanPick(body) : {}),
     });
