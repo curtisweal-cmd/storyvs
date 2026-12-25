@@ -42,7 +42,9 @@
     if (access?.allowed && access.ready) { await refresh(); lockEditor(); }
   }
   function showDoors() {
-    const may = !!access?.allowed && (access.owner || (access.ready && access.on));
+    // Hidden from everyone, the owner too, until it is set up and switched on. It comes back by itself then,
+    // and stays while a run is open, so that run can still be stopped.
+    const may = !!access?.allowed && access.ready && (access.on || open());
     if ($("rowLive")) $("rowLive").hidden = !may;
     const box = $("liveDoor"); if (!box) return;
     box.hidden = !may;
