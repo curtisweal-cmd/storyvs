@@ -57,3 +57,6 @@ body:has(#settings.active) #settings .set button{border-color:#ffc43d;background
 .bot-hear[hidden]{display:none}.bot-hear-title{display:block;margin-bottom:6px;font-size:16px;color:#3b1466}
 .bot-hear-text{position:relative;max-height:26vh;overflow-y:auto;overscroll-behavior:contain;font:18px/1.6 'SV Book',Georgia,serif;color:#2a1a0c}.bot-hear-text p{margin:0 0 10px;color:inherit}.bot-hear-text .now{border-radius:4px;background:#5a1cc0;color:#fff}
 .bot-hear-row{display:flex;gap:8px;margin-top:10px}.bot-hear-row .btn{flex:1;min-height:46px;margin:0}.bot-hear-row .btn[hidden]{display:none}
+/* Finish this story */
+.bot-finish{margin-top:10px;padding:14px;border:1.5px solid #c79a3a;border-radius:14px;background:#fff6e0;color:#2a1a0c}.bot-finish>b{font-size:1.15rem}.bot-finish .btn{width:100%;margin-top:8px}
+.bot-unfinished{display:inline-block;margin-left:6px;padding:2px 10px;border:1.5px solid #a8480f;border-radius:999px;background:#fff3dc;color:#7a2f06;font-size:.85rem;font-weight:700}

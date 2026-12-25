@@ -311,10 +311,12 @@ function botReadBooks(held, reading, decided) {
   }));
   return [...waiting, ...rest, ...done].filter((book) => book.chapters.length || book.draft).sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0));
 }
+let botBooksShown = [];
+window.botBooksToRead = () => botBooksShown;
 function renderBotReading(held, reading, decided) {
   const box = $("botReadBox"), list = $("botReadList"), status = $("botReadStatus");
   if (!box) return;
-  const books = botReadBooks(held, reading, decided);
+  const books = botBooksShown = botReadBooks(held, reading, decided);
   box.hidden = false;
   status.textContent = !Array.isArray(reading) ? "Unfinished chapters could not load. They are safe. Tap Refresh under Approve and edit to try again."
     : books.length ? BOT_READ_HINT : "The bots have not written anything to read yet.";

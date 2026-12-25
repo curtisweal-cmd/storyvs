@@ -284,7 +284,7 @@ h1,h2,h3,h4{font-weight:600}
 <link rel="stylesheet" href="./assets/look.css?v=22">
 <link rel="stylesheet" href="./assets/hub.css?v=1">
 <link rel="stylesheet" href="./assets/magic.css?v=1">
-<link rel="stylesheet" href="./assets/bots-account.css?v=6">
+<link rel="stylesheet" href="./assets/bots-account.css?v=7">
 <link rel="stylesheet" href="./assets/game.css?v=2">
 <link rel="stylesheet" href="./assets/crisp.css?v=3">
 <link rel="stylesheet" href="./assets/desktop.css?v=3">
@@ -443,6 +443,7 @@ h1,h2,h3,h4{font-weight:600}
   <p class="small" id="botReadStatus" role="status">Tap a book, then tap a chapter to read it. Reading changes nothing: nothing is approved until you tap Approve.</p>
   <div id="botReadList"></div>
 </details>
+<details class="profilebox fold" id="botFinishBox" open hidden><summary>Unfinished stories <span class="small" id="botFinishCount"></span></summary><p class="small">These have no ending yet. Tap Finish this story and the bots write on to a proper ending.</p><div id="botFinishList"></div></details>
 <details class="profilebox fold" id="botRunBox" open><summary>Have a bot write</summary><p class="small">It writes on the server, so you can close the app and come back. Allow about 10 minutes a chapter. Nothing changes in your story until you approve.</p><p class="small" id="botRunStatus" role="status"></p><button type="button" class="btn ghost" id="botRunStop" style="display:none" onclick="botRunStopped=true;this.textContent='Stopping…'">Pause</button><div id="botWheelHost"></div></details>
 <details class="profilebox fold" id="botTeamFold" hidden><summary>The writing bots</summary><div id="botTeamBox" hidden></div></details>
 <details class="profilebox fold" id="botApprovalsBox" style="display:none"><summary>Approve and edit <span class="small" id="botApprovalCount"></span></summary>
@@ -2162,7 +2163,7 @@ async function watchBot(bot,start){
  botRunning=true;botRunStopped=false;window.renderBotWheel?.();stop.style.display='';stop.textContent='Pause';
  let note='',idle=0,kicks=0,last='';
  const kick=async chained=>{
-  const first={...body,background:true,chained,...(!chained?{wheel:run.wheel,story_id:run.story_id,new_book:run.new_book===true,chapters:run.chapters,words:run.words,genre:run.genre,audience:run.audience,lead:run.lead}:{})};
+  const first={...body,background:true,chained,...(!chained?{wheel:run.wheel,story_id:run.story_id,new_book:run.new_book===true,chapters:run.chapters,words:run.words,genre:run.genre,audience:run.audience,lead:run.lead,finish:run.finish===true}:{})};
   let r=await botCall(first);
   // The server was busy or the signal dropped: keep trying for about two minutes.
   for(let n=0;n<14&&!r.data&&(!r.status||r.status>=500)&&!botRunStopped;n++){out.textContent='Starting the '+name+' bot. The server is busy, trying again…';await wait(Math.min(botRetryWait,9000));r=await botCall(first)}
@@ -2589,8 +2590,8 @@ function addSimpleAutosaveStatus(){
 <script src="./assets/look.js?v=10"></script>
 <script src="./assets/recovery.js?v=3"></script>
 <script src="./assets/covers.js?v=3"></script>
-<script src="./assets/bot-approvals.js?v=14"></script>
-<script src="./assets/bot-wheel.js?v=9"></script>
+<script src="./assets/bot-approvals.js?v=15"></script>
+<script src="./assets/bot-wheel.js?v=10"></script>
 <script src="./assets/bot-actions.js?v=1"></script>
 <script src="./assets/hub.js?v=2"></script>
 <script src="./assets/swipe.js?v=7"></script>
