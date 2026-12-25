@@ -1,0 +1,43 @@
+/* The look Curt picked on December 24, 2026: "Violet twilight" on every page except Writing, "Moonlit blue" on Writing.
+   Loaded last. The layout and the buttons come from look.css and hub.css; this file is only color, light and pictures. */
+body:has(#stories.active){--mg:url(./ui/castle-dusk.webp)}body:has(#community.active){--mg:url(./ui/hub-dusk.webp)}
+body:not(:has(#write.active)){--edge-l:#a95cff!important}
+body:not(:has(#write.active)) .app{background:none!important}
+body:not(:has(#write.active))::after{content:"";position:fixed;z-index:-1;inset:0;background:url(./ui/stars.svg) top center/430px 932px;pointer-events:none}
+body:not(:has(#write.active)) :is(.pnl,.sts div,.profilebox,.card,.collab-post,.balance,.tile,.pack,#forumButtons,details.pnl){background:linear-gradient(180deg,#2a1160f2,#120a35f5) padding-box,linear-gradient(135deg,#a95cff,#ffc43d 50%,#a95cff) border-box!important;border:1.5px solid transparent!important;border-radius:16px!important;box-shadow:0 0 14px #a95cff66,0 6px 14px #000a!important}
+body:not(:has(#write.active)) :is(.pnl .card,.pnl .collab-post){box-shadow:none!important}
+body:not(:has(#write.active)) .pnl-h{background:linear-gradient(90deg,#6a22d6,#2b1a86 70%)!important;border-bottom:1px solid #ffc43d!important}
+body:not(:has(#write.active)) .pnl-h .ic{color:#ffd45e!important;filter:drop-shadow(0 0 6px #ffb52e)}
+body:not(:has(#write.active)) :is(.ttl h2,.pg-h h2,.hero2 h2){background:linear-gradient(180deg,#fff 15%,#ffe9a3 50%,#ffb52e)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;-webkit-text-fill-color:transparent;text-shadow:none!important;filter:drop-shadow(0 2px 1px #000) drop-shadow(0 0 9px #00000099)}
+body:not(:has(#write.active)) .btn:not(.ghost,.danger,.secondary,.vio,:disabled){background:linear-gradient(180deg,#ffe07a,#ffb21f 55%,#f08c00)!important;border:1.5px solid #fff0b0!important;box-shadow:0 0 12px #ffae2199,0 1px 0 #ffffff99 inset!important}
+body:not(:has(#write.active)) .btn:is(.secondary,.vio):not(:disabled){background:linear-gradient(180deg,#a24bff,#6a14e0 55%,#4a0bb0)!important;border:1.5px solid #dcaaff!important;box-shadow:0 0 12px #9a4dff99,0 1px 0 #ffffff66 inset!important}
+#community .big4 button{border-width:1.5px!important;text-shadow:0 1px 2px #000c}
+body:not(:has(#write.active)) #community .big4 .b-b{background:linear-gradient(180deg,#2f7bff,#1238b0)!important;border-color:#a3ceff!important;box-shadow:0 0 12px #2e7bffaa,0 1px 0 #ffffff66 inset!important}
+body:not(:has(#write.active)) #community .big4 .b-g{background:linear-gradient(180deg,#1fc257,#08702b)!important;border-color:#9dffbb!important;box-shadow:0 0 12px #1fd35faa,0 1px 0 #ffffff66 inset!important}
+body:not(:has(#write.active)) #community .big4 :is(.b-o,.b-gold){background:linear-gradient(180deg,#e0930c,#8f5200)!important;border-color:#ffe28a!important;box-shadow:0 0 12px #ffa51faa,0 1px 0 #ffffff66 inset!important}
+body:not(:has(#write.active)) #community .big4 .b-v{background:linear-gradient(180deg,#9a3dff,#5410bd)!important;border-color:#dcaaff!important;box-shadow:0 0 12px #8f3dffaa,0 1px 0 #ffffff66 inset!important}
+.book{border-radius:14px!important;box-shadow:0 0 0 1px #2b1500,0 0 16px #a95cff8c,0 8px 16px #000c!important}
+.book::after{background:linear-gradient(180deg,#0000 45%,#08041a80 68%,#08041ae0)!important;box-shadow:inset 0 0 0 2px #ffcf5a,inset 0 0 0 4px #3a1a0099,inset 0 0 0 5px #ffe9a366!important}
+.book img{filter:saturate(1.18) contrast(1.04) brightness(1.06)}
+#stories .lib-card .small{padding:5px 8px!important;border-radius:9px;background:#0d0730e6!important;color:#fff!important}
+body:not(:has(#write.active)) :is(input.field,select.field,textarea.field){background:#0d0730f0!important;border:1.5px solid #a95cff!important;box-shadow:0 0 8px #a95cff40!important}
+.hero2{border:2px solid #ffcf5a!important;box-shadow:0 0 18px #a95cff99!important}
+.nav button.on,.nav button.active{box-shadow:0 0 16px #ffae2166 inset}
+body:has(#stories.active,#community.active)::before{display:block!important;content:"";position:fixed;z-index:-1;inset:0;height:100lvh;background:linear-gradient(180deg,#0a0626cc 0,#12083a99 150px,#1a0a4a99 60%,#0a0626e6),var(--mg) 50% 0/cover no-repeat!important;pointer-events:none}
+body:not(:has(#write.active)){background:linear-gradient(180deg,#0a0626,#1d0c4d 60%,#0a0626)!important}
+#forumButtons{margin-bottom:14px;padding:12px!important}#forumButtons h3{margin-top:0}
+.lib-now{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:8px;background:#0d0730e6}
+/* The banner title keeps its size when the phone's letters are large, so it is never cut off */
+.hero2 h2{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+
+/* Writing: the same page and castle, in moonlight */
+body:has(#write.active) .ws-page{background:url(./ui/sparkle.svg) bottom/100% auto no-repeat,linear-gradient(180deg,#c5dcff,#fff 24%,#fff 46%,#b9c4ff 72%,#7f92ff),url(./ui/scene.webp) bottom/100% auto no-repeat,url(./ui/paper.webp) top/100% 100% no-repeat!important;background-blend-mode:normal,multiply,normal,normal!important;box-shadow:0 0 0 1.5px #e8aa24,0 0 18px #6fb4ff99!important}
+body:has(#write.active) .strip{border-color:#ffcf5a!important;box-shadow:0 0 14px #6fb4ff80}
+body:has(#write.active) .strip img{box-shadow:0 0 10px #6fb4ff}
+body:has(#write.active) .ai-row{background:linear-gradient(100deg,#12296ee8,#0c1140f0) padding-box,linear-gradient(110deg,#6fb4ff,#ffcf5a 45%,#6fb4ff 75%,#ffcf5a) border-box!important;box-shadow:0 0 16px #6fb4ff8c!important}
+body:has(#write.active) .ai-row button:not(.ai-play){background:linear-gradient(180deg,#3a2466,#1a1036)!important;border-color:#ffcf5a!important}
+body:has(#write.active) .ai-row .ai-play{background:linear-gradient(180deg,#a24bff,#5b10cc)!important;box-shadow:0 0 12px #9a4dff99}
+body:has(#write.active) .fmt{background:linear-gradient(180deg,#1d1238,#0d0820)!important;border-top-color:#6fb4ff!important}
+
+/* No stars behind a story's words */
+body:has(#read.active)::after{display:none!important}
