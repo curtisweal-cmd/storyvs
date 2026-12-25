@@ -16,6 +16,7 @@
 // Called only by story-bot, with BOT_SCHEDULE_TOKEN. Not a browser endpoint.
 
 import { BotsPaused, env, json, generate, ProviderUnavailable, workerTimeLeftMs, type Rest } from "../_shared/ai.ts";
+import { CHAPTER_MARKS, CHAPTER_TARGET, faultPenalty, MARKING_SCALE, proseFaults, scoreFromMarks } from "../_shared/craft.ts";
 import { withRules } from "../_shared/writing-rules.ts";
 
 // Every review is also a check against the shared 20 core writing rules.
@@ -66,10 +67,8 @@ function planPrompt(body: Record<string, unknown>): string {
 }
 
 function chapterPrompt(body: Record<string, unknown>): string {
-  return `${contextBlock(body)}Review this chapter of a novel in progress.\n\nCHAPTER ${body.number}${body.position ? ` (${body.position} OF ${body.of} IN THIS BATCH)` : ""}\nWHAT THE CHAPTER MUST ACHIEVE: ${body.goal}\nCONTINUITY FACTS THAT MUST HOLD: ${body.continuity}\nWORD COUNT AS SUBMITTED: ${body.word_count ?? "unknown"} (target about ${body.target_words || 2600} words, at least ${body.min_words || 2200})\n${body.prior ? "THE PREVIOUS CHAPTER TEXT (for continuity only):\n" + String(body.prior).slice(0, 6000) + "\n" : "This is the opening chapter.\n"}\nCHAPTER TEXT TO REVIEW:\n<chapter>\n${String(body.text || "").slice(0, 40000)}\n</chapter>\n\nJudge it on: prose quality and sentence variety; whether the chapter achieves its stated goal; whether dialogue carries subtext and distinct voices; `
-    + `pacing; whether the ending earns the next chapter; continuity of names, facts, chronology and tone against the previous chapter; `
-    + `whether the length is adequate for the material; and whether it reads as generic AI filler.\n\nIf the word count is below ${body.min_words || 2200} the chapter is not ready unless the material is genuinely complete at that `
-    + `length, and you should say which. Return ONLY this JSON:\n{\n  "score": <integer 0-100, where 70 or above means this is strong enough to keep>,\n  "verdict": "approve" | "revise",\n  "strengths": ["<specific>"],\n  "problems": [{"issue": "<what is wrong>", "why": "<why it matters>", "fix": "<the change to make>"}],\n  "continuity_issues": ["<a fact that contradicts earlier material, or an empty list>"],\n  "length_adequate": true | false,\n  "outline_accuracy": "on track" | "drifting"\n}`;
+  return `${contextBlock(body)}Review this chapter of a novel in progress.\n\nCHAPTER ${body.number}${body.position ? ` (${body.position} OF ${body.of} IN THIS BATCH)` : ""}\nWHAT THE CHAPTER MUST ACHIEVE: ${body.goal}\nCONTINUITY FACTS THAT MUST HOLD: ${body.continuity}\nWORD COUNT AS SUBMITTED: ${body.word_count ?? "unknown"} (target about ${body.target_words || 2600} words, at least ${body.min_words || 2200})\n${body.prior ? "THE PREVIOUS CHAPTER TEXT (for continuity only):\n" + String(body.prior).slice(0, 6000) + "\n" : "This is the opening chapter.\n"}\nCHAPTER TEXT TO REVIEW:\n<chapter>\n${String(body.text || "").slice(0, 40000)}\n</chapter>\n\nMark each of these areas:\n${Object.entries(CHAPTER_MARKS).map(([area, about]) => `- ${area}: ${about}`).join("\n")}\n\n${MARKING_SCALE}\n\nIf the word count is below ${body.min_words || 2200} the chapter is not ready unless the material is genuinely complete at that `
+    + `length, and you should say which. Return ONLY this JSON:\n{\n  "marks": {${Object.keys(CHAPTER_MARKS).map((area) => `"${area}": {"mark": <0-10>, "quote": "<under 25 words from the chapter>"}`).join(", ")}},\n  "strengths": ["<specific>"],\n  "problems": [{"issue": "<what is wrong>", "why": "<why it matters>", "fix": "<the change to make>"}],\n  "continuity_issues": ["<a fact that contradicts earlier material, or an empty list>"],\n  "length_adequate": true | false,\n  "outline_accuracy": "on track" | "drifting",\n  "blocking": ["<a contradiction or broken promise so serious the chapter cannot be kept, or an empty list>"]\n}`;
 }
 
 function continuityPrompt(body: Record<string, unknown>): string {
@@ -149,7 +148,7 @@ Deno.serve(async (req) => {
         {
           system,
           prompt,
-          maxTokens: kind === "plan" || kind === "chapter" ? 2500 : 3500,
+          maxTokens: kind === "plan" ? 2500 : 3500,
           temperature: 0.4,
           gemini: GEMINI_FIRST.includes(kind) ? "first" : "backup",
           avoid,
@@ -162,14 +161,27 @@ Deno.serve(async (req) => {
       );
       try {
         const parsed = parseJson(result.text);
-        const score = Number(parsed.score);
-        if (parsed.score === null || parsed.score === undefined || !Number.isFinite(score)) throw new Error("Reviewer gave no score.");
+        const blocking = Array.isArray(parsed.blocking) ? parsed.blocking.filter((item) => !/^\W*(?:none|nothing|n\/a|an? empty list)?\W*$/i.test(String(item || ""))) : [];
+        let score = Number(parsed.score ?? NaN);
+        let verdict = parsed.verdict === "approve" ? "approve" : "revise";
+        if (kind === "chapter") {
+          // The total comes from the separate marks, less a little for habits counted in code.
+          const total = scoreFromMarks(parsed.marks);
+          if (total === null) throw new Error("Reviewer gave no score.");
+          const habits = proseFaults(String(body.text || ""));
+          score = Math.max(0, total - faultPenalty(habits));
+          verdict = score >= CHAPTER_TARGET && !blocking.length ? "approve" : "revise";
+          const problems = Array.isArray(parsed.problems) ? parsed.problems : [];
+          parsed.problems = [...habits.map((note) => ({ issue: note, why: "Readers notice these habits.", fix: "Change it as described." })), ...problems];
+          Object.assign(parsed, { score, verdict });
+        }
+        if (!Number.isFinite(score)) throw new Error("Reviewer gave no score.");
         return json({
           kind,
           findings: parsed,
           score: Math.max(0, Math.min(100, score)),
-          verdict: parsed.verdict === "approve" ? "approve" : "revise",
-          blocking: Array.isArray(parsed.blocking) ? parsed.blocking : [],
+          verdict,
+          blocking,
           bot: result.bot,
           provider: result.provider,
           model: result.model,

@@ -169,8 +169,24 @@ export function mergeStoryPlan(saved: Record<string, unknown>, next: Record<stri
   return out;
 }
 
-function isMissing(value: unknown): boolean {
-  return value === undefined || value === null || String(value).trim() === "";
+export function isMissing(value: unknown): boolean {
+  // "[object Object]" is what an older version saved in place of a book's facts. There is nothing in it to keep.
+  if (Array.isArray(value)) return value.every(isMissing);
+  if (value && typeof value === "object") return Object.keys(value).length === 0;
+  return value === undefined || value === null || /^(?:\[object Object\][\s,]*)*$/.test(String(value).trim());
+}
+
+/** Facts, beats or a cast as plain lines, however the AI sent them: text, a list, or named parts. */
+export function plainText(value: unknown): string {
+  if (value === undefined || value === null) return "";
+  if (Array.isArray(value)) return value.map(plainText).filter(Boolean).map((line) => `- ${line}`).join("\n");
+  if (typeof value === "object") {
+    return Object.entries(value as Record<string, unknown>).map(([key, part]) => {
+      const words = plainText(part);
+      return words ? `${key.replace(/_/g, " ")}: ${words.includes("\n") ? "\n" + words : words}` : "";
+    }).filter(Boolean).join("\n");
+  }
+  return isMissing(value) ? "" : String(value).trim();
 }
 
 /** The first value with something in it. An empty box must not hide an older name that is filled in. */
@@ -202,7 +218,7 @@ export function normalizeStoryContext(
     return value.map((item, index) => {
       if (item && typeof item === "object") {
         const row = item as Record<string, unknown>;
-        return `Chapter ${row.number || index + 1}: ${row.title || ""}. Goal: ${row.goal || ""}. Beats: ${row.beats || ""}`;
+        return `Chapter ${row.number || index + 1}: ${row.title || ""}. Goal: ${row.goal || ""}. Beats: ${Array.isArray(row.beats) ? row.beats.map(plainText).join(" / ") : plainText(row.beats)}`;
       }
       return String(item);
     }).join("\n");
