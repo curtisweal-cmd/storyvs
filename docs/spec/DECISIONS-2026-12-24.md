@@ -98,6 +98,9 @@ Decided by Curtis. Nothing here is built yet.
 
 - Series chapters become ordinary bot batches that **wait in Approvals**. There is one write path
   into `stories`, so every rule applies once.
+- **Changed by Curt on 25 December 2026, for live writing only:** a live run adds each checked chapter straight to the author's
+  own private story, because the author watches it and can edit, pause or stop. It never publishes. Ordinary batches still
+  wait in Approvals.
 - `story-series` stays locked (code lock plus server switch) and the daily series scheduled task stays
   off until this is built.
 

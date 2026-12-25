@@ -288,6 +288,7 @@ h1,h2,h3,h4{font-weight:600}
 <link rel="stylesheet" href="./assets/game.css?v=2">
 <link rel="stylesheet" href="./assets/crisp.css?v=2">
 <link rel="stylesheet" href="./assets/desktop.css?v=3">
+<link rel="stylesheet" href="./assets/live-writing.css?v=1">
 </head>
 <body>
 <div class="app">
@@ -434,6 +435,7 @@ h1,h2,h3,h4{font-weight:600}
 
 <section id="bots" class="page"><div class="pg-h"><h2>Bot Writing</h2></div>
 <p class="small bots-lead">Only you can see this screen.</p>
+<div id="liveDoor" hidden><h3>Live writing</h3><p id="liveDoorNote"></p><button type="button" class="btn" onclick="go('live')">Open live writing</button></div>
 <details class="profilebox fold" id="botRunBox" open><summary>Have a bot write</summary><p class="small">It writes on the server, so you can close the app and come back. Allow about 10 minutes a chapter. Nothing changes in your story until you approve.</p><p class="small" id="botRunStatus" role="status"></p><button type="button" class="btn ghost" id="botRunStop" style="display:none" onclick="botRunStopped=true;this.textContent='Stopping…'">Pause</button><div id="botWheelHost"></div></details>
 <details class="profilebox fold" id="botTeamFold"><summary>The writing bots</summary><div id="botTeamBox" hidden></div></details>
 <details class="profilebox fold" id="botApprovalsBox" style="display:none"><summary>Approve and edit <span class="small" id="botApprovalCount"></span></summary>
@@ -442,6 +444,7 @@ h1,h2,h3,h4{font-weight:600}
   <div id="botApprovalList"></div>
 </details>
 </section>
+<section id="live" class="page"></section>
 </main>
 
 <nav class="nav" aria-label="Main navigation">
@@ -490,6 +493,7 @@ h1,h2,h3,h4{font-weight:600}
 <div class="side-box" id="setBox_privacy" hidden><p class="hint">Your stories are private until you turn on Publish to everyone for that story. Your writing streak stays on this phone.</p><button type="button" class="btn secondary" style="width:100%;margin-top:14px" onclick="openCredits()">Back up my stories</button></div>
 <div class="set"><button type="button" data-ic="palette" onclick="soon('Changing the theme')">Theme<span class="soon">Soon</span></button>
 <button type="button" data-ic="gear" id="rowBots" onclick="openBots()">Bot Writing<span class="live" id="rowBotsCount" hidden></span></button>
+<button type="button" data-ic="feather" id="rowLive" onclick="sideMenu(false);go('live')" hidden>Live writing</button>
 <button type="button" data-ic="help" onclick="sideMenu(false);openSuggestion()">Help &amp; suggestions</button></div>
 </aside>
 <div id="toast" class="toast"></div><div id="storyActionMenu" style="display:none;position:fixed;left:14px;right:14px;bottom:90px;z-index:10000;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 12px 40px #0005"></div><div class="read-bar" id="readBar" role="group" aria-label="Reading aloud" hidden><span id="assistantReadStatus" aria-live="polite"></span><button type="button" id="assistantReadToggle" onclick="playPause()">Pause</button><button type="button" id="assistantReadStop" onclick="stopReading()">Stop</button></div><button id="writerFloat" class="writer-float" aria-controls="writerFloatMenu" aria-expanded="false" onclick="toggleWriterMenu()">✦ Assistant</button>
@@ -659,10 +663,11 @@ function go(page,fromBack=false){
  document.title=story?.title?story.title+' · Storyvs':'Storyvs';
  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
  target.classList.add('active');
- const tabFor={art:'community',admin:'settings',read:'stories'}[page]||page;
+ const tabFor={art:'community',admin:'settings',read:'stories',live:isAdmin?'bots':'write'}[page]||page;
  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===tabFor));
  if(page==='stories'){renderStories();refreshLibrary()}
  if(page==='bots')loadBotScreen();
+ if(page==='live')window.openLiveWriting?.();
  if(page==='community'){loadCollaboration();if(location.hash==='#suggestions')setTimeout(()=>$('suggestions')?.scrollIntoView({behavior:'smooth'}),120)}
  window.scrollTo({top:0,behavior:'auto'});
 }
@@ -2568,6 +2573,7 @@ function addSimpleAutosaveStatus(){
 <script src="./assets/text-guard.js?v=1"></script>
 <script src="./assets/game.js?v=2"></script>
 <script src="./assets/desktop.js?v=1"></script>
+<script src="./assets/live-writing.js?v=1"></script>
 <script>
 // A phone can keep this page open for days, or open a saved older copy. When a newer version is live,
 // load it by itself if nothing has been touched since the app opened, and otherwise offer it.
