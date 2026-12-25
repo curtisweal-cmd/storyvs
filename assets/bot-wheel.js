@@ -11,7 +11,9 @@
   "use strict";
 
   // Each bot box: groups of options. type "one" = exactly one selected, "many" = at least one.
-  const BOTS = [
+  // hidden: not shown and not sent, so the bots judge it from the story. Delete the word to bring a list back:
+  // whatever was picked in it before is still saved.
+  const ALL_BOTS = [
     { id: "plot", icon: "open", name: "Plot", groups: [
       { key: "What happens", type: "one", options: ["Keep going naturally", "Big fight", "Secret revealed", "Romance moment", "Rival appears", "Villain makes a move", "New quest", "Training or levelling up", "Betrayal", "Rest and recovery chapter"] },
       { key: "Pace", type: "one", def: 3, options: ["Very slow and detailed", "Slow", "Steady", "Balanced", "Brisk", "Fast", "Very fast and punchy", "Builds slow, ends fast"] },
@@ -19,30 +21,32 @@
     ] },
     { id: "characters", icon: "user", name: "Characters", groups: [
       { key: "Focus on", type: "one", options: ["The main pair", "The hero", "The heroine", "The rival", "The villain", "A mentor or friend", "Side characters", "The whole cast"] },
-      { key: "Growth this batch", type: "one", options: ["Level up", "New skill", "New class or title", "Learns a lesson", "Faces a fear", "Loses something", "Earns respect", "Gets hurt and has to recover", "No change"] },
+      { key: "Growth this batch", hidden: true, type: "one", options: ["Level up", "New skill", "New class or title", "Learns a lesson", "Faces a fear", "Loses something", "Earns respect", "Gets hurt and has to recover", "No change"] },
       { key: "Relationship moment", type: "one", options: ["Closer together", "Sweet quiet moment", "Argument", "Misunderstanding", "Jealousy", "Rescue", "Secret shared", "Working as a team", "Apart for a while", "None"] },
     ] },
     { id: "dialogue", icon: "chat", name: "Dialogue", groups: [
-      { key: "Amount of talking", type: "one", def: 3, options: ["Very little", "Light", "Some", "Balanced", "Plenty", "Lots", "Mostly dialogue", "Varies by scene"] },
+      { key: "Amount of talking", hidden: true, type: "one", def: 3, options: ["Very little", "Light", "Some", "Balanced", "Plenty", "Lots", "Mostly dialogue", "Varies by scene"] },
       { key: "Tone", type: "one", def: 9, options: ["Funny", "Warm", "Romantic", "Serious", "Tense", "Angry", "Sad", "Banter and teasing", "Mysterious", "Mixed"] },
     ] },
     { id: "world", icon: "palette", name: "World", groups: [
-      { key: "New places", type: "one", options: ["None", "A new room or building", "A new town", "A dungeon or ruin", "A forest or wild land", "A city", "Another kingdom", "A hidden or secret place"] },
-      { key: "Detail level", type: "one", def: 7, options: ["Minimal", "Light", "Light-medium", "Medium", "Medium-rich", "Rich", "Very rich", "Only where it matters"] },
-      { key: "World focus", type: "one", def: 2, options: ["Magic rules", "Money and trade", "Food and daily life", "Weather and seasons", "History and legends", "Politics and rulers", "Monsters and creatures", "Guilds and classes"] },
+      { key: "New places", hidden: true, type: "one", options: ["None", "A new room or building", "A new town", "A dungeon or ruin", "A forest or wild land", "A city", "Another kingdom", "A hidden or secret place"] },
+      { key: "Detail level", hidden: true, type: "one", def: 7, options: ["Minimal", "Light", "Light-medium", "Medium", "Medium-rich", "Rich", "Very rich", "Only where it matters"] },
+      { key: "World focus", hidden: true, type: "one", def: 2, options: ["Magic rules", "Money and trade", "Food and daily life", "Weather and seasons", "History and legends", "Politics and rulers", "Monsters and creatures", "Guilds and classes"] },
     ] },
     { id: "narration", icon: "play", name: "Narration", groups: [
       { key: "Point of view", type: "one", options: ["Keep the story's current one", "First person (hero)", "First person (heroine)", "First person, swapping between the leads", "Third person close (hero)", "Third person close (heroine)", "Third person close, swapping", "Third person wide", "Storyteller narrator"] },
-      { key: "Tense", type: "one", options: ["Keep the story's current one", "Past", "Present"], note: "Only two real tenses exist, so this list is short." },
+      { key: "Tense", hidden: true, type: "one", options: ["Keep the story's current one", "Past", "Present"], note: "Only two real tenses exist, so this list is short." },
       { key: "Style", type: "one", options: ["Level-up serial with [system messages]", "Classic fantasy", "Cosy", "Adventure", "Romance-led", "Comedy", "Mystery", "Dark fantasy (ages 13+)", "Epic"] },
     ] },
     { id: "continuity", icon: "shield", name: "Continuity", groups: [
-      { key: "Continuity checker must check", type: "many", all: true, options: ["Names", "Levels and classes", "Skills and powers", "Injuries and healing time", "Money and possessions", "Timeline", "Places", "Who knows which secret", "Relationships"] },
+      { key: "Continuity checker must check", hidden: true, type: "many", all: true, options: ["Names", "Levels and classes", "Skills and powers", "Injuries and healing time", "Money and possessions", "Timeline", "Places", "Who knows which secret", "Relationships"] },
     ] },
     { id: "quality", icon: "star", name: "Quality", groups: [
-      { key: "Quality checker extra focus", type: "many", def: [0, 1, 8], options: ["Dialogue", "Pacing", "Emotion", "Description", "Originality", "No repetition", "Conflict and stakes", "Foreshadowing", "Chapter endings"] },
+      { key: "Quality checker extra focus", hidden: true, type: "many", def: [0, 1, 8], options: ["Dialogue", "Pacing", "Emotion", "Description", "Originality", "No repetition", "Conflict and stakes", "Foreshadowing", "Chapter endings"] },
     ] },
   ];
+
+  const BOTS = ALL_BOTS.map((b) => ({ ...b, groups: b.groups.filter((g) => !g.hidden) })).filter((b) => b.groups.length);
 
   const $ = (id) => document.getElementById(id);
   const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (_) { return d; } };
@@ -71,7 +75,7 @@
     return base;
   }
   let choices = loadChoices();
-  const saveChoices = () => write("sv_wheel_choices_" + bot, choices);
+  const saveChoices = () => write("sv_wheel_choices_" + bot, { ...read("sv_wheel_choices_" + bot, {}), ...choices });
 
   function build() {
     if ($("botWheelPanel") || !$("botWheelHost")) return;
@@ -181,7 +185,7 @@
         const on = Array.isArray(cur) ? cur.includes(o) : cur === o;
         return `<button type="button" class="bw-chip${on ? " on" : ""}" aria-pressed="${on}" data-label="${esc(label)}" data-opt="${esc(o)}" data-many="${g.type === "many"}">${esc(o)}</button>`;
       }).join("")}</div>${g.note ? `<p class="small">${esc(g.note)}</p>` : ""}</div>`;
-    }).join("")}</div>` : `<p class="small bw-hint">Tap a bot on the wheel to see and change its options. Every list always has one option chosen, so the bots are always guided.</p>`;
+    }).join("")}</div>` : `<p class="small bw-hint">Tap a bot on the wheel to see and change its options. Every list always has one option chosen, and the bots work out the rest from your story.</p>`;
 
     panel.innerHTML = `
       ${leftOver().map(stoppedCard).join("")}
