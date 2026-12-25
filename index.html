@@ -284,7 +284,7 @@ h1,h2,h3,h4{font-weight:600}
 <link rel="stylesheet" href="./assets/look.css?v=21">
 <link rel="stylesheet" href="./assets/hub.css?v=1">
 <link rel="stylesheet" href="./assets/magic.css?v=1">
-<link rel="stylesheet" href="./assets/bots-account.css?v=2">
+<link rel="stylesheet" href="./assets/bots-account.css?v=3">
 <link rel="stylesheet" href="./assets/game.css?v=1">
 </head>
 <body>
@@ -395,13 +395,13 @@ h1,h2,h3,h4{font-weight:600}
 </div>
 <div id="acctIn" style="display:none">
 <div class="balance"><div><div class="small">Signed in as</div><div id="acctWho" style="font-weight:700;word-break:break-all"></div></div><div style="text-align:right"><div class="small">AI credits</div><div class="bignum" id="creditCount">–</div></div></div>
+<button type="button" class="log-out" data-ic="exit" data-logout onclick="logout()">Log out</button>
 <p class="small" style="margin:12px 0 6px">Each AI action uses 1 credit. Free accounts start with 5.</p>
 <div class="packs" id="packList"><p class="small">Loading credit packs…</p></div>
 <details id="creditHistory" style="margin-top:10px" ontoggle="if(this.open)loadCreditHistory()"><summary style="cursor:pointer;font-weight:700">Credit history</summary><div id="creditHistoryList"></div></details>
 <p class="small" id="payNote" style="margin-top:8px">Checkout opens in a new tab. When you're done, come back here and your credits update on their own.</p>
 <button class="btn secondary" id="membershipManage" style="width:100%;display:none;margin-top:8px" onclick="manageMembership()">Manage membership</button>
 <div class="profilebox" id="backupBox" style="margin:14px 0 12px"><h3 style="margin:0 0 4px">Back up my stories</h3><p class="small">Saves every story you own, with its boxes and saved versions, to this phone.</p><button type="button" class="btn secondary" id="backupBtn" onclick="downloadBackup()">Download backup</button> <button type="button" class="btn ghost" onclick="downloadBackup(true)">Readable copy</button></div>
-<button class="btn ghost" onclick="logout()">Log out</button>
 </div>
 
 <div class="plus" id="membershipBox"><div><b>Plus for beta testers</b><span class="small">$6.99 CAD a month for 100 AI generations. Opens on launch day.</span><span class="small" id="membershipStatus"></span></div>
@@ -464,6 +464,8 @@ h1,h2,h3,h4{font-weight:600}
 <button type="button" data-ic="bulb" class="sub" onclick="go('community');showView('community','ideas')">Share an idea</button>
 <button type="button" data-ic="user" onclick="go('settings')">Account</button>
 <button type="button" data-ic="shield" id="sideAdmin" hidden onclick="openAdmin()">Admin page</button>
+<button type="button" class="log-out" data-ic="exit" id="sideLogout" data-logout hidden onclick="logout()">Log out</button>
+<button type="button" data-ic="user" id="sideLogin" onclick="go('settings')">Log in</button>
 </div>
 <h3 class="side-sec" id="sideSettings">Settings</h3>
 <div class="set"><button type="button" data-ic="play" id="setRow_voice" aria-expanded="false" aria-controls="setBox_voice" onclick="sideSetting('voice')">Voice &amp; read aloud</button></div>
@@ -1440,7 +1442,22 @@ async function acctSubmit(){if(!sb){showToast('Supabase is not connected.');retu
    showToast('Email or password did not match. If this is a new account, use Create account or resend its confirmation email.');
   }else showToast(message||'Account request failed.');
  }finally{btn.disabled=false;btn.textContent=acctMode==='signup'?'Create account':'Log in'}}
-async function logout(){if(sb)await sb.auth.signOut();me=null;cloud=[];cloudIdeas=[];cloudArts=[];renderAcct();renderHome();renderStories();renderIdeas();renderArts();showToast('Logged out.')}
+let loggingOut=false;
+async function logout(){
+ if(loggingOut)return;loggingOut=true;
+ const buttons=[...document.querySelectorAll('[data-logout]')];buttons.forEach(b=>b.disabled=true);
+ try{
+  // Send the last words to the account first. This phone keeps a copy either way, so a slow connection can't hold the log out up.
+  if(me)await Promise.race([Promise.resolve(flushWriting()).then(()=>autosavePromise),new Promise(done=>setTimeout(done,4000))]);
+  let error=null;
+  if(sb)try{({error}=await sb.auth.signOut())}catch(e){error=e}
+  // With no connection the sign-in stays on the phone and comes back on the next open, so take it off here.
+  if(error)try{Object.keys(localStorage).filter(k=>/^sb-.+-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}
+  me=null;cloud=[];cloudIdeas=[];cloudArts=[];renderAcct();renderHome();renderStories();renderIdeas();renderArts();
+  sideMenu(false);showToast('You are logged out.');
+  if(sb)loadCloud().catch(e=>console.warn('Public stories after log out:',e)); // The public shelf stays full, as it is for any guest.
+ }finally{loggingOut=false;buttons.forEach(b=>b.disabled=false)}
+}
 function lastCreditsFor(id){try{return lastCredits?.user===id?lastCredits.n:null}catch(e){return null}}
 function renderAcct(){let on=!!sb;
  $('notConnected').style.display=on?'none':'block';
@@ -2416,7 +2433,7 @@ function addSimpleAutosaveStatus(){
 
 </script>
 
-<script src="./assets/screens.js?v=14"></script>
+<script src="./assets/screens.js?v=15"></script>
 <script src="./assets/writing-tools.js?v=19"></script>
 <script src="./assets/chapters.js?v=6"></script>
 <script src="./assets/look.js?v=9"></script>
