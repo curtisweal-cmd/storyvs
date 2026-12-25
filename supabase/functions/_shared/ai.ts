@@ -79,6 +79,8 @@ export const workerTimeLeftMs = () => (workerAgeMs() < 140000 ? 138000 : 390000)
 const DEFAULT_BUDGET_MS = 110000;
 const DEFAULT_ATTEMPT_MS = 75000;
 const MIN_ATTEMPT_MS = 8000;
+/** Kept back for the paid backup, so slow free bots cannot use up all the time before it is asked. */
+const BACKUP_MS = 45000;
 
 /** Gemini counts its private reasoning against the output limit, so leave room for both. */
 const GEMINI_THINKING_ROOM = 4000;
@@ -490,11 +492,14 @@ export async function generate(
   const awake = free.filter((a) => args.only || !(rest[a.bot] > Date.now()));
   const attempts = mode === "first" ? [...paid, ...awake] : [...awake, ...paid];
 
+  const freeDeadline = mode === "backup" && paid.length && deadline - Date.now() > BACKUP_MS * 2 ? deadline - BACKUP_MS : deadline;
   const errors: string[] = [];
   let capReached: BudgetExceeded | null = null;
   let unfinished: AiResult | null = null;
   let tries = 0, lastStatus: number | null = null;
   for (const a of attempts) {
+    const until = a.paid ? deadline : freeDeadline;
+    if (!a.paid && until < deadline && until - Date.now() < MIN_ATTEMPT_MS) continue; // On to the backup.
     if (deadline - Date.now() < MIN_ATTEMPT_MS) {
       errors.push("ran out of time");
       break;
@@ -511,8 +516,8 @@ export async function generate(
     try {
       const { text, usage, cut } = await retryWithBackoff(a.bot, async () => {
         count++; tries++;
-        return await a.run(Math.max(1000, Math.min(attemptMs, deadline - Date.now())));
-      }, a.paid ? MAX_PROVIDER_ATTEMPTS : 2, deadline);
+        return await a.run(Math.max(1000, Math.min(attemptMs, until - Date.now())));
+      }, a.paid ? MAX_PROVIDER_ATTEMPTS : 2, until);
       await recordSpend({
         provider: a.provider, model: a.model, function_name: functionName,
         input_tokens: usage.input, output_tokens: usage.output,
@@ -532,11 +537,11 @@ export async function generate(
       lastStatus = (e as ProviderHttpError)?.status ?? lastStatus;
       errors.push(`${a.bot}: ${(e as Error).message}`);
       if (!a.paid) {
-        const until = restUntil(e);
-        if (until) rest[a.bot] = until;
+        const back = restUntil(e);
+        if (back) rest[a.bot] = back;
         // Cloudflare's free amount is shared by all of its bots.
-        if (until && a.provider === "cloudflare" && /free allocation|daily/i.test((e as Error).message)) {
-          for (const other of WRITERS) if (other.service === "cloudflare") rest[other.id] = until;
+        if (back && a.provider === "cloudflare" && /free allocation|daily/i.test((e as Error).message)) {
+          for (const other of WRITERS) if (other.service === "cloudflare") rest[other.id] = back;
         }
       }
     } finally {
