@@ -83,6 +83,10 @@
     panel.id = "botWheelPanel"; panel.className = "bot-wheel-panel";
     panel.setAttribute("aria-label", "Bot Wheel");
     $("botWheelHost").append(panel);
+    // The wheel itself is also at the top of the Bots page, in plain sight. A tap there opens the same choices.
+    const top = document.createElement("section");
+    top.id = "botWheelTop"; top.setAttribute("aria-label", "Bot Wheel");
+    $("bpPage").before(top);
     render();
   }
 
@@ -181,6 +185,10 @@
       const x = Math.round(Math.cos(angle) * 100), y = Math.round(Math.sin(angle) * 100);
       return `<button type="button" class="bw-node${openBox === b.id ? " on" : ""}" style="transform:translate(${x}px,${y}px)" data-box="${b.id}" aria-pressed="${openBox === b.id}"><b>${ico(b.icon)}</b><span>${esc(b.name)}</span></button>`;
     }).join("");
+    const wheel = `<div class="bw-wheel" aria-label="Writing bots">${ring}
+        <button type="button" class="bw-center" ${running || server !== "ready" ? "disabled" : ""} data-go="summary"><b>Write</b><span>${plural(size)}</span></button>
+      </div>`;
+    if ($("botWheelTop")) $("botWheelTop").innerHTML = "<h3>Bot Wheel</h3>" + wheel;
     const box = BOTS.find((b) => b.id === openBox);
     const boxHtml = box ? `<div class="bw-box"><h4>${esc(box.name)} bot</h4>${box.groups.map((g) => {
       const label = box.name + " – " + g.key, cur = choices[label];
@@ -200,9 +208,7 @@
       <label for="botWheelDirection">Your direction <span class="small">(optional)</span></label>
       <textarea id="botWheelDirection" class="field" rows="3" maxlength="3000" placeholder="What should happen? e.g. Demi finds out Curtis is secretly rich. Leave empty and the bots follow the options you have selected.">${esc(direction)}</textarea>
       <p class="small bw-note">What you write here steers the chapters and comes first. If it is empty, the bots follow your selected options with only a little freedom.</p>
-      <div class="bw-wheel" aria-label="Writing bots">${ring}
-        <button type="button" class="bw-center" ${running || server !== "ready" ? "disabled" : ""} data-go="summary"><b>Write</b><span>${plural(size)}</span></button>
-      </div>
+      ${wheel}
       ${boxHtml}
       ${asking && !running && server === "ready" ? `<div class="bw-summary" id="bwReady"><h4>Ready to write</h4>
         <p class="small"><b>Bot:</b> ${bot === "romance" ? "Romance" : "Dark Fantasy"} · ${plural(size)} of about ${p.words.toLocaleString()} words. Each one is written, then checked by a different bot, then held for your approval.</p>
@@ -215,6 +221,14 @@
       <p class="small bw-note">Finished chapters wait for you on the Bot Writing page. All bots follow the same 20 core writing rules.</p>`;
   }
 
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest?.("#botWheelTop button");
+    if (!t) return;
+    keepDirection();
+    if (t.dataset.box) openBox = t.dataset.box; else asking = true;
+    render(); window.botPage.tools("botRunBox");
+    $("botWheelPanel").querySelector(t.dataset.box ? ".bw-box" : "#bwReady")?.scrollIntoView({ block: "start" });
+  });
   document.addEventListener("click", (e) => {
     const panel = $("botWheelPanel");
     if (!panel || !panel.contains(e.target)) return;
@@ -386,7 +400,7 @@
 
   function sync() {
     const admin = typeof isAdmin !== "undefined" && isAdmin === true;
-    if (admin) build(); else { $("botWheelPanel")?.remove(); crew = null; if ($("botTeamBox")) { $("botTeamBox").hidden = true; $("botTeamBox").replaceChildren(); } }
+    if (admin) build(); else { $("botWheelPanel")?.remove(); $("botWheelTop")?.remove(); crew = null; if ($("botTeamBox")) { $("botTeamBox").hidden = true; $("botTeamBox").replaceChildren(); } }
     if ($("rowBots")) $("rowBots").hidden = !admin;
     $("navBots").hidden = !admin;
     if (!admin && $("bots").classList.contains("active")) go("settings");

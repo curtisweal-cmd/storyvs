@@ -65,7 +65,7 @@ window.botPage = (() => {
 
   function open(book, number) {
     if (editing) { showToast("Tap Done first, then try again."); return false; }
-    at = { book, number }; store(KEEP, at); shown = ""; render(); return true;
+    at = { book, number }; store(KEEP, at); shown = ""; render(); toChapter(); return true;
   }
   function step(by) {
     const n = now(), next = n?.list[n.index + by];
@@ -77,7 +77,7 @@ window.botPage = (() => {
     const n = now(), ok = editing ? "Tap Done first, then try again." : can(name, n);
     if (ok !== true) { showToast(ok); return; }
     if (name === "edit") return edit(n);
-    if (name === "play") { play(n); return hearAbove(); }
+    if (name === "play") { toChapter(); play(n); return hearAbove(); }
     if (name === "assistant") return assistant(n);
     if (name === "turnDown") return turnDown(n);
     const all = allOf(n.book);
@@ -94,7 +94,7 @@ window.botPage = (() => {
     editing = { key, n, was, start: was }; botEditsOpen.add(key); stopReading();
     el.readOnly = false; el.value = draft ? String(draft.text) : was; el.scrollTop = 0;
     if (draft) { editing.note = "These are your words from last time. Saving them now…"; saveSoon(300); } else editing.note = "Your changes save by themselves.";
-    render(); el.focus({ preventScroll: true });
+    render(); toChapter(); el.focus({ preventScroll: true });
   }
   function endEdit() { clearTimeout(saveTimer); botEditsOpen.delete(editing.key); editing = null; shown = ""; render(); }
 
@@ -177,6 +177,12 @@ window.botPage = (() => {
   document.addEventListener("visibilitychange", () => { if (editing) saveNow(); });
   addEventListener("pagehide", () => { if (editing) saveNow(); });
 
+  /** The Bot Wheel sits above the chapter. This brings the chapter itself into view. */
+  const page = $("bots");
+  const wheelSeen = () => page.classList.toggle("wheel-seen", !!$("botWheelTop")?.offsetHeight && page.scrollTop + page.clientHeight < page.scrollHeight - 4);
+  const toChapter = () => { if ($("botWheelTop")) page.scrollTop = page.scrollHeight; wheelSeen(); };
+  page.addEventListener("scroll", wheelSeen); new ResizeObserver(wheelSeen).observe($("bpPage")); new MutationObserver(wheelSeen).observe(page, { childList: true });
+
   /** The box that shows the words while they are read sits on top of the bar, so Play and Approve stay in reach. */
   function hearAbove() {
     const box = $("botHear"); if (!box || !$("bots").classList.contains("active")) return;
@@ -245,7 +251,7 @@ window.botPage = (() => {
   window.clearBotApprovals = function () { clearBase(); if (editing) { botEditsOpen.delete(editing.key); editing = null; } books = []; loaded = failed = false; shown = ""; render(); };
 
   const dotsBase = storyDots; storyDots = function () { $("bots").classList.contains("active") ? dots() : dotsBase(); };
-  const goBase = go; go = function (page, ...rest) { tools(); goBase(page, ...rest); };
+  const goBase = go; go = function (page, ...rest) { tools(); goBase(page, ...rest); if (page === "bots") { $("bots").scrollTop = editing ? $("bots").scrollHeight : 0; wheelSeen(); } };
   const botsBase = openBots; openBots = function (storyId) { botsBase(storyId); if (storyId && isAdmin) tools("botRunBox"); };
   $("bpBody").addEventListener("input", () => {
     if (!editing) return;
