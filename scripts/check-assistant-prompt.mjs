@@ -1,7 +1,7 @@
 // The writing assistant must read every story box, follow the author's request, and never cut a passage short.
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { buildAssistantPrompt, CONTENT_LIMIT, manuscriptExcerpt } from "../supabase/functions/_shared/assistant-prompt.ts";
+import { buildAssistantPrompt, CONTENT_LIMIT, manuscriptExcerpt, namesNotUsedYet, LONG_MANUSCRIPT_LIMIT } from "../supabase/functions/_shared/assistant-prompt.ts";
 import { randomizeMissingContext } from "../supabase/functions/_shared/story-context.ts";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
@@ -62,3 +62,15 @@ for (const request of [{ ...requests.write, words: 350 }, { ...requests.edit, wo
 const odd = get({ ...requests.write, plan: { ...plan, audience: "Children", length: "Series / multiple books" } });
 assert.ok(odd.includes("INTENDED AUDIENCE: Children") && odd.includes("BOOK LENGTH: Series / multiple books"));
 console.log("A plan with every box filled in still fits the free AI: OK");
+
+// Ideas come from the author. People the author named and the story has not used are offered before anyone new.
+assert.deepEqual(namesNotUsedYet({ cast: "Nell,  Ada, joss, captain Rowan enemies are 5 river clans ", antagonist: "Perry Vane " }, "Ada and Joss met Nellie."), ["Nell", "captain Rowan", "Perry Vane"]);
+assert.deepEqual(namesNotUsedYet({}, "Ada."), []);
+for (const [name, request] of Object.entries({ ...requests, opening: { ...base, story: "", mode: "write" } })) {
+  assert.ok(get(request).includes("WHERE YOUR IDEAS MUST COME FROM"), `${name}: nothing stops the AI from making things up`);
+}
+assert.ok(get({ ...base, plan: { cast: "Mara, Perry" }, mode: "write" }).includes("NOT IN THE STORY YET: Perry."));
+// The paid AI is shown the whole book.
+const whole = buildAssistantPrompt({ ...requests.write, story: book }, Infinity, LONG_MANUSCRIPT_LIMIT);
+assert.ok(whole.ok && whole.prompt.includes(book) && !whole.prompt.includes("are not shown"));
+console.log("Writing assistant takes its ideas from the author's own story: OK");

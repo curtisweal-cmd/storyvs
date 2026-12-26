@@ -191,6 +191,12 @@ export const MONTHLY_BUDGET_CENTS = Math.max(
 export const DAILY_BUDGET_CENTS = Number(env("BOT_DAILY_BUDGET_CENTS") || 100);
 
 /**
+ * Part of the day's money that only the Writing page's assistant may use. The bots write on their own and would
+ * otherwise use all of it before the author sits down.
+ */
+export const ASSISTANT_SHARE_CENTS = 10;
+
+/**
  * The most one call can cost: its question, counted generously, and every token it may write.
  * A retry inside one call does not take a second reservation.
  */
@@ -240,9 +246,9 @@ type Reservation = { id: string | null; cents: number };
  * paid AI together, and live writing has its own on top.
  * Throws BudgetExceeded when the money is not there.
  */
-async function reserveBudget(cents: number, dayCap?: number): Promise<Reservation> {
+async function reserveBudget(cents: number, dayCap?: number, forAssistant = false): Promise<Reservation> {
   const today = await todaySpendCents();
-  if (today + inFlightReserveCents + cents > DAILY_BUDGET_CENTS) throw new BudgetExceeded(today, true);
+  if (today + inFlightReserveCents + cents > DAILY_BUDGET_CENTS - (forAssistant ? 0 : ASSISTANT_SHARE_CENTS)) throw new BudgetExceeded(today, true);
   const { data, error } = await admin.rpc("ai_reserve_paid", {
     p_cents: cents, p_month_cap: MONTHLY_BUDGET_CENTS, p_feature: dayCap === undefined ? "bots" : "live", p_day_cap: dayCap ?? null,
   });
@@ -598,7 +604,7 @@ export async function generate(
     }
     let held: Reservation | null = null, used: SpendRow | undefined;
     if (a.costs) {
-      try { held = await reserveBudget(mostItCanCost(a.provider, a.model, a.paid ? paidArgs : args), args.paidDayCents); } catch (e) {
+      try { held = await reserveBudget(mostItCanCost(a.provider, a.model, a.paid ? paidArgs : args), args.paidDayCents, functionName.startsWith("story-ai")); } catch (e) {
         if (!(e instanceof BudgetExceeded)) throw e;
         capReached = e;
         noMoney++;
