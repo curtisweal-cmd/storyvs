@@ -45,27 +45,49 @@ const EDITING_GUIDE = `HOW THE AUTHOR'S CHOICES GUIDE THIS PART: keep to the poi
 
 /**
  * The free AI used to open a story with a magic well, a black star and a brother that its author had never mentioned,
- * and then every later answer built on them. This says where ideas may come from.
+ * and every later answer built on them. So the last thing it reads is where ideas may come from, with the names it may
+ * use. In a test on 26 December 2026 the same rule higher up in the prompt changed nothing.
  */
-const IDEAS_RULE = `WHERE YOUR IDEAS MUST COME FROM. This is the author's story, not yours:
-- Every named person, place, group, creature, special object, power and past event you use must already be in the manuscript or in the author's words above.
-- When something has to happen, take it from there: a person who has not acted yet, a want, a fear, a secret, a debt or a problem that is still open.
-- Do not add a new named person, a relative, a prophecy, a quest object, a kind of magic or a hidden past. A small thing the scene plainly needs, such as a door, the weather or a passer-by without a name, is fine.
-- If the author has said little, write less and stay with what they did say. Start from the event in their description. Never fill the gap with a bigger story of your own.
-- Only if the author asks for something new may you add it, and then only that.`;
+function ideasRule(names: string[], waiting: string[], opening: boolean, description: string): string {
+  return [
+    "WHERE THE IDEAS COME FROM. This is the author's story, not yours. It comes before everything above, except something new that the author asked for in so many words:",
+    names.length
+      ? `- The only names you may use are the ones in the author's notes and story above, such as ${names.join(", ")}. Give no other person, place, people, god or thing a name. Say \"the town\" or \"a guard\" instead.`
+      : "- The author has named nobody yet. Give nobody and nothing a name.",
+    ...(waiting.length ? [`- Named by the author and not in the story yet: ${waiting.join(", ")}. If the story needs someone else, it is one of them.`] : []),
+    "- Add no object, place, oath, secret, family member, past event or magic that the plot would hang on, unless the author wrote it. That means no crystal, relic, seal, map, crown, prophecy, council, ruler or lost promise of your own, whatever the genre.",
+    "- When something has to happen, make it come from what the author did write: what these people want, fear, hide or owe each other.",
+    ...(opening ? [`- The author has written little, so stay small and close: the people they named, in one plain, ordinary room or street, on the way into this: \"${description || "the title"}\". Let the reader feel it in what they do and say. Do not explain why with a story you made up.`] : []),
+    "- Read your answer once more before you give it. Take out every name and every important thing the author did not write.",
+  ].join("\n");
+}
+
+/** Every name in the author's own words, most used first. A name is a word with a capital that is not only there because a sentence starts. */
+export function namesIn(notes: string, story: string): string[] {
+  const count = new Map<string, number>();
+  const add = (name: string, n = 1) => count.set(name, (count.get(name) || 0) + n);
+  for (const text of [notes, story]) {
+    for (const m of text.matchAll(/(?<=[\p{Ll},;)’'] )\p{Lu}[\p{L}’'-]+(?: \p{Lu}[\p{L}’'-]+)*/gu)) add(m[0].replace(/[’']s$/u, ""));
+  }
+  return [...count].filter(([name]) => name.length > 2 && !/^I[’']/.test(name)).sort((a, b) => b[1] - a[1]).map(([name]) => name).slice(0, 40);
+}
 
 const RANKS = "captain|king|queen|prince|princess|lord|lady|sir|dr|mr|mrs|ms|miss|uncle|aunt|professor|detective|father|mother|brother|sister";
 const FULL_NAME = new RegExp(`^(?:(?:${RANKS})\\.?\\s+)?\\p{Lu}[\\p{L}’'-]*(?:\\s+\\p{Lu}[\\p{L}’'-]*)*`, "u");
+
+/** "captain Julian enemies are..." is Captain Julian. A name typed without a capital counts when it stands alone. */
+function nameOf(part: string): string {
+  const text = part.trim();
+  return (text.match(FULL_NAME)?.[0] || (/^[\p{L}’'-]{3,}$/u.test(text) ? text : "")).trim();
+}
+/** Choices from a list, such as "Third person". Their capitals are no names. */
+const NOT_NAMES = new Set(["pov", "tense", "audience", "length", "bookLength", "tone", "pacing", "contentLevel", "ending", "dialogue", "bookFormat", "genre2", "format", "chapterTitle"]);
 
 /** People the author named who are not in the story yet. They come before anyone the AI could make up. */
 export function namesNotUsedYet(plan: Record<string, unknown>, story: string): string[] {
   const used = new Set(story.toLowerCase().match(/\p{L}+/gu) || []);
   const rank = new RegExp(`^(?:${RANKS})$`);
-  const named = [plan.cast, plan.antagonist].filter((v): v is string => typeof v === "string").flatMap((v) => v.split(/[,;\n]+/)).map((part) => {
-    const text = part.trim();
-    // "captain Julian enemies are..." is Captain Julian. A name typed without a capital counts when it stands alone.
-    return (text.match(FULL_NAME)?.[0] || (/^[\p{L}’'-]{3,}$/u.test(text) ? text : "")).trim();
-  });
+  const named = [plan.cast, plan.antagonist].filter((v): v is string => typeof v === "string").flatMap((v) => v.split(/[,;\n]+/)).map(nameOf);
   return [...new Set(named)].filter((name) => {
     const words = (name.toLowerCase().match(/\p{L}+/gu) || []).filter((word) => !rank.test(word));
     return words.length > 0 && !words.some((word) => used.has(word));
@@ -142,9 +164,6 @@ function composePrompt(b: AssistantRequest, fieldLimit: number, manuscriptLimit:
     parts.push(`THE MANUSCRIPT SO FAR${assisting && !continuing ? " (for continuity only, do not return it)" : ""}:\n<manuscript>\n${manuscriptExcerpt(story, manuscriptLimit)}\n</manuscript>`);
   }
 
-  parts.push(IDEAS_RULE);
-  const waiting = started ? namesNotUsedYet(plan, story) : [];
-  if (waiting.length) parts.push(`PEOPLE THE AUTHOR NAMED WHO ARE NOT IN THE STORY YET: ${waiting.join(", ")}. If the story needs someone else, it is one of them.`);
   if (assisting && !continuing) {
     parts.push(
       `YOUR TASK: ${action}. Work only on this part: ${section}.`,
@@ -163,5 +182,10 @@ function composePrompt(b: AssistantRequest, fieldLimit: number, manuscriptLimit:
   }
   // Last, so it survives a long prompt: the author's direction outranks every default above.
   if (instruction) parts.push(`WHAT THE AUTHOR WANTS FROM YOU NOW. Follow this first, over anything above:\n${instruction}`);
+  const said = [choices.title, choices.description, ...Object.entries(plan).filter(([key]) => key !== requestKey && !NOT_NAMES.has(key)).map(([, value]) => value), instruction]
+    .filter((value): value is string => typeof value === "string");
+  const castNames = String(plan.cast || "").split(/[,;\n]+/).map(nameOf).filter(Boolean);
+  const names = [...new Set([...castNames, ...namesIn(said.map((text) => ". " + text).join("\n"), story)])];
+  parts.push(ideasRule(names, started ? namesNotUsedYet(plan, story) : [], !assisting && !started, String(b.description || "").trim().slice(0, 300)));
   return { ok: true, prompt: parts.join("\n\n"), editing: assisting && !continuing, words };
 }
