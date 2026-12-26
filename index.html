@@ -396,6 +396,12 @@ h1,h2,h3,h4{font-weight:600}
 <label>Email</label><input class="field" id="acctEmail" type="email" placeholder="you@example.com" autocomplete="email">
 <label>Password</label><input class="field" id="acctPass" type="password" placeholder="At least 8 characters" autocomplete="current-password">
 <button class="btn" id="acctBtn" type="submit" style="width:100%">Log in</button>
+<button class="btn secondary" id="forgotBtn" type="button" style="width:100%;margin-top:10px" onclick="sendPasswordReset()">Forgot password?</button>
+</form>
+<form id="newPassBox" class="notice" style="display:none;padding:16px" onsubmit="event.preventDefault();saveNewPassword()">
+ <h3 style="margin:0 0 6px">Choose a new password</h3>
+ <label for="newPass">New password</label><input class="field" id="newPass" type="password" placeholder="At least 8 characters" autocomplete="new-password">
+ <button class="btn" id="newPassBtn" type="submit" style="width:100%;margin-top:10px">Save password</button>
 </form>
 <div id="confirmHelp" class="notice" style="display:none" role="status" aria-live="polite">
  <p id="confirmHelpText" style="margin:0 0 10px">Check your email to confirm your Storyvs account.</p>
@@ -545,6 +551,9 @@ function makeRoom(keep){
  return freed;
 }
 try{localStorage.setItem('sv_room','x'.repeat(4000));localStorage.removeItem('sv_room')}catch(e){makeRoom()}
+// An email link brings its result in the address. Read it here, because Supabase clears it while it signs the person in.
+const emailLink=new URLSearchParams(location.hash.slice(1));
+let needsNewPassword=['recovery','invite'].includes(emailLink.get('type'))&&!!emailLink.get('access_token');
 const sb=(window.supabase&&!/PASTE/.test(SUPABASE_KEY))?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
 let me=null,authChecked=false,cloud=[],cloudIdeas=[],cloudArts=[];
 // AI requests are handled by the authenticated Supabase Edge Function. No provider key is stored in this page.
@@ -769,7 +778,8 @@ window.addEventListener('popstate',event=>{
   showToast('Press back again to exit Storyvs');
   return;
  }
- go('write',true);
+ // Supabase clears an email link from the address, which lands here. Stay on Account for it.
+ go(needsNewPassword||emailLink.get('error_code')?'settings':'write',true);
 });
 function showToast(msg){let t=$('toast');t.textContent=msg;t.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.style.display='none',3200)}
 
@@ -1524,12 +1534,12 @@ if(window.speechSynthesis)window.speechSynthesis.onvoiceschanged=()=>initReadSet
 /* ---------- Accounts and Supabase data ---------- */
 let acctMode='login';
 function myName(){return $('displayName').value.trim()||me?.user_metadata?.name||(me?.email||'').split('@')[0]||'A creator'}
-function acctTab(m){acctMode=m;$('tabLogin').classList.toggle('on',m==='login');$('tabSignup').classList.toggle('on',m==='signup');$('nameWrap').style.display=m==='signup'?'block':'none';$('acctBtn').textContent=m==='signup'?'Create account':'Log in';$('acctPass').autocomplete=m==='signup'?'new-password':'current-password'}
+function acctTab(m){acctMode=m;$('tabLogin').classList.toggle('on',m==='login');$('tabSignup').classList.toggle('on',m==='signup');$('nameWrap').style.display=m==='signup'?'block':'none';$('acctBtn').textContent=m==='signup'?'Create account':'Log in';$('acctPass').autocomplete=m==='signup'?'new-password':'current-password';$('forgotBtn').style.display=m==='signup'?'none':''}
 function showConfirmHelp(message,resend=true){
  const panel=$('confirmHelp'),label=$('confirmHelpText');
  if(label&&message)label.textContent=message;
  $('resendConfirmBtn').style.display=resend?'':'none';
- if(panel)panel.style.display='block';
+ if(panel){panel.style.display='block';panel.scrollIntoView({block:'center'})}
 }
 function hideConfirmHelp(){if($('confirmHelp'))$('confirmHelp').style.display='none'}
 function confirmationRedirectUrl(){return new URL('./',window.location.href).href}
@@ -1545,6 +1555,38 @@ async function resendSignupConfirmation(){
   showToast('Confirmation email requested.');
  }catch(e){showToast(e.message||'Could not resend the confirmation email.')}
  finally{btn.disabled=false;btn.textContent='Resend confirmation email'}
+}
+async function sendPasswordReset(){
+ if(!sb){showToast('Supabase is not connected.');return}
+ const email=$('acctEmail').value.trim(),btn=$('forgotBtn');
+ if(!email){showToast('Type your email first, then tap Forgot password.');$('acctEmail').focus();return}
+ btn.disabled=true;btn.textContent='Sending…';
+ try{
+  const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:confirmationRedirectUrl()});
+  if(error)throw error;
+  showConfirmHelp('If '+email+' has an account, a password email is on its way. Check the inbox and spam folder, then tap the link in the newest message.',false);
+ }catch(e){showToast(e?.status===429?'Too many emails were sent. Please try again in an hour.':e?.message||'Could not send the password email.')}
+ finally{btn.disabled=false;btn.textContent='Forgot password?'}
+}
+async function saveNewPassword(){
+ const password=$('newPass').value,btn=$('newPassBtn');
+ if(password.length<8){showToast('Use a password with at least 8 characters.');return}
+ btn.disabled=true;btn.textContent='Saving…';
+ try{
+  const {error}=await sb.auth.updateUser({password});
+  if(error)throw error;
+  needsNewPassword=false;$('newPass').value='';renderAcct();showToast('Password saved. You are logged in.');
+ }catch(e){showToast(e?.message||'Could not save the password.')}
+ finally{btn.disabled=false;btn.textContent='Save password'}
+}
+function openEmailLink(){
+ if(needsNewPassword)go('settings',true);
+ else if(emailLink.get('error_code')){
+  go('settings',true);
+  // The log-in box appears once the page and the session are ready. Showing this sooner would leave it below the screen.
+  const tell=async()=>{try{await sb?.auth.getSession()}catch(e){}setTimeout(()=>showConfirmHelp('That email link was already used or is too old. If you confirmed your account before, just log in above.',false),50)};
+  if(document.readyState==='complete')tell();else window.addEventListener('load',tell,{once:true});
+ }
 }
 async function acctSubmit(){if(!sb){showToast('Supabase is not connected.');return}
  let email=$('acctEmail').value.trim(),password=$('acctPass').value,btn=$('acctBtn');
@@ -1606,7 +1648,7 @@ async function logout(){
 function lastCreditsFor(id){try{return lastCredits?.user===id?lastCredits.n:null}catch(e){return null}}
 function renderAcct(){let on=!!sb;
  $('notConnected').style.display=on?'none':'block';
- $('acctOut').style.display=on&&!me&&authChecked?'block':'none';$('acctPending').style.display=on&&!me&&!authChecked?'block':'none';$('acctIn').style.display=on&&me?'block':'none';
+ $('acctOut').style.display=on&&!me&&authChecked?'block':'none';$('acctPending').style.display=on&&!me&&!authChecked?'block':'none';$('acctIn').style.display=on&&me?'block':'none';$('newPassBox').style.display=on&&me&&needsNewPassword?'block':'none';
  if(me){$('acctWho').textContent=me.email||myName();loadWallet();loadPacks();loadMembership();loadCreatorEarnings();checkAdmin()}else{$('creditHistory').open=false;$('creditHistoryList').innerHTML='';loadCreatorEarnings();isAdmin=false;$('adminBtn').style.display='none';if($('botApprovalsBox'))$('botApprovalsBox').style.display='none';if($('botApprovalList'))$('botApprovalList').innerHTML='';if($('botApprovalCount'))$('botApprovalCount').textContent=''}
  $('coinCount').textContent=me?(lastCreditsFor(me.id)??'…')+' coins':authChecked||!on?'Log in':'…';setSaveLabel()}
 // Keep Storyvs's account UI synchronized with Supabase session changes.
@@ -2409,6 +2451,7 @@ try{localStorage.removeItem('sv_ai_key');localStorage.removeItem('sv_ai_on')}cat
 $('displayName').value=localStorage.getItem('sv_name')||'';$('aboutMe').value=localStorage.getItem('sv_about')||'';
 renderStories();renderIdeas();renderArts();restoreStoryVerseSession();const openCommunityOnLoad=new URLSearchParams(location.search).get('page')==='community'||location.hash==='#suggestions';$('storyBody').addEventListener('input',countWhileTyping);updateDraftStats();installEditorHistory();setupWritingBoxes();writeStoryPlan();addSimpleAutosaveStatus();restoreWorkingBackup();installStoryHoldMenu();go('write',true);openDeepLink();if(openCommunityOnLoad){go('community',true);if(location.hash==='#suggestions')setTimeout(()=>$('suggestions')?.scrollIntoView({behavior:'smooth'}),250)}
 else{const pg=new URLSearchParams(location.search).get('page');if(['home','write','stories','library','profile','account','settings','art','community'].includes(pg))go(pg,true)}
+openEmailLink();
 const membershipResult=new URLSearchParams(location.search).get('membership');
 if(membershipResult==='success'){showToast('Checkout returned successfully. Stripe is confirming your membership.');setTimeout(()=>{if(me)loadMembership()},2500)}
 else if(membershipResult==='cancelled')showToast('Checkout cancelled. Nothing was charged.');
