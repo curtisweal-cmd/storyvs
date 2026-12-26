@@ -9,7 +9,6 @@ import {
 } from "../_shared/ai.ts";
 import { applyEdits, CHAPTER_TARGET, CRAFT_GUIDE, EDIT_FORMAT, PLAN_GUIDE, withoutTitle } from "../_shared/craft.ts";
 import { botLabel, FIRST_WRITER, LAST_WRITERS, team } from "../_shared/writers.ts";
-import { googleAllowed } from "../_shared/google.ts";
 import { getConfig } from "../_shared/config/chapterLengthConfig.ts";
 import chapterLengthConfig from "../_shared/config/chapter-length.config.json" with { type: "json" };
 import { buildPromptContext, DEFAULT_FORMAT, normalizeStoryContext, plainText, type StoryContext } from "../_shared/story-context.ts";
@@ -124,7 +123,7 @@ async function access(user: string) {
   return {
     allowed, owner, on: switchedOn(), ready: !error, everyone: forEveryone(),
     writers: all.map((w) => ({ id: w.id, name: w.name })), first: first?.id || null, second: second?.id || null,
-    paid_ready: owner && googleAllowed(env("GOOGLE_PAID_PLAN")) && !!env("GEMINI_API_KEY"), paid_day_cents: OWNER_DAY_CENTS,
+    paid_ready: false, paid_day_cents: OWNER_DAY_CENTS,
     max_chapters: owner ? OWNER_MAX_CHAPTERS : GUEST_MAX_CHAPTERS, words: { usual: DEFAULT_WORDS, min: MIN_WORDS, max: MAX_WORDS },
   };
 }
@@ -271,7 +270,7 @@ function parseJson(reply: string): Row {
 }
 
 type Ctx = { run: Run; list: Section[]; story: Row; rest: Rest; paid: number };
-const paidArgs = (c: Ctx) => c.paid ? { gemini: "backup" as const, paidDayCents: c.paid } : { gemini: "never" as const };
+const paidArgs = (c: Ctx) => c.paid ? { paid: "backup" as const, paidDayCents: c.paid } : { paid: "never" as const };
 
 /** What every writer, planner and checker is told about the book. */
 function bookText(c: Ctx, boxes = 500): string {

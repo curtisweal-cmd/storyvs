@@ -13,7 +13,7 @@ steps below are run **after** merging to `main`.
 | Both bots run independently every three hours | `supabase/schedule.sql`, two jobs |
 | Novels are continued instead of restarted | `story-bot/index.ts` continuation block |
 | Retries cannot duplicate chapters | `bot_batches.idempotency_key` (unique) |
-| Second-bot review, then a Gemini creative director pass | `story-review/index.ts`, `kind=continuity` / `creative-director` |
+| Second-bot review, then a creative director pass by a paid writer | `story-review/index.ts`, `kind=continuity` / `creative-director` |
 | Daily 6,000-word progress per bot | view `sv_bot_daily_progress` |
 | Which bot wrote, reviewed and approved each chapter | view `sv_chapter_provenance` |
 | Chapter bodies are archived before any overwrite | trigger `sv_archive_chapter_version_trg` |
@@ -42,19 +42,16 @@ Set in **Project Settings -> Edge Functions -> Secrets**:
 
 | Name | Value |
 |---|---|
-| `GEMINI_API_KEY` | From https://aistudio.google.com/apikey |
+| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `GROQ_API_KEY` | The two AI services |
 | `BOT_SCHEDULE_TOKEN` | A long random string. Generate at https://1password.com/password-generator |
 
 Optional tuning:
 
 | Name | Default | Meaning |
 |---|---|---|
-| `AI_MODEL` / `GEMINI_MODEL` | `gemini-3.8-flash` | The model used for review passes |
-| `AI_ORDER` | `groq,openrouter,mistral,gemini` | Writer provider order; Gemini stays last |
 | `BOT_MONTHLY_BUDGET_CENTS` | `3000` | The $30 ceiling |
 | `BOT_MIN_CHAPTER_WORDS` | `1500` | Below this, a chapter is rewritten |
 | `BOT_TARGET_CHAPTER_WORDS` | `1800` | What the writer is asked for |
-| `GOOGLE_PAID_PLAN` | off | `yes` once billing is on at Google. Until then no text is sent to Gemini. With it on, Gemini writes and repairs the chapters and the free bots plan |
 | `CLOUDFLARE_PAID_PLAN` | on | The $5 Workers Paid plan has been on at Cloudflare since 25 December 2026. Set `no` if it is ever cancelled. While it is on, DeepSeek V4.1 Flash writes and repairs first, with GLM-5.3 as its backup, both on Cloudflare, every Cloudflare call counts against the limits at its price, and the $5 comes out of the monthly ceiling |
 | `BOT_DAILY_BUDGET_CENTS` | `100` | Most paid AI in one UTC day |
 | `BOT_NOVEL_LENGTH_CHAPTERS` | `12` | Chapters before a novel is finished |
@@ -151,11 +148,9 @@ group by provider;
   means, and it is a deliberate choice, not an accident: a reader new to the genre
   catches things the genre's own bot would not. If you would rather each bot
   reviewed its own work, set the partner to the same id in `REVIEW_PARTNER`.
-- **The continuity and creative-director passes run on the free provider chain.**
-  Only the plan and chapter passes are pinned to Gemini, because those are the
-  ones whose approval the pipeline records as Gemini's. If you want Gemini on
-  all four, move `"continuity"` into `GEMINI_KINDS` in `story-review/index.ts`
-  and expect the spend to rise.
+- **Story text goes only to Cloudflare and Groq.** The owner had OpenRouter and Google's Gemini taken out on
+  26 December 2026. The plan and creative-director passes ask the paid Cloudflare writers first, and the chapter and
+  continuity passes ask the free bots first. Columns such as `approved_by_gemini` keep their old names.
 - **Library rendering for bot novels has not been tested.**
 - **Cost estimates use published list prices and are approximate;** the ledger is
   the control, not the invoice. Compare against Google's billing page after the

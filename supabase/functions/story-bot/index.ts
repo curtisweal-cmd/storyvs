@@ -819,7 +819,7 @@ ${contentLimits(pick.audience)}`;
         };
         if (!savedState.plan_draft) {
         const planResult = await generate(
-          { system: PLANNER_SYSTEM, prompt: planPrompt, maxTokens: planRoom(4000, CHAPTERS_PER_BATCH), temperature: 0.9, lead, paidLead, rest, waitForPaid: true, gemini: "first", ...PROSE_TIME },
+          { system: PLANNER_SYSTEM, prompt: planPrompt, maxTokens: planRoom(4000, CHAPTERS_PER_BATCH), temperature: 0.9, lead, paidLead, rest, waitForPaid: true, paid: "first", ...PROSE_TIME },
           "story-bot:plan",
           400,
         );
@@ -932,7 +932,7 @@ Revise the plan to address the review's specific problems. Make the dramatic que
 
 Return ONLY valid JSON with: title, blurb, premise, setting, hero, conflict, characters (array of named characters with roles and wants), chapters (${objectWord(CHAPTERS_PER_BATCH)} with number, title, goal and beats), world, continuity, pov, tense and audience.${planLimit(900, CHAPTERS_PER_BATCH)}`;
           const revised = await generate(
-            { system: PLANNER_SYSTEM, prompt: revisionPrompt, maxTokens: planRoom(4000, CHAPTERS_PER_BATCH), temperature: 0.65, lead, paidLead, rest, waitForPaid: true, gemini: "first", ...PROSE_TIME },
+            { system: PLANNER_SYSTEM, prompt: revisionPrompt, maxTokens: planRoom(4000, CHAPTERS_PER_BATCH), temperature: 0.65, lead, paidLead, rest, waitForPaid: true, paid: "first", ...PROSE_TIME },
             "story-bot:plan-revision",
             400,
           );
@@ -1077,7 +1077,7 @@ Return ONLY JSON with: chapters (${objectWord(CHAPTERS_PER_BATCH)} with number, 
 Each chapter must have a distinct purpose, escalate cause-and-effect and avoid repeating earlier scenes.${longBatchPlan(CHAPTERS_PER_BATCH)}${pick.finish ? endingPlan(CHAPTERS_PER_BATCH) : ""}
 Do not change the established title, genre, premise, characters, point of view, tense, audience or book length.${Number(workingState.short_plans) ? `\nYour last plan did not have the right number of chapters. Count them: exactly ${CHAPTERS_PER_BATCH}, number ${startNumber} to ${endNumber}.` : ""}`;
       const generated = await generate(
-        { system: PLANNER_SYSTEM, prompt: continuationPrompt(12000), longPrompt: continuationPrompt(LONG_MEMORY), maxTokens: planRoom(3000, CHAPTERS_PER_BATCH), temperature: 0.75, lead, paidLead, rest, waitForPaid: true, gemini: "first", ...PROSE_TIME },
+        { system: PLANNER_SYSTEM, prompt: continuationPrompt(12000), longPrompt: continuationPrompt(LONG_MEMORY), maxTokens: planRoom(3000, CHAPTERS_PER_BATCH), temperature: 0.75, lead, paidLead, rest, waitForPaid: true, paid: "first", ...PROSE_TIME },
         `story-bot:${bot}:continuation-plan`,
         250,
       );
@@ -1163,7 +1163,7 @@ ${JSON.stringify(currentPlan, null, 2)}
 
 Revise ONLY the outlines of the next ${chapterWord(CHAPTERS_PER_BATCH)} and the continuity. Keep the established characters, premise, genre, POV, tense, audience and book length unchanged. Address the review findings directly.${pick.finish ? endingPlan(CHAPTERS_PER_BATCH) : ""} Make each chapter goal distinct, causal and escalating; ${pick.finish ? "close" : "preserve"} unresolved threads and do not repeat scenes from the existing manuscript. Return ONLY JSON with chapters (${objectWord(CHAPTERS_PER_BATCH)} with number, title, goal and beats) and continuity${cast.length ? "" : ", and keep the characters array as it is"}.${planLimit(500, CHAPTERS_PER_BATCH)}`;
       const revised = await generate(
-        { system: PLANNER_SYSTEM, prompt: revisionPrompt, maxTokens: planRoom(3000, CHAPTERS_PER_BATCH), temperature: 0.6, lead, paidLead, rest, waitForPaid: true, gemini: "first", ...PROSE_TIME },
+        { system: PLANNER_SYSTEM, prompt: revisionPrompt, maxTokens: planRoom(3000, CHAPTERS_PER_BATCH), temperature: 0.6, lead, paidLead, rest, waitForPaid: true, paid: "first", ...PROSE_TIME },
         `story-bot:${bot}:continuation-plan-revision`,
         250,
       );
@@ -1198,7 +1198,7 @@ ${priorText ? "STORY SO FAR — continue from the exact ending; do not recap or 
 
 ${priorText ? "Before you write, check the last chapters above: where each person is, what they carry, their injuries, the day and hour, and who knows what. Carry on from exactly there and contradict none of it. Do not write the check down.\n" : ""}Write approximately ${TARGET_WORDS} words of finished prose, at least ${ASK_AT_LEAST} and never more than ${ASK_AT_MOST}. Reach that length by playing each beat out as a full scene, with action, talk, setbacks and choices that change something. Share the words out between the beats before you start, so the last beat gets its full scene inside that length. Never pad. Follow the context's point of view, tense, audience, characters and plot plan strictly. No filler, verbal padding, repetitive scenes or generic transitions. Output only the chapter prose.`;
       const result = await generate(
-        { system: WRITER_SYSTEM, prompt: chapterPrompt(10000), longPrompt: chapterPrompt(LONG_MEMORY), maxTokens: WRITER_MAX_TOKENS, temperature: 0.9, lead: proseLead, paidLead, rest, waitForPaid: true, gemini: "first", ...PROSE_TIME },
+        { system: WRITER_SYSTEM, prompt: chapterPrompt(10000), longPrompt: chapterPrompt(LONG_MEMORY), maxTokens: WRITER_MAX_TOKENS, temperature: 0.9, lead: proseLead, paidLead, rest, waitForPaid: true, paid: "first", ...PROSE_TIME },
         `story-bot:${bot}:chapter${number}`,
         MIN_REPLY_CHARS,
       );
@@ -1283,7 +1283,7 @@ MANDATORY CONTINUITY RULES:
 - About ${TARGET_WORDS} meaningful words at least ${ASK_AT_LEAST} and never more than ${ASK_AT_MOST}; no padding, verbal diarrhea or repeated atmospheric descriptions.
 Return only the complete chapter prose.`;
       const revised = await generate(
-        { system: buildOn ? EDIT_SYSTEM : REVISION_SYSTEM, prompt: revisionPrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.62, lead: proseLead, paidLead, rest, waitForPaid: true, gemini: "first", ...PROSE_TIME },
+        { system: buildOn ? EDIT_SYSTEM : REVISION_SYSTEM, prompt: revisionPrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.62, lead: proseLead, paidLead, rest, waitForPaid: true, paid: "first", ...PROSE_TIME },
         `story-bot:${bot}:chapter${number}:repair`,
         buildOn ? 60 : MIN_REPLY_CHARS,
       );
@@ -1494,7 +1494,7 @@ Preserve everything else and keep about the same length.
 
 ${EDIT_FORMAT}`;
       const revised = await generate(
-        { system: EDIT_SYSTEM, prompt: improvePrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.8, lead: proseLead, paidLead, rest, waitForPaid: true, gemini: "first", ...PROSE_TIME },
+        { system: EDIT_SYSTEM, prompt: improvePrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.8, lead: proseLead, paidLead, rest, waitForPaid: true, paid: "first", ...PROSE_TIME },
         `story-bot:${bot}:chapter${target.number}:director`,
         60,
       );

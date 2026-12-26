@@ -1,17 +1,12 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { googleAllowed } from "../_shared/google.ts";
 import { buildAssistantPrompt, estimateTokens, LONG_MANUSCRIPT_LIMIT } from "../_shared/assistant-prompt.ts";
 import { generate } from "../_shared/ai.ts";
 import { WRITERS } from "../_shared/writers.ts";
 
 // StoryVerse "Take over writing".
-// Tries free AI services in order and only falls back to Gemini (billed) last.
-// Add any of these Supabase secrets; services with no key are skipped:
-//   GROQ_API_KEY        (console.groq.com)        optional GROQ_MODEL
-//   OPENROUTER_API_KEY  (openrouter.ai)           optional OPENROUTER_MODEL
-//   MISTRAL_API_KEY     (console.mistral.ai)      optional MISTRAL_MODEL
-//   GEMINI_API_KEY      (aistudio.google.com)     optional AI_MODEL  <- last, only with GOOGLE_PAID_PLAN = yes
-// Optional AI_ORDER, e.g. "groq,openrouter,mistral,gemini".
+// The owner's requests go to DeepSeek on Cloudflare. Everyone else's, and the owner's when the money is used up, go to
+// Groq (GROQ_API_KEY, optional GROQ_MODEL). OpenRouter, Mistral and Google's Gemini were taken out on 26 December 2026:
+// their free plans may keep the text, or learn from it. Do not add a service that does.
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -55,17 +50,15 @@ function openAiStyle(id: string, url: string, keyName: string, modelName: string
     key,
     run: async (prompt, maxTokens, systemPrompt = SYSTEM) => {
       const model = env(modelName) || defModel;
-      const reasoning = id === "openrouter" || /gpt-oss/i.test(model); // OpenRouter's free pick is often a thinking model.
+      const reasoning = /gpt-oss/i.test(model);
       const body: Record<string, unknown> = {
         model,
         messages: [{ role: "system", content: systemPrompt }, { role: "user", content: prompt }],
         max_tokens: reasoning ? maxTokens + THINKING_TOKENS : maxTokens,
         temperature: 0.65,
       };
-      if (id === "openrouter") body.reasoning = { effort: "low" };
-      else if (reasoning) body.reasoning_effort = "low";
+      if (reasoning) body.reasoning_effort = "low";
       const headers: Record<string, string> = { "content-type": "application/json", authorization: `Bearer ${key}` };
-      if (id === "openrouter") { headers["HTTP-Referer"] = "https://curtisweal-cmd.github.io/storyvs"; headers["X-Title"] = "StoryVerse"; }
       const r = await fetchWithTimeout(url, { method: "POST", headers, body: JSON.stringify(body) });
       const data = await r.json().catch(() => ({}));
       if (!r.ok) {
@@ -75,33 +68,6 @@ function openAiStyle(id: string, url: string, keyName: string, modelName: string
         throw new Error(message);
       }
       return String(data?.choices?.[0]?.message?.content || "");
-    },
-  };
-}
-
-function gemini(): Provider {
-  const key = googleAllowed(env("GOOGLE_PAID_PLAN")) ? env("GEMINI_API_KEY") : undefined;
-  return {
-    id: "gemini",
-    key,
-    run: async (prompt, maxTokens, systemPrompt = SYSTEM) => {
-      const model = env("AI_MODEL") || "gemini-3.8-flash";
-      const r = await fetchWithTimeout(
-        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-        {
-          method: "POST",
-          headers: { "content-type": "application/json", "x-goog-api-key": key! },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemPrompt }] },
-            contents: [{ role: "user", parts: [{ text: prompt }] }],
-            generationConfig: { maxOutputTokens: maxTokens, temperature: 0.9 },
-          }),
-        },
-      );
-      const data = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(`gemini ${r.status}: ${data?.error?.message || "error"}`);
-      const parts = data?.candidates?.[0]?.content?.parts || [];
-      return parts.map((p: { text?: string }) => p.text || "").join("");
     },
   };
 }
@@ -117,16 +83,9 @@ function clean(t: string) {
 }
 
 function providers(): Provider[] {
-  const all: Record<string, Provider> = {
-    groq: openAiStyle("groq", "https://api.groq.com/openai/v1/chat/completions", "GROQ_API_KEY", "GROQ_MODEL", "openai/gpt-oss-120b"),
-    openrouter: openAiStyle("openrouter", "https://openrouter.ai/api/v1/chat/completions", "OPENROUTER_API_KEY", "OPENROUTER_MODEL", "openrouter/free"),
-    mistral: openAiStyle("mistral", "https://api.mistral.ai/v1/chat/completions", "MISTRAL_API_KEY", "MISTRAL_MODEL", "mistral-small-latest"),
-    gemini: gemini(),
-  };
-  const order = (env("AI_ORDER") || "groq,openrouter,mistral,gemini").split(",").map((s) => s.trim().toLowerCase());
-  const list = order.filter((id) => id !== "gemini" && all[id]).map((id) => all[id]);
-  list.push(all.gemini); // Gemini always last
-  return list.filter((p) => p.key);
+  return [
+    openAiStyle("groq", "https://api.groq.com/openai/v1/chat/completions", "GROQ_API_KEY", "GROQ_MODEL", "openai/gpt-oss-120b"),
+  ].filter((p) => p.key);
 }
 
 Deno.serve(async (req) => {
@@ -176,7 +135,7 @@ Deno.serve(async (req) => {
     try {
       const whole = buildAssistantPrompt(b, Infinity, LONG_MANUSCRIPT_LIMIT);
       const result = await generate({
-        system: systemPrompt, prompt: whole.ok ? whole.prompt : prompt, maxTokens, temperature: 0.7, gemini: "first", paidLead: "deepseek",
+        system: systemPrompt, prompt: whole.ok ? whole.prompt : prompt, maxTokens, temperature: 0.7, paid: "first", paidLead: "deepseek",
         avoid: ["glm", ...WRITERS.map((writer) => writer.id)], budgetMs: 60000, attemptMs: 55000,
       }, "story-ai", 1);
       console.log("story-ai ok via", result.bot);
@@ -185,10 +144,10 @@ Deno.serve(async (req) => {
       console.warn("story-ai: DeepSeek did not answer:", (e as Error).message);
     }
   }
-  // The free AI is often only busy for a few seconds. Go back to it once, when it said to, before giving up.
-  const queue = list.map((p) => ({ p, startAt: 0 }));
+  // The free AI is often only busy for a few seconds. Go back to it twice, when it said to, before giving up.
+  const queue = list.map((p) => ({ p, startAt: 0, again: 0 }));
   for (let job = queue.shift(); job; job = queue.shift()) {
-    const { p, startAt } = job;
+    const { p, startAt, again } = job;
     try {
       if (startAt > Date.now()) await new Promise((r) => setTimeout(r, startAt - Date.now()));
       const text = clean(await p.run(p.id === "groq" && small.ok ? small.prompt : prompt, maxTokens, systemPrompt));
@@ -200,7 +159,7 @@ Deno.serve(async (req) => {
       errors.push(msg);
       console.error("story-ai provider failed:", msg);
       // The whole answer has to be back within 150 seconds, and one try can take 45.
-      if (e instanceof BusyError && !startAt && e.retryAt - Date.now() < 35000 && e.retryAt - started < 95000) queue.push({ p, startAt: e.retryAt + 500 });
+      if (e instanceof BusyError && again < 2 && e.retryAt - Date.now() < 35000 && e.retryAt - started < 95000) queue.push({ p, startAt: e.retryAt + 500, again: again + 1 });
     }
   }
 
