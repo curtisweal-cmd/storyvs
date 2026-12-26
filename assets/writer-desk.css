@@ -37,6 +37,8 @@ body.ws-focus .as-bubble{bottom:calc(74px + env(safe-area-inset-bottom))}
 
 /* ---- The story's title at the head of the page ---- */
 #pageName.none{opacity:.62}
+/* A clear line between the title and the words that scroll under it. */
+#write .pg-t{padding-bottom:9px}
 #write #chapterTitle{display:block;width:auto;max-width:calc(100% - 60px);margin:2px auto 0;padding:2px 6px;border:1px solid transparent;border-radius:7px;background:none;color:#4a2c10;font:italic 600 16px/1.25 var(--title);text-align:center;text-overflow:ellipsis}
 #write #chapterTitle[hidden],.ws-kb .ws-page:has(#storyBody:focus) #chapterTitle{display:none}
 #write #chapterTitle:focus{border-color:#a8700f;background:#fff6e0}
