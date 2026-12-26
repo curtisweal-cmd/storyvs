@@ -76,7 +76,7 @@ window.botPage = (() => {
     const n = now(), ok = editing ? "Save or cancel your edit first." : can(name, n);
     if (ok !== true) { showToast(ok); return; }
     if (name === "edit") return edit(n);
-    if (name === "play") return play(n);
+    if (name === "play") { play(n); return hearAbove(); }
     if (name === "assistant") return assistant(n);
     if (name === "turnDown") return turnDown(n);
     const all = allOf(n.book);
@@ -114,6 +114,12 @@ window.botPage = (() => {
     keepBotDraft(e.key, null); endEdit();
   }
 
+  /** The box that shows the words while they are read sits on top of the bar, so Play and Approve stay in reach. */
+  function hearAbove() {
+    const box = $("botHear"); if (!box || !$("bots").classList.contains("active")) return;
+    box.style.bottom = (innerHeight - $("bpDock").getBoundingClientRect().top + 6) / (Number(getComputedStyle(box).zoom) || 1) + "px";
+  }
+
   /** A pop-up menu in the app's own style. Each row is [label, small text, what it does]. */
   function sheet(title, text, rows) {
     const back = document.createElement("div"), box = document.createElement("div"), h = document.createElement("h3"), p = document.createElement("p"), ol = document.createElement("ol"), grid = document.createElement("div");
@@ -134,16 +140,18 @@ window.botPage = (() => {
   }
   function list() {
     if (editing) { showToast("Save or cancel your edit first."); return; }
-    if (!books.length) { if (failed || loaded) { showToast("Looking for chapters…"); refresh(); } return; }
-    sheet("Bot chapters", "Tap one to read it.", books.flatMap((book) => [
+    if (!books.length && !finish().length) { if (failed || loaded) { showToast("Looking for chapters…"); refresh(); } return; }
+    sheet("Bot chapters", "Tap one to read it.", [...finish(), ...books.flatMap((book) => [
       [String(book.title || "Untitled novel"), book.running ? "Being written" : ready(book) ? "Waiting for you" : book.draft ? "Not finished" : "Turned down", null],
       ...chaptersOf(book).map((c) => { const { title, body } = botReadable(c); return ["Chapter " + c.number + (title ? ": " + title : ""), wordCount(body).toLocaleString() + " words" + (c.draft ? ", draft" : c.turned_down ? ", turned down" : ""), () => { stopReading(); open(book.id, c.number); }]; }),
-    ]));
+    ])]);
   }
+  /** Stories the bots can write on to an end. The box shows itself once the server can do it. */
+  const finish = () => ($("botFinishBox") && !$("botFinishBox").hidden ? [["Finish a story", "Unfinished stories", () => tools("botFinishBox")]] : []);
   function dots() {
     const n = now();
     sheet("Bot Writing", n ? String(n.book.title || "Untitled novel") : "Only you can see this page.", [
-      ["Choose a chapter", "", list], ["Look for new chapters", "", () => { showToast("Looking for chapters…"); refresh(); }],
+      ["Choose a chapter", "", list], ...finish(), ["Look for new chapters", "", () => { showToast("Looking for chapters…"); refresh(); }],
       ...(n?.book.notes?.length ? [["What the checking bots said", "", () => sheet("What the checking bots said", n.book.notes.join(" "), [])]] : []),
       ["Have a bot write", "", () => tools("botRunBox")], ["Go to another page", "", () => sideMenu(true)],
     ]);
@@ -153,7 +161,7 @@ window.botPage = (() => {
     const drawer = $("bpDrawer"), on = !!id;
     if (on === drawer.classList.contains("on") && !on) return;
     drawer.classList.toggle("on", on); drawer.inert = !on; $("bpShade").hidden = !on;
-    if (on) { const box = $(id); if (box?.tagName === "DETAILS") box.open = true; drawer.querySelector(".ws-dbody").scrollTop = 0; drawer.querySelector(".ws-link").focus({ preventScroll: true }); }
+    if (on) { const box = $(id); if (box?.tagName === "DETAILS") box.open = true; const body = drawer.querySelector(".ws-dbody"); body.scrollTop = box && id !== "botRunBox" ? box.offsetTop - body.offsetTop - 8 : 0; drawer.querySelector(".ws-link").focus({ preventScroll: true }); }
   }
   const refresh = () => window.loadBotApprovals();
 
@@ -185,7 +193,7 @@ window.botPage = (() => {
   $("bpEdit").addEventListener("click", () => (editing ? saveEdit() : run("edit"))); $("bpTurnDown").addEventListener("click", () => (editing ? cancelEdit() : run("turnDown")));
   $("bpPlay").addEventListener("click", () => run("play")); $("bpApprove").addEventListener("click", () => run("approve")); $("bpAssistant").addEventListener("click", () => run("assistant"));
   $("bpWrite").addEventListener("click", () => tools("botRunBox")); $("bpOptions").addEventListener("click", () => tools("botRunBox"));
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") tools(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") tools(); }); addEventListener("resize", hearAbove);
   render();
   return { refresh: render, open, list, tools, now, get editing() { return !!editing; } };
 })();
