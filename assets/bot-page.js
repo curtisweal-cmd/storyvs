@@ -96,7 +96,7 @@ window.botPage = (() => {
     const key = keyOf(n, c), mine = editing?.key === key, on = mine || opened.has(c.number), { title, body } = botReadable(c);
     const box = make("section", "bk-ch" + (on ? " on" : "")), head = press("", () => toggle(c.number), "bk-h"), name = make("span");
     box.dataset.number = c.number; head.setAttribute("aria-expanded", on);
-    name.append(make("small", "", c.number ? "Chapter " + c.number : "Opening"), make("b", "", title && c.number ? title : c.number ? "Chapter " + c.number : "Before chapter 1"));
+    name.append(make("small", "", c.number ? "Chapter " + c.number : "Opening"), make("b", "", title && c.number ? title : c.number ? "" : "Before chapter 1"));
     const state = c.draft ? (c.from?.running || n.view.running ? "Being written" : "Draft") : c.turned_down ? "Turned down" : c.from || !n.view.saved ? "New" : "";
     head.append(name, make("em", "", (state ? state + " · " : "") + wordCount(body).toLocaleString() + " words"), make("i", "", on ? "−" : "+")); box.append(head);
     if (!on) return box;
@@ -147,6 +147,7 @@ window.botPage = (() => {
     const view = viewOf(id); if (view && view !== now()?.view) opened.clear();
     at = { book: view?.id ?? id, number }; store(KEEP, at);
     if (number !== undefined) opened.add(Number(number));
+    if (view?.saved) window.wheelFollows?.(view.story_id);
     render(); fetchBook(); if (number !== undefined) show(number); return true;
   }
   function step(by) {
@@ -333,7 +334,7 @@ window.botPage = (() => {
       return { id: "s" + b.story_id, saved: true, story_id: b.story_id, bot: b.bot, title: b.title, total: b.chapters, words: b.words, ended: b.ended, people: b.people || [], at: b.updated_at, state: "", chapters: old?.chapters || [], loaded: !!old?.loaded, fresh: !!same && old.fresh };
     });
     loaded = true; failed = false; gather(); for (const b of shelf) if (!b.loaded) b.view = null;
-    if (!editing) render(); fetchBook(); sendKept();
+    if (!editing) render(); if (!had.size && now()?.view.saved) window.wheelFollows?.(now().view.story_id); fetchBook(); sendKept();
   }
   /** Gets the words of the book on the page, or of the one asked for. True when they are here. */
   async function fetchBook(want) {
@@ -368,7 +369,7 @@ window.botPage = (() => {
 
   const dotsBase = storyDots; storyDots = function () { $("bots").classList.contains("active") ? dots() : dotsBase(); };
   const goBase = go; go = function (page, ...rest) { tools(); goBase(page, ...rest); if (page === "bots") { $("bots").scrollTop = 0; if (editing) show(editing.n.chapter.number); } };
-  const botsBase = openBots; openBots = function (storyId) { botsBase(storyId); if (storyId && isAdmin) tools("botRunBox"); };
+  const botsBase = openBots; openBots = function (storyId) { botsBase(storyId); if (!storyId || !isAdmin) return; if (shelf.some((b) => b.story_id === Number(storyId))) open("s" + Number(storyId)); tools("botRunBox"); };
   $("bpBody").addEventListener("input", () => {
     if (!editing) return;
     const { chapter } = editing.n, kept = keepBotDraft(editing.key, { was: chapter.body, text: $("bpBody").value, tried: chapter.tried, at: Date.now() });
