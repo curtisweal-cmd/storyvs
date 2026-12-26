@@ -335,7 +335,7 @@
   const SHOW_TEAM = false;
   let crew = null, tried = {}, busyBot = "";
   const cap = () => Math.round((crew?.cap_cents ?? 3000) / 100);
-  const KEYS = { cloudflare: "Needs the two Cloudflare keys", groq: "Needs the Groq key", openrouter: "Needs the OpenRouter key" };
+  const KEYS = { cloudflare: "Needs the two Cloudflare keys", groq: "Needs the Groq key" };
   const KINDS = { plan: "Plan", chapter: "Chapter", continuity: "Fit between chapters", "creative-director": "Final read" };
   async function loadTeam() {
     const r = await botCall({ action: "bots" });
@@ -367,7 +367,7 @@
     if (!host || !crew || !SHOW_TEAM) return;
     const open = [...host.querySelectorAll("details[id][open]")].map((d) => d.id), ready = crew.writers.filter((w) => w.on_team && w.has_key).length;
     const money = "$" + (Number(crew.spent_cents || 0) / 100).toFixed(2);
-    host.innerHTML = `<p class="small">${ready} of ${crew.writers.filter((w) => w.on_team).length} are ready. They are free, and their services do not train on your writing. A different bot checks each chapter. Paid Gemini is the backup: ${money} of $${cap()} used this month.</p>
+    host.innerHTML = `<p class="small">${ready} of ${crew.writers.filter((w) => w.on_team).length} are ready. They are free, and their services do not train on your writing. A different bot checks each chapter. Paid AI on Cloudflare: ${money} of $${cap()} used this month.</p>
       ${crew.records_ready ? "" : '<p class="small">Dropping a bot and keeping check records start after the database update.</p>'}
       <details id="bwCrew"><summary>See the bots</summary><ul class="bw-crew">${crew.writers.map(writerRow).join("")}</ul></details>
       ${crew.records_ready ? `<details id="bwChecks"><summary>What the checkers said (${crew.checks.length})</summary><p class="small">Kept for 30 days, then deleted by itself.</p>${crew.checks.length ? crew.checks.map(checkRow).join("") : '<p class="small">Nothing yet.</p>'}</details>` : ""}`;

@@ -1,12 +1,12 @@
 // Storyvs reviewer. Four passes, one endpoint.
 //
-//   kind = "plan"              Gemini reads the plan before prose exists.
+//   kind = "plan"              A paid writer reads the plan before prose exists.
 //   kind = "chapter"           A free bot that did not write the chapter checks it.
 //   kind = "continuity"        A free bot that did not write the batch reads it as a reader would.
-//   kind = "creative-director" Gemini checks plot holes and repetition, and returns improvements to apply.
+//   kind = "creative-director" A paid writer checks plot holes and repetition, and returns improvements to apply.
 //
-// Who checks (D-03): chapter and continuity go to the free bots first, with paid Gemini as the backup.
-// Plan and creative-director go to Gemini first, with a free bot as the backup. "avoid" names the bots that
+// Who checks (D-03): chapter and continuity go to the free bots first, with the paid writers as the backup.
+// Plan and creative-director go to the paid writers first, with a free bot as the backup. "avoid" names the bots that
 // wrote the work, and they are never asked. The answer always says which bot did the check.
 //
 // Every pass returns STRUCTURED findings. A pass that cannot produce a verdict
@@ -15,7 +15,7 @@
 //
 // Called only by story-bot, with BOT_SCHEDULE_TOKEN. Not a browser endpoint.
 
-import { BotsPaused, env, json, generate, ProviderUnavailable, workerTimeLeftMs, type Rest } from "../_shared/ai.ts";
+import { BotsPaused, env, json, generate, workerTimeLeftMs, type Rest } from "../_shared/ai.ts";
 import { CHAPTER_MARKS, CHAPTER_TARGET, faultPenalty, MARKING_SCALE, planFaults, proseFaults, scoreFromMarks } from "../_shared/craft.ts";
 import { withRules } from "../_shared/writing-rules.ts";
 
@@ -25,7 +25,7 @@ const RULES_CHECK = " Also check the work against the 20 StoryVerse core writing
 
 type Kind = "plan" | "chapter" | "continuity" | "creative-director";
 
-const GEMINI_FIRST: Kind[] = ["plan", "creative-director"];
+const PAID_FIRST: Kind[] = ["plan", "creative-director"];
 
 const REVIEW_SYSTEM = withRules(
   "You are a rigorous developmental editor and continuity checker. You return only valid JSON, "
@@ -92,7 +92,7 @@ Deno.serve(async (req) => {
     let body: Record<string, unknown>;
     try { body = await req.json(); } catch { return json({ error: "Bad request." }, 400); }
 
-    // Health probe: answers whether the pinned provider is usable right now,
+    // Health probe: answers whether an AI is usable right now,
     // without spending a batch to find out. Run this before a controlled test.
     if (body.kind === "probe") {
       try {
@@ -102,26 +102,14 @@ Deno.serve(async (req) => {
             prompt: "Reply with the word ready.",
             maxTokens: 24,
             temperature: 0,
-            gemini: "only",
+            paid: "first",
           },
           "story-review:probe",
           1,
         );
         return json({ probe: "ok", provider: r.provider, model: r.model, attempts: r.attempts });
       } catch (e) {
-        const err = e as Error & { attempts?: number; lastStatus?: number | null };
-        const unavailable = err instanceof ProviderUnavailable;
-        return json(
-          {
-            probe: "failed",
-            error: err.message,
-            attempts: err.attempts ?? null,
-            status: err.lastStatus ?? null,
-            kind: unavailable ? "provider_unavailable" : "review_failed",
-            provider_unavailable: unavailable,
-          },
-          unavailable ? 503 : 500,
-        );
+        return json({ probe: "failed", error: (e as Error).message }, 503);
       }
     }
 
@@ -156,8 +144,9 @@ Deno.serve(async (req) => {
           // Notes on a long batch need more room, or the reply is cut off and cannot be read.
           maxTokens: kind === "plan" ? 2500 : String(body.batch_text || "").length > 90000 ? 6000 : 3500,
           temperature: 0.4,
-          gemini: live ? (liveCents ? "backup" : "never") : GEMINI_FIRST.includes(kind) ? "first" : "backup",
-          ...(live ? { paidDayCents: liveCents, last: String(live.last || ""), lead: String(live.lead || "") } : {}),
+          paid: live ? (liveCents ? "backup" : "never") : PAID_FIRST.includes(kind) ? "first" : "backup",
+          // A limit of 0 would also turn away the free bots on Cloudflare, which count against the usual limits.
+          ...(live ? { ...(liveCents ? { paidDayCents: liveCents } : {}), last: String(live.last || ""), lead: String(live.lead || "") } : {}),
           avoid,
           rest,
           budgetMs: deadline - Date.now(),
@@ -211,20 +200,16 @@ Deno.serve(async (req) => {
     }
     throw problem;
   } catch (e) {
-    const err = e as Error & { attempts?: number; lastStatus?: number | null };
-    const unavailable = err instanceof ProviderUnavailable;
+    const err = e as Error;
     console.error("story-review failed:", err.message);
     return json(
       {
         error: err.message,
-        kind: unavailable ? "provider_unavailable" : "review_failed",
-        provider_unavailable: unavailable,
+        kind: "review_failed",
         paused_until: e instanceof BotsPaused ? e.resumeAt : null,
         rest,
-        attempts: err.attempts ?? null,
-        status: err.lastStatus ?? null,
       },
-      unavailable ? 503 : 500,
+      500,
     );
   }
 });

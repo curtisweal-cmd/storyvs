@@ -290,7 +290,7 @@
       el("div", { className: "lv-two" }, field("Chapters to write", chapters, "Up to " + access.max_chapters + "."), field("Chapter length", length)),
       field("What should happen? (optional)", direction),
       el("div", { className: "lv-two" }, field("First writer", one), field("Second writer", two)),
-      access.paid_ready ? el("label", { className: "lv-check" }, paid, el("span", {}, "Use paid Google AI when the free bots are out, up to $" + (access.paid_day_cents / 100).toFixed(0) + " a day and inside your monthly limit.")) : el("p", { className: "small" }, "This uses free AI only. When it runs out for the day, the bots wait and carry on by themselves."),
+      access.paid_ready ? el("label", { className: "lv-check" }, paid, el("span", {}, "Use paid AI when the free bots are out, up to $" + (access.paid_day_cents / 100).toFixed(0) + " a day and inside your monthly limit.")) : el("p", { className: "small" }, "This uses free AI only. When it runs out for the day, the bots wait and carry on by themselves."),
       button, say));
   }
 

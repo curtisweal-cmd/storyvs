@@ -1,7 +1,9 @@
 // Storyvs shared AI layer for the writing bots.
 //
-// The seven free bots in writers.ts do the work. Paid Gemini is the backup, and so are Cloudflare's paid writers unless
-// CLOUDFLARE_PAID_PLAN is "no" (cloudflare.ts). The monthly and daily caps cover everything that costs money: when
+// The free bots in writers.ts and Cloudflare's paid writers (cloudflare.ts) do the work. The paid ones are off when
+// CLOUDFLARE_PAID_PLAN is "no". Text goes only to Cloudflare and Groq: the owner had OpenRouter and Google's Gemini
+// taken out on 26 December 2026, to keep the stories private. Do not add a service that keeps or trains on text.
+// The monthly and daily caps cover everything that costs money: when
 // one is reached the bots that are still free carry on, and a batch pauses only when they are out too (D-04).
 //
 //   - Every call names the bot that answered, so a chapter's writer and checker are always known, and a
@@ -12,7 +14,6 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { CLOUDFLARE_PLAN_CENTS, cloudflarePaid, cloudflarePrice, isPaidModel, PAID_THINKING_ROOM, PAID_WRITERS } from "./cloudflare.ts";
-import { googleAllowed } from "./google.ts";
 import { LAST_WRITERS, team, WRITERS, type Service, type Writer } from "./writers.ts";
 
 export const admin = createClient(
@@ -85,9 +86,6 @@ const MIN_ATTEMPT_MS = 8000;
 /** Kept back for the paid backup, so slow free bots cannot use up all the time before it is asked. */
 const BACKUP_MS = 45000;
 
-/** Gemini counts its private reasoning against the output limit, so leave room for both. */
-const GEMINI_THINKING_ROOM = 4000;
-
 /** An error carrying the HTTP status, so the retry loop can classify it. */
 export class ProviderHttpError extends Error {
   status: number;
@@ -103,7 +101,7 @@ export class ProviderHttpError extends Error {
 function isRetryable(e: unknown): boolean {
   const err = e as Error & { status?: number };
   // A daily quota reset hours away will not recover with a 5/10/20-second
-  // retry loop. Skip this model immediately and try the next Gemini model.
+  // retry loop. Skip this model immediately and try the next one.
   if (err?.status === 429 && /per day|daily.{0,20}quota|retry in \d+h/i.test(String(err.message || ""))) {
     return false;
   }
@@ -165,17 +163,11 @@ export async function retryWithBackoff<T>(
 }
 
 // ---------------------------------------------------------------- pricing
-// Cents per 1M tokens. Gemini 3.8 Flash is $0.75 in / $3.75 out through
-// 31 Dec 2026, then $1.50 / $7.50. The higher band is used from 1 Jan 2027 so
-// the ceiling cannot be quietly overshot by the price change.
+// Cents per 1M tokens.
 const cloudflareOn = () => cloudflarePaid(env("CLOUDFLARE_PAID_PLAN"));
 type Price = { inCents: number; outCents: number };
 
 function priceFor(provider: string, model: string): Price {
-  if (provider === "gemini") {
-    const afterNewYear = new Date() >= new Date("2027-01-01T00:00:00Z");
-    return afterNewYear ? { inCents: 150, outCents: 750 } : { inCents: 75, outCents: 375 };
-  }
   // Counted from the first unit, so the 10,000 free units a day are overcounted rather than missed.
   if (provider === "cloudflare" && cloudflareOn()) return cloudflarePrice(model);
   // The free services cost nothing, but are recorded so volume is visible.
@@ -207,7 +199,7 @@ export const ASSISTANT_SHARE_CENTS = 10;
  */
 function mostItCanCost(provider: string, model: string, args: CallArgs): number {
   const p = priceFor(provider, model);
-  const room = provider === "gemini" ? GEMINI_THINKING_ROOM : isPaidModel(model) ? PAID_THINKING_ROOM : 0;
+  const room = isPaidModel(model) ? PAID_THINKING_ROOM : 0;
   const input = (args.system.length + args.prompt.length) / 3;
   return (input * p.inCents + (args.maxTokens + room) * p.outCents) / 1_000_000;
 }
@@ -319,10 +311,6 @@ function serviceAccess(service: Service): { url: string; key: string } | null {
     const key = env("GROQ_API_KEY");
     return key ? { url: "https://api.groq.com/openai/v1/chat/completions", key } : null;
   }
-  if (service === "openrouter") {
-    const key = env("OPENROUTER_API_KEY");
-    return key ? { url: "https://openrouter.ai/api/v1/chat/completions", key } : null;
-  }
   // The same two secrets as the story covers.
   const key = env("CLOUDFLARE_API_TOKEN"), account = env("CLOUDFLARE_ACCOUNT_ID");
   return key && account
@@ -341,7 +329,7 @@ export async function droppedBots(): Promise<string[]> {
 /** Bot id to the time (ms) it may be asked again. */
 export type Rest = Record<string, number>;
 
-/** "bot" is a writer id, or "gemini:<model>" for the paid backup. */
+/** "bot" is the id of the writer that answered. */
 export type AiResult = { text: string; provider: string; model: string; attempts: number; bot: string };
 
 type CallArgs = {
@@ -361,8 +349,8 @@ type CallArgs = {
   avoid?: string[];
   /** Ask only this bot. For trying one out. */
   only?: string;
-  /** The paid AI: "backup" (default) after the free bots, "first" before them, "only" (Gemini alone) or "never". */
-  gemini?: "backup" | "first" | "only" | "never";
+  /** The paid writers: "backup" (default) after the free bots, "first" before them, or "never". */
+  paid?: "backup" | "first" | "never";
   /** Asked only after every other free bot. */
   last?: string;
   /** Live writing: most cents a day that its paid calls may cost. */
@@ -374,19 +362,6 @@ type CallArgs = {
   /** Most time one attempt may take before the next provider or model gets a turn. */
   attemptMs?: number;
 };
-
-export class ProviderUnavailable extends Error {
-  provider: string;
-  attempts: number;
-  lastStatus: number | null;
-  constructor(provider: string, detail: string, attempts = 1, lastStatus: number | null = null) {
-    super(`Required provider "${provider}" was not available: ${detail}`);
-    this.provider = provider;
-    this.attempts = attempts;
-    this.lastStatus = lastStatus;
-    this.name = "ProviderUnavailable";
-  }
-}
 
 /** Every free bot is out for a while and the paid backup may not be used. The batch waits, nothing is lost. */
 export class BotsPaused extends Error {
@@ -423,10 +398,6 @@ async function callWriter(
     "content-type": "application/json",
     authorization: `Bearer ${key}`,
   };
-  if (writer.service === "openrouter") {
-    headers["HTTP-Referer"] = "https://curtisweal-cmd.github.io/storyvs";
-    headers["X-Title"] = "Storyvs";
-  }
   const r = await fetchWithTimeout(url, {
     method: "POST",
     headers,
@@ -463,56 +434,6 @@ async function callWriter(
   };
 }
 
-async function callGemini(
-  key: string,
-  { system, prompt, maxTokens, temperature = 0.9 }: CallArgs,
-  model: string,
-  timeoutMs: number,
-): Promise<Reply> {
-  const r = await fetchWithTimeout(
-    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-    {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: system }] },
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { maxOutputTokens: maxTokens + GEMINI_THINKING_ROOM, temperature },
-      }),
-    },
-    timeoutMs,
-  );
-  const data = await r.json().catch(() => ({}));
-  if (!r.ok) {
-    // Gemini reports quota problems as 429 with a RetryInfo detail. Honouring
-    // Retry-After here is what makes a rate-limited pass recover rather than
-    // retry inside the same exhausted window.
-    throw new ProviderHttpError(
-      "gemini",
-      r.status,
-      String(data?.error?.message || "error"),
-      parseRetryAfter(r.headers.get("retry-after")),
-    );
-  }
-  const candidate = data?.candidates?.[0];
-  const parts = candidate?.content?.parts || [];
-  const text = parts.map((p: { text?: string }) => p.text || "").join("").trim();
-  if (!text) {
-    const finishReason = candidate?.finishReason || "no_candidate";
-    const blockReason = data?.promptFeedback?.blockReason || "none";
-    throw new Error(`gemini ${model}: empty response; finishReason=${finishReason}; blockReason=${blockReason}`);
-  }
-  return {
-    text,
-    usage: {
-      input: Number(data?.usageMetadata?.promptTokenCount || 0),
-      // Reasoning is billed as output, so it counts toward the monthly ceiling too.
-      output: Number(data?.usageMetadata?.candidatesTokenCount || 0) + Number(data?.usageMetadata?.thoughtsTokenCount || 0),
-    },
-    cut: candidate?.finishReason === "MAX_TOKENS",
-  };
-}
-
 function clean(t: string) {
   // Thinking that was never closed means the reply ran out before the answer began.
   return t.replace(/<think>[\s\S]*?<\/think>/gi, "").replace(/<think>[\s\S]*$/i, "").trim();
@@ -538,8 +459,8 @@ function restUntil(e: unknown): number {
 }
 
 /**
- * Ask the free bots in turn, then paid Gemini. The lead goes first, bots that are resting are passed over,
- * and each bot gets one more try before the next takes over. Every reply is recorded in ai_spend.
+ * Ask the free bots in turn, then the paid writers, or the other way round when paid is "first". The lead goes
+ * first, bots that are resting are passed over, and each bot gets one more try before the next takes over. Every reply is recorded in ai_spend.
  */
 export async function generate(
   args: CallArgs,
@@ -550,12 +471,12 @@ export async function generate(
   const attemptMs = args.attemptMs || DEFAULT_ATTEMPT_MS;
   const rest = args.rest || {};
   const avoid = args.avoid || [];
-  const mode = args.only ? "never" : args.gemini || "backup";
+  const mode = args.only ? "never" : args.paid || "backup";
 
   // "paid" bots are the backup. "costs" is wider: on Cloudflare's paid plan its free bots are charged for too.
   type Attempt = { bot: string; provider: string; model: string; paid: boolean; costs: boolean; run: (timeoutMs: number) => Promise<Reply> };
   const promptTokens = Math.ceil((args.system.length + args.prompt.length) / 4);
-  const pool = mode === "only" ? [] : args.only ? WRITERS.filter((w) => w.id === args.only) : team(await droppedBots());
+  const pool = args.only ? WRITERS.filter((w) => w.id === args.only) : team(await droppedBots());
   const start = Math.max(0, pool.findIndex((w) => w.id === args.lead));
   const free = [...pool.slice(start), ...pool.slice(0, start)]
     .filter((w) => !avoid.includes(w.id) && promptTokens <= w.maxPrompt)
@@ -568,16 +489,7 @@ export async function generate(
         run: (ms) => callWriter(writer, access, args, ms),
       }] : [];
     });
-  const key = googleAllowed(env("GOOGLE_PAID_PLAN")) ? env("GEMINI_API_KEY") : undefined;
-  const cloudflare = cloudflareOn() && mode !== "only" ? serviceAccess("cloudflare") : null;
-  // A second Gemini model covers for the first when it is overloaded, and checks what the first one wrote.
-  const google: Attempt[] = !key ? [] : [...new Set([
-    env("GEMINI_MODEL") || env("AI_MODEL") || "gemini-3.8-flash",
-    ...(env("GEMINI_FALLBACK_MODELS") || "").split(",").map((name) => name.trim()).filter(Boolean),
-    "gemini-3.8-flash",
-    "gemini-3.5-flash-lite",
-  ])].filter((model) => !avoid.includes("gemini:" + model))
-    .map((model) => ({ bot: "gemini:" + model, provider: "gemini", model, paid: true, costs: true, run: (ms) => callGemini(key, args, model, ms) }));
+  const cloudflare = cloudflareOn() ? serviceAccess("cloudflare") : null;
   const paidArgs = args.longPrompt ? { ...args, prompt: args.longPrompt } : args;
   const paidTokens = Math.ceil((paidArgs.system.length + paidArgs.prompt.length) / 4);
   const paid: Attempt[] = mode === "never" ? [] : [
@@ -586,7 +498,6 @@ export async function generate(
       bot: writer.id, provider: writer.service, model: writer.model, paid: true, costs: true,
       run: (ms: number) => callWriter(writer, cloudflare, paidArgs, ms),
     })) : []),
-    ...google,
   ];
   const awake = free.filter((a) => args.only || !(rest[a.bot] > Date.now()));
   const attempts = mode === "first" ? [...paid, ...awake] : [...awake, ...paid];
@@ -595,7 +506,7 @@ export async function generate(
   const errors: string[] = [];
   let capReached: BudgetExceeded | null = null;
   let unfinished: AiResult | null = null;
-  let tries = 0, lastStatus: number | null = null, noMoney = 0;
+  let noMoney = 0;
   for (const a of attempts) {
     // Only the money is missing, so the chapter waits for its writer. A free bot takes over only when the writers are down.
     if (args.waitForPaid && cloudflare && !a.paid && paid.length && noMoney === paid.length) {
@@ -621,7 +532,7 @@ export async function generate(
     let count = 0;
     try {
       const { text, usage, cut } = await retryWithBackoff(a.bot, async () => {
-        count++; tries++;
+        count++;
         return await a.run(Math.max(1000, Math.min(attemptMs, until - Date.now())));
       }, a.paid ? MAX_PROVIDER_ATTEMPTS : 2, until);
       const row = {
@@ -641,7 +552,6 @@ export async function generate(
         if (!a.paid) rest[a.bot] = Date.now() + 5 * MINUTE;
       }
     } catch (e) {
-      lastStatus = (e as ProviderHttpError)?.status ?? lastStatus;
       errors.push(`${a.bot}: ${(e as Error).message}`);
       // Cloudflare may still charge for an answer we stopped waiting for, so count the most it could cost.
       if (a.costs && a.provider === "cloudflare" && !(e instanceof ProviderHttpError)) {
@@ -664,7 +574,6 @@ export async function generate(
     }
   }
   if (unfinished) return unfinished;
-  if (mode === "only") throw new ProviderUnavailable("gemini", errors.join(" | ") || "no API key configured", tries, lastStatus);
   // With no paid backup, or none left this month, the batch waits for the free bots to come back.
   if ((capReached || (!paid.length && free.length)) && !args.only) {
     const back = free.length ? Math.min(...free.map((a) => rest[a.bot] || 0)) : nextUtcDay();

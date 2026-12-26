@@ -38,7 +38,7 @@ supabase functions deploy storyverse-billing
 supabase functions deploy storyverse-billing-webhook
 ```
 
-Set the server-side secrets in Supabase before enabling AI or billing. Never place a service-role key, Gemini key, Stripe secret key, or Stripe webhook secret in `index.html`.
+Set the server-side secrets in Supabase before enabling AI or billing. Never place a service-role key, AI key, Stripe secret key, or Stripe webhook secret in `index.html`.
 
 For billing configuration and test-mode checks, see [BILLING_SETUP.md](BILLING_SETUP.md).
 

@@ -30,16 +30,15 @@ const usual = (c: Call): string => {
   return prose(2600);
 };
 let AI: (c: Call) => any = usual; const calls: Call[] = [];
-const PRICE: any = { usageMetadata: { promptTokenCount: 5000, candidatesTokenCount: 4000, thoughtsTokenCount: 500 } };
 G.fetch = async (url: string, init: any = {}) => {
   if (String(url).endsWith("/functions/v1/story-review")) return H[1](new Request(url, { method: "POST", headers: init.headers, body: init.body }));
-  const b = JSON.parse(init.body), paid = String(url).includes("googleapis");
-  const prompt = paid ? b.contents[0].parts[0].text : b.messages[1].content;
-  const service = paid ? "gemini" : String(url).includes("groq") ? "groq" : String(url).includes("cloudflare") ? "cloudflare" : "openrouter";
-  const c = { kind: kindOf(prompt), prompt, service, model: paid ? "gemini" : b.model || String(url), tokens: Math.ceil(init.body.length / 4), paid }; calls.push(c);
+  const b = JSON.parse(init.body), paid = /deepseek|glm-5/.test(b.model);
+  const prompt = b.messages[1].content;
+  const service = String(url).includes("groq") ? "groq" : "cloudflare";
+  const c = { kind: kindOf(prompt), prompt, service, model: b.model || String(url), tokens: Math.ceil(init.body.length / 4), paid }; calls.push(c);
   const r = await AI(c);
   if (r?.status) return new Response(JSON.stringify({ error: { message: r.msg || "busy" } }), { status: r.status });
-  return new Response(JSON.stringify(paid ? { candidates: [{ content: { parts: [{ text: r }] }, finishReason: "STOP" }], ...PRICE } : { choices: [{ message: { content: r }, finish_reason: "stop" }], usage: { prompt_tokens: 9, completion_tokens: 9 } }));
+  return new Response(JSON.stringify({ choices: [{ message: { content: r }, finish_reason: "stop" }], usage: paid ? { prompt_tokens: 5000, completion_tokens: 4500 } : { prompt_tokens: 9, completion_tokens: 9 } }));
 };
 await import("./fn/story-bot-live/index.ts"); await import("./fn/story-review/index.ts");
 
@@ -54,7 +53,7 @@ const story = async (id: number) => (await sql("select * from stories where id=$
 const tick = async () => { const r = await run1(); await sql("update bot_runs set next_step_at=now() where run_id=$1", [r.run_id]); return call("tok", { action: "tick", run_id: r.run_id }); };
 const until = async (f: (r: any) => any, max = 60) => { let n = 0; for (; n < max; n++) { const r = await run1(); if (await f(r)) return n; await tick(); } return -1; };
 const stop = async () => { const r = await run1(); if (r && r.status !== "ended") await call(me, { action: "stop", run_id: r.run_id }); };
-const fresh = async () => { await stop(); AI = usual; calls.length = 0; delete ENV.BOT_LIVE_AUDIENCE; ENV.BOT_LIVE_ENABLED = "true"; delete ENV.GOOGLE_PAID_PLAN; delete ENV.GEMINI_API_KEY; G.WORKER_AGE = 0; await sql("delete from ai_spend"); await sql("delete from ai_reservations"); };
+const fresh = async () => { await stop(); AI = usual; calls.length = 0; delete ENV.BOT_LIVE_AUDIENCE; ENV.BOT_LIVE_ENABLED = "true"; ENV.CLOUDFLARE_PAID_PLAN = "no"; G.WORKER_AGE = 0; await sql("delete from ai_spend"); await sql("delete from ai_reservations"); };
 const addStory = async (body: string, title = "Mine") => (await sql("insert into stories(user_id,title,genre,body,edited_body,published) values ($1,$2,'Mystery',$3,$3,false) returning id", [OWNER, title, body]))[0].id;
 const own = (list: any[]) => list.every((s) => !s.checker_bot || !s.writer_bots.includes(s.checker_bot));
 const title = (t: string) => console.log("\n" + t);
@@ -152,10 +151,10 @@ await fresh(); await call(me, { action: "start", chapters: 1 }); AI = (c) => c.k
 await fresh(); await call(me, { action: "start", chapters: 1 }); await until((y) => !y.step && calls.some((c) => c.kind === "plan_check")); G.WORKER_AGE = 60000; const n0 = calls.length; await tick(); ok("an old worker does not begin a chapter it cannot finish", calls.length === n0); G.WORKER_AGE = 0;
 
 title("12 paid AI");
-const pay = () => { ENV.GOOGLE_PAID_PLAN = "yes"; ENV.GEMINI_API_KEY = "c"; };
+const pay = () => { ENV.CLOUDFLARE_PAID_PLAN = "yes"; };
 await fresh(); pay(); await call(me, { action: "start", chapters: 1 }); AI = (c) => c.paid ? usual(c) : { status: 503 }; await tick(); ok("not used unless I ask for it", calls.every((c) => !c.paid));
 await fresh(); pay(); await call(me, { action: "start", chapters: 1, paid: true }); AI = (c) => c.paid ? usual(c) : { status: 503 }; await until((y) => y.status === "ended"); const paidRows = await sql("select sum(cents) c, count(*)::int n, bool_and(function_name like 'story-bot-live%') l from ai_spend where cents>0"); ok("used as the backup when I do, and written down as live writing", (await run1()).written === 1 && paidRows[0].n >= 4 && paidRows[0].l); ok("nothing stays reserved", !(await sql("select 1 from ai_reservations")).length); ok("a paid bot does not check itself either", own(await secs()));
-await fresh(); pay(); await sql("insert into ai_spend(provider,model,function_name,input_tokens,output_tokens,cents) values ('gemini','m','story-bot-live:write',1,1,99.9)"); await call(me, { action: "start", chapters: 1, paid: true }); AI = (c) => c.paid ? usual(c) : { status: 503 }; await tick(); ok("the dollar a day holds", calls.every((c) => !c.paid)); await fresh();
+await fresh(); pay(); await sql("insert into ai_spend(provider,model,function_name,input_tokens,output_tokens,cents) values ('cloudflare','m','story-bot-live:write',1,1,99.9)"); await call(me, { action: "start", chapters: 1, paid: true }); AI = (c) => c.paid ? usual(c) : { status: 503 }; await tick(); ok("the dollar a day holds", calls.every((c) => !c.paid)); await fresh();
 await sql("insert into ai_spend(provider,model,function_name,input_tokens,output_tokens,cents) select 'groq','m','x',1,1,0.5 from generate_series(1,1500)"); ok("a ledger of 1,500 rows is added up whole", (await DB.rpc("ai_month_spend_cents")).data === 750);
 const pair = await Promise.all([1, 2].map(() => DB.rpc("ai_reserve_paid", { p_cents: 40, p_month_cap: 800, p_feature: "live", p_day_cap: null }))); ok("two workers want the last cents: one gets them", pair.filter((p) => p.data[0].id).length === 1);
 

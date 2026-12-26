@@ -511,7 +511,7 @@ h1,h2,h3,h4{font-weight:600}
 <div class="side-box" id="setBox_page" hidden><div class="ws-two"><div><label for="formatFont">Font</label><select class="field" id="formatFont"><option>Serif</option><option>Sans serif</option><option>Classic book</option><option>Paperback</option><option>Novel</option><option>Baskerville</option><option>E-reader</option><option>Storybook</option><option>Typewriter</option><option>Handwriting</option><option>Notebook</option><option>Easy reading</option><option>Rounded</option></select></div><div><label for="formatScreenSize">Text size</label><select class="field" id="formatScreenSize"><option value="14">14</option><option value="16">16</option><option value="18" selected>18</option><option value="20">20</option><option value="22">22</option><option value="24">24</option><option value="26">26</option></select></div></div><label for="formatLayout">Page style</label><select class="field" id="formatLayout"><option>Printed book</option><option>Plain page</option></select><p class="font-sample" id="fontSample">The gate had been shut for a hundred years, and still the ivy would not touch it.</p><p class="hint">Changes how this story looks when you write and read. Your words stay the same.</p></div>
 <div class="set"><button type="button" data-ic="wand" id="setRow_ai" aria-expanded="false" aria-controls="setBox_ai" onclick="sideSetting('ai')">AI writing</button></div>
 <div class="side-box" id="setBox_ai" hidden><label for="aiProviderSelect">AI provider</label>
-  <select id="aiProviderSelect" class="field" onchange="saveAIProvider(this.value)"><option value="auto">Automatic (recommended)</option><option value="groq">Groq</option><option value="mistral">Mistral</option><option value="openrouter">OpenRouter</option><option value="gemini">Gemini</option></select>
+  <select id="aiProviderSelect" class="field" onchange="saveAIProvider(this.value)"><option value="auto">Automatic (recommended)</option><option value="groq">Groq</option></select>
   <p class="small">Your preference is saved on this device. Automatic is recommended.</p>
  <p class="hint">Each AI action uses 1 credit. Your work is saved first, and Undo puts it back.</p></div>
 <div class="set"><button type="button" data-ic="lock" id="setRow_privacy" aria-expanded="false" aria-controls="setBox_privacy" onclick="sideSetting('privacy')">Privacy &amp; security</button></div>
@@ -1473,7 +1473,7 @@ function updateAssistantReadControls(){
 }
  function saveAIProvider(value){store('sv_ai_provider',value);showToast('AI model preference saved.')}
 function getAIProvider(){return $('aiProviderSelect')?.value||load('sv_ai_provider','auto')}
-function initAIProvider(){const el=$('aiProviderSelect');if(el)el.value=load('sv_ai_provider','auto');initReadSettings()}
+function initAIProvider(){const el=$('aiProviderSelect');if(el){el.value=load('sv_ai_provider','auto');if(!el.value)el.value='auto'}initReadSettings()}
 function saveVoice(v){store('sv_voice',v);freeVoiceMode=false;initReadSettings();showToast('Reading voice saved.')}
 let narratorFavoritesLoaded=false;
 async function loadElevenFavorites(force=false){
