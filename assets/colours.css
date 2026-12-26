@@ -1,8 +1,0 @@
-/* Fantasy colours, December 26, 2026. Loaded last.
-   Curt asked for "color like fantasy": night purple and jewel colours on every page but Writing, Bot Writing and the reader, which stay parchment.
-   The double gold frame he loves stays on every box. */
-html body:not(#zz):not(#zz):not(#zz) :is(#home,#community,#settings,#stories,#art,#admin) :is(.pnl,.profilebox,.card,.collab-post,.pack,.sts>div,.plus,.ac-hero,.admin-tabs,.empty,.notice,.hm-hero,.hm-welcome,.hm-quest,.lib-shelf,.fold){border:2px solid var(--cr-gold)!important;border-radius:12px!important;box-shadow:var(--frame),0 3px 0 #07031c!important}
-/* Boxes with a coloured heading: the inner gold line is drawn on top, so it runs all the way round. */
-html body:not(#zz):not(#zz):not(#zz) :is(#home,#community,#settings,#stories,#art,#admin) .pnl{position:relative}
-html body:not(#zz):not(#zz):not(#zz) :is(#home,#community,#settings,#stories,#art,#admin) .pnl::after{content:"";position:absolute;inset:0;z-index:1;border-radius:10px;box-shadow:var(--frame);pointer-events:none}
-html body:not(#zz):not(#zz):not(#zz) #community #collaborationForums{padding-top:0!important}
