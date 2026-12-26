@@ -1,0 +1,29 @@
+name: Turn off admin access to private stories once
+# The owner asked for this on 26 December 2026. Runs once, when this file is pushed, and is removed again right after.
+# It takes away one access rule, "admin all stories", and nothing else.
+on:
+  push:
+    branches: [claude/project-thread-vt3xg9]
+    paths: [.github/workflows/admin-access-once.yml]
+permissions: {}
+jobs:
+  set:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      API: https://api.supabase.com/v1/projects/zneearpfdxhtongxzynd/database/query
+    steps:
+      - name: Show the rules, take the one away, show them again
+        run: |
+          set -euo pipefail
+          q() { jq -nc --arg q "$1" '{query: $q}' | curl -fsS -X POST -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'content-type: application/json' -d @- "$API"; }
+          rules() { q "select policyname, cmd, permissive, qual, with_check from pg_policies where schemaname = 'public' and tablename = 'stories' order by 1"; }
+          before=$(rules); jq . <<<"$before"
+          # Authors must keep their own way in, for reading and for saving, or nothing is changed.
+          for cmd in SELECT INSERT UPDATE; do
+            jq -e --arg c "$cmd" 'any(.[]; .policyname != "admin all stories" and (.cmd == $c or .cmd == "ALL") and (((.qual // "") + (.with_check // "")) | test("auth.uid")))' <<<"$before"
+          done
+          q 'drop policy if exists "admin all stories" on public.stories;'
+          after=$(rules); jq . <<<"$after"
+          jq -e --argjson b "$before" '. == ($b | map(select(.policyname != "admin all stories")))' <<<"$after"
