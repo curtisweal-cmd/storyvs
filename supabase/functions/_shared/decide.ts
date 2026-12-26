@@ -36,9 +36,16 @@ const object = (value: unknown) => (value && typeof value === "object" && !Array
 const count = (text: string) => (text.trim() ? text.trim().split(/\s+/).length : 0);
 const chapters = (numbers: number[]) => numbers.length === 1 ? `Chapter ${numbers[0]}` : `Chapters ${numbers.slice(0, -1).join(", ")} and ${numbers[numbers.length - 1]}`;
 
-/** The highest chapter number that heads a part of this text. */
-function lastChapterIn(body: string): number {
-  return [...body.matchAll(/^[ \t#*—–-]*(?:Chapter\s+(\d+)|(\d+)\s*[—–-])/gim)].reduce((most, m) => Math.max(most, Number(m[1] || m[2]) || 0), 0);
+/**
+ * How many chapters a book has. A heading may stand on its own line, or run on after the last sentence as it does in
+ * text that was pasted in. A chapter with a number lower than the one before it was numbered wrongly, and is the next one.
+ */
+export function lastChapterIn(body: string): number {
+  const own = [...body.matchAll(/^[ \t#*—–-]*(?:Chapter\s+(\d+)|(\d+)\s*[—–-])/gim)];
+  const runOn = [...body.matchAll(/[.!?…]["'”’)]*[ \t]+(?:[Cc]hapter|CHAPTER)[ \t]+(\d+)[ \t]*(?=$|[\p{Lu}“"])/gmu)];
+  const found = [...own, ...runOn].map((match) => ({ at: match.index ?? 0, number: Number(match[1] || match[2]) || 0 }))
+    .filter((heading) => heading.number > 0).sort((a, b) => a.at - b.at);
+  return found.reduce((last, heading) => heading.number < last ? last + 1 : heading.number, 0);
 }
 
 /** A chapter as it goes into the story: its own title line and the bots' repair marks are taken out, because the heading is put on here. */
