@@ -50,3 +50,5 @@ html body.ws-zoomed .writer-float-menu{max-height:calc(var(--vh)/var(--e) - 16px
 html body.ws-zoomed:not(.ws-kb) .writer-float-menu{max-height:calc(var(--vh)/var(--e)*.55)!important}
 html body.ws-zoomed .find-bar{top:calc(var(--vt)/var(--e) + 8px)}
 html body.ws-zoomed .as-bubble{right:auto;left:calc((var(--vl) + var(--vw))/var(--e) - 70px);bottom:calc(var(--vb)/var(--e) + 90px)}
+/* Computers: find and replace sits over the page, below the bar at the top and beside the story tools. */
+@media(min-width:1000px){.find-bar{top:86px;left:auto;right:30px;width:560px;margin:0}}

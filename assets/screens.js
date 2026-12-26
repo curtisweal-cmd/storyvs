@@ -64,7 +64,9 @@ function streak(){
 }
 /* ---- Collaboration Hub ---- */
 // The forum buttons sit on the hub itself. Join opens the co-writing forum, where people say what help they need.
-function openForums(join){
+async function openForums(join){
+ // Tapped before the forums arrived: wait for them, then open it if the hub is still showing.
+ if(join&&!collaborationForums.length){await loadCollaboration();if(!$('community').classList.contains('active')||$('community').dataset.view!=='home')return}
  const f=join&&collaborationForums.find(x=>x.slug==='co-writing');if(f){openForum(f.id);return}
  if($('community').dataset.view!=='home')showView('community','home');$('forumButtons').scrollIntoView({block:'start'});
 }
