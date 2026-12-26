@@ -824,7 +824,7 @@ ${contentLimits(pick.audience)}`;
           400,
         );
         const planDraft = await parseJsonWithRepair(planResult.text, "story-bot:plan", rest);
-        return await savePlanStep({ plan_draft: planDraft, plan_attempt: 1, plan_writer: planResult.bot });
+        return await savePlanStep({ plan_draft: planDraft, plan_attempt: 1, plan_writer: planResult.bot, short_plans: savedState.short_plans });
         }
         const rawPlan = savedState.plan_draft as Record<string, unknown>;
         const planAttempt = Number(savedState.plan_attempt || 1);
@@ -835,7 +835,11 @@ ${contentLimits(pick.audience)}`;
         if (!lastReview) {
           const rawChapters = (Array.isArray(rawPlan.chapters) ? rawPlan.chapters as ChapterOutline[] : []).slice(0, CHAPTERS_PER_BATCH);
           if (rawChapters.length < CHAPTERS_PER_BATCH) {
-            await savePlanStep({}); // The next try starts from a fresh plan, not this one.
+            // The next try starts from a fresh plan, not this one. Ask again before giving up.
+            const shortPlans = Number(savedState.short_plans || 0) + 1;
+            const again = shortPlans < 3;
+            const saved = await savePlanStep({ short_plans: again ? shortPlans : 0 });
+            if (again) return saved;
             throw new Error(`Planner returned ${rawChapters.length} chapter outlines; expected ${CHAPTERS_PER_BATCH}.`);
           }
 
@@ -1071,7 +1075,7 @@ ${existingBody.slice(-memory)}
 </manuscript>
 Return ONLY JSON with: chapters (${objectWord(CHAPTERS_PER_BATCH)} with number, title, goal and beats), continuity (one text: who is where, injuries, objects, secrets and who knows them, promises and unresolved threads)${cast.length ? "" : ", characters (array of everyone who matters so far, taken from the manuscript, with name, role, wants, fears and speech)"}.${planLimit(500, CHAPTERS_PER_BATCH)}
 Each chapter must have a distinct purpose, escalate cause-and-effect and avoid repeating earlier scenes.${longBatchPlan(CHAPTERS_PER_BATCH)}${pick.finish ? endingPlan(CHAPTERS_PER_BATCH) : ""}
-Do not change the established title, genre, premise, characters, point of view, tense, audience or book length.`;
+Do not change the established title, genre, premise, characters, point of view, tense, audience or book length.${Number(workingState.short_plans) ? `\nYour last plan did not have the right number of chapters. Count them: exactly ${CHAPTERS_PER_BATCH}, number ${startNumber} to ${endNumber}.` : ""}`;
       const generated = await generate(
         { system: PLANNER_SYSTEM, prompt: continuationPrompt(12000), longPrompt: continuationPrompt(LONG_MEMORY), maxTokens: planRoom(3000, CHAPTERS_PER_BATCH), temperature: 0.75, lead, paidLead, rest, waitForPaid: true, gemini: "first", ...PROSE_TIME },
         `story-bot:${bot}:continuation-plan`,
@@ -1092,8 +1096,11 @@ Do not change the established title, genre, premise, characters, point of view, 
       const nextChapters = (Array.isArray(continuationPlan.chapters) ? continuationPlan.chapters as ChapterOutline[] : [])
         .slice(0, CHAPTERS_PER_BATCH).map((chapter, index) => ({ ...chapter, number: startNumber + index }));
       if (nextChapters.length !== CHAPTERS_PER_BATCH) {
-        // The next try starts from a fresh plan, not this one.
-        await saveCheckpoint({ ...workingState, stage: "continuation_plan_generate" }, {});
+        // The next try starts from a fresh plan, not this one. A short plan happens now and then, so ask again before giving up.
+        const shortPlans = Number(workingState.short_plans || 0) + 1;
+        const again = shortPlans < 3;
+        const saved = await saveCheckpoint({ ...workingState, stage: "continuation_plan_generate", short_plans: again ? shortPlans : 0 }, { stage: "continuation_plan_generate" });
+        if (again) return saved;
         throw new Error(`Continuation planner returned ${nextChapters.length} outlines; expected ${CHAPTERS_PER_BATCH}.`);
       }
       const nextContinuity = plainText(continuationPlan.continuity) || continuity || plainText(context.plotPoints);
