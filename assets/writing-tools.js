@@ -34,7 +34,7 @@ function aiReady(){
 }
 function aiBusy(text,canStop){
  aiWorking=!!text;$('aiBusy').hidden=!text;$('aiBusyText').textContent=text||'';$('aiBusyStop').hidden=!canStop;if(!text)aiStop=false;
- document.querySelectorAll('.ai-row button:not(.ai-play,.wa-more,[data-ws-open]),.assistant-action,#chatGo,.chat-log .change .btn:not([data-used])').forEach(b=>{b.disabled=!!text});
+ document.querySelectorAll('.ai-row button:not(.ai-play,[data-ws-open]),.assistant-action,#chatGo,.chat-log .change .btn:not([data-used])').forEach(b=>{b.disabled=!!text});
 }
 async function askAI({ask,about,...body}){
  // The server reads the plan with every request, so what the author asked for travels at the top of it.

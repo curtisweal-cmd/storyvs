@@ -108,18 +108,15 @@ function formatText(mark){
   :mark==='__'?t.replace(/__/g,''):t.replace(/\*+/g,m=>'*'.repeat(Math.max(0,m.length-(mark==='**'?(m.length>1?2:0):m.length%2))));
  replaceRange(a,b,out,a,a+out.length);
 }
-// Where the typing place is on the part of the page that shows. A copy of the text in the same box says how far down it is.
-function caretPlace(){
- const ta=$('storyBody');
+// Is the typing place on the part of the page that shows? A copy of the text in the same box says how far down it is.
+function caretInView(){
+ const ta=$('storyBody');if(document.activeElement!==ta)return false;
  const css=getComputedStyle(ta),copy=document.createElement('div');
  for(const k of ['boxSizing','fontFamily','fontSize','fontWeight','fontStyle','lineHeight','letterSpacing','textIndent','textAlign','paddingTop','paddingRight','paddingLeft'])copy.style[k]=css[k];
  copy.style.cssText+=';position:absolute;visibility:hidden;left:0;top:0;white-space:pre-wrap;overflow-wrap:break-word;width:'+ta.clientWidth+'px';
  copy.textContent=ta.value.slice(0,ta.selectionStart);const mark=copy.appendChild(document.createElement('span'));mark.textContent='|';
- document.body.append(copy);const y=mark.offsetTop-ta.scrollTop,line=mark.offsetHeight;copy.remove();return {y,line};
-}
-function caretInView(){
- const ta=$('storyBody');if(document.activeElement!==ta)return false;
- const {y,line}=caretPlace();return y>-line&&y<ta.clientHeight;
+ document.body.append(copy);const y=mark.offsetTop-ta.scrollTop,line=mark.offsetHeight;copy.remove();
+ return y>-line&&y<ta.clientHeight;
 }
 function listText(){
  // Never add a dot to a part of the story that can't be seen.
@@ -129,8 +126,7 @@ function listText(){
  const out=L.map(x=>on?x.replace(/^• /,''):x.trim()||L.length===1?'• '+x:x).join('\n');replaceRange(a,b,out,a+out.length,a+out.length);
  showToast(on?'The list dots are off.':'List dots added. Tap again to take them off.');
 }
-// The Writing page lines up on the left unless the writer asks for both sides. The printed book keeps its own choice.
-const alignBox=()=>$('formatScreenAlignment');
+const alignBox=()=>$($('formatLayout').value==='Printed book'?'formatPrintAlignment':'formatScreenAlignment');
 function alignText(){const s=alignBox();s.value=s.value==='Justified'?'Left':'Justified';s.dispatchEvent(new Event('change',{bubbles:true}));showAlign();showToast(s.value==='Justified'?'Page lined up on both sides.':'Page lined up on the left.')}
 function showAlign(){const j=alignBox().value==='Justified';$('fmAlign').setAttribute('aria-pressed',String(j));$('fmAlign').querySelector('path').setAttribute('d',j?'M3 5h18M3 10h18M3 15h18M3 20h18':'M3 5h18M3 10h11M3 15h18M3 20h8');$('storyBody').style.textAlign=j?'justify':'left'}
 $('formatLayout').addEventListener('change',showAlign);
