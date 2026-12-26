@@ -2085,7 +2085,7 @@ function renderCollaborationPosts(){
  $('forumPosts').innerHTML=collaborationPosts.map(p=>{
   const comments=collaborationComments.filter(c=>String(c.post_id)===String(p.id));
   const own=me&&p.user_id===me.id;
-  return '<article class="collab-post"><div class="toolbar" style="justify-content:space-between"><span class="pill">'+(p.post_type==='note'?'Collaboration note':'Discussion')+'</span><span class="small">'+escapeHtml(new Date(p.created_at).toLocaleString())+'</span></div><h4>'+escapeHtml(p.title)+'</h4><p class="collab-body">'+escapeHtml(p.body).replace(/\n/g,'<br>')+'</p><div class="small">By '+escapeHtml(p.author||'A creator')+'</div>'+(own?'<button type="button" class="btn ghost" onclick="editCollaborationPost('+Number(p.id)+')">Edit my post</button> <button type="button" class="btn ghost" onclick="deleteCollaborationPost('+Number(p.id)+')">Delete my post</button>':'')+'<div class="collab-comments"><strong>Comments ('+comments.length+')</strong>'+(comments.length?comments.map(c=>'<div class="collab-comment"><p>'+escapeHtml(c.body).replace(/\n/g,'<br>')+'</p><span class="small">'+escapeHtml(c.author||'A creator')+' · '+escapeHtml(new Date(c.created_at).toLocaleString())+'</span>'+(me&&c.user_id===me.id?'<div><button type="button" class="btn ghost" onclick="deleteCollaborationComment('+Number(c.id)+')">Delete my comment</button></div>':'')+'</div>').join(''):'<p class="small">No comments yet.</p>')+'<textarea class="field" id="collabComment_'+p.id+'" rows="2" maxlength="4000" placeholder="Add a comment…">'+escapeHtml(typedComments[p.id]||'')+'</textarea><button type="button" class="btn secondary" onclick="addCollaborationComment('+Number(p.id)+')">Post comment</button></div></article>'
+  return '<article class="collab-post"><div class="toolbar" style="justify-content:space-between"><span class="pill">'+(p.post_type==='note'?'Collaboration note':'Discussion')+'</span><span class="small">'+escapeHtml(new Date(p.created_at).toLocaleString())+'</span></div><h4>'+escapeHtml(p.title)+'</h4><p class="collab-body">'+escapeHtml(p.body).replace(/\n/g,'<br>')+'</p><div class="small">By '+escapeHtml(p.author||'A creator')+'</div>'+(own?'<button type="button" class="btn ghost" onclick="editCollaborationPost('+Number(p.id)+')">Edit my post</button> <button type="button" class="btn ghost" onclick="deleteCollaborationPost('+Number(p.id)+')">Delete my post</button>':isAdmin?'<button type="button" class="btn ghost" onclick="deleteCollaborationPost('+Number(p.id)+',true)">Remove this post</button>':'')+'<div class="collab-comments"><strong>Comments ('+comments.length+')</strong>'+(comments.length?comments.map(c=>'<div class="collab-comment"><p>'+escapeHtml(c.body).replace(/\n/g,'<br>')+'</p><span class="small">'+escapeHtml(c.author||'A creator')+' · '+escapeHtml(new Date(c.created_at).toLocaleString())+'</span>'+(me&&c.user_id===me.id?'<div><button type="button" class="btn ghost" onclick="deleteCollaborationComment('+Number(c.id)+')">Delete my comment</button></div>':isAdmin?'<div><button type="button" class="btn ghost" onclick="deleteCollaborationComment('+Number(c.id)+',true)">Remove this comment</button></div>':'')+'</div>').join(''):'<p class="small">No comments yet.</p>')+'<textarea class="field" id="collabComment_'+p.id+'" rows="2" maxlength="4000" placeholder="Add a comment…">'+escapeHtml(typedComments[p.id]||'')+'</textarea><button type="button" class="btn secondary" onclick="addCollaborationComment('+Number(p.id)+')">Post comment</button></div></article>'
  }).join('');
 }
 async function createCollaborationPost(){
@@ -2118,12 +2118,14 @@ async function addCollaborationComment(postId){
  }catch(e){showToast('Could not save your comment: '+(e?.message||'Check your connection and try again.'))}
  finally{commentSending=false}
 }
-async function deleteCollaborationComment(id){
- if(!sb||!me||!await askYes('Delete your comment?','This can’t be undone.','Yes, delete it'))return;
+// asOwner: the owner of Storyvs removing someone else's words. The database checks it too.
+async function deleteCollaborationComment(id,asOwner=false){
+ if(!sb||!me||!await askYes(asOwner?'Remove this comment?':'Delete your comment?',asOwner?'Someone else wrote it. This can’t be undone.':'This can’t be undone.',asOwner?'Yes, remove it':'Yes, delete it'))return;
  try{
-  const {error}=await sb.from('collaboration_comments').delete().eq('id',id).eq('user_id',me.id);
+  let q=sb.from('collaboration_comments').delete().eq('id',id);if(!asOwner)q=q.eq('user_id',me.id);
+  const {data,error}=await q.select('id');
   if(error)throw error;
-  await loadCollaborationPosts();showToast('Comment deleted.');
+  await loadCollaborationPosts();showToast(data?.length?(asOwner?'Comment removed.':'Comment deleted.'):'Nothing was removed. It may already be gone.');
  }catch(e){showToast('Could not delete your comment: '+(e?.message||'Check your connection and try again.'))}
 }
 // Stays open until it is saved or cancelled, so a slip of the thumb or a lost connection doesn't lose the changes.
@@ -2147,13 +2149,14 @@ function editCollaborationPost(postId){
   }catch(e){showToast('Could not save your changes: '+(e?.message||'Check your connection and try again.'));save.disabled=false;save.textContent='Save changes'}
  };
 }
-async function deleteCollaborationPost(postId){
+async function deleteCollaborationPost(postId,asOwner=false){
  if(!sb){showToast('The secure community connection is unavailable. Refresh Storyvs and try again.');return}
- if(!me||!await askYes('Delete your post?','Its comments go too.','Yes, delete it'))return;
+ if(!me||!await askYes(asOwner?'Remove this post?':'Delete your post?',asOwner?'Someone else wrote it. Its comments go too, and this can’t be undone.':'Its comments go too.',asOwner?'Yes, remove it':'Yes, delete it'))return;
  try{
-  const {error}=await sb.from('collaboration_posts').delete().eq('id',postId).eq('user_id',me.id);
+  let q=sb.from('collaboration_posts').delete().eq('id',postId);if(!asOwner)q=q.eq('user_id',me.id);
+  const {data,error}=await q.select('id');
   if(error)throw error;
-  await loadCollaborationPosts();showToast('Post deleted.');
+  await loadCollaborationPosts();showToast(data?.length?(asOwner?'Post removed.':'Post deleted.'):'Nothing was removed. It may already be gone.');
  }catch(e){showToast('Could not delete your post: '+(e?.message||'Check your connection and try again.'))}
 }
 async function refreshCommunity(){
