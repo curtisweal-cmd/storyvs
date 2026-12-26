@@ -87,17 +87,17 @@
   }
 
   /* Which story: the server says which ones a bot can add to, and which batches stopped part way. */
-  let books = [], unfinished = [], server = "loading", asked = 0;
+  let books = [], unfinished = [], server = "loading", asked = 0, canFinish = false;
   window.loadBotBooks = async function () {
     if (typeof isAdmin === "undefined" || !isAdmin) return;
     const turn = ++asked, r = await botCall({ action: "books" });
     if (turn !== asked) return;
-    if (Array.isArray(r.data?.books)) { books = r.data.books; unfinished = r.data.unfinished || []; server = "ready"; }
+    if (Array.isArray(r.data?.books)) { books = r.data.books; unfinished = r.data.unfinished || []; canFinish = r.data.can_finish === true; server = "ready"; }
     else server = r.status === 400 ? "old" : r.status === 401 ? "signin" : "down";
-    keepDirection(); render();
+    keepDirection(); render(); renderUnfinished();
     loadTeam();
   };
-  window.renderBotWheel = () => { keepDirection(); render(); };
+  window.renderBotWheel = () => { keepDirection(); render(); renderUnfinished(); };
   const mineToWrite = () => books.filter((b) => !b.bot || b.bot === bot);
   function story() {
     const list = mineToWrite(), saved = read("sv_wheel_story_" + bot, null);
@@ -267,6 +267,53 @@
     render();
     await started;
   }
+
+  /* Finish this story: every story with no ending yet, and one button that has the bots write on to a proper one. */
+  const LONG_ENOUGH = 12; // The bots plan a book of about 12 chapters.
+  const toTheEnd = (b) => Math.min(10, Math.max(3, LONG_ENOUGH - (Number(b.chapters) || 1)));
+  // Chapters that wait for a yes or no would clash with new ones, because both follow the same last page.
+  const inTheWay = (b) => (window.botBooksToRead?.() || []).find((x) => x.story_id === b.story_id && (x.running || (x.unfinished !== false && x.chapters.some((c) => !c.turned_down))));
+  function renderUnfinished() {
+    const host = $("botFinishBox"), list = $("botFinishList");
+    if (!host || !list) return;
+    const open = books.filter((b) => !b.ended), ended = books.filter((b) => b.ended);
+    host.hidden = !canFinish || !books.length;
+    if (host.hidden) return;
+    $("botFinishCount").textContent = open.length ? "(" + open.length + ")" : "";
+    const size = (b) => (b.chapters ? plural(b.chapters) + " · " : "") + Number(b.words).toLocaleString() + " words";
+    list.innerHTML = (open.length ? open.map((b) => {
+      const block = inTheWay(b), n = block ? block.chapters.filter((c) => !c.turned_down).length : 0;
+      return `<div class="bot-finish"><b>${esc(b.title)}</b> <span class="bot-unfinished">Unfinished</span><p class="small">${size(b)}</p>
+        ${block ? `<p class="small">${block.running ? "The bots are writing on this now." : "First approve or turn down the " + plural(n) + " waiting on the page. Then the bots can finish it."}</p>`
+          : `<button type="button" class="btn" data-finish="${Number(b.story_id)}">Finish this story</button>`}</div>`;
+    }).join("") : '<p class="small">Every story here has an ending.</p>')
+      + (ended.length ? `<p class="small"><b>Finished:</b> ${ended.map((b) => esc(b.title)).join(", ")}</p>` : "");
+  }
+  async function finishStory(id) {
+    const b = books.find((x) => x.story_id === id);
+    if (!b) return;
+    if (typeof botRunning !== "undefined" && botRunning) { showToast("A bot is writing now. Let it finish, or pause it first."); return; }
+    if (inTheWay(b)) { renderUnfinished(); showToast("Decide on this story's waiting chapters first."); return; }
+    if (b.bot && b.bot !== bot || !b.bot) {
+      keepDirection();
+      bot = b.bot || (/romance/i.test(b.genre) ? "romance" : "dark-fantasy");
+      write("sv_wheel_bot", bot); choices = loadChoices();
+    }
+    const n = toTheEnd(b), p = plan(), left = leftOver().find((u) => u.bot === bot);
+    const yes = await askYes("Finish " + b.title + "?",
+      `${LEADS.find(([x]) => x === p.lead)[1]} writes ${plural(n)}, and the last one ends the story. Every chapter waits for your yes. Nothing is published. It stays inside $1 a day, so it may take a few days.`
+      + (left ? ` This bot also has a stopped batch for ${left.title}. That one stays here to read, but the bot stops working on it.` : ""), "Yes, finish it", "Not yet");
+    if (!yes) return;
+    asking = false;
+    write("sv_wheel_story_" + bot, String(b.story_id));
+    const flat = {};
+    for (const [k, v] of Object.entries(choices)) flat[k] = Array.isArray(v) ? v.join(", ") : v;
+    const started = runBotBatch(bot, { direction: "", choices: flat }, { ...p, chapters: n, story_id: b.story_id, finish: true }, left?.run_id);
+    render();
+    $("botRunBox").open = true; $("botRunStatus").scrollIntoView({ block: "center", behavior: "smooth" });
+    await started;
+  }
+  document.addEventListener("click", (e) => { const t = e.target.closest?.("[data-finish]"); if (t) finishStory(Number(t.dataset.finish)); });
 
   /* The writing bots: who is writing, trying one out, dropping one, and what the checkers said in the last 30 days. */
   // The box with the try-out buttons is off the page. Curt asked for that on 25 December 2026. Say true here to bring it back.

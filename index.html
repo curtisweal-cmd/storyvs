@@ -284,7 +284,7 @@ h1,h2,h3,h4{font-weight:600}
 <link rel="stylesheet" href="./assets/look.css?v=23">
 <link rel="stylesheet" href="./assets/hub.css?v=2">
 <link rel="stylesheet" href="./assets/magic.css?v=2">
-<link rel="stylesheet" href="./assets/bots-account.css?v=7">
+<link rel="stylesheet" href="./assets/bots-account.css?v=8">
 <link rel="stylesheet" href="./assets/game.css?v=3">
 <link rel="stylesheet" href="./assets/crisp.css?v=4">
 <link rel="stylesheet" href="./assets/desktop.css?v=4">
@@ -442,7 +442,7 @@ h1,h2,h3,h4{font-weight:600}
 <div class="ws-status"><div class="save-status" id="bpStatus" role="status"></div></div>
 <div class="dock" id="bpDock"><div class="fmt" role="toolbar" aria-label="Chapters"><button type="button" id="bpPrev" aria-label="Previous chapter"><svg class="ic l" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" id="bpBooks">Books</button><button type="button" id="bpEdit">Edit</button><button type="button" id="bpTurnDown">Turn down</button><button type="button" id="bpNext" aria-label="Next chapter"><svg class="ic l" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
 <div class="ai-row"><button type="button" class="ai-play" id="bpPlay" data-ic="play" aria-label="Read this chapter aloud">Play</button><button type="button" id="bpApprove"><svg class="ic l" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.500l5.500 5.500L20 6.500"/></svg>Approve</button><button type="button" id="bpWrite" data-ic="pencil" aria-label="Have a bot write">Write</button><button type="button" id="bpAssistant" aria-label="Storyvs Assistant"><svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 3l1.900 5.600L17.500 10.500l-5.600 1.900L10 18l-1.900-5.600L2.500 10.500l5.600-1.900zM18.500 13.500l1 2.500 2.500 1-2.500 1-1 2.500-1-2.500-2.500-1 2.500-1z"/></svg>Assistant</button><button type="button" id="bpOptions" aria-label="Bot options"><svg class="ic l" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5"/></svg>Options</button></div></div>
-<div class="ws-tabs"><button type="button" aria-label="Open the bot tools" onclick="botPage.tools('botRunBox')"><span>Bots</span></button></div>
+<div class="ws-tabs"><button type="button" aria-label="Open the bot tools" onclick="botPage.tools('bpDrawer')"><span>Bots</span></button></div>
 <div class="ws-shade" id="bpShade" hidden onclick="botPage.tools()"></div>
 <aside class="ws-drawer" id="bpDrawer" role="dialog" aria-label="Bot tools" inert><div class="ws-dhead"><div><b>Bot tools</b><span>Only you can see this</span></div><button type="button" class="ws-link" onclick="botPage.tools()">Close</button></div><div class="ws-dbody">
 <div id="liveDoor" hidden><h3>Live writing</h3><p id="liveDoorNote"></p><button type="button" class="btn" onclick="go('live')">Open live writing</button></div>
@@ -450,6 +450,7 @@ h1,h2,h3,h4{font-weight:600}
   <p class="small" id="botReadStatus" role="status">Tap a book, then tap a chapter to read it. Reading changes nothing: nothing is approved until you tap Approve.</p>
   <div id="botReadList"></div>
 </details>
+<details class="profilebox fold" id="botFinishBox" open hidden><summary>Unfinished stories <span class="small" id="botFinishCount"></span></summary><p class="small">These have no ending yet. Tap Finish this story and the bots write on to a proper ending.</p><div id="botFinishList"></div></details>
 <details class="profilebox fold" id="botRunBox" open><summary>Have a bot write</summary><p class="small">It writes on the server, so you can close the app and come back. Allow about 10 minutes a chapter. Nothing changes in your story until you approve.</p><p class="small" id="botRunStatus" role="status"></p><button type="button" class="btn ghost" id="botRunStop" style="display:none" onclick="botRunStopped=true;this.textContent='Stopping…'">Pause</button><div id="botWheelHost"></div></details>
 <details class="profilebox fold" id="botTeamFold" hidden><summary>The writing bots</summary><div id="botTeamBox" hidden></div></details>
 <details class="profilebox fold" id="botApprovalsBox" style="display:none"><summary>Approve and edit <span class="small" id="botApprovalCount"></span></summary>
@@ -2170,7 +2171,7 @@ async function watchBot(bot,start){
  botRunning=true;botRunStopped=false;window.renderBotWheel?.();stop.style.display='';stop.textContent='Pause';
  let note='',idle=0,kicks=0,last='';
  const kick=async chained=>{
-  const first={...body,background:true,chained,...(!chained?{wheel:run.wheel,story_id:run.story_id,new_book:run.new_book===true,chapters:run.chapters,words:run.words,genre:run.genre,audience:run.audience,lead:run.lead}:{})};
+  const first={...body,background:true,chained,...(!chained?{wheel:run.wheel,story_id:run.story_id,new_book:run.new_book===true,chapters:run.chapters,words:run.words,genre:run.genre,audience:run.audience,lead:run.lead,finish:run.finish===true}:{})};
   let r=await botCall(first);
   // The server was busy or the signal dropped: keep trying for about two minutes.
   for(let n=0;n<14&&!r.data&&(!r.status||r.status>=500)&&!botRunStopped;n++){out.textContent='Starting the '+name+' bot. The server is busy, trying again…';await wait(Math.min(botRetryWait,9000));r=await botCall(first)}
@@ -2597,8 +2598,8 @@ function addSimpleAutosaveStatus(){
 <script src="./assets/look.js?v=10"></script>
 <script src="./assets/recovery.js?v=3"></script>
 <script src="./assets/covers.js?v=3"></script>
-<script src="./assets/bot-approvals.js?v=14"></script>
-<script src="./assets/bot-wheel.js?v=10"></script>
+<script src="./assets/bot-approvals.js?v=15"></script>
+<script src="./assets/bot-wheel.js?v=11"></script>
 <script src="./assets/bot-actions.js?v=1"></script>
 <script src="./assets/bot-page.js?v=1"></script>
 <script src="./assets/hub.js?v=2"></script>

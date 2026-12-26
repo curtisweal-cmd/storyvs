@@ -30,7 +30,7 @@ import {
 import { isPaidWriter, PAID_WRITERS } from "../_shared/cloudflare.ts";
 import { applyEdits, CHAPTER_TARGET, CRAFT_GUIDE, EDIT_FORMAT, PLAN_GUIDE, withoutEditMarks, withoutTitle } from "../_shared/craft.ts";
 import { FIRST_WRITER, LAST_WRITERS, botLabel, isWriter, team, WRITERS } from "../_shared/writers.ts";
-import { decideChapters, isApprovalRecord } from "../_shared/decide.ts";
+import { decideChapters, FINISHED_BOOK, isApprovalRecord } from "../_shared/decide.ts";
 import { seriesNote } from "../_shared/series.ts";
 import { getConfig } from "../_shared/config/chapterLengthConfig.ts";
 import chapterLengthConfig from "../_shared/config/chapter-length.config.json" with { type: "json" };
@@ -92,12 +92,17 @@ const NUMBER_WORDS = ["", "one", "two", "three", "four", "five", "six", "seven",
 const chapterWord = (size: number) => `${NUMBER_WORDS[size]} chapter${size === 1 ? "" : "s"}`;
 const objectWord = (size: number) => `${NUMBER_WORDS[size]} object${size === 1 ? "" : "s"}`;
 /** Room for a plan. Each chapter outline takes a few hundred tokens. */
-const planRoom = (base: number, size: number) => base + Math.max(0, size - 3) * 400;
+const planRoom = (base: number, size: number) => base + 1500 + Math.max(0, size - 3) * 300;
+/** On 25 December 2026 a DeepSeek plan ran past its room and was cut off, and the step had no time left to try again. */
+const planLimit = (base: number, size: number) => ` Keep the whole reply under ${base + size * 120} words: short, exact sentences, and nothing said twice.`;
 /** What a paid writer reads of the book so far: about ten chapters. The free bots only have room for the last part. */
 const LONG_MEMORY = 150000;
 /** Many chapters are written before the owner reads any, so the plan has to stop them blurring together. */
 const longBatchPlan = (size: number) => size > 5
   ? `\nThis is a run of ${size} chapters written in one go. Give each one its own main event, place or problem that no other chapter repeats. In each goal, say what is different for the people in it by the end. Let threads opened early pay off later in the run. Do not rush: leave the biggest turn for the last two chapters.` : "";
+/** "Finish this story": the batch is the book's last one. */
+const endingPlan = (size: number) => `\nTHIS IS THE END OF THE BOOK. ${size === 1 ? "This chapter" : `These ${chapterWord(size)}`} must bring the whole story to a proper close. Settle the main conflict through the main character's own choice and at a real cost. Pay off or answer every open thread that matters, and open no new ones that cannot be closed here. ${size === 1 ? "It" : "The last chapter"} ends the story for good: no cliffhanger, no "to be continued" and no set-up for a sequel. List the open threads in the continuity, with the chapter that closes each one.`;
+const ENDING_GOAL = " THIS IS THE LAST CHAPTER OF THE BOOK. It must settle the main conflict, close the open threads and end the story for good. A satisfying final ending replaces any pull towards a next chapter: judge and write it as an ending, with no cliffhanger.";
 // Chapter length comes from the shared config, never from numbers in this file. The bot may aim,
 // ask for a repair and warn. It never trims a chapter and never fails a batch because of length.
 const BOT_LENGTH = getConfig(chapterLengthConfig).bot_production;
@@ -152,6 +157,8 @@ function afterRepair(draft: string, draftWriter: string, reply: { text: string; 
 type OwnerPick = {
   story_id: number | null; new_book: boolean; wheel: WheelSettings | null;
   chapters: number; words: number; genre: string; audience: StoryContext["audience"]; lead: string;
+  /** The last chapter of this batch ends the book. */
+  finish: boolean;
 };
 function cleanPick(raw: Record<string, unknown>): OwnerPick {
   const id = Number(raw.story_id);
@@ -165,6 +172,7 @@ function cleanPick(raw: Record<string, unknown>): OwnerPick {
     genre: String(raw.genre || "").replace(/[^\p{L} '&/-]/gu, "").trim().slice(0, 40),
     audience: raw.audience === "Adult" || raw.audience === "Middle Grade" ? raw.audience : DEFAULT_FORMAT.audience,
     lead: isWriter(raw.lead) || isPaidWriter(raw.lead) ? raw.lead : "",
+    finish: story_id !== null && raw.finish === true,
   };
 }
 
@@ -205,17 +213,21 @@ async function ownerBooks(owner: string) {
     .order("updated_at", { ascending: false }).limit(200);
   if (error) throw new Error("Could not read your stories: " + error.message);
   const { data: novels, error: novelError } = await admin.from("novels")
-    .select("story_id,bot_id,updated_at").eq("user_id", owner).is("deleted_at", null)
+    .select("story_id,bot_id,updated_at,abandoned,status_detail").eq("user_id", owner).is("deleted_at", null)
     .order("updated_at", { ascending: false }).limit(200);
   if (novelError) throw new Error("Could not read the bots' books: " + novelError.message);
   const botFor = (id: unknown): BotId | null => {
     const found = (novels || []).find((novel: Record<string, unknown>) => String(novel.story_id) === String(id));
     return found ? (found.bot_id === DB_BOT.romance ? "romance" : "dark-fantasy") : null;
   };
+  // Reaching the planned length is not an ending. Only a book the bots were asked to finish says so.
+  const ended = (id: unknown) => (novels || []).some((novel: Record<string, unknown>) =>
+    String(novel.story_id) === String(id) && novel.abandoned === true && novel.status_detail === FINISHED_BOOK);
   const books = (rows || []).filter((row: Record<string, unknown>) => String(row.body || "").trim())
     .map((row: Record<string, unknown>) => ({
       story_id: Number(row.id), title: String(row.title || "Untitled"), genre: String(row.genre || ""),
       words: countWords(String(row.body)), bot: botFor(row.id), updated_at: row.updated_at,
+      chapters: chapterNumberFromBody(String(row.body)), ended: ended(row.id),
     }));
   const unfinished = [];
   for (const bot of Object.keys(DB_BOT) as BotId[]) {
@@ -235,7 +247,7 @@ async function ownerBooks(owner: string) {
       reason: latest.blocked_reason || null,
     });
   }
-  return { books, unfinished };
+  return { books, unfinished, can_finish: true };
 }
 
 const RECORD_DAYS = 30;
@@ -782,7 +794,7 @@ async function runStep(req: Request): Promise<Response> {
 
 The genre is ${bookGenre} and nothing else. The audience is ${pick.audience}: plan a story that suits those readers.
 
-Return ONLY JSON with: title, blurb, premise, setting, hero, conflict, characters (array of named characters with roles and wants), chapters (${objectWord(CHAPTERS_PER_BATCH)} with number, title, goal and beats), world, continuity, pov and tense.
+Return ONLY JSON with: title, blurb, premise, setting, hero, conflict, characters (array of named characters with roles and wants), chapters (${objectWord(CHAPTERS_PER_BATCH)} with number, title, goal and beats), world, continuity, pov and tense.${planLimit(900, CHAPTERS_PER_BATCH)}
 ${CHAPTERS_PER_BATCH === 1 ? "The chapter plan must have a clear purpose and leave a reason to read on." : `The ${CHAPTERS_PER_BATCH} chapter plans must escalate and have distinct purposes.${longBatchPlan(CHAPTERS_PER_BATCH)}`} Avoid recycled plots and titles.
 ${usedTitles.length ? "Do not reuse these titles: " + usedTitles.join("; ") : ""}
 ${wheelText}`;
@@ -901,7 +913,7 @@ ${JSON.stringify(plan, null, 2)}
 
 Revise the plan to address the review's specific problems. Make the dramatic question sharper, give the protagonist agency and a meaningful cost, make each chapter goal distinct and escalating, and make each character's role and want specific. Keep the same genre, POV, tense, audience, book length and chapter heading style shown in the canonical context. You may improve the title, premise, blurb, setting, cast and chapter outline, but do not contradict the canonical context.
 
-Return ONLY valid JSON with: title, blurb, premise, setting, hero, conflict, characters (array of named characters with roles and wants), chapters (${objectWord(CHAPTERS_PER_BATCH)} with number, title, goal and beats), world, continuity, pov, tense and audience.`;
+Return ONLY valid JSON with: title, blurb, premise, setting, hero, conflict, characters (array of named characters with roles and wants), chapters (${objectWord(CHAPTERS_PER_BATCH)} with number, title, goal and beats), world, continuity, pov, tense and audience.${planLimit(900, CHAPTERS_PER_BATCH)}`;
           const revised = await generate(
             { system: PLANNER_SYSTEM, prompt: revisionPrompt, maxTokens: planRoom(4000, CHAPTERS_PER_BATCH), temperature: 0.65, lead, paidLead, rest, waitForPaid: true, gemini: "first", ...PROSE_TIME },
             "story-bot:plan-revision",
@@ -1010,7 +1022,8 @@ Return ONLY valid JSON with: title, blurb, premise, setting, hero, conflict, cha
     const number = startNumber + chapterIndex;
     const outline = planChapters[chapterIndex] || {}; // The plan holds this batch's chapters only.
     const chapterTitle = String(outline.title || `Chapter ${number}`);
-    const goal = String(outline.goal || "Advance the central conflict and force a meaningful character choice.");
+    const endsBook = (index: number) => pick.finish && index === CHAPTERS_PER_BATCH - 1 ? ENDING_GOAL : "";
+    const goal = String(outline.goal || "Advance the central conflict and force a meaningful character choice.") + endsBook(chapterIndex);
     const beats = plainText(outline.beats);
     // The writer sees the beats of its own chapter only. Given all of them, it ran ahead and used up the next ones.
     const later = planChapters.slice(chapterIndex + 1).map((chapter, index) => `Chapter ${number + index + 1}: ${chapter.title || ""}`);
@@ -1043,8 +1056,8 @@ STORY SO FAR:
 <manuscript>
 ${existingBody.slice(-memory)}
 </manuscript>
-Return ONLY JSON with: chapters (${objectWord(CHAPTERS_PER_BATCH)} with number, title, goal and beats), continuity (one text: who is where, injuries, objects, secrets and who knows them, promises and unresolved threads)${cast.length ? "" : ", characters (array of everyone who matters so far, taken from the manuscript, with name, role, wants, fears and speech)"}.
-Each chapter must have a distinct purpose, escalate cause-and-effect and avoid repeating earlier scenes.${longBatchPlan(CHAPTERS_PER_BATCH)}
+Return ONLY JSON with: chapters (${objectWord(CHAPTERS_PER_BATCH)} with number, title, goal and beats), continuity (one text: who is where, injuries, objects, secrets and who knows them, promises and unresolved threads)${cast.length ? "" : ", characters (array of everyone who matters so far, taken from the manuscript, with name, role, wants, fears and speech)"}.${planLimit(500, CHAPTERS_PER_BATCH)}
+Each chapter must have a distinct purpose, escalate cause-and-effect and avoid repeating earlier scenes.${longBatchPlan(CHAPTERS_PER_BATCH)}${pick.finish ? endingPlan(CHAPTERS_PER_BATCH) : ""}
 Do not change the established title, genre, premise, characters, point of view, tense, audience or book length.`;
       const generated = await generate(
         { system: PLANNER_SYSTEM, prompt: continuationPrompt(12000), longPrompt: continuationPrompt(LONG_MEMORY), maxTokens: planRoom(3000, CHAPTERS_PER_BATCH), temperature: 0.75, lead, paidLead, rest, waitForPaid: true, gemini: "first", ...PROSE_TIME },
@@ -1084,6 +1097,7 @@ Do not change the established title, genre, premise, characters, point of view, 
         kind: "plan",
         bot,
         plan: candidatePlan,
+        ends_book: pick.finish,
         story_context: buildPromptContext(candidateContext),
       }, { writers: [String(workingState.plan_writer || "")] });
       const score = Number(review.score || 0);
@@ -1127,7 +1141,7 @@ ${JSON.stringify(review.findings || review.blocking || {}, null, 2)}
 CURRENT NEXT-CHAPTER PLAN:
 ${JSON.stringify(currentPlan, null, 2)}
 
-Revise ONLY the outlines of the next ${chapterWord(CHAPTERS_PER_BATCH)} and the continuity. Keep the established characters, premise, genre, POV, tense, audience and book length unchanged. Address the review findings directly. Make each chapter goal distinct, causal and escalating; preserve unresolved threads and do not repeat scenes from the existing manuscript. Return ONLY JSON with chapters (${objectWord(CHAPTERS_PER_BATCH)} with number, title, goal and beats) and continuity${cast.length ? "" : ", and keep the characters array as it is"}.`;
+Revise ONLY the outlines of the next ${chapterWord(CHAPTERS_PER_BATCH)} and the continuity. Keep the established characters, premise, genre, POV, tense, audience and book length unchanged. Address the review findings directly.${pick.finish ? endingPlan(CHAPTERS_PER_BATCH) : ""} Make each chapter goal distinct, causal and escalating; ${pick.finish ? "close" : "preserve"} unresolved threads and do not repeat scenes from the existing manuscript. Return ONLY JSON with chapters (${objectWord(CHAPTERS_PER_BATCH)} with number, title, goal and beats) and continuity${cast.length ? "" : ", and keep the characters array as it is"}.${planLimit(500, CHAPTERS_PER_BATCH)}`;
       const revised = await generate(
         { system: PLANNER_SYSTEM, prompt: revisionPrompt, maxTokens: planRoom(3000, CHAPTERS_PER_BATCH), temperature: 0.6, lead, paidLead, rest, waitForPaid: true, gemini: "first", ...PROSE_TIME },
         `story-bot:${bot}:continuation-plan-revision`,
@@ -1475,7 +1489,7 @@ ${EDIT_FORMAT}`;
         target_words: TARGET_WORDS,
         min_words: MIN_WORDS,
         title: target.title,
-        goal: String((planChapters[edit.index] || {}).goal || ""),
+        goal: String((planChapters[edit.index] || {}).goal || "") + endsBook(edit.index),
         continuity,
         prior: "",
         text: editText,
@@ -1599,8 +1613,10 @@ ${EDIT_FORMAT}`;
             blocking: directorBlocking,
           },
         },
-        planned_chapters: NOVEL_LENGTH_CHAPTERS,
-        finished: startNumber - 1 + written.length >= NOVEL_LENGTH_CHAPTERS,
+        // A batch that ends the book makes its last chapter the book's length. Approving that one marks the book as finished.
+        planned_chapters: pick.finish ? endNumber : NOVEL_LENGTH_CHAPTERS,
+        finished: startNumber - 1 + written.length >= (pick.finish ? endNumber : NOVEL_LENGTH_CHAPTERS),
+        ends_book: pick.finish,
       },
       locked_until: null,
       blocked_reason: null,

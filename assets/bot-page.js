@@ -161,7 +161,7 @@ window.botPage = (() => {
     const drawer = $("bpDrawer"), on = !!id;
     if (on === drawer.classList.contains("on") && !on) return;
     drawer.classList.toggle("on", on); drawer.inert = !on; $("bpShade").hidden = !on;
-    if (on) { const box = $(id); if (box?.tagName === "DETAILS") box.open = true; const body = drawer.querySelector(".ws-dbody"); body.scrollTop = box && id !== "botRunBox" ? box.offsetTop - body.offsetTop - 8 : 0; drawer.querySelector(".ws-link").focus({ preventScroll: true }); }
+    if (on) { const box = $(id); if (box?.tagName === "DETAILS") box.open = true; const body = drawer.querySelector(".ws-dbody"); body.scrollTop = box && box !== drawer ? box.offsetTop - body.offsetTop - 8 : 0; drawer.querySelector(".ws-link").focus({ preventScroll: true }); }
   }
   const refresh = () => window.loadBotApprovals();
 
@@ -192,7 +192,7 @@ window.botPage = (() => {
   $("bpPrev").addEventListener("click", () => step(-1)); $("bpNext").addEventListener("click", () => step(1)); $("bpBooks").addEventListener("click", list);
   $("bpEdit").addEventListener("click", () => (editing ? saveEdit() : run("edit"))); $("bpTurnDown").addEventListener("click", () => (editing ? cancelEdit() : run("turnDown")));
   $("bpPlay").addEventListener("click", () => run("play")); $("bpApprove").addEventListener("click", () => run("approve")); $("bpAssistant").addEventListener("click", () => run("assistant"));
-  $("bpWrite").addEventListener("click", () => tools("botRunBox")); $("bpOptions").addEventListener("click", () => tools("botRunBox"));
+  $("bpWrite").addEventListener("click", () => tools("botRunBox")); $("bpOptions").addEventListener("click", () => tools("bpDrawer"));
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") tools(); }); addEventListener("resize", hearAbove);
   render();
   return { refresh: render, open, list, tools, now, get editing() { return !!editing; } };
