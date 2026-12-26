@@ -120,6 +120,8 @@ const MIN_REPLY_CHARS = 2000;
 const WRITER_MAX_TOKENS = Math.max(4500, Math.ceil(MAX_WORDS * 1.6));
 /** Repairs per chapter. If it still does not pass, the best draft is kept, flagged, and the batch goes on. */
 const MAX_REWRITES = BOT_LENGTH.max_rewrite_attempts;
+/** Tries at one repair that ran out of time before a good draft is kept as it is. */
+const MAX_SLOW_REPAIRS = 4;
 /** A whole chapter takes the best free writer over a minute, so it gets most of a step (150 s) before another bot is asked. */
 // Real test chapters on 25 December 2026: DeepSeek and GLM wrote better first drafts than their third repairs. The small
 // checking bots move a mark by five points either way, and each round of their notes added padding. So a chapter by a
@@ -626,8 +628,12 @@ async function runStep(req: Request): Promise<Response> {
     const ASK_AT_LEAST = Math.max(MIN_WORDS, Math.round(TARGET_WORDS * 0.85));
     const ASK_AT_MOST = Math.min(MAX_WORDS, Math.round(TARGET_WORDS * 1.2));
     // The owner picks between the paid writers. The free bots only step in for them, in their own order.
-    const paidLead = isPaidWriter(pick.lead) ? pick.lead : undefined;
-    const lead = paidLead ? FIRST_WRITER : pick.lead || undefined;
+    const picked = isPaidWriter(pick.lead) ? pick.lead : undefined;
+    // When this same step ran out of time or was busy, the other paid writer goes first on every second try.
+    // The first one can use up the whole step thinking, again and again, and leave the other no time to help.
+    const failedTries = Math.max(Number(request.slow_tries) || 0, Number(savedState.busy_count) || 0); // One late step can count as both.
+    const paidLead = failedTries % 2 ? PAID_WRITERS.find((writer) => writer.id !== (picked || PAID_WRITERS[0].id))?.id : picked;
+    const lead = picked ? FIRST_WRITER : pick.lead || undefined;
     // The bots take turns at planning. Chapters go to the best free writer first, then to the others.
     const proseLead = team(await droppedBots()).some((w) => w.id === FIRST_WRITER && hasKey(w)) ? FIRST_WRITER : lead;
     for (const [id, until] of Object.entries((savedState.rest || {}) as Rest)) if (Number(until) > Date.now()) rest[id] = Number(until);
@@ -1204,6 +1210,10 @@ Write approximately ${TARGET_WORDS} words of finished prose, at least ${ASK_AT_L
       const draft = String(workingState.draft || "");
       // A batch saved by an older version may be past its repairs. It goes back to the check, which keeps the best draft.
       if (rewriteCount >= MAX_REWRITES && draft.trim()) return await saveCheckpoint({ ...workingState, stage: "review" }, { stage: "review", chapter: number });
+      // A good draft does not wait for ever for a repair that never finishes. Every try costs money.
+      if (failedTries >= MAX_SLOW_REPAIRS && draft.trim() && Number(workingState.best_score || 0) >= GOOD_DRAFT) {
+        return await saveCheckpoint({ ...workingState, stage: "review", rewrite_count: MAX_REWRITES }, { stage: "review", chapter: number });
+      }
       if (!draft.trim()) throw new Error(`Cannot revise chapter ${number}: draft is empty.`);
       const notes = String(workingState.review_notes || "Rewrite from scratch with clear forward progression and no repetition.");
       const bestScore = Number(workingState.best_score || 0);
@@ -1737,7 +1747,7 @@ async function timerRun(bot: BotId): Promise<{ skip: string } | { run_id: string
 async function runAndContinue(url: string, authorization: string, body: Record<string, unknown>) {
   const headers = { "content-type": "application/json", authorization };
   try {
-    const { wait_ms: owed, lock_waits: waits, slow_steps: slow, ...step } = body;
+    const { wait_ms: owed, lock_waits: waits, slow_steps: slow, slow_tries: _old, ...step } = body;
     let lockWaits = Number(waits) || 0, slowSteps = Number(slow) || 0;
     let left = Math.max(0, Math.min(Number(owed) || 0, TIMER_EARLY_MS + 60000));
     const rest = async () => {
@@ -1751,7 +1761,7 @@ async function runAndContinue(url: string, authorization: string, body: Record<s
       // Supabase stops this worker at a set time, whatever it is doing. So a step that is still going near
       // the end is left to finish if it can, and the next worker is started now, while there is time to.
       const response = await Promise.race([
-        runStep(new Request(url, { method: "POST", headers, body: JSON.stringify(step) })),
+        runStep(new Request(url, { method: "POST", headers, body: JSON.stringify(slowSteps ? { ...step, slow_tries: slowSteps } : step) })),
         pause(Math.max(0, workerTimeLeftMs() - HANDOFF_MS)).then(() => null),
       ]);
       const result = response ? await response.json().catch(() => ({})) : {};
