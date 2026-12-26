@@ -290,12 +290,12 @@
     }
   },
   "bot_production": {
-    "target_words": 2600,
+    "target_words": 4000,
     "accept_min": 2200,
     "accept_max": 5000,
     "max_rewrite_attempts": 3,
     "on_short": "rewrite_then_warn",
     "on_long": "warn",
-    "source": "spec: master handover s6 (writer target 2,200-5,000; old 2,000 target and 1,800-2,600 range not to be used) and s8 (repair attempts raised from one to three by the owner on 25 Dec 2026; the checker reports length and never pads or truncates). accept_min/accept_max are the locked 2,200-5,000 range. target_words 2,600 is a changeable default set by the lead coder on 24 Dec, not a locked value: models tend to write under the asked length, so aiming above the 2,200 floor avoids needless rewrites, and staying well under 5,000 keeps one writing step inside the server time limit on slower free services. Any value from 2,200 to 5,000 is allowed."
+    "source": "spec: master handover s6 (writer target 2,200-5,000; old 2,000 target and 1,800-2,600 range not to be used) and s8 (repair attempts raised from one to three by the owner on 25 Dec 2026; the checker reports length and never pads or truncates). accept_min/accept_max are the locked 2,200-5,000 range. target_words 4,000 was set by the owner on 26 Dec 2026 (it was 2,600, a default from the lead coder). Any value from 2,200 to 5,000 is allowed."
   }
 }

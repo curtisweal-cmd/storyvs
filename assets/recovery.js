@@ -36,6 +36,12 @@ async function refresh(){
  }
  draw();
 }
+// This phone's own copies of a story that was deleted, so nothing can bring it back.
+function forgetCopies(id,which){
+ saveQueue.delete(id);const drafts=load('sv_story_drafts',{});let changed=false;
+ for(const k of Object.keys(drafts))if((k===id||k.startsWith('recovery-'+id+'-'))&&which(drafts[k])){delete drafts[k];changed=true}
+ if(changed)store('sv_story_drafts',drafts);
+}
 async function removeStory(id,after){
  const s=findStory(id);if(!s)return;
  if(!canEdit(s)){showToast('Only the story owner can delete this story.');return}
@@ -50,7 +56,7 @@ async function removeStory(id,after){
  try{
   if(s.cloud){
    const {error}=await sb.from('stories').delete().eq('id',s.dbId).eq('user_id',me.id);if(error)throw error;
-   cloud=cloud.filter(x=>String(x.id)!==String(s.id));
+   cloud=cloud.filter(x=>String(x.id)!==String(s.id));forgetCopies(String(s.id),x=>x.synced||x.body===s.cloudText);
   }else{
    const now=Date.now(),vkey='sv_story_versions_'+String(s.id),at=new Date(now).toISOString();
    store(KEY,[{story:s,versions:load(vkey,[]),deletedAt:at,expiresAt:new Date(now+DAYS*864e5).toISOString()},...phoneItems()]);
@@ -86,7 +92,7 @@ async function restore(from,id){
 async function forGood(from,id,title){
  if(!await ask('Delete “'+title+'” for good?','This removes it and its saved versions now. This cannot be undone.','Yes, delete it for good','Keep it in the bin'))return;
  try{
-  if(from==='account'){const {error}=await sb.rpc('sv_delete_story_for_good',{p_story_id:Number(id)});if(error)throw error}
+  if(from==='account'){const {error}=await sb.rpc('sv_delete_story_for_good',{p_story_id:Number(id)});if(error)throw error;forgetCopies('db'+id,()=>true)}
   else store(KEY,phoneItems().filter(i=>String(i.story.id)!==id));
   showToast('Deleted for good.');
  }catch(e){showToast('Could not delete: '+(e.message||'try again.'))}
