@@ -209,6 +209,8 @@ async function storyMoved(storyId: unknown, expectedBody: unknown): Promise<stri
     : "You changed this story after the bot started, so these chapters no longer follow on from it.";
 }
 
+// What approving a bot's chapters writes on its book. A book with its ending says FINISHED_BOOK instead.
+const APPROVED_BOOK = "Approved by owner";
 const DB_BOT: Record<BotId, string> = { "dark-fantasy": "dark_fantasy", romance: "contemporary_romance" };
 
 /** The unpublished stories the owner can hand to a bot, and any batch that stopped part way. */
@@ -1712,7 +1714,7 @@ const CAN_CARRY_ON = /^(?:Paused: (?:the free AI|today's paid AI|this month's pa
  * What a timer should do for this bot: carry on the oldest batch that only ran out of AI, or else start one.
  * Nothing new is started while a finished batch waits for the owner, or after one that stopped for another reason.
  */
-async function timerRun(bot: BotId): Promise<{ skip: string } | { run_id: string; wait_ms: number; story_id?: number; new_book?: boolean; chapters?: number }> {
+async function timerRun(bot: BotId): Promise<{ skip: string } | { run_id: string; wait_ms: number; story_id?: number; new_book?: boolean; chapters?: number; finish?: boolean }> {
   const botDbId = bot === "romance" ? "contemporary_romance" : "dark_fantasy";
   const { data, error } = await admin.from("bot_batches")
     .select("batch_id,status,idempotency_key,blocked_reason,locked_until,working_state,started_at")
@@ -1735,21 +1737,24 @@ async function timerRun(bot: BotId): Promise<{ skip: string } | { run_id: string
   if (rows.some((row) => row.status === "reviewed")) return { skip: "awaiting-approval" };
   if (rows[0]?.status === "blocked") return { skip: "waiting-for-owner" };
 
-  // The bot's newest book that is still going, read from the story as it is now. A new book when there is none.
+  // The bot's newest book without an ending, read from the story as it is now. A new book when there is none.
+  // A book that got to its length without an ending is marked as abandoned, but it only needs its last chapters.
   const owner = await ownerAccount();
-  const { data: books, error: booksError } = await admin.from("novels").select("story_id")
-    .eq("bot_id", botDbId).eq("user_id", owner).eq("abandoned", false).in("status", ["approved", "active"]).is("deleted_at", null)
-    .order("updated_at", { ascending: false }).limit(5);
+  const { data: books, error: booksError } = await admin.from("novels").select("story_id,abandoned,status_detail")
+    .eq("bot_id", botDbId).eq("user_id", owner).in("status", ["approved", "active"]).is("deleted_at", null)
+    .order("updated_at", { ascending: false }).limit(20);
   if (booksError) throw new Error("Could not read the bot's books: " + booksError.message);
   const run_id = "timer-" + new Date(Math.floor(now / 10800000) * 10800000).toISOString().slice(0, 13).replace("T", "-");
   for (const book of (books || []) as Record<string, unknown>[]) {
-    if (!book.story_id) continue;
+    if (!book.story_id || (book.abandoned === true && book.status_detail !== APPROVED_BOOK)) continue;
     const { data: story, error: storyError } = await admin.from("stories").select("id,body,published").eq("id", Number(book.story_id)).eq("user_id", owner).maybeSingle();
     if (storyError) throw new Error("Could not read the story: " + storyError.message);
     const text = String(story?.body || "");
-    if (story && story.published !== true && text.trim() && lastChapterIn(text) < NOVEL_LENGTH_CHAPTERS) {
-      return { run_id, wait_ms: 1500, story_id: Number(story.id), chapters: Math.min(MAX_CHAPTERS, NOVEL_LENGTH_CHAPTERS - lastChapterIn(text)) };
-    }
+    if (!story || story.published === true || !text.trim()) continue;
+    const left = NOVEL_LENGTH_CHAPTERS - lastChapterIn(text);
+    return left > 0
+      ? { run_id, wait_ms: 1500, story_id: Number(story.id), chapters: Math.min(MAX_CHAPTERS, left) }
+      : { run_id, wait_ms: 1500, story_id: Number(story.id), chapters: DEFAULT_CHAPTERS, finish: true };
   }
   // A new book starts with three, so a weak opening is seen before seven more chapters stand on it.
   return { run_id, wait_ms: 1500, new_book: true, chapters: DEFAULT_CHAPTERS };
