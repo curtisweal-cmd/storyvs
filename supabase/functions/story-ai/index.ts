@@ -1,6 +1,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { googleAllowed } from "../_shared/google.ts";
-import { buildAssistantPrompt, estimateTokens } from "../_shared/assistant-prompt.ts";
+import { buildAssistantPrompt, estimateTokens, LONG_MANUSCRIPT_LIMIT } from "../_shared/assistant-prompt.ts";
+import { generate } from "../_shared/ai.ts";
+import { WRITERS } from "../_shared/writers.ts";
 
 // StoryVerse "Take over writing".
 // Tries free AI services in order and only falls back to Gemini (billed) last.
@@ -16,6 +18,12 @@ const cors = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
+/** The paid AI is the owner's own money, so it only answers the owner. */
+async function isOwner(id: string): Promise<boolean> {
+  const { data, error } = await admin.from("admins").select("user_id").eq("user_id", id).limit(1);
+  if (error) console.warn("story-ai could not check the owner:", error.message);
+  return !!data?.length;
+}
 const json = (b: unknown, s = 200) =>
   new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 
@@ -52,7 +60,7 @@ function openAiStyle(id: string, url: string, keyName: string, modelName: string
         model,
         messages: [{ role: "system", content: systemPrompt }, { role: "user", content: prompt }],
         max_tokens: reasoning ? maxTokens + THINKING_TOKENS : maxTokens,
-        temperature: 0.78,
+        temperature: 0.65,
       };
       if (id === "openrouter") body.reasoning = { effort: "low" };
       else if (reasoning) body.reasoning_effort = "low";
@@ -162,6 +170,21 @@ Deno.serve(async (req) => {
   const errors: string[] = [];
   const small = buildAssistantPrompt(b, GROQ_TOKENS_PER_MINUTE - maxTokens - THINKING_TOKENS - estimateTokens(systemPrompt) - 100);
   const started = Date.now();
+  // DeepSeek reads the whole story, where the free AI only has room for part of it. It stays inside the same daily and
+  // monthly limits as the bots. When the money is used up or it is down, the free AI answers as before.
+  if (await isOwner(user.id)) {
+    try {
+      const whole = buildAssistantPrompt(b, Infinity, LONG_MANUSCRIPT_LIMIT);
+      const result = await generate({
+        system: systemPrompt, prompt: whole.ok ? whole.prompt : prompt, maxTokens, temperature: 0.7, gemini: "first", paidLead: "deepseek",
+        avoid: ["glm", ...WRITERS.map((writer) => writer.id)], budgetMs: 60000, attemptMs: 55000,
+      }, "story-ai", 1);
+      console.log("story-ai ok via", result.bot);
+      return json({ text: result.text, credits: memberUse ? null : bal, plusMember: memberUse, plusRemaining: memberUse ? bal : null, provider: result.bot });
+    } catch (e) {
+      console.warn("story-ai: DeepSeek did not answer:", (e as Error).message);
+    }
+  }
   // The free AI is often only busy for a few seconds. Go back to it once, when it said to, before giving up.
   const queue = list.map((p) => ({ p, startAt: 0 }));
   for (let job = queue.shift(); job; job = queue.shift()) {

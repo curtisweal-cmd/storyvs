@@ -1,7 +1,7 @@
 // The writing assistant must read every story box, follow the author's request, and never cut a passage short.
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { buildAssistantPrompt, CONTENT_LIMIT, manuscriptExcerpt } from "../supabase/functions/_shared/assistant-prompt.ts";
+import { buildAssistantPrompt, CONTENT_LIMIT, manuscriptExcerpt, namesIn, namesNotUsedYet, LONG_MANUSCRIPT_LIMIT } from "../supabase/functions/_shared/assistant-prompt.ts";
 import { randomizeMissingContext } from "../supabase/functions/_shared/story-context.ts";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
@@ -21,7 +21,7 @@ for (const [name, request] of Object.entries(requests)) {
   const prompt = get({ ...request, instruction: "Make her braver." });
   for (const key of keys) assert.ok(prompt.includes(`<<${key}>>`), `${name}: the AI does not get the box ${key}`);
   for (const line of ["POINT OF VIEW: First person", "TENSE: Present", "INTENDED AUDIENCE: Young Adult", "CONTENT LEVEL: Mild", "Mara stepped aboard."]) assert.ok(prompt.includes(line), `${name}: missing ${line}`);
-  assert.ok(prompt.endsWith("Make her braver."), `${name}: the author's request is not last`);
+  assert.ok(prompt.includes("Follow this first, over anything above:\nMake her braver.\n\nWHERE THE IDEAS COME FROM"), `${name}: the author's request is not last`);
   assert.ok(!prompt.includes("\\n"), `${name}: line breaks are sent as the letters backslash n`);
 }
 assert.ok(get(requests.edit).includes("<section>\nShe was cold.\n</section>"));
@@ -29,7 +29,7 @@ assert.ok(get({ ...base, story: "", mode: "write" }).includes("Write the opening
 
 // The preview app sends the request inside the plan. It must arrive once, as the request.
 const viaPlan = get({ ...requests.edit, plan: { "WHAT THE AUTHOR WANTS FROM YOU NOW (follow this first)": "Shorter.", ...plan } });
-assert.ok(viaPlan.endsWith("Shorter.") && viaPlan.split("Shorter.").length === 2);
+assert.ok(viaPlan.includes("over anything above:\nShorter.\n") && viaPlan.split("Shorter.").length === 2);
 
 // A passage over the limit is refused, not trimmed. The manuscript behind it can be any length.
 assert.equal(buildAssistantPrompt({ ...requests.edit, content: "x".repeat(CONTENT_LIMIT + 1) }).ok, false);
@@ -62,3 +62,17 @@ for (const request of [{ ...requests.write, words: 350 }, { ...requests.edit, wo
 const odd = get({ ...requests.write, plan: { ...plan, audience: "Children", length: "Series / multiple books" } });
 assert.ok(odd.includes("INTENDED AUDIENCE: Children") && odd.includes("BOOK LENGTH: Series / multiple books"));
 console.log("A plan with every box filled in still fits the free AI: OK");
+
+// Ideas come from the author. People the author named and the story has not used are offered before anyone new.
+assert.deepEqual(namesNotUsedYet({ cast: "Nell,  Ada, joss, captain Rowan enemies are 5 river clans ", antagonist: "Perry Vane " }, "Ada and Joss met Nellie."), ["Nell", "captain Rowan", "Perry Vane"]);
+assert.deepEqual(namesNotUsedYet({}, "Ada."), []);
+assert.deepEqual(namesIn("", "The road was long. Then she met Ada Reed by Low Bridge. Ada waved, and Ada Reed’s dog ran to Tom."), ["Ada Reed", "Low Bridge", "Tom"]);
+assert.ok(get({ title: "Nora's story", description: "Isla betrays her sister Nora", plan: { pov: "First person" }, mode: "write" }).includes("The only names you may use are the ones in the author's notes and story above, such as "));
+for (const [name, request] of Object.entries({ ...requests, opening: { ...base, story: "", mode: "write" } })) {
+  assert.ok(get(request).includes("WHERE THE IDEAS COME FROM"), `${name}: nothing stops the AI from making things up`);
+}
+assert.ok(get({ ...base, plan: { cast: "Mara, Perry" }, mode: "write" }).includes("not in the story yet: Perry."));
+// The paid AI is shown the whole book.
+const whole = buildAssistantPrompt({ ...requests.write, story: book }, Infinity, LONG_MANUSCRIPT_LIMIT);
+assert.ok(whole.ok && whole.prompt.includes(book) && !whole.prompt.includes("are not shown"));
+console.log("Writing assistant takes its ideas from the author's own story: OK");
