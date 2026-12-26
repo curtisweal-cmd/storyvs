@@ -30,7 +30,7 @@ import {
 import { isPaidWriter, PAID_WRITERS } from "../_shared/cloudflare.ts";
 import { applyEdits, CHAPTER_TARGET, CRAFT_GUIDE, EDIT_FORMAT, PLAN_GUIDE, withoutEditMarks, withoutTitle } from "../_shared/craft.ts";
 import { FIRST_WRITER, LAST_WRITERS, botLabel, isWriter, team, WRITERS } from "../_shared/writers.ts";
-import { decideChapters, FINISHED_BOOK, isApprovalRecord } from "../_shared/decide.ts";
+import { decideChapters, FINISHED_BOOK, isApprovalRecord, lastChapterIn } from "../_shared/decide.ts";
 import { seriesNote } from "../_shared/series.ts";
 import { getConfig } from "../_shared/config/chapterLengthConfig.ts";
 import chapterLengthConfig from "../_shared/config/chapter-length.config.json" with { type: "json" };
@@ -229,7 +229,7 @@ async function ownerBooks(owner: string) {
     .map((row: Record<string, unknown>) => ({
       story_id: Number(row.id), title: String(row.title || "Untitled"), genre: String(row.genre || ""),
       words: countWords(String(row.body)), bot: botFor(row.id), updated_at: row.updated_at,
-      chapters: chapterNumberFromBody(String(row.body)), ended: ended(row.id),
+      chapters: lastChapterIn(String(row.body)), ended: ended(row.id),
     }));
   const unfinished = [];
   for (const bot of Object.keys(DB_BOT) as BotId[]) {
@@ -441,11 +441,6 @@ function toContext(
     plotPoints: String(named.plotPoints || source.premise || ""),
     chapterHeading: String(source.chapterHeading || source.chapterTitle || "Chapter 1"),
   } as StoryContext;
-}
-
-function chapterNumberFromBody(body: string): number {
-  const matches = [...body.matchAll(/^[ \t#*—–-]*(?:Chapter\s+(\d+)|(\d+)\s*[—–-])/gim)];
-  return matches.reduce((highest, match) => Math.max(highest, Number(match[1] || match[2]) || 0), 0);
 }
 
 function chapterHeading(context: StoryContext, number: number): string {
@@ -697,7 +692,7 @@ async function runStep(req: Request): Promise<Response> {
       planChapters = Array.isArray(savedState.plan_chapters) ? savedState.plan_chapters as ChapterOutline[] : [];
       written = Array.isArray(savedState.written) ? savedState.written as WrittenChapter[] : [];
       priorText = String(savedState.prior_text || existingBody);
-      startNumber = Number(savedState.start_number || chapterNumberFromBody(existingBody) + 1);
+      startNumber = Number(savedState.start_number || lastChapterIn(existingBody) + 1);
       endNumber = Number(savedState.end_number || startNumber + CHAPTERS_PER_BATCH - 1);
       stage = String(savedState.stage || "write");
       bookGenre = String(context.genre || spec.genre);
@@ -943,7 +938,7 @@ Return ONLY valid JSON with: title, blurb, premise, setting, hero, conflict, cha
       }
 
       // Writing with no chapter headings counts as chapter 1.
-      startNumber = (chapterNumberFromBody(existingBody) || (existingBody.trim() ? 1 : 0)) + 1;
+      startNumber = (lastChapterIn(existingBody) || (existingBody.trim() ? 1 : 0)) + 1;
       endNumber = startNumber + CHAPTERS_PER_BATCH - 1;
 
       if (storyId !== null) {
@@ -1744,8 +1739,8 @@ async function timerRun(bot: BotId): Promise<{ skip: string } | { run_id: string
     const { data: story, error: storyError } = await admin.from("stories").select("id,body,published").eq("id", Number(book.story_id)).eq("user_id", owner).maybeSingle();
     if (storyError) throw new Error("Could not read the story: " + storyError.message);
     const text = String(story?.body || "");
-    if (story && story.published !== true && text.trim() && chapterNumberFromBody(text) < NOVEL_LENGTH_CHAPTERS) {
-      return { run_id, wait_ms: 1500, story_id: Number(story.id), chapters: Math.min(MAX_CHAPTERS, NOVEL_LENGTH_CHAPTERS - chapterNumberFromBody(text)) };
+    if (story && story.published !== true && text.trim() && lastChapterIn(text) < NOVEL_LENGTH_CHAPTERS) {
+      return { run_id, wait_ms: 1500, story_id: Number(story.id), chapters: Math.min(MAX_CHAPTERS, NOVEL_LENGTH_CHAPTERS - lastChapterIn(text)) };
     }
   }
   // A new book starts with three, so a weak opening is seen before seven more chapters stand on it.
