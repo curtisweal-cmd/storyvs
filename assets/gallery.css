@@ -1,0 +1,33 @@
+/* The picture page look, December 26, 2026. Loaded last.
+   Curt: "we're going to go with this style ... on the pictures you just posted into the artifact", "except for the writing page".
+   One deep purple night, soft gold titles, cream words, and Curt's five pictures large and bright in gold frames.
+   Writing, Bot Writing and the reader are never touched: every rule names the pages it is for. */
+:root{--gl-night:#160e29;--gl-box:#21163c;--gl-deep:#110a21;--gl-gold:#c99a3f;--gl-title:#f3d58a;--gl-text:#f1e9d8}
+html body:has(:is(#home,#community,#settings,#stories,#art,#admin).active){--gold-bright:var(--gl-title)}
+html body:has(:is(#home,#community,#settings,#stories,#art,#admin).active),html body:has(:is(#home,#community,#settings,#stories,#art,#admin).active) .app{background:var(--gl-night)!important}
+html body.scrolled:has(:is(#home,#community,#settings,#stories,#art,#admin).active) header{background:var(--gl-night)!important;box-shadow:0 1px 0 var(--gl-gold)!important}
+
+/* Boxes: flat, dark and calm, so the pictures do the glowing. The double gold frame stays. */
+html body:not(#zz):not(#zz):not(#zz) :is(#home,#community,#settings,#stories,#art,#admin){--cr-gold:var(--gl-gold);--cr-panel:var(--gl-box);--cr-line:#8d744a;color:var(--gl-text)}
+html body:not(#zz):not(#zz):not(#zz) :is(#home,#community,#settings,#stories,#art,#admin) :is(.pnl,.profilebox,.card,.collab-post,.pack,.sts>div,.admin-tabs,.empty,.notice,.hm-hero,.hm-welcome,.hm-quest,.lib-shelf,.fold){background:var(--gl-box)!important}
+html body:not(#zz):not(#zz):not(#zz) :is(#home,#community,#settings,#stories,#art,#admin) :is(.pnl,.card) :is(.card,.collab-post,.profilebox,.fold){background:var(--gl-deep)!important}
+html body:not(#zz):not(#zz):not(#zz) :is(#home,#community,#settings,#stories,#art,#admin) .pnl-h{background:var(--gl-deep)!important;border-bottom:1px solid var(--gl-gold)!important}
+html body:not(#zz):not(#zz):not(#zz) :is(#home,#community,#settings,#stories,#art,#admin) :is(input,select,textarea).field{background:var(--gl-deep)!important}
+
+/* Titles in the soft gold, words in cream */
+html body:not(#zz):not(#zz):not(#zz) :is(#home,#community,#settings,#stories,#art,#admin) :is(h2,h3,h4):not(.book *,button *){background:none!important;color:var(--gl-title)!important;-webkit-text-fill-color:var(--gl-title)!important}
+html body:not(#zz):not(#zz):not(#zz) :is(#home,#community,#settings,#stories,#art,#admin) .pnl-h .ic{color:var(--gl-title)!important}
+html body:not(#zz):not(#zz):not(#zz) :is(#home,#community,#settings,#stories,#art,#admin) :is(p,.small,.hint,.muted):not(button *,.live){color:var(--gl-text)}
+
+/* The five pictures, one for each page: the whole box is the picture, dark only behind the words */
+html body:not(#zz):not(#zz) :is(.hero2,#settings .ac-hero){justify-content:center;min-height:210px;border:2px solid var(--gl-gold)!important;border-radius:12px!important;box-shadow:var(--frame),0 3px 0 #07031c!important;background:linear-gradient(90deg,#160e2900 30%,var(--gl-mid,#160e298c) 54%,var(--gl-end,#160e29c4)),var(--gl-pic) 50% var(--gl-at,40%)/cover no-repeat!important}
+html body:not(#zz):not(#zz) .hero2::before,html body:not(#zz):not(#zz) .hero2::after{display:none}
+.hero2.lib{--gl-pic:url(./art/star-book.webp);--gl-at:62%}
+.hero2.hub{--gl-pic:url(./art/dusk-tree.webp);--gl-at:46%;--gl-mid:#160e29b3;--gl-end:#160e29d9}
+.hero2.artc{--gl-pic:url(./art/night-keep.webp);--gl-at:42%}
+#settings .ac-hero{--gl-pic:url(./art/ember-castle.webp);--gl-at:44%}
+html body:not(#zz):not(#zz) #settings .ac-hero h2,html body:not(#zz):not(#zz) #settings .ac-hero p,html body:not(#zz):not(#zz) .hero2 :is(h2,p,em){text-shadow:0 0 3px #0b0616,0 1px 8px #0b0616,0 0 14px #0b0616!important}
+
+/* Pictures inside the boxes: a thin gold frame, like the picture page */
+html body:not(#zz):not(#zz) :is(#home,#community,#settings,#stories,#art) :is(.hm-story,.hm-book,.mp,.jn2) img{border:2px solid var(--gl-gold)!important;border-radius:10px!important;box-shadow:none!important}
+@media(max-width:999px){html body:not(#zz) #home .hm-top{background:linear-gradient(180deg,#160e29d9 0,#160e2966 60px,#160e2900 120px,#160e2900 62%,#160e29),url(./art/hub-castle.webp) 50% 34%/cover no-repeat;border-bottom-color:var(--gl-gold)}}
