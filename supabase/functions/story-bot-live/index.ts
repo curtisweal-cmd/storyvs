@@ -49,7 +49,7 @@ const json = (body: unknown, status = 200): Response => {
 const LENGTH = getConfig(chapterLengthConfig).bot_production;
 if (!LENGTH?.target_words || !LENGTH.accept_min || !LENGTH.accept_max) throw new Error("chapter-length config is missing bot_production values.");
 const { target_words: DEFAULT_WORDS, accept_min: MIN_WORDS, accept_max: MAX_WORDS } = LENGTH;
-const WRITER_MAX_TOKENS = Math.max(4500, Math.ceil(MAX_WORDS * 1.6));
+const WRITER_MAX_TOKENS = Math.max(8000, Math.ceil(MAX_WORDS * 1.6));
 const PROSE_TIME = { budgetMs: 135000, attemptMs: 105000 };
 const REPAIRS = 1, PLAN_TRIES = 3, PLAN_PASS = 70, PLAN_AHEAD = 5, MAX_FAILED = 20, MAX_MARKED = 3;
 /** Everyone shares the same free AI, so other writers ask for shorter runs and take turns. */
@@ -502,10 +502,12 @@ async function checkDraft(c: Ctx, step: Step) {
     continuity: `${factsText(c)}\nTHE STORY SO FAR:\n${storySoFar(c, s.position)}`, prior: (before?.raw || "").slice(-5000), text: prose, story_context: bookText(c),
   }, writers);
   const score = Number(review.score || 0), good = passed(review, CHAPTER_TARGET), short = words < MIN_WORDS;
-  const notes = [notesOf(review), ...(short ? [`- The chapter has ${words} words; aim for about ${c.run.words}. Add meaningful action, choices and consequences, not filler.`] : [])].filter(Boolean).join("\n");
+  // One repair to bring a long chapter under the limit, unless some of it was there before.
+  const long = words > MAX_WORDS && !s.raw && !step.repairs;
+  const notes = [notesOf(review), ...(short ? [`- The chapter has ${words} words; aim for about ${c.run.words}. Add meaningful action, choices and consequences, not filler.`] : []), ...(long ? [`- The chapter has ${words} words and may have ${MAX_WORDS} at most. Cut at least ${words - MAX_WORDS + 50} words of repeated beats and description. Keep every event, fact and the ending.`] : [])].filter(Boolean).join("\n");
   const why = plainText(objectList(review.findings?.problems)[0]?.issue || review.blocking?.[0] || "").slice(0, 400);
   const here = { raw, score, checker: String(review.bot), writers: step.writers || [], why };
-  if ((!good || short) && (step.repairs || 0) < REPAIRS && raw.length < 60000) {
+  if ((!good || short || long) && (step.repairs || 0) < REPAIRS && raw.length < 60000) {
     return await letGo(c, { step: { ...step, stage: "repair", notes: notes || "Make it stronger.", best: here } });
   }
   // The better of the two drafts is kept. One that did not pass is marked for the author, never thrown away.

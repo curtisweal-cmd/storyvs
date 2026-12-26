@@ -4,9 +4,9 @@ Where the two source documents agree, where they differ, and which one wins. Pre
 
 ## Verdict, first
 
-**No config row needs changing.** The workbook and the reference guide agree on every per-chapter band. Novel is 2,000–5,000 words per chapter in both. The bot's default was 2,600 then. The owner set it to 4,000 on 26 December 2026.
+**No config row needs changing.** The workbook and the reference guide agree on every per-chapter band. Novel is 2,000–5,000 words per chapter in both. The bot's default was 2,600 then. On 26 December 2026 the owner set 3,000 words a chapter at most, so the bots now aim for 2,800.
 
-The accepted range of **2,200–5,000** is Curtis's product decision. It is deliberately narrower than the workbook's per-chapter floor of 2,000. Record it as a decision, not as a correction.
+The accepted range was **2,200–5,000** and is now **2,200–3,000**. It is Curtis's product decision. It is deliberately narrower than the workbook's per-chapter floor of 2,000. Record it as a decision, not as a correction.
 
 ## Forms — total words
 
@@ -42,7 +42,7 @@ Chapter counts: Novelette 0–10, Novella 5–15, Novel 15–60, Epic 20–80. F
 | Novel | 3,200 |
 | Epic fantasy | 3,500 |
 
-These are genre-neutral seeds. The bot's 4,000 aim is a separate setting and is not derived from them.
+These are genre-neutral seeds. The bot's 2,800 aim is a separate setting and is not derived from them.
 
 ## Pacing signals
 
