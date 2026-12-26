@@ -119,8 +119,9 @@ const MAX_WORDS = BOT_LENGTH.accept_max;
 // A reply shorter than this many characters is treated as no reply (empty or broken), not as a
 // short chapter. It is a provider check, separate from chapter length.
 const MIN_REPLY_CHARS = 2000;
-// Room for the longest allowed chapter (about 1.6 tokens a word), never below the old 4,500.
-const WRITER_MAX_TOKENS = Math.max(4500, Math.ceil(MAX_WORDS * 1.6));
+// Room for the longest allowed chapter (about 1.6 tokens a word), with plenty over, so a chapter that
+// runs long is finished and then shortened, never cut off in the middle.
+const WRITER_MAX_TOKENS = Math.max(8000, Math.ceil(MAX_WORDS * 1.6));
 /** Repairs per chapter. If it still does not pass, the best draft is kept, flagged, and the batch goes on. */
 const MAX_REWRITES = BOT_LENGTH.max_rewrite_attempts;
 /** Tries at one repair that ran out of time before a good draft is kept as it is. */
@@ -1337,8 +1338,10 @@ Return only the complete chapter prose.`;
       const blocking = Array.isArray(review.blocking) ? review.blocking : [];
       const approved = score >= CHAPTER_TARGET && verdict === "approve" && blocking.length === 0;
       const tooShort = words < MIN_WORDS && rewriteCount < MAX_REWRITES;
+      // One repair to bring a long chapter under the limit. After that it is kept as it is, with a warning.
+      const tooLong = words > MAX_WORDS && rewriteCount < 1;
       let kept = { text: draft, score, words, provider: draftWriter || "unknown", trimmed: trimmedWords, checker: String(review.bot || ""), passed: approved };
-      if (!approved || tooShort) {
+      if (!approved || tooShort || tooLong) {
         const problems = Array.isArray(review.findings?.problems)
           ? review.findings!.problems as Record<string, unknown>[]
           : [];
@@ -1347,6 +1350,7 @@ Return only the complete chapter prose.`;
           `Editor's score: ${score}; verdict: ${verdict}.`,
           ...(!tooShort && words < WELL_SHORT ? [`The chapter has ${words} words and was asked for about ${TARGET_WORDS}. Find the beat that is told in the greatest hurry and play it out as a full scene, with new action, talk and a choice. Do not stretch what is already there.`] : []),
           ...(tooShort ? [`The chapter has ${words} words; aim for about ${TARGET_WORDS} and at least ${ASK_AT_LEAST}, without padding. Add meaningful action, character decisions and consequences, not filler.`] : []),
+          ...(words > MAX_WORDS ? [`The chapter has ${words} words and may have ${MAX_WORDS} at most. Cut at least ${words - MAX_WORDS + 50} words: whole repeated beats, description that says a thing twice, and talk that goes nowhere. Keep every event, fact, promise and the ending.`] : []),
           ...blocking.map((item) => String(item)),
           ...problems.slice(0, goodDraft ? 4 : 12).map((problem) =>
             `- ${String(problem.issue || "")} Fix: ${String(problem.fix || "")}`
@@ -1354,6 +1358,7 @@ Return only the complete chapter prose.`;
         ].filter(Boolean).join("\n");
         // Remember the best draft so far, so a rewrite can improve it instead of starting over.
         const isBest = !workingState.best_draft || (approved && !workingState.best_passed) || (approved === !!workingState.best_passed && score >= Number(workingState.best_score || 0) + (byPaidWriter((workingState.best_writers || []) as unknown[]) ? CLEARLY_BETTER : 0))
+          || (countWords(String(workingState.best_draft || "")) > MAX_WORDS && words <= MAX_WORDS && words >= MIN_WORDS && !blocking.length && score >= Number(workingState.best_score || 0) - CLEARLY_BETTER)
           || (workingState.best_blocked === true && !blocking.length && score >= Number(workingState.best_score || 0) - CLEARLY_BETTER);
         const best = isBest
           ? { best_draft: draft, best_score: score, best_notes: notes, best_provider: kept.provider, best_writers: draftWriters.length ? draftWriters : [draftWriter], best_trimmed: trimmedWords, best_checker: kept.checker, best_passed: approved, best_blocked: blocking.length > 0 }
