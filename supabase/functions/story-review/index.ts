@@ -144,10 +144,12 @@ Deno.serve(async (req) => {
           // Notes on a long batch need more room, or the reply is cut off and cannot be read.
           maxTokens: kind === "plan" ? 2500 : String(body.batch_text || "").length > 90000 ? 6000 : 3500,
           temperature: 0.4,
-          paid: live ? (liveCents ? "backup" : "never") : PAID_FIRST.includes(kind) ? "first" : "backup",
+          paid: live ? (liveCents ? "backup" : "never") : PAID_FIRST.includes(kind) || body.paid_check === true ? "first" : "backup",
           // A limit of 0 would also turn away the free bots on Cloudflare, which count against the usual limits.
           ...(live ? { ...(liveCents ? { paidDayCents: liveCents } : {}), last: String(live.last || ""), lead: String(live.lead || "") } : {}),
           avoid,
+          // A book by the free bots waits for the paid check instead of going without it.
+          ...(body.paid_check === true ? { waitForPaid: true } : {}),
           rest,
           budgetMs: deadline - Date.now(),
           attemptMs: 65000,

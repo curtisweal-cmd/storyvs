@@ -180,11 +180,9 @@ export const MONTHLY_BUDGET_CENTS = Math.max(
   Number(env("BOT_MONTHLY_BUDGET_CENTS") || 3000) - (cloudflareOn() ? CLOUDFLARE_PLAN_CENTS : 0),
 );
 /** Most paid AI in one UTC day, so bots that start by themselves cannot use up the month at once. */
-const DAILY_BUDGET_CENTS = Number(env("BOT_DAILY_BUDGET_CENTS") || 100);
+const DAILY_BUDGET_CENTS = Number(env("BOT_DAILY_BUDGET_CENTS") || 250); // The owner set $2.50 on 26 December 2026.
 /** Days the owner gave another limit, by UTC date. It counts everything spent that day, and the month's limit still holds. */
-const DAY_LIMITS: Record<string, number> = {
-  "2026-12-26": 500, // To finish a whole book.
-};
+const DAY_LIMITS: Record<string, number> = {};
 export const dailyBudgetCents = (): number => DAY_LIMITS[new Date(Date.now()).toISOString().slice(0, 10)] ?? DAILY_BUDGET_CENTS;
 
 /**
@@ -341,6 +339,8 @@ type CallArgs = {
   lead?: string;
   /** Used instead of prompt for the paid writers, who can take far more of the book at once. */
   longPrompt?: string;
+  /** Used instead of prompt for each free bot that has room for it. */
+  midPrompt?: string;
   /** When the money for the day or month is used up, stop until the next day instead of letting a free bot write. */
   waitForPaid?: boolean;
   /** The paid writer the owner picked. It goes before the other one. */
@@ -474,8 +474,11 @@ export async function generate(
   const mode = args.only ? "never" : args.paid || "backup";
 
   // "paid" bots are the backup. "costs" is wider: on Cloudflare's paid plan its free bots are charged for too.
-  type Attempt = { bot: string; provider: string; model: string; paid: boolean; costs: boolean; run: (timeoutMs: number) => Promise<Reply> };
+  type Attempt = { bot: string; provider: string; model: string; paid: boolean; costs: boolean; asked: CallArgs; run: (timeoutMs: number) => Promise<Reply> };
   const promptTokens = Math.ceil((args.system.length + args.prompt.length) / 4);
+  const midArgs = args.midPrompt ? { ...args, prompt: args.midPrompt } : args;
+  const midTokens = Math.ceil((midArgs.system.length + midArgs.prompt.length) / 4);
+  const argsFor = (writer: Writer) => midTokens <= writer.maxPrompt ? midArgs : args;
   const pool = args.only ? WRITERS.filter((w) => w.id === args.only) : team(await droppedBots());
   const start = Math.max(0, pool.findIndex((w) => w.id === args.lead));
   const free = [...pool.slice(start), ...pool.slice(0, start)]
@@ -486,7 +489,7 @@ export async function generate(
       const access = serviceAccess(writer.service);
       return access ? [{
         bot: writer.id, provider: writer.service, model: writer.model, paid: false, costs: writer.service === "cloudflare" && cloudflareOn(),
-        run: (ms) => callWriter(writer, access, args, ms),
+        asked: argsFor(writer), run: (ms) => callWriter(writer, access, argsFor(writer), ms),
       }] : [];
     });
   const cloudflare = cloudflareOn() ? serviceAccess("cloudflare") : null;
@@ -495,7 +498,7 @@ export async function generate(
   const paid: Attempt[] = mode === "never" ? [] : [
     ...(cloudflare ? PAID_WRITERS.filter((w) => !avoid.includes(w.id) && paidTokens <= w.maxPrompt)
       .sort((a, b) => Number(b.id === args.paidLead) - Number(a.id === args.paidLead)).map((writer) => ({
-      bot: writer.id, provider: writer.service, model: writer.model, paid: true, costs: true,
+      bot: writer.id, provider: writer.service, model: writer.model, paid: true, costs: true, asked: paidArgs,
       run: (ms: number) => callWriter(writer, cloudflare, paidArgs, ms),
     })) : []),
   ];
@@ -520,7 +523,7 @@ export async function generate(
     }
     let held: Reservation | null = null, used: SpendRow | undefined;
     if (a.costs) {
-      try { held = await reserveBudget(mostItCanCost(a.provider, a.model, a.paid ? paidArgs : args), args.paidDayCents, functionName.startsWith("story-ai")); } catch (e) {
+      try { held = await reserveBudget(mostItCanCost(a.provider, a.model, a.asked), args.paidDayCents, functionName.startsWith("story-ai")); } catch (e) {
         if (!(e instanceof BudgetExceeded)) throw e;
         capReached = e;
         noMoney++;
@@ -557,7 +560,7 @@ export async function generate(
       if (a.costs && a.provider === "cloudflare" && !(e instanceof ProviderHttpError)) {
         used = {
           provider: a.provider, model: a.model, function_name: functionName + ":no-answer",
-          input_tokens: Math.ceil((args.system.length + (a.paid ? paidArgs : args).prompt.length) / 3),
+          input_tokens: Math.ceil((args.system.length + a.asked.prompt.length) / 3),
           output_tokens: args.maxTokens + (a.paid ? PAID_THINKING_ROOM : 0),
         };
       }
