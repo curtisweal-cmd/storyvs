@@ -55,6 +55,9 @@ html body:has(#bots.active) #bots .card{background:#0f0b12!important;border:1.5p
 #bpDock .fmt button{flex:1 1 auto;padding:0 8px;font:700 14px 'SV Sans',system-ui,sans-serif;color:var(--gold-bright)}#bpDock .fmt :is(#bpPrev,#bpNext){flex:0 0 52px}
 #bpDock button.off{opacity:.5}#bpDock [hidden]{display:none!important}
 #bpApprove .ic{stroke-width:3}
+/* Approve is what this page is for, so it stands out in gold. */
+html body #bots #bpDock #bpApprove:not(.off){border:2px solid #fff0b0!important;background:linear-gradient(180deg,#ffe07a,#f59a00)!important;color:#2b1404!important}
+html body #bots #bpDock #bpApprove:not(.off) .ic{color:#2b1404!important}
 #bots .ws-dbody .fold.profilebox{margin:0 0 12px}
 @media(min-width:1000px){html body #bpDrawer{left:0;top:0;z-index:2147483002;width:460px}}
 /* The rules for "every page but Writing" still name Bot Writing, so these put back what the Writing page has. */

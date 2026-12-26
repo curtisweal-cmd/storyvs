@@ -1,9 +1,11 @@
 // The Writing page's story strip and Saved button, kept in step with the open story.
 {
 const stripSync=()=>{
- const text=$('chapterTitle').value.trim()||'Chapter 1',m=text.match(/^(chapter\s+[\w-]+)\s*[:.|\-–—]*\s*(.*)$/i),genre=$('storyGenre').value||'Fantasy';
- // The page heading shows the chapter's name alone when it has one. Tapping it edits the whole line.
- const name=m&&m[2]||text;$('pageName').textContent=name;$('pageName').className=name.length>34?'longer':name.length>17?'long':'';
+ const title=$('storyTitle').value.trim(),first=$('chapterTitle').value.trim(),genre=$('storyGenre').value||'Fantasy';
+ // The page is headed by the story's title. A first chapter with a name of its own keeps it on a small line below.
+ const name=title||'Name your story',page=$('pageTitle');$('pageName').textContent=name;$('pageName').className=(name.length>34?'longer':name.length>17?'long':'')+(title?'':' none');
+ if(document.activeElement!==page)page.value=$('storyTitle').value;
+ if(document.activeElement!==$('chapterTitle'))$('chapterTitle').hidden=!first||/^chapter\s+[\w-]+\W*$/i.test(first);
  $('stripGenre').textContent=genre;
  const art=coverArt(genre,editingId??'new');if($('stripArt').getAttribute('src')!==art)$('stripArt').src=art;
 };

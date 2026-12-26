@@ -9,8 +9,8 @@ const parent={read:'stories',art:'community',admin:'settings'};
 let from=null;
 const scrollsSideways=el=>{for(;el&&el!==document.body;el=el.parentElement)if(el.scrollWidth>el.clientWidth+1&&/auto|scroll/.test(getComputedStyle(el).overflowX))return true;return false};
 const highlighted=()=>{const el=document.activeElement;return String(getSelection())!==''||el?.id==='storyBody'&&el.selectionStart!==el.selectionEnd};
-// Nothing moves while the keyboard, focus mode, a menu or the assistant is open, or while words are highlighted.
-const busy=()=>$('writerFloatMenu').style.display!=='none'||document.body.matches('.ws-kb,.ws-focus')||!!document.querySelector('.ws-drawer.on,.side.on,.story-menu-backdrop')||(window.visualViewport?.scale||1)>1.05||highlighted();
+// Nothing moves while the keyboard, focus mode or a menu is open, or while words are highlighted.
+const busy=()=>document.body.matches('.ws-kb,.ws-focus')||!!document.querySelector('.ws-drawer.on,.side.on,.story-menu-backdrop')||highlighted();
 const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 // Parts pinned to the screen stay still: moving the page around them would make them jump.
 const parts=()=>[...document.querySelector('.page.active').children].filter(el=>getComputedStyle(el).position!=='fixed');
