@@ -1432,12 +1432,18 @@ Return only the complete chapter prose.`;
       story_context: contextText,
     }, { writers });
     const directorFindings = directorReview.findings || {};
-    const improvements = Array.isArray(directorFindings.approved_improvements)
-      ? directorFindings.approved_improvements as Record<string, unknown>[]
-      : [];
+    const list = (value: unknown) => (Array.isArray(value) ? value : []) as Record<string, unknown>[];
+    // Facts that contradict each other are mended too, each in the last chapter it names, where the earlier ones are known.
+    const slips = [...list(directorFindings.plot_holes), ...list(directorFindings.consistency_issues), ...list((workingState.continuity_review as ReviewResult | undefined)?.findings?.continuity_issues)]
+      .map((item) => {
+        const where = String(item.where || ""), named = [...where.matchAll(/\bch(?:apters?|s?\.)?\s*(\d+(?:\s*(?:,|and|&|to|\/|-|–)+\s*\d+)*)/gi)].flatMap((match) => match[1].match(/\d+/g) || []).map(Number).filter((at) => written.some((chapter) => chapter.number === at));
+        return { chapter: named.length ? Math.max(...named) : 0, target: `${where}: ${String(item.problem || "")}`, change: String(item.fix || "") };
+      });
+    const improvements: Record<string, unknown>[] = [...slips, ...list(directorFindings.approved_improvements)];
     // One edit per chapter, with every approved change for it in the same pass.
     const edits = written.map((chapter, index) => ({
       index,
+      slips: slips.some((item) => item.chapter === chapter.number && item.change.trim()),
       changes: improvements
         .filter((item) => (Number(item.chapter || 0) === chapter.number || Number(item.chapter || 0) === index + 1)
           && String(item.change || "").trim())
@@ -1447,7 +1453,7 @@ Return only the complete chapter prose.`;
     }
 
     const edits = Array.isArray(workingState.edits)
-      ? workingState.edits as Array<{ index: number; changes: Array<{ target: string; change: string }> }>
+      ? workingState.edits as Array<{ index: number; slips?: boolean; changes: Array<{ target: string; change: string }> }>
       : [];
     const edit = edits[0];
     const target = edit ? written[edit.index] : undefined;
@@ -1468,6 +1474,7 @@ ${target.body.slice(0, 40000)}
 </chapter>
 APPROVED CHANGES:
 ${edit.changes.map((item) => `- TARGET: ${item.target}\n  CHANGE: ${item.change}`).join("\n")}
+Where two changes ask for the same thing, make it once. Where a change offers a choice, take the smallest one that works.
 Preserve everything else and keep about the same length.
 
 ${EDIT_FORMAT}`;
@@ -1506,9 +1513,11 @@ ${EDIT_FORMAT}`;
         word_count: editWords,
         story_context: contextText,
       }, { writers: [...new Set([editWriter, target.provider, String(workingState.edit_by || "")])], chapter: target.number, excerpt: editText });
-      // An edit is kept when it reaches the mark or beats the chapter it replaces.
-      const editScore = Number(reReview.score || 0);
-      if (editScore < Math.min(CHAPTER_TARGET, Number(target.reviewScore || 0) + (byPaidWriter([target.provider]) ? CLEARLY_BETTER : 1))
+      // An edit is kept when it reaches the mark or beats the chapter it replaces. This checker reads one chapter only,
+      // so it cannot see a mended contradiction. Such an edit is kept as long as it did no harm and stayed the same size.
+      const editScore = Number(reReview.score || 0), before = Number(target.reviewScore || 0);
+      const mended = edit.slips === true && Math.abs(editWords - target.words) <= target.words * 0.12;
+      if (editScore < Math.min(CHAPTER_TARGET, before + (mended ? -CLEARLY_BETTER : byPaidWriter([target.provider]) ? CLEARLY_BETTER : 1))
           || (Array.isArray(reReview.blocking) && reReview.blocking.length)) {
         return await dropEdit(`edit scored ${Number(reReview.score || 0)} on re-review`);
       }
