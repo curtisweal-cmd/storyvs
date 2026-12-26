@@ -1,4 +1,4 @@
-// StoryVerse automated writing bots: Dark Fantasy and Romance.
+// StoryVerse automated writing bots: Dark Fantasy, Romance and the free bots together.
 // All manuscript persistence goes through stories + story_versions.
 // This handler persists complete manuscript snapshots through the versioned save RPC.
 
@@ -12,6 +12,8 @@ import {
   droppedBots,
   hasKey,
   monthSpendCents,
+  todaySpendCents,
+  dailyBudgetCents,
   MONTHLY_BUDGET_CENTS,
   workerAgeMs,
   workerTimeLeftMs,
@@ -27,7 +29,7 @@ import {
   randomizeMissingContext,
   type StoryContext,
 } from "../_shared/story-context.ts";
-import { isPaidWriter, PAID_WRITERS } from "../_shared/cloudflare.ts";
+import { CLOUDFLARE_PLAN_CENTS, isPaidWriter, PAID_WRITERS } from "../_shared/cloudflare.ts";
 import { applyEdits, CHAPTER_TARGET, CRAFT_GUIDE, EDIT_FORMAT, PLAN_GUIDE, withoutEditMarks, withoutTitle } from "../_shared/craft.ts";
 import { FIRST_WRITER, LAST_WRITERS, botLabel, isWriter, team, WRITERS } from "../_shared/writers.ts";
 import { decideChapters, FINISHED_BOOK, isApprovalRecord, lastChapterIn } from "../_shared/decide.ts";
@@ -57,7 +59,8 @@ const json = (body: unknown, status = 200): Response => {
   return response;
 };
 
-type BotId = "dark-fantasy" | "romance";
+/** "free-team" is the seven free bots together. They take turns writing the chapters of one book, and the paid writers check each one. */
+type BotId = "dark-fantasy" | "romance" | "free-team";
 /** The planner may send beats as text or as a list. */
 type ChapterOutline = { number?: number; title?: string; goal?: string; beats?: unknown };
 
@@ -71,6 +74,11 @@ const BOTS: Record<BotId, { label: string; genre: string; brief: string }> = {
     label: "Romance",
     genre: "Romance",
     brief: "A character-driven romance with real obstacles, earned intimacy, a genuine low point and a deserved resolution. Suitable for readers 13+; no explicit sexual content.",
+  },
+  "free-team": {
+    label: "Free bots",
+    genre: "Fantasy",
+    brief: "Fantasy with a clear quest or problem, a place that feels lived in, magic that has a cost, and people whose choices change things. No explicit sexual content and no gore for its own sake.",
   },
 };
 
@@ -100,6 +108,8 @@ const planRoom = (base: number, size: number) => base + 1500 + Math.max(0, size 
 const planLimit = (base: number, size: number) => ` Keep the whole reply under ${base + size * 120} words: short, exact sentences, and nothing said twice.`;
 /** What a paid writer reads of the book so far: about ten chapters. The free bots only have room for the last part. */
 const LONG_MEMORY = 150000;
+/** The same for the free bots with more room, about four chapters, and the most letters the smallest ones can be sent. */
+const MID_MEMORY = 60000, SMALL_ROOM = 25600;
 /** Many chapters are written before the owner reads any, so the plan has to stop them blurring together. */
 const longBatchPlan = (size: number) => size > 5
   ? `\nThis is a run of ${size} chapters written in one go. Give each one its own main event, place or problem that no other chapter repeats. In each goal, say what is different for the people in it by the end. Let threads opened early pay off later in the run. Do not rush: leave the biggest turn for the last two chapters.` : "";
@@ -200,19 +210,28 @@ async function lastPaidPick(): Promise<string> {
   return isPaidWriter(lead) ? lead : "";
 }
 
-/** Why a stopped batch can no longer be added to its story, or "" when it can. */
-async function storyMoved(storyId: unknown, expectedBody: unknown): Promise<string> {
-  if (storyId === null || storyId === undefined) return "";
-  const { data, error } = await admin.from("stories").select("id,body").eq("id", Number(storyId)).maybeSingle();
+/** The story as it is now, and why a batch can no longer be added to it, or "" when it can. The owner may change words at any time; the bots go by the newest ones. */
+async function storyNow(storyId: unknown, startNumber: unknown): Promise<{ why: string; body: string | null }> {
+  if (storyId === null || storyId === undefined) return { why: "", body: null };
+  const { data, error } = await admin.from("stories").select("id,body,published").eq("id", Number(storyId)).maybeSingle();
   if (error) throw new Error("Could not read the story again: " + error.message);
-  if (!data) return "This batch's story was deleted, so its chapters have nowhere to go.";
-  return String(data.body || "") === String(expectedBody || "") ? ""
-    : "You changed this story after the bot started, so these chapters no longer follow on from it.";
+  if (!data) return { why: "This batch's story was deleted, so its chapters have nowhere to go.", body: null };
+  if (data.published === true) return { why: "This story is published now, so the bot stopped adding to it.", body: null };
+  const body = String(data.body || "");
+  return Number(startNumber) > 0 && nextChapterIn(body) !== Number(startNumber)
+    ? { why: "You added or took out chapters after the bot started, so its new chapters no longer follow on.", body } : { why: "", body };
 }
+/** Writing with no chapter headings counts as chapter 1. */
+const nextChapterIn = (body: string) => (lastChapterIn(body) || (body.trim() ? 1 : 0)) + 1;
 
 // What approving a bot's chapters writes on its book. A book with its ending says FINISHED_BOOK instead.
 const APPROVED_BOOK = "Approved by owner";
-const DB_BOT: Record<BotId, string> = { "dark-fantasy": "dark_fantasy", romance: "contemporary_romance" };
+const DB_BOT: Record<BotId, string> = { "dark-fantasy": "dark_fantasy", romance: "contemporary_romance", "free-team": "free_team" };
+/** The bot a name stands for, in any of its spellings, or null. */
+const botNamed = (value: unknown): BotId | null => {
+  const name = String(value || "").trim().toLowerCase().replace(/_/g, "-").replace(/^contemporary-/, "");
+  return name in DB_BOT ? name as BotId : null;
+};
 
 /** The unpublished stories the owner can hand to a bot, and any batch that stopped part way. */
 async function ownerBooks(owner: string) {
@@ -226,7 +245,7 @@ async function ownerBooks(owner: string) {
   if (novelError) throw new Error("Could not read the bots' books: " + novelError.message);
   const botFor = (id: unknown): BotId | null => {
     const found = (novels || []).find((novel: Record<string, unknown>) => String(novel.story_id) === String(id));
-    return found ? (found.bot_id === DB_BOT.romance ? "romance" : "dark-fantasy") : null;
+    return found ? botNamed(found.bot_id) : null;
   };
   // Reaching the planned length is not an ending. Only a book the bots were asked to finish says so.
   const ended = (id: unknown) => (novels || []).some((novel: Record<string, unknown>) =>
@@ -249,7 +268,7 @@ async function ownerBooks(owner: string) {
     unfinished.push({
       bot, run_id: run[1], title: String(state.title || "New book"), chapters_written: Number(latest.chapters_written || 0),
       chapters: sizeOf(state.owner_pick),
-      moved: state.stage ? await storyMoved(state.story_id, state.existing_body) : "",
+      moved: state.stage ? (await storyNow(state.story_id, state.start_number)).why : "",
       resume_at: Number(state.resume_at) > Date.now() ? new Date(Number(state.resume_at)).toISOString() : null,
       working: latest.status === "running" && !!latest.locked_until && Date.parse(latest.locked_until) > Date.now(),
       reason: latest.blocked_reason || null,
@@ -276,7 +295,15 @@ async function botsPage(owner: string) {
     checks: (checks || []).map((row: Record<string, unknown>) => ({ ...row, writer: botLabel(row.writer), checker: botLabel(row.checker) })),
     // False until the database update is in, so the app does not offer buttons that cannot work.
     records_ready: !error,
+    ...await moneyUsed(),
+  };
+}
+
+/** Paid AI used so far, by everything in the app together, and the limits it stops at. The month's part leaves out Cloudflare's own fee. */
+async function moneyUsed() {
+  return {
     spent_cents: await monthSpendCents(), cap_cents: MONTHLY_BUDGET_CENTS,
+    today_cents: await todaySpendCents(), day_cap_cents: dailyBudgetCents(), plan_cents: CLOUDFLARE_PLAN_CENTS,
   };
 }
 
@@ -305,6 +332,18 @@ type WrittenChapter = {
   trimmedWords?: number;
   lengthWarning?: string;
 };
+
+/**
+ * Puts finished chapters in the owner's private book, so the bots can write on to its end before the owner edits it
+ * (asked for on 26 December 2026). Nothing is published. When it can't be done, the chapters wait for a yes as before.
+ */
+async function fileInBook(batchId: string, owner: string, chapters: { number: number; body: string }[]): Promise<boolean> {
+  const answer = await decideChapters(admin, owner, {
+    batch_id: batchId, decision: "approve", chapters: chapters.map((chapter) => ({ number: chapter.number, was: chapter.body })),
+  });
+  if (answer.status !== 200) console.warn("The chapters wait for the owner:", answer.body.error);
+  return answer.status === 200;
+}
 
 async function callReview(payload: Record<string, unknown>, rest: Rest): Promise<ReviewResult> {
   const response = await fetch(`${env("SUPABASE_URL")}/functions/v1/story-review`, {
@@ -539,15 +578,12 @@ async function runStep(req: Request): Promise<Response> {
 
     let request: Record<string, unknown> = {};
     try { request = await req.json(); } catch {
-      return json({ error: "A JSON body with bot is required. Accepted values: dark-fantasy, romance, contemporary-romance." }, 400);
+      return json({ error: "A JSON body with bot is required. Accepted values: dark-fantasy, romance, free-team." }, 400);
     }
-    const botValue = String(request.bot || "").trim().toLowerCase().replace(/_/g, "-");
-    if (!["dark-fantasy", "romance", "contemporary-romance"].includes(botValue)) {
-      return json({ error: "Invalid bot identity. Accepted values: dark-fantasy, romance, contemporary-romance." }, 400);
-    }
-    const bot: BotId = botValue === "romance" || botValue === "contemporary-romance" ? "romance" : "dark-fantasy";
+    const bot = botNamed(request.bot);
+    if (!bot) return json({ error: "Invalid bot identity. Accepted values: dark-fantasy, romance, free-team." }, 400);
     const spec = BOTS[bot];
-    const botDbId = bot === "romance" ? "contemporary_romance" : "dark_fantasy";
+    const botDbId = DB_BOT[bot];
 
     const spentBefore = await monthSpendCents();
 
@@ -582,11 +618,12 @@ async function runStep(req: Request): Promise<Response> {
       if (waitingError) throw new Error("Could not check for waiting batches: " + waitingError.message);
       if (waiting?.length) return json({ bot, skipped: "awaiting-approval", batch_id: waiting[0].batch_id });
       const chosen = cleanPick(request);
+      if (bot === "free-team" && isPaidWriter(chosen.lead)) chosen.lead = "";
       if (isPaidWriter(chosen.lead)) {
         // A batch forgets its pick once it is approved, so the pick is also kept here.
         const { error } = await admin.from("bot_writers").upsert({ id: chosen.lead, dropped: false, updated_at: new Date().toISOString() });
         if (error) console.warn("The writer pick was not remembered:", error.message);
-      } else chosen.lead = await lastPaidPick() || await nextLead();
+      } else chosen.lead = bot === "free-team" ? await nextLead() : await lastPaidPick() || await nextLead();
       const { data, error } = await admin.from("bot_batches").insert({
         bot_id: botDbId,
         status: "running",
@@ -637,8 +674,11 @@ async function runStep(req: Request): Promise<Response> {
     const failedTries = Math.max(Number(request.slow_tries) || 0, Number(savedState.busy_count) || 0); // One late step can count as both.
     const paidLead = failedTries % 2 ? PAID_WRITERS.find((writer) => writer.id !== (picked || PAID_WRITERS[0].id))?.id : picked;
     const lead = picked ? FIRST_WRITER : pick.lead || undefined;
+    // The free bots' own book: the paid writers never write in it, and check every chapter.
+    const freeTeam = bot === "free-team";
+    const paid = freeTeam ? "never" as const : "first" as const;
     // The bots take turns at planning. Chapters go to the best free writer first, then to the others.
-    const proseLead = team(await droppedBots()).some((w) => w.id === FIRST_WRITER && hasKey(w)) ? FIRST_WRITER : lead;
+    let proseLead = team(await droppedBots()).some((w) => w.id === FIRST_WRITER && hasKey(w)) ? FIRST_WRITER : lead;
     for (const [id, until] of Object.entries((savedState.rest || {}) as Rest)) if (Number(until) > Date.now()) rest[id] = Number(until);
     let series = String(savedState.series_note || "");
     const wheelText = wheelGuidanceBlock(pick.wheel);
@@ -655,7 +695,7 @@ async function runStep(req: Request): Promise<Response> {
     let spendBeforeForBatch = spentBefore;
     /** Has a bot other than the writers check the work, and keeps a record of the check for 30 days. */
     const check = async (payload: Record<string, unknown>, about: { writers: string[]; chapter?: number; excerpt?: string }) => {
-      const result = await callReview({ ...payload, avoid: about.writers.filter(Boolean) }, rest);
+      const result = await callReview({ ...payload, avoid: about.writers.filter(Boolean), ...(freeTeam ? { paid_check: true } : {}) }, rest);
       const { error } = await admin.from("bot_checks").insert({
         batch_id: batchId, user_id: owner, story_title: title.slice(0, 300), kind: String(payload.kind), chapter: about.chapter ?? null,
         writer: about.writers[0] || null, checker: result.bot || null, score: Number(result.score || 0),
@@ -708,8 +748,14 @@ async function runStep(req: Request): Promise<Response> {
       stage = String(savedState.stage || "write");
       bookGenre = String(context.genre || spec.genre);
       // Approving would refuse these chapters, so stop before any more AI is used.
-      const moved = await storyMoved(storyId, existingBody);
-      if (moved) throw new Error(moved);
+      const live = await storyNow(storyId, startNumber);
+      if (live.why) throw new Error(live.why);
+      if (live.body !== null && live.body !== existingBody) {
+        // The owner changed some words since the last step. The bots go on from the story as it is now.
+        existingBody = live.body;
+        priorText = existingBody + written.map((chapter) => `\n\n${chapterHeading(context, chapter.number)} — ${chapter.title}\n\n${chapter.body}`).join("");
+        workingState = { ...workingState, existing_body: existingBody, prior_text: priorText };
+      }
     } else {
       const cutoff = new Date(Date.now() - ABANDON_AFTER_HOURS * 3600 * 1000).toISOString();
       continuable = null;
@@ -820,7 +866,7 @@ ${contentLimits(pick.audience)}`;
         };
         if (!savedState.plan_draft) {
         const planResult = await generate(
-          { system: PLANNER_SYSTEM, prompt: planPrompt, maxTokens: planRoom(4000, CHAPTERS_PER_BATCH), temperature: 0.9, lead, paidLead, rest, waitForPaid: true, paid: "first", ...PROSE_TIME },
+          { system: PLANNER_SYSTEM, prompt: planPrompt, maxTokens: planRoom(4000, CHAPTERS_PER_BATCH), temperature: 0.9, lead, paidLead, rest, waitForPaid: true, paid, ...PROSE_TIME },
           "story-bot:plan",
           400,
         );
@@ -933,7 +979,7 @@ Revise the plan to address the review's specific problems. Make the dramatic que
 
 Return ONLY valid JSON with: title, blurb, premise, setting, hero, conflict, characters (array of named characters with roles and wants), chapters (${objectWord(CHAPTERS_PER_BATCH)} with number, title, goal and beats), world, continuity, pov, tense and audience.${planLimit(900, CHAPTERS_PER_BATCH)}`;
           const revised = await generate(
-            { system: PLANNER_SYSTEM, prompt: revisionPrompt, maxTokens: planRoom(4000, CHAPTERS_PER_BATCH), temperature: 0.65, lead, paidLead, rest, waitForPaid: true, paid: "first", ...PROSE_TIME },
+            { system: PLANNER_SYSTEM, prompt: revisionPrompt, maxTokens: planRoom(4000, CHAPTERS_PER_BATCH), temperature: 0.65, lead, paidLead, rest, waitForPaid: true, paid, ...PROSE_TIME },
             "story-bot:plan-revision",
             400,
           );
@@ -954,8 +1000,7 @@ Return ONLY valid JSON with: title, blurb, premise, setting, hero, conflict, cha
         };
       }
 
-      // Writing with no chapter headings counts as chapter 1.
-      startNumber = (lastChapterIn(existingBody) || (existingBody.trim() ? 1 : 0)) + 1;
+      startNumber = nextChapterIn(existingBody);
       endNumber = startNumber + CHAPTERS_PER_BATCH - 1;
 
       if (storyId !== null) {
@@ -1038,6 +1083,11 @@ Return ONLY valid JSON with: title, blurb, premise, setting, hero, conflict, cha
 
     const chapterIndex = written.length;
     const number = startNumber + chapterIndex;
+    if (freeTeam) {
+      // Everyone takes a turn: chapter 1 by the first bot, chapter 2 by the next. A chapter is mended by the bot that wrote it.
+      const crew = team(await droppedBots()).filter(hasKey);
+      proseLead = String(workingState.best_provider || workingState.draft_provider || "") || (crew.length ? crew[(number - 1) % crew.length].id : proseLead);
+    }
     const outline = planChapters[chapterIndex] || {}; // The plan holds this batch's chapters only.
     const chapterTitle = String(outline.title || `Chapter ${number}`);
     const endsBook = (index: number) => pick.finish && index === CHAPTERS_PER_BATCH - 1 ? ENDING_GOAL : "";
@@ -1078,7 +1128,7 @@ Return ONLY JSON with: chapters (${objectWord(CHAPTERS_PER_BATCH)} with number, 
 Each chapter must have a distinct purpose, escalate cause-and-effect and avoid repeating earlier scenes.${longBatchPlan(CHAPTERS_PER_BATCH)}${pick.finish ? endingPlan(CHAPTERS_PER_BATCH) : ""}
 Do not change the established title, genre, premise, characters, point of view, tense, audience or book length.${Number(workingState.short_plans) ? `\nYour last plan did not have the right number of chapters. Count them: exactly ${CHAPTERS_PER_BATCH}, number ${startNumber} to ${endNumber}.` : ""}`;
       const generated = await generate(
-        { system: PLANNER_SYSTEM, prompt: continuationPrompt(12000), longPrompt: continuationPrompt(LONG_MEMORY), maxTokens: planRoom(3000, CHAPTERS_PER_BATCH), temperature: 0.75, lead, paidLead, rest, waitForPaid: true, paid: "first", ...PROSE_TIME },
+        { system: PLANNER_SYSTEM, prompt: continuationPrompt(12000), longPrompt: continuationPrompt(LONG_MEMORY), ...(freeTeam ? { midPrompt: continuationPrompt(MID_MEMORY) } : {}), maxTokens: planRoom(3000, CHAPTERS_PER_BATCH), temperature: 0.75, lead, paidLead, rest, waitForPaid: true, paid, ...PROSE_TIME },
         `story-bot:${bot}:continuation-plan`,
         250,
       );
@@ -1164,7 +1214,7 @@ ${JSON.stringify(currentPlan, null, 2)}
 
 Revise ONLY the outlines of the next ${chapterWord(CHAPTERS_PER_BATCH)} and the continuity. Keep the established characters, premise, genre, POV, tense, audience and book length unchanged. Address the review findings directly.${pick.finish ? endingPlan(CHAPTERS_PER_BATCH) : ""} Make each chapter goal distinct, causal and escalating; ${pick.finish ? "close" : "preserve"} unresolved threads and do not repeat scenes from the existing manuscript. Return ONLY JSON with chapters (${objectWord(CHAPTERS_PER_BATCH)} with number, title, goal and beats) and continuity${cast.length ? "" : ", and keep the characters array as it is"}.${planLimit(500, CHAPTERS_PER_BATCH)}`;
       const revised = await generate(
-        { system: PLANNER_SYSTEM, prompt: revisionPrompt, maxTokens: planRoom(3000, CHAPTERS_PER_BATCH), temperature: 0.6, lead, paidLead, rest, waitForPaid: true, paid: "first", ...PROSE_TIME },
+        { system: PLANNER_SYSTEM, prompt: revisionPrompt, maxTokens: planRoom(3000, CHAPTERS_PER_BATCH), temperature: 0.6, lead, paidLead, rest, waitForPaid: true, paid, ...PROSE_TIME },
         `story-bot:${bot}:continuation-plan-revision`,
         250,
       );
@@ -1198,8 +1248,10 @@ CONTINUITY FACTS: ${continuity}
 ${priorText ? "STORY SO FAR — continue from the exact ending; do not recap or repeat it:\n" + priorText.slice(-memory) : "This is the opening chapter. Establish the protagonist, setting and central tension."}
 
 ${priorText ? "Before you write, check the last chapters above: where each person is, what they carry, their injuries, the day and hour, and who knows what. Carry on from exactly there and contradict none of it. Do not write the check down.\n" : ""}Write approximately ${TARGET_WORDS} words of finished prose, at least ${ASK_AT_LEAST} and never more than ${ASK_AT_MOST}. Reach that length by playing each beat out as a full scene, with action, talk, setbacks and choices that change something. Share the words out between the beats before you start, so the last beat gets its full scene inside that length. Never pad. Follow the context's point of view, tense, audience, characters and plot plan strictly. No filler, verbal padding, repetitive scenes or generic transitions. Output only the chapter prose.`;
+      // The smallest free bots take about 6,500 tokens in all, so their part of the story so far is whatever still fits.
+      const shortMemory = freeTeam ? Math.max(1500, Math.min(10000, SMALL_ROOM - WRITER_SYSTEM.length - chapterPrompt(1).length)) : 10000;
       const result = await generate(
-        { system: WRITER_SYSTEM, prompt: chapterPrompt(10000), longPrompt: chapterPrompt(LONG_MEMORY), maxTokens: WRITER_MAX_TOKENS, temperature: 0.9, lead: proseLead, paidLead, rest, waitForPaid: true, paid: "first", ...PROSE_TIME },
+        { system: WRITER_SYSTEM, prompt: chapterPrompt(shortMemory), longPrompt: chapterPrompt(LONG_MEMORY), ...(freeTeam ? { midPrompt: chapterPrompt(MID_MEMORY) } : {}), maxTokens: WRITER_MAX_TOKENS, temperature: 0.9, lead: proseLead, paidLead, rest, waitForPaid: true, paid, ...PROSE_TIME },
         `story-bot:${bot}:chapter${number}`,
         MIN_REPLY_CHARS,
       );
@@ -1284,7 +1336,7 @@ MANDATORY CONTINUITY RULES:
 - About ${TARGET_WORDS} meaningful words at least ${ASK_AT_LEAST} and never more than ${ASK_AT_MOST}; no padding, verbal diarrhea or repeated atmospheric descriptions.
 Return only the complete chapter prose.`;
       const revised = await generate(
-        { system: buildOn ? EDIT_SYSTEM : REVISION_SYSTEM, prompt: revisionPrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.62, lead: proseLead, paidLead, rest, waitForPaid: true, paid: "first", ...PROSE_TIME },
+        { system: buildOn ? EDIT_SYSTEM : REVISION_SYSTEM, prompt: revisionPrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.62, lead: proseLead, paidLead, rest, waitForPaid: true, paid, ...PROSE_TIME },
         `story-bot:${bot}:chapter${number}:repair`,
         buildOn ? 60 : MIN_REPLY_CHARS,
       );
@@ -1499,7 +1551,7 @@ Preserve everything else and keep about the same length.
 
 ${EDIT_FORMAT}`;
       const revised = await generate(
-        { system: EDIT_SYSTEM, prompt: improvePrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.8, lead: proseLead, paidLead, rest, waitForPaid: true, paid: "first", ...PROSE_TIME },
+        { system: EDIT_SYSTEM, prompt: improvePrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.8, lead: proseLead, paidLead, rest, waitForPaid: true, paid, ...PROSE_TIME },
         `story-bot:${bot}:chapter${target.number}:director`,
         60,
       );
@@ -1662,11 +1714,12 @@ ${EDIT_FORMAT}`;
       error: null,
     }).eq("batch_id", batch.batch_id);
     if (holdError) throw new Error("Could not hold the batch for approval: " + holdError.message);
+    const filed = await fileInBook(batch.batch_id, owner, written);
 
     return json({
       bot,
       batch_id: batch.batch_id,
-      status: "awaiting_approval",
+      status: filed ? "in_book" : "awaiting_approval",
       chapters_written: written.length,
       published: false,
     });
@@ -1730,7 +1783,7 @@ const CAN_CARRY_ON = /^(?:Paused: (?:the free AI|today's paid AI|this month's pa
  * Nothing new is started while a finished batch waits for the owner, or after one that stopped for another reason.
  */
 async function timerRun(bot: BotId): Promise<{ skip: string } | { run_id: string; wait_ms: number; story_id?: number; new_book?: boolean; chapters?: number; finish?: boolean }> {
-  const botDbId = bot === "romance" ? "contemporary_romance" : "dark_fantasy";
+  const botDbId = DB_BOT[bot];
   const { data, error } = await admin.from("bot_batches")
     .select("batch_id,status,idempotency_key,blocked_reason,locked_until,working_state,started_at")
     .eq("bot_id", botDbId).order("started_at", { ascending: false }).limit(12);
@@ -1749,7 +1802,13 @@ async function timerRun(bot: BotId): Promise<{ skip: string } | { run_id: string
     return { run_id: run[1], wait_ms: Math.max(1500, due - now + 2000) };
   }
   if (early) return { skip: "free-ai-used-up" };
-  if (rows.some((row) => row.status === "reviewed")) return { skip: "awaiting-approval" };
+  // Chapters that could not go into the book right away get another try.
+  const waiting = rows.find((row) => row.status === "reviewed");
+  if (waiting) {
+    const state = (waiting.working_state || {}) as Record<string, unknown>;
+    const left = (Array.isArray(state.chapters) ? state.chapters : []) as { number: number; body: string }[];
+    if (!left.length || !await fileInBook(String(waiting.batch_id), await ownerAccount(), left)) return { skip: "awaiting-approval" };
+  }
   if (rows[0]?.status === "blocked") return { skip: "waiting-for-owner" };
 
   // The bot's newest book without an ending, read from the story as it is now. A new book when there is none.
@@ -1761,7 +1820,8 @@ async function timerRun(bot: BotId): Promise<{ skip: string } | { run_id: string
   if (booksError) throw new Error("Could not read the bot's books: " + booksError.message);
   const run_id = "timer-" + new Date(Math.floor(now / 10800000) * 10800000).toISOString().slice(0, 13).replace("T", "-");
   for (const book of (books || []) as Record<string, unknown>[]) {
-    if (!book.story_id || (book.abandoned === true && book.status_detail !== APPROVED_BOOK)) continue;
+    // A story of the owner's own gets chapters only when the owner starts them.
+    if (!book.story_id || book.status_detail === "Picked by owner" || (book.abandoned === true && book.status_detail !== APPROVED_BOOK)) continue;
     const { data: story, error: storyError } = await admin.from("stories").select("id,body,published").eq("id", Number(book.story_id)).eq("user_id", owner).maybeSingle();
     if (storyError) throw new Error("Could not read the story: " + storyError.message);
     const text = String(story?.body || "");
@@ -1838,8 +1898,8 @@ Deno.serve(async (req) => {
   const byTimer = !!env("BOT_SCHEDULE_TOKEN") && token === env("BOT_SCHEDULE_TOKEN") && !body.action;
   if (byTimer && body.background !== true) {
     try {
-      const name = String(body.bot || "").toLowerCase().replace(/_/g, "-").replace(/^contemporary-/, "");
-      if (name !== "romance" && name !== "dark-fantasy") return json({ error: "Invalid bot identity." }, 400);
+      const name = botNamed(body.bot);
+      if (!name) return json({ error: "Invalid bot identity." }, 400);
       const next = await timerRun(name);
       if ("skip" in next) {
         console.log(`story-bot timer ${name}: ${next.skip}`);
@@ -1851,7 +1911,7 @@ Deno.serve(async (req) => {
       return json({ error: (error as Error).message }, 500);
     }
   }
-  const isRunAction = ["books", "status", "pause", "set_aside", "bots", "drop_bot", "keep_bot", "try_bot", "delete_check", "decide"].includes(String(body.action)) || body.background === true;
+  const isRunAction = ["books", "money", "status", "pause", "set_aside", "bots", "drop_bot", "keep_bot", "try_bot", "delete_check", "decide"].includes(String(body.action)) || body.background === true;
   if (!isRunAction) return await runStep(req);
 
   // Starting, watching and pausing a run in the background: the signed-in owner only.
@@ -1859,6 +1919,7 @@ Deno.serve(async (req) => {
     const { data: signedIn } = byTimer ? { data: { user: { id: await ownerAccount() } } } : token ? await admin.auth.getUser(token) : { data: null };
     if (!signedIn?.user || signedIn.user.id !== await ownerAccount()) return json({ error: "Not authorised." }, 401);
     if (body.action === "books") return json(await ownerBooks(signedIn.user.id));
+    if (body.action === "money") return json(await moneyUsed());
     if (body.action === "bots") return json(await botsPage(signedIn.user.id));
     if (body.action === "decide") {
       const answer = await decideChapters(admin, signedIn.user.id, body);
@@ -1889,9 +1950,9 @@ Deno.serve(async (req) => {
       if (error) throw new Error("Could not save that: " + error.message);
       return json(await botsPage(signedIn.user.id));
     }
-    const bot = String(body.bot || "");
+    const bot = botNamed(body.bot);
     const runId = String(body.run_id || "").replace(/[^a-zA-Z0-9-]/g, "").slice(0, 40);
-    if (!["romance", "dark-fantasy"].includes(bot) || runId.length < 8) return json({ error: "Start a batch from the Approvals tab." }, 400);
+    if (!bot || runId.length < 8) return json({ error: "Start a batch from the Approvals tab." }, 400);
     const key = `${bot}:manual:${runId}`;
     const { data: row, error } = await admin.from("bot_batches")
       .select("batch_id,status,chapters_written,locked_until,blocked_reason,working_state")
@@ -1931,7 +1992,7 @@ Deno.serve(async (req) => {
     if (row && ["approved", "published", "written", "reviewed", "skipped"].includes(row.status)) return json({ skipped: "already-ran" });
     if (!row) {
       const { data: waiting } = await admin.from("bot_batches").select("batch_id")
-        .eq("bot_id", bot === "romance" ? "contemporary_romance" : "dark_fantasy").eq("status", "reviewed").limit(1);
+        .eq("bot_id", DB_BOT[bot]).eq("status", "reviewed").limit(1);
       if (waiting?.length) return json({ skipped: "awaiting-approval" });
     }
     // The app asks again while the bot waits for a busy AI. The run that is waiting carries on by itself.

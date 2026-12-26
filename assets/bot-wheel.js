@@ -211,14 +211,14 @@
       ${wheel}
       ${boxHtml}
       ${asking && !running && server === "ready" ? `<div class="bw-summary" id="bwReady"><h4>Ready to write</h4>
-        <p class="small"><b>Bot:</b> ${bot === "romance" ? "Romance" : "Dark Fantasy"} · ${plural(size)} of about ${p.words.toLocaleString()} words. Each one is written, then checked by a different bot, then held for your approval.</p>
+        <p class="small"><b>Bot:</b> ${bot === "romance" ? "Romance" : "Dark Fantasy"} · ${plural(size)} of about ${p.words.toLocaleString()} words. Each one is written, checked by a different bot, then put in your private book.</p>
         <p class="small"><b>Story:</b> ${now ? esc(now.title) + ", next " + plural(size) : "A new book" + (p.genre ? ", " + esc(p.genre) : "") + ", " + esc(p.audience)}</p>
         ${left ? `<p class="small"><b>Heads up:</b> this bot has an unfinished batch for ${esc(left.title)}, ${left.chapters_written} of ${plural(left.chapters || 3)} done. Starting this one leaves those chapters behind.${left.moved ? "" : ` To keep them, tap Back, then ${left.working ? "Watch it" : "Carry on"}.`}</p>` : ""}
-        <p class="small"><b>Writer:</b> ${LEADS.find(([id]) => id === p.lead)[1]}. The other one checks and steps in if needed. Never more than $1 a day and $${cap()} a month.</p>
+        <p class="small"><b>Writer:</b> ${LEADS.find(([id]) => id === p.lead)[1]}. The other one checks and steps in if needed. Never more than $${dayCap()} a day and $${cap()} a month.</p>
         <p class="small"><b>Your direction:</b> ${direction.trim() ? esc(direction.trim()) : "None – the selected options guide the bots."}</p>
         <details><summary class="small">Your selected options</summary><ul class="small">${summaryLines().map((l) => `<li>${esc(l)}</li>`).join("")}</ul></details>
         <div class="toolbar"><button type="button" class="btn" data-go="start">${left ? "Leave it and start this" : "Start writing"}</button><button type="button" class="btn secondary" data-go="back">Back</button></div></div>` : ""}
-      <p class="small bw-note">Finished chapters wait for you on the Bot Writing page. All bots follow the same 20 core writing rules.</p>`;
+      <p class="small bw-note">Finished chapters go into your private book. Nothing is published. All bots follow the same 20 core writing rules.</p>`;
   }
 
   document.addEventListener("click", (e) => {
@@ -316,7 +316,7 @@
     }
     const n = toTheEnd(b), p = plan(), left = leftOver().find((u) => u.bot === bot);
     const yes = await askYes("Finish " + b.title + "?",
-      `${LEADS.find(([x]) => x === p.lead)[1]} writes ${plural(n)}, and the last one ends the story. Every chapter waits for your yes. Nothing is published. It stays inside $1 a day, so it may take a few days.`
+      `${LEADS.find(([x]) => x === p.lead)[1]} writes ${plural(n)}, and the last one ends the story. The chapters go into your private book, ready for you to edit. Nothing is published. It stays inside $${dayCap()} a day, so it may take a few days.`
       + (left ? ` This bot also has a stopped batch for ${left.title}. That one stays here to read, but the bot stops working on it.` : ""), "Yes, finish it", "Not yet");
     if (!yes) return;
     asking = false;
@@ -335,6 +335,7 @@
   const SHOW_TEAM = false;
   let crew = null, tried = {}, busyBot = "";
   const cap = () => Math.round((crew?.cap_cents ?? 3000) / 100);
+  const dayCap = () => (Number(crew?.day_cap_cents || 250) / 100).toFixed(2);
   const KEYS = { cloudflare: "Needs the two Cloudflare keys", groq: "Needs the Groq key" };
   const KINDS = { plan: "Plan", chapter: "Chapter", continuity: "Fit between chapters", "creative-director": "Final read" };
   async function loadTeam() {
