@@ -55,7 +55,7 @@ window.botPage = (() => {
     pill.setAttribute("aria-label", "Choose a bot chapter");
     // While you edit, the thin row holds only the two ways out of it.
     $("bpPrev").hidden = $("bpNext").hidden = !!editing; $("bpBooks").hidden = !!editing;
-    $("bpEdit").textContent = editing ? "Save changes" : "Edit"; $("bpTurnDown").textContent = editing ? "Cancel" : "Turn down";
+    $("bpEdit").textContent = editing ? "Done" : "Edit"; $("bpTurnDown").textContent = editing ? "Undo changes" : "Turn down";
     $("bpPrev").classList.toggle("off", !n || n.index === 0); $("bpNext").classList.toggle("off", !n || n.index === n.list.length - 1);
     for (const [id, name] of [["bpEdit", "edit"], ["bpTurnDown", "turnDown"], ["bpApprove", "approve"], ["bpPlay", "play"], ["bpAssistant", "assistant"]])
       $(id).classList.toggle("off", editing ? id === "bpApprove" || id === "bpAssistant" : can(name, n) !== true);
@@ -63,7 +63,7 @@ window.botPage = (() => {
   const botPlain = (text) => String(text).replace(/\*\*([^*\n]+)\*\*/g, "$1").replace(/\*([^*\n]+)\*/g, "$1");
 
   function open(book, number) {
-    if (editing) { showToast("Save or cancel your edit first."); return false; }
+    if (editing) { showToast("Tap Done first, then try again."); return false; }
     at = { book, number }; store(KEEP, at); shown = ""; render(); return true;
   }
   function step(by) {
@@ -73,7 +73,7 @@ window.botPage = (() => {
   }
 
   function run(name) {
-    const n = now(), ok = editing ? "Save or cancel your edit first." : can(name, n);
+    const n = now(), ok = editing ? "Tap Done first, then try again." : can(name, n);
     if (ok !== true) { showToast(ok); return; }
     if (name === "edit") return edit(n);
     if (name === "play") { play(n); return hearAbove(); }
@@ -89,30 +89,82 @@ window.botPage = (() => {
   /** The same unsaved-words store as the old approval list, so nothing typed is lost when the app closes. */
   function edit(n) {
     const key = n.book.id + ":" + n.chapter.number, draft = botDrafts()[key], el = n.el, was = n.chapter.body;
-    editing = { key, n, was, first: draft?.was ?? was }; botEditsOpen.add(key); stopReading();
+    if (draft?.tried !== undefined) n.chapter.tried = draft.tried;
+    editing = { key, n, was, start: was }; botEditsOpen.add(key); stopReading();
     el.readOnly = false; el.value = draft ? String(draft.text) : was; el.scrollTop = 0;
-    if (draft) editing.note = "These are your words from last time. Tap Save changes to keep them.";
+    if (draft) { editing.note = "These are your words from last time. Saving them now…"; saveSoon(300); } else editing.note = "Your changes save by themselves.";
     render(); el.focus({ preventScroll: true });
   }
-  function endEdit() { botEditsOpen.delete(editing.key); editing = null; shown = ""; render(); }
-  async function saveEdit() {
-    const e = editing, el = $("bpBody"), body = el.value.trim();
-    if (e.saving) return;
-    if (!body) { showToast("The chapter is empty, so it was not saved."); return; }
-    if (body !== e.was) {
-      e.saving = el.readOnly = true; e.note = "Saving…"; render();
-      const { error: why } = await save(e.n.book, e.n.chapter, body);
-      e.saving = el.readOnly = false;
-      if (why) { e.note = "Not saved. " + why + " Your words are still here."; render(); showToast(e.note); return; }
-      showToast("Chapter " + e.n.chapter.number + " saved.");
+  function endEdit() { clearTimeout(saveTimer); botEditsOpen.delete(editing.key); editing = null; shown = ""; render(); }
+
+  /* Every change saves by itself a moment after you stop typing. The phone keeps a copy from the first letter until the server has it. */
+  let saveTimer = null, waits = 0;
+  const saveSoon = (ms) => { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, ms); };
+  const say = (e, note) => { e.note = note; if (editing === e) $("bpStatus").textContent = status(); };
+  /** Sends the words on the page. True when the server has every one of them. One send at a time. */
+  function saveNow() {
+    const e = editing; clearTimeout(saveTimer);
+    if (!e) return Promise.resolve(true);
+    return e.sending ||= send(e).finally(() => { e.sending = null; });
+  }
+  async function send(e) {
+    const el = $("bpBody"), text = el.value.trim(), chapter = e.n.chapter;
+    e.stuck = !text;
+    if (!text) { say(e, "The page is empty, so nothing was saved. Your chapter is still as it was."); return false; }
+    if (text === chapter.body.trim() && chapter.tried === undefined) { keepBotDraft(e.key, null); say(e, "All changes saved."); return true; }
+    say(e, "Saving…"); keepBotDraft(e.key, { was: chapter.body, text: el.value, tried: text, at: Date.now() });
+    const r = await save(e.n.book, chapter, text), still = editing === e ? el.value : text;
+    e.stuck = !!r.error;
+    if (r.error) {
+      keepBotDraft(e.key, { was: chapter.body, text: still, tried: chapter.tried, at: Date.now() });
+      if (!r.again) { say(e, "Not saved. " + r.error + " Your words are kept on this phone."); return false; }
+      say(e, "Not saved yet. Your words are kept on this phone, and it keeps trying.");
+      if (editing === e) saveSoon(Math.min(60000, 3000 * 2 ** waits++));
+      return false;
     }
-    keepBotDraft(e.key, null); endEdit(); window.loadBotApprovals(true);
+    waits = 0;
+    if (still.trim() !== text) { keepBotDraft(e.key, { was: chapter.body, text: still, at: Date.now() }); if (editing === e) saveSoon(1200); return false; }
+    keepBotDraft(e.key, null); say(e, "All changes saved.");
+    return true;
+  }
+  async function saveEdit() {
+    const e = editing; if (e.closing) return; e.closing = true;
+    // Words typed while a save is on its way need one more.
+    let done = false; for (let n = 0; n < 3 && !done && editing === e; n++) { done = await saveNow(); if (e.stuck) break; }
+    e.closing = false; if (editing !== e) return;
+    if (!done) { showToast(e.note); return; }
+    showToast("Chapter " + e.n.chapter.number + " saved."); endEdit(); window.loadBotApprovals(true);
   }
   async function cancelEdit() {
-    const e = editing; if (e.saving) return;
-    if ($("bpBody").value.trim() !== e.was && !await askYes("Throw away your changes?", "The chapter goes back to how it was.", "Yes, throw them away", "Keep editing")) return;
+    const e = editing, el = $("bpBody"); if (e.closing) return;
+    if (el.value.trim() !== e.start.trim() || e.n.chapter.body !== e.start) {
+      if (!await askYes("Undo all your changes?", "The chapter goes back to how it was when you tapped Edit.", "Yes, undo them", "Keep editing") || editing !== e) return;
+      el.value = e.start; await e.sending; await saveEdit(); return;
+    }
     keepBotDraft(e.key, null); endEdit();
   }
+  /** Words that never reached the server last time are sent as soon as their chapter is here again. */
+  let catching = false;
+  async function sendKept() {
+    if (catching || !window.botDecideReady) return; catching = true;
+    try {
+      for (const [key, draft] of Object.entries(botDrafts())) {
+        const cut = key.lastIndexOf(":"), book = books.find((b) => b.id === key.slice(0, cut)), chapter = book?.chapters.find((c) => c.number === Number(key.slice(cut + 1)));
+        if (!chapter || editing || allowed("edit", { book, chapter }) !== true) continue;
+        const text = String(draft?.text || "").trim(), there = chapter.body.trim();
+        if (!text || text === there) { if (text) keepBotDraft(key, null); continue; }
+        // The chapter was changed somewhere else since. Nothing is written over it: Edit shows the kept words.
+        if (there !== String(draft.was || "").trim() && there !== draft.tried) continue;
+        const r = await save(book, chapter, text);
+        if (r.error) { if (r.again) setTimeout(sendKept, 30000); continue; }
+        if (String(botDrafts()[key]?.text || "").trim() === text) keepBotDraft(key, null);
+        showToast("Your unsaved words in chapter " + chapter.number + " are saved now."); render();
+      }
+    } finally { catching = false; }
+  }
+  addEventListener("online", () => { waits = 0; if (editing) saveNow(); else sendKept(); });
+  document.addEventListener("visibilitychange", () => { if (editing) saveNow(); });
+  addEventListener("pagehide", () => { if (editing) saveNow(); });
 
   /** The box that shows the words while they are read sits on top of the bar, so Play and Approve stay in reach. */
   function hearAbove() {
@@ -139,7 +191,7 @@ window.botPage = (() => {
     document.body.append(back); (ol.querySelector("button") || close).focus({ preventScroll: true });
   }
   function list() {
-    if (editing) { showToast("Save or cancel your edit first."); return; }
+    if (editing) { showToast("Tap Done first, then try again."); return; }
     if (!books.length && !finish().length) { if (failed || loaded) { showToast("Looking for chapters…"); refresh(); } return; }
     sheet("Bot chapters", "Tap one to read it.", [...finish(), ...books.flatMap((book) => [
       [String(book.title || "Untitled novel"), book.running ? "Being written" : ready(book) ? "Waiting for you" : book.draft ? "Not finished" : "Turned down", null],
@@ -169,7 +221,7 @@ window.botPage = (() => {
   const listBase = renderBotReading;
   renderBotReading = function (...lists) {
     listBase(...lists);
-    books = botReadBooks(...lists).filter((b) => chaptersOf(b).length); loaded = true; failed = false; render();
+    books = botReadBooks(...lists).filter((b) => chaptersOf(b).length); loaded = true; failed = false; render(); sendKept();
   };
   const loadBase = window.loadBotApprovals;
   window.loadBotApprovals = async function () {
@@ -186,8 +238,8 @@ window.botPage = (() => {
   const botsBase = openBots; openBots = function (storyId) { botsBase(storyId); if (storyId && isAdmin) tools("botRunBox"); };
   $("bpBody").addEventListener("input", () => {
     if (!editing) return;
-    const text = $("bpBody").value, kept = keepBotDraft(editing.key, text.trim() === editing.was ? null : { was: editing.first, text, at: Date.now() });
-    editing.note = kept ? "" : "This phone is full, so tap Save changes before you close the app."; $("bpStatus").textContent = status();
+    const { chapter } = editing.n, kept = keepBotDraft(editing.key, { was: chapter.body, text: $("bpBody").value, tried: chapter.tried, at: Date.now() });
+    say(editing, kept ? "Saving…" : "This phone is full. Stay on this page until it says All changes saved."); saveSoon(1500);
   });
   $("bpPrev").addEventListener("click", () => step(-1)); $("bpNext").addEventListener("click", () => step(1)); $("bpBooks").addEventListener("click", list);
   $("bpEdit").addEventListener("click", () => (editing ? saveEdit() : run("edit"))); $("bpTurnDown").addEventListener("click", () => (editing ? cancelEdit() : run("turnDown")));

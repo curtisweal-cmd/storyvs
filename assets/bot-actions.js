@@ -23,13 +23,18 @@
 
   let busy = false;
   async function send(book, decision, chapters) {
-    if (busy) return { error: "Still working on your last tap." };
+    if (busy) return { error: "Still working on your last tap.", again: true };
     busy = true;
     try {
       const { data, error } = await sb.functions.invoke("story-bot", { body: { action: "decide", batch_id: book.id, decision, chapters } });
-      if (error) { let said = ""; try { said = (await error.context.json())?.error; } catch (_) { /* no answer */ } return { error: said || "No answer from the server. Check your signal, then try again." }; }
+      if (error) {
+        let said = ""; try { said = (await error.context.json())?.error; } catch (_) { /* no answer */ }
+        const status = Number(error.context?.status) || 0;
+        // No answer, or a server that is only busy: worth another try. A plain "no" is not.
+        return { error: said || "No answer from the server. Check your signal, then try again.", again: !status || status >= 500 || !said, status };
+      }
       return data?.success ? data : { error: data?.error || "That was not confirmed. Refresh and look again." };
-    } catch (_) { return { error: "No answer from the server. Check your signal, then try again." }; }
+    } catch (_) { return { error: "No answer from the server. Check your signal, then try again.", again: true }; }
     finally { busy = false; }
   }
   const words = (list) => list.map((c) => ({ number: c.number, was: c.body }));
@@ -83,8 +88,12 @@
   /** Saves the owner's own words into the chapter. Answers {error} in plain words, or {success}. */
   async function save(book, chapter, text) {
     const ok = can("edit", { book, chapter }); if (ok !== true) return { error: ok };
-    const r = await send(book, "edit", [{ number: chapter.number, was: chapter.body, body: text }]);
-    if (!r.error) chapter.body = text.trim();
+    // An answer can get lost after the words did arrive. Then the server holds what was sent last, not what it had before.
+    const put = (was) => send(book, "edit", [{ number: chapter.number, was, body: text }]), tried = chapter.tried;
+    chapter.tried = text.trim();
+    let r = await put(chapter.body);
+    if (r.status === 409 && tried !== undefined && tried !== chapter.body) r = await put(tried);
+    if (!r.error) { chapter.body = text.trim(); delete chapter.tried; } else if (!r.again) chapter.tried = tried;
     return r;
   }
 
@@ -94,16 +103,22 @@
     let box = $("botHear"); if (box) return box;
     box = el("div", "bot-hear"); box.id = "botHear"; box.hidden = true; box.setAttribute("role", "region"); box.setAttribute("aria-label", "The words being read");
     const text = el("div", "bot-hear-text"), row = el("div", "bot-hear-row");
-    text.addEventListener("click", (e) => { const i = Number(e.target.dataset?.i); if (e.target.dataset?.i !== undefined) { readFrom(i); narrationSource = "bot"; } });
+    text.addEventListener("click", (e) => { const i = Number(e.target.dataset?.i); if (e.target.dataset?.i !== undefined) { readFrom(i); narrationSource = "bot"; box.hidden = false; setPlayLabel(); } });
     row.append(button("Approve", "", () => { if (hearing) approve(hearing); }), button("Hide the words", "secondary", () => { box.hidden = true; }));
     box.append(el("b", "bot-hear-title"), text, row); document.body.append(box);
     return box;
   }
   function play(now) {
-    if (hearing && readerActive && narrationSource === "bot" && hearing.book.id === now.book.id && hearing.chapter.number === now.chapter.number) { playPause(); hearBox().hidden = false; return; }
+    if (hearing && readerActive && narrationSource === "bot" && hearing.book.id === now.book.id && hearing.chapter.number === now.chapter.number) {
+      // A phone can take a few seconds to start its voice. A second tap in that time used to stop it before it said a word.
+      if (speaking && !voiceBegan) showToast("The voice is starting. Turn up your media volume if you hear nothing.");
+      else playPause();
+      hearBox().hidden = false; return;
+    }
     if (!canSpeak && !useAppVoice()) { showToast("Open Storyvs in Chrome to use read aloud."); return; }
     const plain = String(now.body || "").replace(/[*#]+/g, "").trim();
     if (!plain) { showToast("There are no words to read yet."); return; }
+    const synth = window.speechSynthesis, wasTalking = !!(synth && (synth.speaking || synth.pending));
     stopReading(); narrationSource = "bot"; hearing = now; window.botHearTitle = now.book.title + ", chapter " + now.chapter.number;
     chunks = []; const box = hearBox(), text = box.querySelector(".bot-hear-text"); text.replaceChildren();
     for (const line of plain.split(/\n+/)) {
@@ -114,7 +129,10 @@
     chunkInfo = chunks.map(() => ({ role: "narrator" }));
     box.querySelector(".bot-hear-title").textContent = "Chapter " + now.chapter.number + (now.title ? ": " + now.title : "");
     const go = box.querySelector(".bot-hear-row .btn"); go.hidden = can("approve", now) !== true; go.textContent = "Approve chapter " + now.chapter.number;
-    box.hidden = false; startSpeaking();
+    box.hidden = false;
+    // Android drops a voice that starts in the same moment another one is stopped.
+    if (wasTalking) setTimeout(() => { if (hearing === now && !readerActive) { startSpeaking(); hearBox().hidden = false; } }, 180); else startSpeaking();
+    setTimeout(() => { if (hearing === now && speaking && !voiceBegan) showToast("Starting the voice…"); }, 1500);
   }
   const markBefore = mark; mark = function (i) {
     markBefore(i);
@@ -125,6 +143,8 @@
   };
   const controlsBefore = updateAssistantReadControls; updateAssistantReadControls = function () {
     controlsBefore();
+    const mine = readerActive && narrationSource === "bot", said = $("bpPlay") && [...$("bpPlay").childNodes].filter((n) => n.nodeType === 3 && n.data.trim()).pop();
+    if (said) said.data = !mine ? "Read aloud" : speaking ? "Pause" : "Resume";
     if ((!readerActive || narrationSource !== "bot") && $("botHear")) $("botHear").hidden = true;
   };
 
@@ -162,7 +182,9 @@
     };
     async function put(text, undoing) {
       const was = me.text; work(true);
-      const r = await save(me.now.book, me.now.chapter, text); work(false);
+      let r = await save(me.now.book, me.now.chapter, text);
+      for (const wait of [2000, 5000]) if (r.again) { await new Promise((go) => setTimeout(go, wait)); r = await save(me.now.book, me.now.chapter, text); }
+      work(false);
       if (r.error) { if (undoing) me.undo.push(text); undo.disabled = !me.undo.length; showToast("Not saved. " + r.error); return false; }
       if (!undoing) me.undo.push(was);
       me.text = text.trim(); me.now.body = me.text; undo.disabled = !me.undo.length;
