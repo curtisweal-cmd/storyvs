@@ -1,0 +1,7 @@
+/* Home's castle in its own colours, December 26, 2026: blue sky and green trees, as in Curt's picture, not the purple wash. Loaded last.
+   Everything else keeps the colours Curt picked: purple night, gold frames, and purple, blue, green and gold buttons on Collaboration.
+   Do not restyle these without asking Curt. */
+html body #home .hm-top{background-image:linear-gradient(180deg,#0a062699 0,#0a062600 34%,#12083a00 60%,#150a3d),url(./ui/castle.webp)}
+@media(min-width:1000px){html body #home .hm-top{background-image:linear-gradient(180deg,#0a062640 0,#0a062600 30%,#12083a00 62%,#150a3df2),url(./ui/castle.webp)}}
+/* The hub's long title was cut off on phones about 390 wide. */
+@media(max-width:430px){html body .page#community .hero2.hub h2{font-size:19px!important}}
