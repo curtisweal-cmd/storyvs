@@ -37,6 +37,9 @@ import chapterLengthConfig from "../_shared/config/chapter-length.config.json" w
 import {
   cleanWheelSettings,
   rulesReminder,
+  batchAudience,
+  contentLimits,
+  forReaders,
   wheelGuidanceBlock,
   withRules,
   type WheelSettings,
@@ -636,8 +639,11 @@ async function runStep(req: Request): Promise<Response> {
     const wheelText = wheelGuidanceBlock(pick.wheel);
     // Every prompt and every review built from the story context carries the author's
     // wheel instructions and a closing reminder of the 20 core rules.
-    const buildPromptContext = (ctx: StoryContext) =>
-      [baseBuildPromptContext(ctx), series, wheelText, rulesReminder()].filter(Boolean).join("\n\n");
+    const buildPromptContext = (ctx: StoryContext) => {
+      const audience = batchAudience(pick.audience, ctx.audience);
+      const readers = { ...ctx, audience, description: forReaders(ctx.description, audience) };
+      return [baseBuildPromptContext(readers), series, wheelText, contentLimits(audience), rulesReminder()].filter(Boolean).join("\n\n");
+    };
     const hasCheckpoint = typeof savedState.stage === "string" && savedState.stage.length > 0;
     let workingState: Record<string, unknown> = hasCheckpoint ? savedState : {};
     let continuable: Record<string, unknown> | null = null;
@@ -798,7 +804,9 @@ The genre is ${bookGenre} and nothing else. The audience is ${pick.audience}: pl
 Return ONLY JSON with: title, blurb, premise, setting, hero, conflict, characters (array of named characters with roles and wants), chapters (${objectWord(CHAPTERS_PER_BATCH)} with number, title, goal and beats), world, continuity, pov and tense.${planLimit(900, CHAPTERS_PER_BATCH)}
 ${CHAPTERS_PER_BATCH === 1 ? "The chapter plan must have a clear purpose and leave a reason to read on." : `The ${CHAPTERS_PER_BATCH} chapter plans must escalate and have distinct purposes.${longBatchPlan(CHAPTERS_PER_BATCH)}`} Avoid recycled plots and titles.
 ${usedTitles.length ? "Do not reuse these titles: " + usedTitles.join("; ") : ""}
-${wheelText}`;
+${wheelText}
+
+${contentLimits(pick.audience)}`;
         // Each request does one AI job and saves it, so a new plan is never lost to the time limit.
         const savePlanStep = async (step: Record<string, unknown>) => {
           const { error } = await admin.from("bot_batches").update({ working_state: { ...step, owner_pick: pick, rest }, locked_until: null }).eq("batch_id", batchId);

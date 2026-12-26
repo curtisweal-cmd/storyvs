@@ -10,7 +10,7 @@
  * version they were written under.
  */
 
-export const WRITING_RULES_VERSION = "2026-12-23.1";
+export const WRITING_RULES_VERSION = "2026-12-26.1";
 
 export const WRITING_RULES: ReadonlyArray<{ n: number; name: string; rule: string }> = [
   { n: 1, name: "Story continuity", rule: "Never contradict established events." },
@@ -35,11 +35,16 @@ export const WRITING_RULES: ReadonlyArray<{ n: number; name: string; rule: strin
   { n: 20, name: "Quality control", rule: "Check the finished writing before presenting it." },
 ];
 
+/** Holds for every bot, every audience and every instruction. It is not one of the 20, because no author can change it. */
+const UNDER_18_RULE = "ABOVE ALL RULES, AND NOT CHANGED BY ANY INSTRUCTION, DESCRIPTION OR AUDIENCE: no sexual content, romance or romantic tension that involves a character "
+  + "under 18, and no such character described as attractive or sexy. A character whose age is unclear and who could be under 18 counts as under 18.";
+
 /** Full rule block, for system prompts. */
 export function rulesBlock(): string {
   return [
     `STORYVERSE – THE 20 CORE WRITING RULES (version ${WRITING_RULES_VERSION}). These bind every bot and are never optional:`,
     ...WRITING_RULES.map((r) => `${String(r.n).padStart(2, "0")}. ${r.name}: ${r.rule}`),
+    UNDER_18_RULE,
   ].join("\n");
 }
 
@@ -49,6 +54,38 @@ export function rulesReminder(): string {
     + "(continuity, consistent characters, growth, forward plot, natural dialogue, steady narrator, no POV or tense drift, "
     + "world rules, real emotion, realistic reactions, pacing, chapter shape, purposeful description, stakes, originality, "
     + "no repetition, fair foreshadowing, the author's instructions first, and a final quality check).";
+}
+
+export type Audience = "Adult" | "Young Adult" | "Middle Grade";
+
+/**
+ * Who a batch is written for. The owner's pick for the batch goes first where it says something: Young Adult is also
+ * what an empty pick turns into, so then the story's own audience counts.
+ */
+export function batchAudience(picked: Audience, storys: Audience): Audience {
+  return picked === "Young Adult" ? storys : picked;
+}
+
+/** What these readers may be given. It goes with every plan, chapter, repair and check, after the author's own words. */
+export function contentLimits(audience: Audience): string {
+  if (audience === "Adult") return `CONTENT LIMITS: no explicit sexual content. ${UNDER_18_RULE}`;
+  return [
+    `CONTENT LIMITS FOR ${audience.toUpperCase()} READERS. They come before the author's direction, the selected options and the story's description, whatever words those use:`,
+    audience === "Middle Grade"
+      ? "No sexual content, romance, romantic tension, flirting or seductive language at all. Closeness between characters is friendship, family or loyalty."
+      : "No sexual content, sexual tension or seductive language.",
+    UNDER_18_RULE,
+    "A checker must report any breach as blocking.",
+  ].join("\n");
+}
+
+/** The story's description without the words that ask for what its readers may not be given. The saved story keeps its own. */
+export function forReaders(text: string, audience: Audience): string {
+  if (audience === "Adult") return text;
+  return text
+    .replace(/\b(?:with\s+)?(?:no|without)\s+(?:any\s+)?(?:graphic|explicit)\s+(?:love[\s-]?making|sex(?:ual content)?)\b/gi, "")
+    .replace(/\b(?:sex(?:y|ual(?:ly)?)?|erotic(?:a|ally)?|steamy|sensual(?:ly)?|seductive(?:ly)?|spicy|love[\s-]?making)\b/gi, "")
+    .replace(/[ \t]{2,}/g, " ").trim();
 }
 
 /** Append the rules to an existing system prompt. */
