@@ -2021,9 +2021,13 @@ async function openForum(id){
  activeForumId=f.id;$('forumTitle').textContent=f.title;$('forumAbout').textContent=f.description||'';
  showView('community','forum');await loadCollaborationPosts();
 }
+// Comments being typed, by post. The list is drawn again after every post or comment, and must not lose them.
+let typedComments={},commentSending=false;
+function keepTypedComments(){document.querySelectorAll('#forumPosts textarea').forEach(t=>{typedComments[t.id.replace('collabComment_','')]=t.value})}
 async function loadCollaborationPosts(){
  if(!sb){$('forumPosts').innerHTML='<div class="notice">Sign in to Storyvs and reconnect to load collaboration posts.</div>';return}
  const forum=activeForumId;if(!forum)return;
+ keepTypedComments();
  $('forumPosts').innerHTML='<div class="empty">Loading posts…</div>';
  try{
   const {data:posts,error}=await sb.from('collaboration_posts').select('*').eq('forum_id',forum).order('created_at',{ascending:false}).limit(100);
@@ -2041,7 +2045,7 @@ function renderCollaborationPosts(){
  $('forumPosts').innerHTML=collaborationPosts.map(p=>{
   const comments=collaborationComments.filter(c=>String(c.post_id)===String(p.id));
   const own=me&&p.user_id===me.id;
-  return '<article class="collab-post"><div class="toolbar" style="justify-content:space-between"><span class="pill">'+(p.post_type==='note'?'Collaboration note':'Discussion')+'</span><span class="small">'+escapeHtml(new Date(p.created_at).toLocaleString())+'</span></div><h4>'+escapeHtml(p.title)+'</h4><p class="collab-body">'+escapeHtml(p.body).replace(/\n/g,'<br>')+'</p><div class="small">By '+escapeHtml(p.author||'A creator')+'</div>'+(own?'<button type="button" class="btn ghost" onclick="deleteCollaborationPost('+Number(p.id)+')">Delete my post</button>':'')+'<div class="collab-comments"><strong>Comments ('+comments.length+')</strong>'+(comments.length?comments.map(c=>'<div class="collab-comment"><p>'+escapeHtml(c.body).replace(/\n/g,'<br>')+'</p><span class="small">'+escapeHtml(c.author||'A creator')+' · '+escapeHtml(new Date(c.created_at).toLocaleString())+'</span></div>').join(''):'<p class="small">No comments yet.</p>')+'<textarea class="field" id="collabComment_'+p.id+'" rows="2" maxlength="4000" placeholder="Add a comment…"></textarea><button type="button" class="btn secondary" onclick="addCollaborationComment('+Number(p.id)+')">Post comment</button></div></article>'
+  return '<article class="collab-post"><div class="toolbar" style="justify-content:space-between"><span class="pill">'+(p.post_type==='note'?'Collaboration note':'Discussion')+'</span><span class="small">'+escapeHtml(new Date(p.created_at).toLocaleString())+'</span></div><h4>'+escapeHtml(p.title)+'</h4><p class="collab-body">'+escapeHtml(p.body).replace(/\n/g,'<br>')+'</p><div class="small">By '+escapeHtml(p.author||'A creator')+'</div>'+(own?'<button type="button" class="btn ghost" onclick="editCollaborationPost('+Number(p.id)+')">Edit my post</button> <button type="button" class="btn ghost" onclick="deleteCollaborationPost('+Number(p.id)+')">Delete my post</button>':'')+'<div class="collab-comments"><strong>Comments ('+comments.length+')</strong>'+(comments.length?comments.map(c=>'<div class="collab-comment"><p>'+escapeHtml(c.body).replace(/\n/g,'<br>')+'</p><span class="small">'+escapeHtml(c.author||'A creator')+' · '+escapeHtml(new Date(c.created_at).toLocaleString())+'</span>'+(me&&c.user_id===me.id?'<div><button type="button" class="btn ghost" onclick="deleteCollaborationComment('+Number(c.id)+')">Delete my comment</button></div>':'')+'</div>').join(''):'<p class="small">No comments yet.</p>')+'<textarea class="field" id="collabComment_'+p.id+'" rows="2" maxlength="4000" placeholder="Add a comment…">'+escapeHtml(typedComments[p.id]||'')+'</textarea><button type="button" class="btn secondary" onclick="addCollaborationComment('+Number(p.id)+')">Post comment</button></div></article>'
  }).join('');
 }
 async function createCollaborationPost(){
@@ -2064,11 +2068,44 @@ async function addCollaborationComment(postId){
  if(!sb){showToast('The secure community connection is unavailable. Refresh Storyvs and try again.');return}
  if(!me){showToast('Log in to comment.');openCredits();return}
  const field=$('collabComment_'+postId),body=field?.value.trim();if(!body){showToast('Write a comment first.');return}
+ if(commentSending)return; // A double tap must not post the comment twice.
+ commentSending=true;
  try{
   const {error}=await sb.from('collaboration_comments').insert({post_id:postId,user_id:me.id,author:myName(),body});
   if(error)throw error;
+  if(field.value.trim()===body)field.value='';delete typedComments[postId];
   await loadCollaborationPosts();showToast('Comment saved.');
  }catch(e){showToast('Could not save your comment: '+(e?.message||'Check your connection and try again.'))}
+ finally{commentSending=false}
+}
+async function deleteCollaborationComment(id){
+ if(!sb||!me||!await askYes('Delete your comment?','This can’t be undone.','Yes, delete it'))return;
+ try{
+  const {error}=await sb.from('collaboration_comments').delete().eq('id',id).eq('user_id',me.id);
+  if(error)throw error;
+  await loadCollaborationPosts();showToast('Comment deleted.');
+ }catch(e){showToast('Could not delete your comment: '+(e?.message||'Check your connection and try again.'))}
+}
+// Stays open until it is saved or cancelled, so a slip of the thumb or a lost connection doesn't lose the changes.
+function editCollaborationPost(postId){
+ const p=collaborationPosts.find(x=>String(x.id)===String(postId));if(!sb||!me||!p)return;
+ const back=document.createElement('div');back.className='story-menu-backdrop';
+ back.innerHTML='<div class="story-menu" role="dialog" aria-modal="true" aria-label="Edit your post"><h3>Edit your post</h3><label for="collabEditTitle">Title</label><input class="field" id="collabEditTitle" maxlength="140"><label for="collabEditBody">Details</label><textarea class="field" id="collabEditBody" rows="7" maxlength="12000"></textarea><button type="button" data-ok>Save changes</button><button type="button" data-no>Cancel</button></div>';
+ document.body.append(back);
+ $('collabEditTitle').value=p.title;$('collabEditBody').value=p.body;
+ back.querySelector('[data-no]').onclick=()=>back.remove();
+ const save=back.querySelector('[data-ok]');
+ save.onclick=async()=>{
+  const title=$('collabEditTitle').value.trim(),body=$('collabEditBody').value.trim();
+  if(!title||!body){showToast('Add a title and details before saving.');return}
+  save.disabled=true;save.textContent='Saving…';
+  try{
+   const {data,error}=await sb.from('collaboration_posts').update({title,body,updated_at:new Date().toISOString()}).eq('id',postId).eq('user_id',me.id).select('id');
+   if(error)throw error;
+   if(!data?.length)throw new Error('This post is no longer there.');
+   back.remove();await loadCollaborationPosts();showToast('Post updated.');
+  }catch(e){showToast('Could not save your changes: '+(e?.message||'Check your connection and try again.'));save.disabled=false;save.textContent='Save changes'}
+ };
 }
 async function deleteCollaborationPost(postId){
  if(!sb){showToast('The secure community connection is unavailable. Refresh Storyvs and try again.');return}
@@ -2649,7 +2686,7 @@ function addSimpleAutosaveStatus(){
 
 </script>
 
-<script src="./assets/screens.js?v=15"></script>
+<script src="./assets/screens.js?v=16"></script>
 <script src="./assets/writing-tools.js?v=22"></script>
 <script src="./assets/chapters.js?v=7"></script>
 <script src="./assets/look.js?v=11"></script>
