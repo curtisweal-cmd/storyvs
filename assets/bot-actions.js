@@ -14,6 +14,8 @@
   /** Why a button cannot be used on this chapter, in plain words, or true when it can. */
   function can(name, { book, chapter }) {
     if (name === "play") return true;
+    // A chapter that is in the owner's private book already.
+    if (book.saved) return name === "approve" ? "This chapter is already in your private book. Nothing is published." : name === "turnDown" ? "This chapter is in your book. Tap Edit to change it." : true;
     if (!window.botDecideReady) return "This is not ready yet. Close Storyvs, open it again and try once more.";
     if (chapter.draft) return book.running ? "The bot is still writing this chapter." : "This chapter is not finished, so it can't be " + (name === "approve" ? "approved" : name === "turnDown" ? "turned down" : "changed") + " yet. The bot stopped part way through it.";
     if (book.running) return "The bots are still working on this book. Tap Pause first, or wait until they finish.";
@@ -29,7 +31,7 @@
       // A phone that loses its signal can wait for an answer forever, and every later save would wait behind it.
       // The server only takes words that follow on from what it has, so a late arrival can't undo a newer save.
       let clock; const late = new Promise((_, no) => { clock = setTimeout(() => no(new Error("no answer")), window.botAnswerWait || (decision === "edit" ? 20000 : 60000)); });
-      const { data, error } = await Promise.race([sb.functions.invoke("story-bot", { body: { action: "decide", batch_id: book.id, decision, chapters } }), late]).finally(() => clearTimeout(clock));
+      const { data, error } = await Promise.race([sb.functions.invoke("story-bot", { body: book.saved ? { action: "save_chapter", story_id: book.story_id, ...chapters[0] } : { action: "decide", batch_id: book.id, decision, chapters } }), late]).finally(() => clearTimeout(clock));
       if (error) {
         let said = ""; try { said = (await error.context.json())?.error; } catch (_) { /* no answer */ }
         const status = Number(error.context?.status) || 0;
@@ -92,6 +94,10 @@
   const textMark = (text) => { let h = 5381, k = 52711; const t = String(text).trim(); for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); h = (h * 33) ^ c; k = (k * 31 + c) | 0; } return t.length + "." + (h >>> 0).toString(36) + "." + (k >>> 0).toString(36); };
   /** The chapter as the server has it now, or null when it can't be read. */
   async function onServer(book, chapter) {
+    if (book.saved) {
+      const { data } = await sb.functions.invoke("story-bot", { body: { action: "book", story_id: book.story_id } }).catch(() => ({}));
+      return data?.chapters?.find((c) => c.number === chapter.number)?.body.trim() ?? null;
+    }
     const { data } = await sb.functions.invoke("story-bot", { body: { action: "list" } }).catch(() => ({}));
     const found = data?.batches && botReadBooks(data.batches, data.reading, data.decided).find((b) => b.id === book.id)?.chapters.find((c) => c.number === chapter.number);
     return found ? found.body.trim() : null;
@@ -193,7 +199,7 @@
     const about = () => {
       const before = me.now.book.chapters.filter((c) => c.number < me.now.chapter.number && !c.turned_down).pop();
       return { storyId: null, title: me.now.book.title, genre: "Other", description: "", chapterTitle: "Chapter " + me.now.chapter.number + (me.now.title ? ": " + me.now.title : ""),
-        plan: before ? { "How the chapter before this one ends": botReadable(before).body.slice(-2500) } : {}, manuscript: me.text };
+        plan: { ...(me.now.book.people?.length ? { "People in this book": me.now.book.people.join(", ") } : {}), ...(before ? { "How the chapter before this one ends": botReadable(before).body.slice(-2500) } : {}) }, manuscript: me.text };
     };
     async function put(text, undoing) {
       const was = me.text; work(true);
@@ -204,7 +210,8 @@
       if (!undoing) me.undo.push(was);
       me.text = text.trim(); me.now.body = me.text; undo.disabled = !me.undo.length;
       showToast(undoing ? "Your last change is taken back." : "Changed and saved. Undo takes it back.");
-      await window.loadBotApprovals?.(true); window.botPage?.refresh?.();
+      if (!me.now.book.saved) await window.loadBotApprovals?.(true);
+      window.botPage?.refresh?.();
       return true;
     }
     function offer(c) {

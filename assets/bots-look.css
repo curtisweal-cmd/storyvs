@@ -72,5 +72,3 @@ body:is(.ws-kb,.ws-ask,.ws-focus) #botWheelTop{display:none}
 body:not(.ws-kb,.ws-ask,.ws-focus) #bots.active:has(#botWheelTop){overflow:hidden auto}
 body:not(.ws-kb,.ws-ask,.ws-focus) #bots.active:has(#botWheelTop) #bpPage{flex:1 0 auto;min-height:calc(100% - 190px)}
 body:not(.ws-kb,.ws-ask,.ws-focus) #bots.active:has(#botWheelTop) #bpDock{position:sticky;bottom:0;z-index:2;background:#060606}
-/* While the wheel shows, a swipe moves the page. The chapter's own words scroll once the wheel is out of the way. */
-#bots.wheel-seen #bpBody{overflow-y:hidden}

@@ -290,12 +290,13 @@ h1,h2,h3,h4{font-weight:600}
 <link rel="stylesheet" href="./assets/desktop.css?v=4">
 <link rel="stylesheet" href="./assets/tablet.css?v=2">
 <link rel="stylesheet" href="./assets/live-writing.css?v=1">
-<link rel="stylesheet" href="./assets/bots-look.css?v=4">
+<link rel="stylesheet" href="./assets/bots-look.css?v=5">
 <link rel="stylesheet" href="./assets/parchment.css?v=2">
 <link rel="stylesheet" href="./assets/writer-desk.css?v=1">
 <link rel="stylesheet" href="./assets/library.css?v=2">
 <link rel="stylesheet" href="./assets/colours.css?v=1">
 <link rel="stylesheet" href="./assets/gallery.css?v=1">
+<link rel="stylesheet" href="./assets/bot-book.css?v=1">
 </head>
 <body>
 <div class="app">
@@ -461,7 +462,7 @@ h1,h2,h3,h4{font-weight:600}
   <div id="botReadList"></div>
 </details>
 <details class="profilebox fold" id="botFinishBox" open hidden><summary>Unfinished stories <span class="small" id="botFinishCount"></span></summary><p class="small">These have no ending yet. Tap Finish this story and the bots write on to a proper ending.</p><div id="botFinishList"></div></details>
-<details class="profilebox fold" id="botRunBox" open><summary>Have a bot write</summary><p class="small">It writes on the server, so you can close the app and come back. Allow about 10 minutes a chapter. Nothing changes in your story until you approve.</p><p class="small" id="botRunStatus" role="status"></p><button type="button" class="btn ghost" id="botRunStop" style="display:none" onclick="botRunStopped=true;this.textContent='Stopping…'">Pause</button><div id="botWheelHost"></div></details>
+<details class="profilebox fold" id="botRunBox" open><summary>Have a bot write</summary><p class="small">It writes on the server, so you can close the app and come back. Allow about 10 minutes a chapter. Finished chapters go into your private book. Nothing is published.</p><p class="small" id="botRunStatus" role="status"></p><button type="button" class="btn ghost" id="botRunStop" style="display:none" onclick="botRunStopped=true;this.textContent='Stopping…'">Pause</button><div id="botWheelHost"></div></details>
 <details class="profilebox fold" id="botTeamFold" hidden><summary>The writing bots</summary><div id="botTeamBox" hidden></div></details>
 <details class="profilebox fold" id="botApprovalsBox" style="display:none"><summary>Approve and edit <span class="small" id="botApprovalCount"></span></summary>
   <p class="small" id="botApprovalStatus" style="margin:8px 0">Loading your approval queue…</p>
@@ -2269,7 +2270,7 @@ async function checkAdmin(){if(!sb||!me){isAdmin=false;$('adminBtn').style.displ
 let botRunning=false,botRunStopped=false;
 const BOT_STAGES={plan:'Planning the story',continuation_plan_generate:'Planning the next chapters',continuation_plan_review:'Checking the plan',continuation_plan_revision:'Improving the plan',write:'Writing',review:'Reviewing a chapter',rewrite:'Repairing a chapter',finalize:'Checking the chapters fit together',finalize_director:'Final read-through',finalize_improve:'Polishing the chapters',finalize_recheck:'Checking the polish'};
 let botRetryWait=15000;
-const botName=bot=>bot==='romance'?'Romance':'Dark Fantasy',botKey=bot=>'sv_bot_run_'+bot;
+const botName=bot=>bot==='romance'?'Romance':bot==='free-team'?'free':'Dark Fantasy',botKey=bot=>'sv_bot_run_'+bot;
 async function botCall(body){
  const {data,error}=await sb.functions.invoke('story-bot',{body});if(!error)return {data};
  let msg='';try{msg=(await error.context.json())?.error}catch(_){}
@@ -2316,7 +2317,7 @@ async function watchBot(bot,start){
     if(r.status===401)throw new Error('Your sign-in has run out. The bot may still be writing. Log out and back in to see it.');
     out.textContent='No signal right now. The bot keeps writing without your phone.';await wait(botRetryWait);continue;
    }
-   if(['reviewed','written','approved','published'].includes(d.status)){localStorage.removeItem(botKey(bot));note=d.status==='reviewed'?'Done. The '+name+' chapters are ready. Read, listen and approve them under Read what the bots wrote.':'';return}
+   if(['reviewed','written','approved','published'].includes(d.status)){localStorage.removeItem(botKey(bot));note=d.status==='reviewed'?'Done. The '+name+' chapters are ready. Read, listen and approve them on this page.':'Done. The new chapters are in your private book.';return}
    if(d.status&&d.status!=='running'){note=/^Paused by you/.test(d.reason||'')?'Paused. Tap Carry on when you are ready.':(d.reason||'The bot stopped.')+again;return}
    const now=[d.stage,d.chapters_written,d.rewrites,d.busy].join();if(now!==last){last=now;kicks=0}
    if(d.found)out.textContent=(d.busy?'The AI is busy. Trying again by itself…':(BOT_STAGES[d.stage]||'Working')+(d.stage==='rewrite'||d.stage==='review'&&d.rewrites?' again':''))+' · '+d.chapters_written+' of '+(d.chapters_planned===1?'1 chapter':(d.chapters_planned||3)+' chapters')+' done. You can close the app, it keeps writing.';
@@ -2329,7 +2330,7 @@ async function watchBot(bot,start){
  finally{botRunning=false;stop.style.display='none';await window.loadBotApprovals?.();window.loadBotBooks?.();showBotStatus();out.textContent=note}
 }
 // Coming back to Approvals picks up a run that is still going, or shows how it ended.
-function watchStartedBot(){if(botRunning)return;const bot=['romance','dark-fantasy'].map(b=>[b,load(botKey(b),null)]).filter(x=>x[1]&&Date.now()-x[1].at<864e5).sort((a,b)=>b[1].at-a[1].at)[0];if(bot)watchBot(bot[0],false)}
+function watchStartedBot(){if(botRunning)return;const bot=['romance','dark-fantasy','free-team'].map(b=>[b,load(botKey(b),null)]).filter(x=>x[1]&&Date.now()-x[1].at<864e5).sort((a,b)=>b[1].at-a[1].at)[0];if(bot)watchBot(bot[0],false)}
 function showBotStatus(){
  const n=Number(($('botApprovalCount')?.textContent||'').replace(/\D/g,''))||0,row=$('rowBotsCount');
  $('botTabCount').textContent=n||'';$('botTabCount').hidden=!n;if(n)$('botApprovalsBox').open=true;if(row){row.hidden=!n;row.textContent=n+' to approve'}
@@ -2746,10 +2747,10 @@ function addSimpleAutosaveStatus(){
 <script src="./assets/look.js?v=12"></script>
 <script src="./assets/recovery.js?v=4"></script>
 <script src="./assets/covers.js?v=3"></script>
-<script src="./assets/bot-approvals.js?v=15"></script>
+<script src="./assets/bot-approvals.js?v=16"></script>
 <script src="./assets/bot-wheel.js?v=15"></script>
-<script src="./assets/bot-actions.js?v=2"></script>
-<script src="./assets/bot-page.js?v=3"></script>
+<script src="./assets/bot-actions.js?v=3"></script>
+<script src="./assets/bot-page.js?v=4"></script>
 <script src="./assets/hub.js?v=2"></script>
 <script src="./assets/swipe.js?v=8"></script>
 <script src="./assets/jump.js?v=6"></script>

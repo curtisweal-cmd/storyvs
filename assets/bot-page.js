@@ -1,83 +1,166 @@
-/* The Bot Writing page, laid out like the Writing page: one bot chapter at a time on the framed page, the same strip above it and the same bar below.
-   Only the owner sees it. The chapters come from botReadBooks(), and what the buttons do is in bot-actions.js. */
+/* The Bot Writing page: a whole book on the framed page, every chapter under its own bold line that opens and closes, and one chapter edited at a time.
+   Only the owner sees it. Books come from the Library (action "book") and from batches still being written (botReadBooks()). What the buttons do is in bot-actions.js. */
 window.botPage = (() => {
   const KEEP = "sv_bot_page", { can: allowed, play, approve, approveAll, allOf, turnDown, assistant, save, mark: markOf } = window.botPageActions;
   const wordCount = (text) => (text.trim() ? text.trim().split(/\s+/).length : 0);
-  let books = [], loaded = false, failed = false, editing = null, shown = "";
-  let at = load(KEEP, null) || {};
+  // batches: what the bots are writing or stopped with. shelf: the bots' books in the Library. books: both together, one entry for each book.
+  let batches = [], shelf = [], books = [], loaded = false, failed = false, editing = null, shown = "";
+  let at = load(KEEP, null) || {}, opened = new Set();
 
-  const chaptersOf = (book) => [...book.chapters, ...(book.draft ? [{ ...book.draft, draft: true }] : [])];
+  const own = (book) => [...book.chapters, ...(book.draft ? [{ ...book.draft, draft: true }] : [])];
+  const chaptersOf = (book) => book.view || own(book);
+  /** One list: each book in the Library with whatever is still being written for it, then the books that are not in the Library yet. */
+  function gather() {
+    const near = (b) => shelf.find((s) => s.story_id === b.story_id);
+    for (const book of shelf) {
+      const last = Math.max(0, ...book.chapters.map((c) => c.number)), more = new Map();
+      for (const batch of batches.filter((b) => near(b) === book)) for (const c of own(batch)) if (c.number > last && !more.has(c.number)) more.set(c.number, { ...c, from: batch, real: c });
+      book.running = batches.some((b) => near(b) === book && b.running);
+      book.view = [...book.chapters, ...[...more.values()].sort((a, b) => a.number - b.number)];
+    }
+    // A batch whose chapters are all in its book by now has nothing more to show.
+    books = [...shelf, ...batches.filter((b) => !near(b) || own(b).some((c) => c.turned_down))].filter((b) => b.saved || chaptersOf(b).length)
+      .sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0));
+  }
+  const viewOf = (id) => books.find((b) => b.id === id) || shelf.find((s) => batches.some((b) => b.id === id && b.story_id === s.story_id));
   const nameOf = (chapter) => { const { title } = botReadable(chapter); return title || "Chapter " + chapter.number; };
 
   const ready = (book) => allOf(book).length > 0;
 
-  /** The chapter on the page. A chapter that is gone gives way to the first one waiting for a yes, then to the newest book. */
+  /** The book on the page and the chapter the buttons work on: the one opened last, or the first. */
   function now() {
-    const book = books.find((b) => b.id === at.book) || books.find(ready) || books[0];
-    if (!book) return null;
-    const list = chaptersOf(book), chapter = list.find((c) => Number(c.number) === Number(at.number)) || list[0];
-    const { title, body } = botReadable(chapter);
-    return { book, chapter, list, index: list.indexOf(chapter), title, body, el: $("bpBody") };
+    const view = viewOf(at.book) || books.find(ready) || books[0];
+    if (!view) return null;
+    const list = chaptersOf(view), row = list.find((c) => Number(c.number) === Number(at.number)) || list[0];
+    if (!row) return { view, book: view, chapter: null, list, index: 0, title: "", body: "", el: $("bpBody") };
+    const book = row.from || view, chapter = row.real || row, { title, body } = botReadable(chapter);
+    return { view, book, chapter, list, index: list.indexOf(row), title, body, el: $("bpBody") };
   }
-  const can = (name, n) => n ? allowed(name, n) : loaded ? "The bots have not written anything yet. Tap Write to start one." : "The chapters are still loading.";
+  const can = (name, n) => n?.chapter ? allowed(name, n) : loaded ? n ? "This book is still loading." : "The bots have not written anything yet. Tap Write to start one." : "The chapters are still loading.";
+  const BOT = { contemporary_romance: "Romance bot", romance: "Romance bot", free_team: "Free bots", "free-team": "Free bots" };
+  const botOf = (book) => BOT[book.bot] || "Dark Fantasy bot";
 
   function status(n) {
     if (editing) return editing.note || "You are editing this chapter.";
-    if (!n) return "";
+    if (!n?.chapter) return "";
     if (n.chapter.draft) return n.book.running ? "The bot is writing this chapter now." : "Draft. The bot has not finished this chapter.";
     if (n.chapter.turned_down) return "You turned this chapter down. Its words are kept.";
+    if (n.book.saved) return n.view.running ? "The bots are writing the next chapters." : n.view.ended ? "The bots finished this book. It is your turn." : "The bots will write more of this book.";
     return can("approve", n) === true ? "Finished. Waiting for your yes or no." : n.book.state;
   }
   function render() {
-    const n = now(), el = $("bpBody");
-    $("bpTitle").value = n ? String(n.book.title || "Untitled novel") : "Bot stories";
-    $("bpAbout").textContent = n ? (n.book.bot === "contemporary_romance" ? "Romance bot" : "Dark Fantasy bot") : "Only you can see this page";
-    const art = coverArt(n?.book.bot === "contemporary_romance" ? "Romance" : "Fantasy", n?.book.id ?? "bots");
+    const n = now(), view = n?.view;
+    $("bpTitle").value = view ? String(view.title || "Untitled novel") : "Bot stories";
+    $("bpAbout").textContent = view ? botOf(view) : "Only you can see this page";
+    const art = coverArt(view && botOf(view) === "Romance bot" ? "Romance" : "Fantasy", view?.story_id ?? view?.id ?? "bots");
     if ($("bpArt").getAttribute("src") !== art) $("bpArt").src = art;
-    $("bpNumber").textContent = n ? n.list.length : 0;
-    $("bpNumberWord").textContent = n?.list.length === 1 ? "chapter" : "chapters";
-    const name = n ? nameOf(n.chapter) : failed ? "Not loaded" : loaded ? "No chapters yet" : "Loading…";
-    $("bpPageName").textContent = name; $("bpPageName").className = name.length > 34 ? "longer" : name.length > 17 ? "long" : "";
-    if (!editing) {
-      // The same words are left alone, so the page does not jump while you read.
-      const text = n ? botPlain(n.body) : failed ? "The chapters could not load. They are safe.\n\nTap Books to try again." : loaded ? "The bots have not written anything to read yet.\n\nTap Write to have a bot write a chapter." : "Loading what the bots wrote…";
-      const key = n ? n.book.id + ":" + n.chapter.number : "";
-      if (el.value !== text) { const top = el.scrollTop; el.value = text; el.scrollTop = key === shown ? top : 0; }
-      else if (key !== shown) el.scrollTop = 0;
-      shown = key; el.readOnly = true;
-      el.dispatchEvent(new Event("scroll")); // The two arrows at the top check again whether there is somewhere to go.
-    }
-    $("bpWords").textContent = wordCount(el.value && n ? el.value : "").toLocaleString();
+    const many = view ? view.view || !view.saved ? n.list.length : view.total : 0;
+    $("bpNumber").textContent = many; $("bpNumberWord").textContent = many === 1 ? "chapter" : "chapters";
+    if (!editing) { draw(n); $("bpWords").textContent = (n ? n.list.reduce((sum, c) => sum + wordCount(botReadable(c).body), 0) || view.words || 0 : 0).toLocaleString(); }
     $("bpStatus").textContent = status(n);
-    const pill = $("hdBot"), yes = n && !n.chapter.turned_down && can("approve", n) === true; pill.hidden = !n;
-    pill.dataset.state = editing ? "busy" : yes ? "warn" : n?.chapter.draft ? "busy" : "ok";
-    pill.querySelector("span").textContent = editing ? "Editing" : yes ? "Your turn" : n?.chapter.draft ? "Draft" : n?.chapter.turned_down ? "Turned down" : "Written";
+    const pill = $("hdBot"), yes = n?.chapter && !n.chapter.turned_down && can("approve", n) === true, turn = yes || !!(n?.book.saved && view.ended && !view.running); pill.hidden = !n;
+    const draft = n?.chapter?.draft || view?.running;
+    pill.dataset.state = editing ? "busy" : turn ? "warn" : draft ? "busy" : "ok";
+    pill.querySelector("span").textContent = editing ? "Editing" : turn ? "Your turn" : n?.chapter?.draft ? "Draft" : n?.chapter?.turned_down ? "Turned down" : draft ? "Writing" : "Written";
     showSaved(editing);
-    pill.setAttribute("aria-label", "Choose a bot chapter");
+    pill.setAttribute("aria-label", "Choose a book");
     // While you edit, the thin row holds only the two ways out of it.
     $("bpPrev").hidden = $("bpNext").hidden = !!editing; $("bpBooks").hidden = !!editing;
     $("bpEdit").textContent = editing ? "Done" : "Edit"; $("bpTurnDown").textContent = editing ? "Undo changes" : "Turn down";
-    $("bpPrev").classList.toggle("off", !n || n.index === 0); $("bpNext").classList.toggle("off", !n || n.index === n.list.length - 1);
+    $("bpPrev").classList.toggle("off", !n || n.index === 0); $("bpNext").classList.toggle("off", !n || n.index >= n.list.length - 1);
     for (const [id, name] of [["bpEdit", "edit"], ["bpTurnDown", "turnDown"], ["bpApprove", "approve"], ["bpPlay", "play"], ["bpAssistant", "assistant"]])
       $(id).classList.toggle("off", editing ? id === "bpApprove" || id === "bpAssistant" : can(name, n) !== true);
   }
-  const botPlain = (text) => String(text).replace(/\*\*([^*\n]+)\*\*/g, "$1").replace(/\*([^*\n]+)\*/g, "$1");
 
-  function open(book, number) {
+  /* ---- The book itself ---- */
+  const make = (tag, className, text) => { const e = document.createElement(tag); if (className) e.className = className; if (text !== undefined) e.textContent = text; return e; };
+  const press = (text, act, className) => { const b = make("button", className, text); b.type = "button"; b.addEventListener("click", act); return b; };
+  const book = make("div", "bk"); $("bpPage").prepend(book);
+  const COUNT = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen", "Twenty"];
+  const keyOf = (n, c) => (c.from || n.view).id + ":" + c.number;
+
+  /** The words of one chapter, set like a printed book. Text always goes in as text, never as markup. */
+  function pages(c) {
+    const { title, body } = botReadable(c), box = make("div", "bk-t"), top = make("div", "hh");
+    top.append(make("b", "", c.number ? "Chapter " + (COUNT[c.number] || c.number) : "Opening"), ...(title && c.number ? [make("strong", "", title)] : []), make("span", "", "❦")); box.append(top);
+    let first = true, drop = true;
+    for (const text of body.split(/\n\s*\n|\n/)) {
+      const line = text.trim(); if (!line) continue;
+      if (/^(?:[*•#~_–—-]\s*){1,7}$/.test(line)) { box.append(make("div", "s", "***")); first = true; continue; }
+      const p = make("p", (first ? "f" : "") + (drop && /^[A-Za-z]/.test(line) ? " d" : "")); p.append(...botReadProse(line).childNodes); box.append(p); first = drop = false;
+    }
+    if (c.draft) box.append(make("p", "bk-more", "The bot has not finished this chapter."));
+    return box;
+  }
+  function section(n, c) {
+    const key = keyOf(n, c), mine = editing?.key === key, on = mine || opened.has(c.number), { title, body } = botReadable(c);
+    const box = make("section", "bk-ch" + (on ? " on" : "")), head = press("", () => toggle(c.number), "bk-h"), name = make("span");
+    box.dataset.number = c.number; head.setAttribute("aria-expanded", on);
+    name.append(make("small", "", c.number ? "Chapter " + c.number : "Opening"), make("b", "", title && c.number ? title : c.number ? "Chapter " + c.number : "Before chapter 1"));
+    const state = c.draft ? (c.from?.running || n.view.running ? "Being written" : "Draft") : c.turned_down ? "Turned down" : c.from || !n.view.saved ? "New" : "";
+    head.append(name, make("em", "", (state ? state + " · " : "") + wordCount(body).toLocaleString() + " words"), make("i", "", on ? "−" : "+")); box.append(head);
+    if (!on) return box;
+    if (mine) {
+      const row = make("div", "bk-a"); row.append(press("Done", saveEdit), press("Undo changes", cancelEdit));
+      box.append($("bpBody"), make("p", "bk-n"), row); return box;
+    }
+    const row = make("div", "bk-a"), act = (name) => () => { at = { book: n.view.id, number: c.number }; store(KEEP, at); run(name); };
+    if (!c.draft) row.append(press("Edit this chapter", act("edit")));
+    row.append(press("Read aloud", act("play")), press("Close " + (c.number ? "chapter " + c.number : "this part"), () => { toggle(c.number); show(c.number); }, "w"));
+    box.append(pages(c), row); return box;
+  }
+  /** The page is built again only when something on it changed, so it does not jump while you read. */
+  function draw(n) {
+    const view = n?.view, list = n?.list || [];
+    const key = !n ? "none" + loaded + failed : JSON.stringify([view.id, view.title, view.ended, view.running, !!view.view, editing?.key, [...opened], list.map((c) => [c.number, c.title, !!c.draft, !!c.turned_down, !!c.from, markOf(c.body)])]);
+    if (key === shown) return;
+    shown = key; const place = page.scrollTop;
+    $("bpPage").append($("bpBody")); // Never thrown away with the old page.
+    if (!n || !list.length) {
+      const wait = n ? n.view.failed ? "This book could not load. It is safe. Tap Books to try again." : "Opening the book…" : failed ? "The chapters could not load. They are safe. Tap Books to try again." : loaded ? "The bots have not written anything to read yet. Tap Write to have a bot write a chapter." : "Loading what the bots wrote…";
+      book.replaceChildren(make("p", "bk-wait", wait)); return;
+    }
+    const top = make("div", "bk-top"), words = list.reduce((sum, c) => sum + wordCount(botReadable(c).body), 0), size = list.filter((c) => !c.draft).length;
+    top.append(make("h2", "", String(view.title || "Untitled novel")),
+      make("p", "", (view.ended ? "The bots finished this book · " : "") + size + (size === 1 ? " chapter · " : " chapters · ") + words.toLocaleString() + " words" + (view.running ? " · being written now" : "")),
+      press("Open all", () => { opened = new Set(list.map((c) => c.number)); render(); }), press("Close all", () => { opened.clear(); render(); }));
+    book.replaceChildren(top, ...list.map((c) => section(n, c)));
+    page.scrollTop = place;
+  }
+  function toggle(number) {
+    if (editing) { showToast("Tap Done first, then try again."); return; }
+    if (opened.has(number)) opened.delete(number);
+    else { opened.add(number); at = { book: now().view.id, number }; store(KEEP, at); }
+    render();
+  }
+  const rowOf = (number) => book.querySelector('.bk-ch[data-number="' + Number(number) + '"]');
+  /** Brings a chapter's line to the top of the page. */
+  function show(number) {
+    const row = rowOf(number); if (!row) return;
+    const e = page.getBoundingClientRect().height / (page.offsetHeight || 1) || 1;
+    if (page.scrollHeight > page.clientHeight + 4 && getComputedStyle(page).overflowY !== "visible") page.scrollTop += (row.getBoundingClientRect().top - page.getBoundingClientRect().top) / e;
+    else row.scrollIntoView({ block: "start" });
+  }
+
+  function open(id, number) {
     if (editing) { showToast("Tap Done first, then try again."); return false; }
-    at = { book, number }; store(KEEP, at); shown = ""; render(); toChapter(); return true;
+    const view = viewOf(id); if (view && view !== now()?.view) opened.clear();
+    at = { book: view?.id ?? id, number }; store(KEEP, at);
+    if (number !== undefined) opened.add(Number(number));
+    render(); fetchBook(); if (number !== undefined) show(number); return true;
   }
   function step(by) {
     const n = now(), next = n?.list[n.index + by];
-    if (next) { stopReading(); open(n.book.id, next.number); }
+    if (next) { stopReading(); opened.delete(n.list[n.index].number); open(n.view.id, next.number); }
     else if (n) showToast(by < 0 ? "This is the first chapter." : "This is the last chapter so far.");
   }
 
   function run(name) {
     const n = now(), ok = editing ? "Tap Done first, then try again." : can(name, n);
     if (ok !== true) { showToast(ok); return; }
+    if (["play", "assistant", "edit"].includes(name) && !opened.has(n.chapter.number)) { opened.add(n.chapter.number); render(); show(n.chapter.number); }
     if (name === "edit") return edit(n);
-    if (name === "play") { toChapter(); play(n); return hearAbove(); }
+    if (name === "play") { play(n); return hearAbove(); }
     if (name === "assistant") return assistant(n);
     if (name === "turnDown") return turnDown(n);
     const all = allOf(n.book);
@@ -94,16 +177,21 @@ window.botPage = (() => {
     editing = { key, n, was, start: was }; botEditsOpen.add(key); stopReading();
     el.readOnly = false; el.value = draft ? String(draft.text) : was; el.scrollTop = 0;
     if (draft) { editing.note = "These are your words from last time. Saving them now…"; saveSoon(300); } else editing.note = "Your changes save by themselves.";
-    render(); toChapter(); el.focus({ preventScroll: true });
+    shown = ""; draw(n); render(); show(n.chapter.number); el.focus({ preventScroll: true });
   }
-  function endEdit() { clearTimeout(saveTimer); botEditsOpen.delete(editing.key); editing = null; shown = ""; render(); }
+  function endEdit() {
+    const { n } = editing;
+    clearTimeout(saveTimer); botEditsOpen.delete(editing.key); editing = null; shown = ""; $("bpBody").readOnly = true; gather(); render(); show(n.chapter.number);
+    // The Library keeps its own copy of the story, so it hears about the new words too.
+    if (n.book.saved && typeof refreshLibrary === "function") refreshLibrary().catch(() => {});
+  }
 
   /* Every change saves by itself a moment after you stop typing. The phone keeps a copy from the first letter until the server has it. */
   let saveTimer = null, waits = 0;
   const saveSoon = (ms) => { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, ms); };
   const say = (e, note, state = "warn") => {
     e.note = note; e.state = state;
-    if (editing === e) { $("bpStatus").textContent = status(); showSaved(e); }
+    if (editing === e) { $("bpStatus").textContent = status(); showSaved(e); const n = book.querySelector(".bk-n"); if (n) { n.textContent = note; n.dataset.state = state; } }
   };
   /** The green tick is only for words the server has. */
   function showSaved(e) {
@@ -143,7 +231,7 @@ window.botPage = (() => {
     let done = false; for (let n = 0; n < 3 && !done && editing === e; n++) { done = await saveNow(); if (e.stuck) break; }
     e.closing = false; if (editing !== e) return;
     if (!done) { showToast(e.note); return; }
-    showToast("Chapter " + e.n.chapter.number + " saved."); endEdit(); window.loadBotApprovals(true);
+    showToast("Chapter " + e.n.chapter.number + " saved."); endEdit(); if (!e.n.book.saved) window.loadBotApprovals(true);
   }
   async function cancelEdit() {
     const e = editing, el = $("bpBody"); if (e.closing) return;
@@ -159,7 +247,9 @@ window.botPage = (() => {
     if (catching || !window.botDecideReady) return; catching = true;
     try {
       for (const [key, draft] of Object.entries(botDrafts())) {
-        const cut = key.lastIndexOf(":"), book = books.find((b) => b.id === key.slice(0, cut)), chapter = book?.chapters.find((c) => c.number === Number(key.slice(cut + 1)));
+        const cut = key.lastIndexOf(":"), id = key.slice(0, cut), book = batches.find((b) => b.id === id) || shelf.find((b) => b.id === id);
+        if (book?.saved && !book.view && !await fetchBook(book)) continue;
+        const chapter = book?.chapters.find((c) => c.number === Number(key.slice(cut + 1)));
         if (!chapter || editing || allowed("edit", { book, chapter }) !== true) continue;
         const text = String(draft?.text || "").trim(), there = chapter.body.trim();
         if (!text || text === there) { if (text) keepBotDraft(key, null); continue; }
@@ -177,11 +267,8 @@ window.botPage = (() => {
   document.addEventListener("visibilitychange", () => { if (editing) saveNow(); });
   addEventListener("pagehide", () => { if (editing) saveNow(); });
 
-  /** The Bot Wheel sits above the chapter. This brings the chapter itself into view. */
+  /** The whole page moves as one: the Bot Wheel at the top, then the book. */
   const page = $("bots");
-  const wheelSeen = () => page.classList.toggle("wheel-seen", !!$("botWheelTop")?.offsetHeight && page.scrollTop + page.clientHeight < page.scrollHeight - 4);
-  const toChapter = () => { if ($("botWheelTop")) page.scrollTop = page.scrollHeight; wheelSeen(); };
-  page.addEventListener("scroll", wheelSeen); new ResizeObserver(wheelSeen).observe($("bpPage")); new MutationObserver(wheelSeen).observe(page, { childList: true });
 
   /** The box that shows the words while they are read sits on top of the bar, so Play and Approve stay in reach. */
   function hearAbove() {
@@ -209,19 +296,21 @@ window.botPage = (() => {
   }
   function list() {
     if (editing) { showToast("Tap Done first, then try again."); return; }
+    const n = now(); if (n?.view.failed) fetchBook();
     if (!books.length && !finish().length) { if (failed || loaded) { showToast("Looking for chapters…"); refresh(); } return; }
-    sheet("Bot chapters", "Tap one to read it.", [...finish(), ...books.flatMap((book) => [
-      [String(book.title || "Untitled novel"), book.running ? "Being written" : ready(book) ? "Waiting for you" : book.draft ? "Not finished" : "Turned down", null],
-      ...chaptersOf(book).map((c) => { const { title, body } = botReadable(c); return ["Chapter " + c.number + (title ? ": " + title : ""), wordCount(body).toLocaleString() + " words" + (c.draft ? ", draft" : c.turned_down ? ", turned down" : ""), () => { stopReading(); open(book.id, c.number); }]; }),
-    ])]);
+    sheet("Your bot books", "Tap one to open it.", [...books.map((b) => {
+      const size = b.saved && !b.view ? b.total : chaptersOf(b).length;
+      return [String(b.title || "Untitled novel"), botOf(b) + " · " + size + (size === 1 ? " chapter" : " chapters") + " · " + (b.running ? "being written" : ready(b) ? "waiting for you" : b.saved ? (b.ended ? "finished, your turn" : "not finished") : b.draft ? "not finished" : "turned down"),
+        () => { stopReading(); open(b.id); page.scrollTop = 0; const top = $("bpPage"); page.scrollTop = top.offsetTop - page.offsetTop; }];
+    }), ...finish()]);
   }
   /** Stories the bots can write on to an end. The box shows itself once the server can do it. */
   const finish = () => ($("botFinishBox") && !$("botFinishBox").hidden ? [["Finish a story", "Unfinished stories", () => tools("botFinishBox")]] : []);
   function dots() {
     const n = now();
     sheet("Bot Writing", n ? String(n.book.title || "Untitled novel") : "Only you can see this page.", [
-      ["Choose a chapter", "", list], ...finish(), ["Look for new chapters", "", () => { showToast("Looking for chapters…"); refresh(); }],
-      ...(n?.book.notes?.length ? [["What the checking bots said", "", () => sheet("What the checking bots said", n.book.notes.join(" "), [])]] : []),
+      ["Choose a book", "", list], ...finish(), ["Look for new chapters", "", () => { showToast("Looking for chapters…"); refresh(); }],
+      ...(n?.book?.notes?.length ? [["What the checking bots said", "", () => sheet("What the checking bots said", n.book.notes.join(" "), [])]] : []),
       ["Have a bot write", "", () => tools("botRunBox")], ["Go to another page", "", () => sideMenu(true)],
     ]);
   }
@@ -232,13 +321,40 @@ window.botPage = (() => {
     drawer.classList.toggle("on", on); drawer.inert = !on; $("bpShade").hidden = !on;
     if (on) { const box = $(id); if (box?.tagName === "DETAILS") box.open = true; const body = drawer.querySelector(".ws-dbody"); body.scrollTop = box && box !== drawer ? box.offsetTop - body.offsetTop - 8 : 0; drawer.querySelector(".ws-link").focus({ preventScroll: true }); }
   }
-  const refresh = () => window.loadBotApprovals();
+  const refresh = () => { window.loadBotApprovals(); window.loadBotBooks?.(); };
+
+  /* The bots' books in the Library. The list comes with the wheel's; the words of a book come when it is opened. */
+  let fetching = null;
+  function library(all) {
+    if (!all) return;
+    const had = new Map(shelf.map((b) => [b.story_id, b]));
+    shelf = all.filter((b) => b.bot).map((b) => {
+      const old = had.get(b.story_id), same = old && old.at === b.updated_at;
+      return { id: "s" + b.story_id, saved: true, story_id: b.story_id, bot: b.bot, title: b.title, total: b.chapters, words: b.words, ended: b.ended, people: b.people || [], at: b.updated_at, state: "", chapters: old?.chapters || [], loaded: !!old?.loaded, fresh: !!same && old.fresh };
+    });
+    loaded = true; failed = false; gather(); for (const b of shelf) if (!b.loaded) b.view = null;
+    if (!editing) render(); fetchBook(); sendKept();
+  }
+  /** Gets the words of the book on the page, or of the one asked for. True when they are here. */
+  async function fetchBook(want) {
+    const b = want || now()?.view; if (!b?.saved) return false; if (b.fresh) return true;
+    if (fetching) { await fetching; if (b.fresh) return true; }
+    let r; const go = botCall({ action: "book", story_id: b.story_id }).catch(() => ({})); fetching = go; try { r = await go; } finally { if (fetching === go) fetching = null; }
+    if (!shelf.includes(b)) return false;
+    if (Array.isArray(r.data?.chapters)) {
+      if (editing?.n.book === b) return false; // The chapter being edited stays as it is.
+      b.chapters = r.data.chapters; b.title = r.data.title || b.title; b.loaded = b.fresh = true; b.failed = false; gather();
+      for (const each of shelf) if (!each.loaded) each.view = null;
+    } else b.failed = !b.loaded;
+    if (!editing) render();
+    return b.fresh === true;
+  }
 
   // The lists are loaded by bot-approvals.js. This page takes the same books each time they arrive.
   const listBase = renderBotReading;
   renderBotReading = function (...lists) {
     listBase(...lists);
-    books = botReadBooks(...lists).filter((b) => chaptersOf(b).length); loaded = true; failed = false; render(); sendKept();
+    batches = botReadBooks(...lists).filter((b) => own(b).length); gather(); for (const b of shelf) if (!b.loaded) b.view = null; loaded = true; failed = false; render(); sendKept();
   };
   const loadBase = window.loadBotApprovals;
   window.loadBotApprovals = async function () {
@@ -248,16 +364,16 @@ window.botPage = (() => {
     }
   };
   const clearBase = window.clearBotApprovals;
-  window.clearBotApprovals = function () { clearBase(); if (editing) { botEditsOpen.delete(editing.key); editing = null; } books = []; loaded = failed = false; shown = ""; render(); };
+  window.clearBotApprovals = function () { clearBase(); if (editing) { botEditsOpen.delete(editing.key); editing = null; } books = []; batches = []; shelf = []; opened.clear(); loaded = failed = false; shown = ""; render(); };
 
   const dotsBase = storyDots; storyDots = function () { $("bots").classList.contains("active") ? dots() : dotsBase(); };
-  const goBase = go; go = function (page, ...rest) { tools(); goBase(page, ...rest); if (page === "bots") { $("bots").scrollTop = editing ? $("bots").scrollHeight : 0; wheelSeen(); } };
+  const goBase = go; go = function (page, ...rest) { tools(); goBase(page, ...rest); if (page === "bots") { $("bots").scrollTop = 0; if (editing) show(editing.n.chapter.number); } };
   const botsBase = openBots; openBots = function (storyId) { botsBase(storyId); if (storyId && isAdmin) tools("botRunBox"); };
   $("bpBody").addEventListener("input", () => {
     if (!editing) return;
     const { chapter } = editing.n, kept = keepBotDraft(editing.key, { was: chapter.body, text: $("bpBody").value, tried: chapter.tried, at: Date.now() });
     say(editing, kept ? "Saving…" : "This phone is full. Stay on this page until it says All changes saved.", kept ? "busy" : "warn");
-    $("bpWords").textContent = wordCount($("bpBody").value).toLocaleString(); saveSoon(1500);
+    saveSoon(1500);
   });
   $("bpPrev").addEventListener("click", () => step(-1)); $("bpNext").addEventListener("click", () => step(1)); $("bpBooks").addEventListener("click", list);
   $("bpEdit").addEventListener("click", () => (editing ? saveEdit() : run("edit"))); $("bpTurnDown").addEventListener("click", () => (editing ? cancelEdit() : run("turnDown")));
@@ -265,5 +381,5 @@ window.botPage = (() => {
   $("bpWrite").addEventListener("click", () => tools("botRunBox")); $("bpOptions").addEventListener("click", () => tools("bpDrawer"));
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") tools(); }); addEventListener("resize", hearAbove);
   render();
-  return { refresh: render, open, list, tools, now, get editing() { return !!editing; } };
+  return { refresh: () => { gather(); for (const b of shelf) if (!b.loaded) b.view = null; if (!editing) render(); }, library, open, list, tools, now, get editing() { return !!editing; } };
 })();
