@@ -5,10 +5,7 @@
 .nav:has(#navBots:not([hidden])) button{font-size:11.5px!important;white-space:nowrap}
 #navBots em{position:absolute;top:5px;left:calc(50% + 8px);min-width:19px;padding:0 5px;border-radius:10px;background:#e02d5c;color:#fff;font:700 12px/19px 'SV Sans',sans-serif;text-align:center}#navBots em[hidden]{display:none}
 #navBots{position:relative}
-body:has(#bots.active){background:#0b0a1e!important}
 body:has(#bots.active) .writer-float{display:none!important}
-body:has(#bots.active) .app{background:linear-gradient(180deg,#0b0a1e,#171440 40%,#0b0a1e)!important}
-#bots .bots-lead{margin:4px 0 12px}
 #bots .fold{margin:0 0 14px;padding:0 14px}
 #bots .fold[open]{padding-bottom:14px}
 #bots .fold>summary{display:flex;align-items:center;gap:8px;min-height:54px;cursor:pointer;list-style:none;font:600 21px/1.15 var(--title);color:#fff}

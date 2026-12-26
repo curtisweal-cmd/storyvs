@@ -29,22 +29,22 @@ body:not(:has(#write.active)) #community .big4 button{box-shadow:0 4px 0 #0007,0
 .nav .crest svg,.nav .crest.active svg{box-sizing:border-box;width:50px;height:50px;margin-top:-26px;padding:11px;border:2px solid #ffcf5a;border-radius:16px 16px 25px 25px;background:linear-gradient(180deg,#8a35ff,#3b0d94);box-shadow:0 3px 0 #1c0550,0 0 0 3px #0d0d16;fill:#ffe07a}
 .nav .crest.active svg{background:linear-gradient(180deg,#ffe07a,#f08c00);border-color:#fff0b0}.nav .crest.active svg .f{fill:#3a1a00}
 /* On Writing it stays flat, clear of the tool bar above it */
-body:has(#write.active) .nav .crest svg{width:25px;height:25px;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;fill:#d0c5f8}
+body:has(:is(#write,#bots).active) .nav .crest svg{width:25px;height:25px;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;fill:#d0c5f8}
 
 /* The menu tab stays inside the page's edge, so it no longer covers words. The place to touch is wider than it looks. */
 .side-tab{width:13px!important;border-radius:0 9px 9px 0!important}.side-tab::before{content:"";position:absolute;inset:-6px -14px -6px 0}.side-tab i{width:6px;height:6px}
 
 /* Writing: warm parchment in a gold frame, gold bars. Same buttons in the same places. Takes the place of "Moonlit blue". */
-body:has(#write.active) .ws-page{margin:0 6px;padding-bottom:38px!important;border:1.5px solid #c9952c;border-radius:12px!important;background:linear-gradient(180deg,#0000 82%,#46290e40),url(./ui/scene.webp) bottom/100% auto no-repeat,url(./ui/paper.webp) top/100% 100% no-repeat!important;background-blend-mode:normal,multiply,normal!important;box-shadow:inset 0 0 0 4px #24170a,inset 0 0 0 5.5px #e0ac3c,inset 0 0 22px #69481c59!important}
-body:has(#write.active) .ws-page::before,body:has(#write.active) .ws-page::after{content:"";position:absolute;z-index:1;top:9px;width:9px;height:9px;border:1px solid #8a5e02;border-radius:50%;background:#f5c542;pointer-events:none}
-body:has(#write.active) .ws-page{position:relative}.ws-page::before{left:9px}.ws-page::after{right:9px}
-body.ws-kb:has(#write.active) .ws-page{padding-bottom:14px!important}
-#pageName{font-family:var(--fancy);font-size:21px;letter-spacing:.2px}#pageName.long{font-size:17px}#pageName.longer{font-size:14.5px}
-body:has(#write.active) .strip{border-color:#c9952c!important;box-shadow:none}body:has(#write.active) .strip img{box-shadow:none}
-body:has(#write.active) .fmt{margin-top:0;border-radius:0;border-top:2px solid #8f6516!important;border-bottom:2px solid #8f6516;background:linear-gradient(180deg,#17121f,#0d0a12)!important}
-body:has(#write.active) .ai-row{border:1.5px solid #a47a22!important;background:linear-gradient(180deg,#1d1628,#120e19)!important;box-shadow:none!important}
-body:has(#write.active) .ai-row button:not(.ai-play){border:1.5px solid #8f6a20!important;background:linear-gradient(180deg,#2a2138,#17111f)!important;color:#f7eeda;box-shadow:0 3px 0 #0a070e}
-body:has(#write.active) .ai-row .ai-play{border:2px solid #f5c542!important;background:linear-gradient(180deg,#7c3aed,#5b21b6 52%,#3b0764)!important;box-shadow:0 3px 0 #1d0b36;font-family:var(--fancy)}
+body:has(:is(#write,#bots).active) .ws-page{margin:0 6px;padding-bottom:38px!important;border:1.5px solid #c9952c;border-radius:12px!important;background:linear-gradient(180deg,#0000 82%,#46290e40),url(./ui/scene.webp) bottom/100% auto no-repeat,url(./ui/paper.webp) top/100% 100% no-repeat!important;background-blend-mode:normal,multiply,normal!important;box-shadow:inset 0 0 0 4px #24170a,inset 0 0 0 5.5px #e0ac3c,inset 0 0 22px #69481c59!important}
+body:has(:is(#write,#bots).active) .ws-page::before,body:has(:is(#write,#bots).active) .ws-page::after{content:"";position:absolute;z-index:1;top:9px;width:9px;height:9px;border:1px solid #8a5e02;border-radius:50%;background:#f5c542;pointer-events:none}
+body:has(:is(#write,#bots).active) .ws-page{position:relative}.ws-page::before{left:9px}.ws-page::after{right:9px}
+body.ws-kb:has(:is(#write,#bots).active) .ws-page{padding-bottom:14px!important}
+:is(#pageName,#bpPageName){font-family:var(--fancy);font-size:21px;letter-spacing:.2px}:is(#pageName,#bpPageName).long{font-size:17px}:is(#pageName,#bpPageName).longer{font-size:14.5px}
+body:has(:is(#write,#bots).active) .strip{border-color:#c9952c!important;box-shadow:none}body:has(:is(#write,#bots).active) .strip img{box-shadow:none}
+body:has(:is(#write,#bots).active) .fmt{margin-top:0;border-radius:0;border-top:2px solid #8f6516!important;border-bottom:2px solid #8f6516;background:linear-gradient(180deg,#17121f,#0d0a12)!important}
+body:has(:is(#write,#bots).active) .ai-row{border:1.5px solid #a47a22!important;background:linear-gradient(180deg,#1d1628,#120e19)!important;box-shadow:none!important}
+body:has(:is(#write,#bots).active) .ai-row button:not(.ai-play){border:1.5px solid #8f6a20!important;background:linear-gradient(180deg,#2a2138,#17111f)!important;color:#f7eeda;box-shadow:0 3px 0 #0a070e}
+body:has(:is(#write,#bots).active) .ai-row .ai-play{border:2px solid #f5c542!important;background:linear-gradient(180deg,#7c3aed,#5b21b6 52%,#3b0764)!important;box-shadow:0 3px 0 #1d0b36;font-family:var(--fancy)}
 
 /* Home */
 body:has(#home.active) .app{background:none!important}body:has(#home.active) .writer-float{display:none!important}

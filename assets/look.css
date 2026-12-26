@@ -4,7 +4,7 @@
 @font-face{font-family:'SV Serif';font-style:italic;font-weight:200 900;font-display:swap;src:url(./fonts/source-serif-italic.woff2) format('woff2')}
 :root{--bg:#04050a;--panel:#161625;--panel2:#1c1432;--violet:#5f16be;--rule:#363455;--title:'SV Serif',Georgia,serif;--gold:#fbb522;--gold-bright:#f5db82;--edge-l:#504967;--gold-t:linear-gradient(180deg,#fbdf8c,#f9bb44 60%,#e29b0f)}
 /* Writing uses the paler gold of the parchment picture */
-body:has(#write.active){--gold:#e8aa24;--gold-bright:#efdc97;--gold-t:linear-gradient(180deg,#f1dca2,#e4ac43)}
+body:has(:is(#write,#bots).active){--gold:#e8aa24;--gold-bright:#efdc97;--gold-t:linear-gradient(180deg,#f1dca2,#e4ac43)}
 body,.app{background:#04050a!important}
 body,.small,.hint,.muted{color:#f4f1fb}.small,.hint,.muted{color:#cbc6db}
 
@@ -92,24 +92,24 @@ body:has(#stories.active,#community.active) .app{background:none!important}
 .side-tab,.ws-tabs button{border-color:var(--gold)!important;background:linear-gradient(90deg,#4f0db7,#380b8b)!important}
 
 /* ---- Writing: same layout as the picture ---- */
-body:has(#write.active) :is(.app){background:#060606!important}body:has(#write.active){background:#060606!important}
-body:has(#write.active) .ws-tabs button{background:linear-gradient(90deg,#262026,#171115)!important}
-body:has(#write.active) header{padding:0 10px!important;background:linear-gradient(90deg,#060606 45%,#06060633 62%,#060606cc 78%,#060606),url(./ui/fire.webp) 64% 30%/auto 150% no-repeat #060606!important}
-body:has(#write.active) :is(.coins,.logo i:last-of-type .ic){display:none!important}
-body:has(#write.active) .logo i:first-child .ic{display:block;width:36px;height:36px}
-body:has(#write.active) .logo b{background:var(--gold-t);-webkit-background-clip:text;background-clip:text;color:transparent}
-body:has(#write.active) .logo em{font-style:normal}
-body:has(#write.active) .hd-save{display:flex;align-items:center;gap:7px;min-height:36px;padding:0 14px 0 8px;border:1.5px solid #2f6b40;border-radius:99px;background:linear-gradient(180deg,#05140c,#0a2a14);color:#84e195;font-size:15px;font-weight:600}
+body:has(:is(#write,#bots).active) :is(.app){background:#060606!important}body:has(:is(#write,#bots).active){background:#060606!important}
+body:has(:is(#write,#bots).active) .ws-tabs button{background:linear-gradient(90deg,#262026,#171115)!important}
+body:has(:is(#write,#bots).active) header{padding:0 10px!important;background:linear-gradient(90deg,#060606 45%,#06060633 62%,#060606cc 78%,#060606),url(./ui/fire.webp) 64% 30%/auto 150% no-repeat #060606!important}
+body:has(:is(#write,#bots).active) :is(.coins,.logo i:last-of-type .ic){display:none!important}
+body:has(:is(#write,#bots).active) .logo i:first-child .ic{display:block;width:36px;height:36px}
+body:has(:is(#write,#bots).active) .logo b{background:var(--gold-t);-webkit-background-clip:text;background-clip:text;color:transparent}
+body:has(:is(#write,#bots).active) .logo em{font-style:normal}
+body:has(:is(#write,#bots).active) .hd-save{display:flex;align-items:center;gap:7px;min-height:36px;padding:0 14px 0 8px;border:1.5px solid #2f6b40;border-radius:99px;background:linear-gradient(180deg,#05140c,#0a2a14);color:#84e195;font-size:15px;font-weight:600}
 .hd-save svg{width:20px;height:20px;fill:#4be96c}.hd-save path{fill:none;stroke:#04120a;stroke-width:3}
 .hd-save[data-state=busy]{opacity:.75}.hd-save[data-state=empty] svg{display:none}.hd-save[data-state=warn]{border-color:#b9791a!important;color:#ffc861!important}.hd-save[data-state=warn] svg{fill:#ffc861}
-body:has(#write.active) .hd-dots{display:grid;place-items:center;width:40px;height:44px;margin-right:-6px;border:0;background:none}
+body:has(:is(#write,#bots).active) .hd-dots{display:grid;place-items:center;width:40px;height:44px;margin-right:-6px;border:0;background:none}
 .hd-dots i{width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 -9px var(--gold),0 9px var(--gold)}
-#write{padding:0 0 90px!important}
+:is(#write,#bots){padding:0 0 90px!important}
 .strip{display:grid;grid-template-columns:50px minmax(0,1fr) auto auto;align-items:center;gap:7px;padding:7px 8px;border-top:1.5px solid #c4a179;border-radius:14px 14px 0 0;background:linear-gradient(180deg,#0e0a08,#050505 40%)}
 .strip>img{width:50px;height:50px;object-fit:cover;border:1.5px solid #c4a179;border-radius:9px}
 .strip small{display:block;font-size:10.5px;line-height:1.2;font-weight:600;letter-spacing:.3px;text-transform:uppercase;color:#dcc971}
-#write .strip input{display:block;width:100%;height:22px;margin:0;padding:0;border:0!important;border-radius:4px;background:none!important;color:#fff!important;font:600 var(--fit,14.5px)/1.4 var(--title);letter-spacing:-.3px;text-overflow:ellipsis}
-#write .strip input::placeholder{color:#cbc6db!important}
+:is(#write,#bots) .strip input{display:block;width:100%;height:22px;margin:0;padding:0;border:0!important;border-radius:4px;background:none!important;color:#fff!important;font:600 var(--fit,14.5px)/1.4 var(--title);letter-spacing:-.3px;text-overflow:ellipsis}
+:is(#write,#bots) .strip input::placeholder{color:#cbc6db!important}
 .strip em{display:block;overflow:hidden;font:italic 400 var(--fit,12.5px)/1.25 var(--title);letter-spacing:-.2px;color:#dedede;white-space:nowrap;text-overflow:ellipsis}
 .strip-c{padding:0 6px 0 12px;border-left:1px solid #d4cab1;text-align:center}.strip-c b{display:block;overflow:hidden;font:600 16px/1.2 var(--title);color:var(--gold-bright);white-space:nowrap;text-overflow:ellipsis}
 .strip-w{display:flex;align-items:center;gap:5px;padding:4px 8px 4px 6px;border:1.5px solid #6d5577;border-radius:99px;background:#09080c;color:#e8e6ea}.strip-w .ic{width:19px;height:19px;fill:var(--gold)}
@@ -117,9 +117,9 @@ body:has(#write.active) .hd-dots{display:grid;place-items:center;width:40px;heig
 .ws-page{padding:0 0 30px!important;border-radius:10px 10px 50% 50%/10px 10px 14px 14px!important;box-shadow:0 0 0 1px #8a5a18!important;background:url(./ui/scene.webp) bottom/100% auto no-repeat,url(./ui/paper.webp) top/100% 100% no-repeat!important}
 .pg-t{gap:9px;min-height:50px;padding:14px 30px 0}
 .pg-t::before,.pg-t::after{flex:1 1 24px;max-width:74px;height:11px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 74 11' preserveAspectRatio='xMaxYMid slice'%3E%3Cpath d='M0 5.500L58 4v3z' fill='%23a8700f'/%3E%3Cpath d='M58 5.500L65 1l7 4.500L65 10z' fill='%23f6e2b4' stroke='%23a8700f' stroke-width='1.400'/%3E%3Cpath d='M63 5.500l2-1.500 2 1.500-2 1.500z' fill='%23a8700f'/%3E%3C/svg%3E") right center/74px 11px no-repeat}
-#pageName{position:relative;max-width:calc(100% - 66px);letter-spacing:-.2px;color:#17100a;font:600 22px/1.15 var(--title);text-align:center;overflow-wrap:anywhere}#pageName.long{font-size:18.5px}#pageName.longer{font-size:15.5px}
-.pg-t{position:relative}#write .pg-t input{position:absolute;z-index:1;inset:12px 30px 0;width:auto;min-width:0;max-width:none;opacity:0;color:#17100a!important;font:600 18px/1.2 var(--title)}#write .pg-t input:focus{opacity:1}
-#write #storyBody{height:calc(100dvh - 456px);min-height:190px;padding:6px 22px 10px 24px;color:#17100a!important}
+:is(#pageName,#bpPageName){position:relative;max-width:calc(100% - 66px);letter-spacing:-.2px;color:#17100a;font:600 22px/1.15 var(--title);text-align:center;overflow-wrap:anywhere}:is(#pageName,#bpPageName).long{font-size:18.5px}:is(#pageName,#bpPageName).longer{font-size:15.5px}
+.pg-t{position:relative}:is(#write,#bots) .pg-t input{position:absolute;z-index:1;inset:12px 30px 0;width:auto;min-width:0;max-width:none;opacity:0;color:#17100a!important;font:600 18px/1.2 var(--title)}:is(#write,#bots) .pg-t input:focus{opacity:1}
+:is(#write,#bots) :is(#storyBody,#bpBody){height:calc(100dvh - 456px);min-height:190px;padding:6px 22px 10px 24px;color:#17100a!important}
 .ws-status{min-height:44px;margin:0;padding:0 10px}
 .ws-status .save-status{gap:8px;font-size:14px;color:#98d09e}
 .ws-status .save-status::before{content:"";flex:none;width:28px;height:22px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 22' fill='none' stroke='%234be96c' stroke-width='1.800' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 19H7.500a5.500 5.500 0 0 1-.8-10.900A7.500 7.500 0 0 1 21 7.500'/%3E%3Ccircle cx='21' cy='14' r='6' fill='%234be96c' stroke='none'/%3E%3Cpath d='M18.300 14.200l2 2 3.500-4' stroke='%2305140b'/%3E%3C/svg%3E") center/contain no-repeat}
@@ -132,20 +132,20 @@ body:has(#write.active) .hd-dots{display:grid;place-items:center;width:40px;heig
 .ai-row .ai-play{flex-direction:row;gap:7px;border-color:var(--gold);background:linear-gradient(180deg,#6713da,#4f0db7);font-size:16px;font-weight:700}.ai-row .ai-play .ic{color:#fff}
 .ai-row button:last-child{border-color:var(--gold)}
 /* Continue and Improve are in the row, so on Writing the assistant menu leaves them out */
-body:has(#write.active) .assistant-action.in-row{display:none!important}
+body:has(:is(#write,#bots).active) .assistant-action.in-row{display:none!important}
 .fmt{margin:0;border:0;border-top:1px solid #675a4b;border-radius:14px 14px 0 0;background:#0b0b0b;color:#d7d7d9}
 .fmt button{height:48px;font:500 21px var(--title)}.fmt #fmUndo,.fmt button[aria-label=Italic],.fmt #fmAlign,.fmt .fm-ch{color:var(--gold-bright)}.fmt #fmRedo:not(:disabled){color:var(--gold-bright)}
 .fmt #fmRedo{order:0;border-right:1px solid #3a3a3a}.fmt button[aria-label=Underline]{border-right:1px solid #3a3a3a}.fmt #fmAlign{border-right:1px solid #3a3a3a}.fmt svg{pointer-events:none}
 .fmt .fm-ch{order:1;font:700 14px 'SV Sans',sans-serif}
 /* Save, publish and new story live in the three dots menu */
-.ws-actions,#publishWrap,#write>.btn,#writeNote{display:none!important}
+.ws-actions,#publishWrap,:is(#write,#bots)>.btn,#writeNote{display:none!important}
 /* One slim pull tab opens the story tools: plot, rules and format */
 .ws-tabs{display:block;top:40%;bottom:auto;width:17px;height:84px}
 .ws-tabs button{display:none}.ws-tabs button:first-child{display:grid;place-items:center;width:17px;height:84px;border:1.5px solid;border-left:0;border-radius:0 11px 11px 0}
 .ws-tabs span{display:none}.ws-tabs button::after{content:"";width:8px;height:8px;border:solid var(--gold-bright);border-width:2.500px 2.500px 0 0;transform:translateX(-2px) rotate(45deg)}
 /* Keyboard open: keep the page and both bars, drop the rest */
 .ws-kb .strip{display:none}.ws-kb .dock{border-radius:0;background:#060606}
-.ws-focus .strip{display:none}.ws-focus #write{padding:0!important}
+.ws-focus .strip{display:none}.ws-focus :is(#write,#bots){padding:0!important}
 @media(max-width:374px){.strip{gap:7px;padding:7px 6px}.ai-row{gap:4px;padding:5px}.ai-row button{font-size:11px}.logo b{font-size:23px}}
 @media(min-width:760px){.bnr{aspect-ratio:3.2}}
 
@@ -158,8 +158,8 @@ body:has(#write.active) .assistant-action.in-row{display:none!important}
 .writer-float-menu{background:linear-gradient(180deg,#161625,#0d0d16)!important}.assistant-top{background:#1c1432}.assistant-action{background:linear-gradient(180deg,#262026,#171717)!important;border-color:#a98d62!important}
 .story-menu{background:linear-gradient(180deg,#161625,#0d0d16)!important}
 .lib-top{display:flex;gap:10px;margin-top:6px}#storySearch{flex:1;min-width:0;width:auto;margin:0}.lib-top .btn{flex:none;padding:0 16px;min-height:48px}
-#write .strip input:is(.long,.longer){font-size:var(--fit,13px)}
-@media(max-width:374px){#pageName.long{font-size:17px}}
+:is(#write,#bots) .strip input:is(.long,.longer){font-size:var(--fit,13px)}
+@media(max-width:374px){:is(#pageName,#bpPageName).long{font-size:17px}}
 .fmt button:is([aria-label=Bold],[aria-label=Underline]){color:#d7d7d9}
 .story-menu .story-menu-grid button:not(.danger){background:linear-gradient(180deg,#1c1432,#131220);border-color:#675f86}
 
@@ -171,26 +171,26 @@ body.scrolled:not(:has(#write.active)) header{background:#04050a!important;box-s
 .hd-jump svg{width:23px;height:23px;fill:none;stroke:#ffd45e;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .hd-jump [aria-disabled=true] svg{opacity:.8}
 .hd-jump button{-webkit-tap-highlight-color:transparent}.hd-jump+.hd-right{min-width:0}.coins{min-width:0}
-@media(max-width:400px){.logo b{font-size:23px}.hd-jump button{width:30px}body:not(:has(#write.active)):has(.hd-jump:not([hidden])) :is(.logo b){font-size:21px}body:has(.hd-jump:not([hidden])) .coins img{width:32px;height:32px}body:has(.hd-jump:not([hidden])) .hd-state{gap:3px;font-size:12px}body:has(.hd-jump:not([hidden])) .hd-name{max-width:76px!important}body:has(#write.active) .logo{gap:5px}body:has(#write.active) .logo i:first-child .ic{width:30px;height:30px}.hd-save{padding-right:10px!important}}
+@media(max-width:400px){.logo b{font-size:23px}.hd-jump button{width:30px}body:not(:has(:is(#write,#bots).active)):has(.hd-jump:not([hidden])) :is(.logo b){font-size:21px}body:has(.hd-jump:not([hidden])) .coins img{width:32px;height:32px}body:has(.hd-jump:not([hidden])) .hd-state{gap:3px;font-size:12px}body:has(.hd-jump:not([hidden])) .hd-name{max-width:76px!important}body:has(:is(#write,#bots).active) .logo{gap:5px}body:has(:is(#write,#bots).active) .logo i:first-child .ic{width:30px;height:30px}.hd-save{padding-right:10px!important}}
 /* The reading bar sits under the strip, so the arrows stay reachable while a story is read aloud */
 body:not(.ws-focus) .read-bar{top:calc(66px + env(safe-area-inset-top))}
 /* Messages show above the bars and above the keyboard, so they are never hidden and never cover the button just tapped. */
-body:has(#write.active) .toast{bottom:calc(var(--nav-h,64px) + 140px)}body.ws-kb .toast{bottom:calc(var(--kb,0px) + 14px)}body.ws-kb:has(#write.active) .toast{bottom:calc(var(--kb,0px) + 125px)}
+body:has(:is(#write,#bots).active) .toast{bottom:calc(var(--nav-h,64px) + 140px)}body.ws-kb .toast{bottom:calc(var(--kb,0px) + 14px)}body.ws-kb:has(:is(#write,#bots).active) .toast{bottom:calc(var(--kb,0px) + 125px)}
 /* The Writing page fills the space between the top strip and the bottom bar, whatever the phone's height or letter size.
    The page of text gives way, so the two tool bars always sit above the bottom bar. Very short screens scroll instead. */
-body:not(.ws-kb,.ws-ask,.ws-focus):has(#write.active) .app{min-height:0;padding-bottom:var(--nav-h,64px)}
-body:not(.ws-kb,.ws-ask,.ws-focus) #write.active{display:flex;flex-direction:column;height:calc(100dvh - var(--head-h,50px) - var(--nav-h,64px));min-height:340px;padding:0!important}
-body.ws-focus #write.active{display:flex;flex-direction:column;height:var(--seen,100dvh)}body.ws-focus:has(#write.active) .app{min-height:0;padding-bottom:0}
-body:not(.ws-kb,.ws-ask) #write.active .ws-page,body.ws-focus #write.active .ws-page{flex:1 1 0;min-height:0}
-body:not(.ws-kb,.ws-ask) #write.active #storyBody,body.ws-focus #write.active #storyBody{flex:1 1 0;height:auto!important;min-height:60px}
-#write.active>:is(.strip,.ws-status,.dock){flex:none}
+body:not(.ws-kb,.ws-ask,.ws-focus):has(:is(#write,#bots).active) .app{min-height:0;padding-bottom:var(--nav-h,64px)}
+body:not(.ws-kb,.ws-ask,.ws-focus) :is(#write,#bots).active{display:flex;flex-direction:column;height:calc(100dvh - var(--head-h,50px) - var(--nav-h,64px));min-height:340px;padding:0!important}
+body.ws-focus :is(#write,#bots).active{display:flex;flex-direction:column;height:var(--seen,100dvh)}body.ws-focus:has(:is(#write,#bots).active) .app{min-height:0;padding-bottom:0}
+body:not(.ws-kb,.ws-ask) :is(#write,#bots).active .ws-page,body.ws-focus :is(#write,#bots).active .ws-page{flex:1 1 0;min-height:0}
+body:not(.ws-kb,.ws-ask) :is(#write,#bots).active :is(#storyBody,#bpBody),body.ws-focus :is(#write,#bots).active :is(#storyBody,#bpBody){flex:1 1 0;height:auto!important;min-height:60px}
+:is(#write,#bots).active>:is(.strip,.ws-status,.dock){flex:none}
 body:not(.ws-focus) #wsFocus{display:none}body.ws-focus #wsStatus{display:flex;min-height:52px}
 /* On a short screen the Saved button at the top says it; a warning still shows here */
 @media(max-height:640px){body:not(.ws-focus,:has(#hdSave[data-state=warn])) #wsStatus{display:none}}
 /* The formatting bar sits above the assistant's bar, as Curt asked: page, formatting, Play, bottom bar */
 .dock .fmt{margin:0 0 5px}
 /* Sideways moves belong to the app's own swiping, not to the browser's back and forward. Rows that scroll sideways still do. */
-html,body{overscroll-behavior-x:none}main,#storyBody{touch-action:pan-y pinch-zoom}
+html,body{overscroll-behavior-x:none}main,:is(#storyBody,#bpBody){touch-action:pan-y pinch-zoom}
 
 /* Sharper look, on every page but Writing, which keeps its own colors.
    Panels are a clear blue-violet with a gold edge, so they stand apart from the picture or the dark page behind them.

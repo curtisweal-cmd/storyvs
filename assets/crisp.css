@@ -45,16 +45,16 @@ body details.pnl>summary{min-height:48px!important;margin:0}details.pnl{padding-
 /* Top bar: a menu button where the thumb looks for it, in place of the thin tab on the edge */
 .side-tab{display:none!important}
 /* Writing: the gold pull tab opens the story tools, as well as Options in the bar. */
-body:has(#write.active) .ws-tabs{width:24px;height:96px;top:38%}
-body:has(#write.active) .ws-tabs button:first-child{position:relative;width:24px;height:96px;overflow:visible;border:2px solid #f5c542!important;border-left:0!important;border-radius:0 14px 14px 0;background:linear-gradient(180deg,#7c3aed,#3b0764)!important;box-shadow:2px 3px 8px #0009}
-body:has(#write.active) .ws-tabs button:first-child::before{content:"";position:absolute;inset:-8px -14px -8px 0}
-body:has(#write.active) .ws-tabs button:first-child::after{width:10px;height:10px;border-color:#ffe28a}
+body:has(:is(#write,#bots).active) .ws-tabs{width:24px;height:96px;top:38%}
+body:has(:is(#write,#bots).active) .ws-tabs button:first-child{position:relative;width:24px;height:96px;overflow:visible;border:2px solid #f5c542!important;border-left:0!important;border-radius:0 14px 14px 0;background:linear-gradient(180deg,#7c3aed,#3b0764)!important;box-shadow:2px 3px 8px #0009}
+body:has(:is(#write,#bots).active) .ws-tabs button:first-child::before{content:"";position:absolute;inset:-8px -14px -8px 0}
+body:has(:is(#write,#bots).active) .ws-tabs button:first-child::after{width:10px;height:10px;border-color:#ffe28a}
 .hd-menu{flex:none;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:2px solid var(--cr-gold);border-radius:10px;background:#2a1470;color:#ffe07a}
 .hd-menu svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
-body:has(#write.active) .hd-menu{background:#17111f}
+body:has(:is(#write,#bots).active) .hd-menu{background:#17111f}
 .logo i{display:none!important}
 .hd-jump button,.hd-dots{width:40px!important}
-body:has(#write.active) .hd-save{min-height:44px}
+body:has(:is(#write,#bots).active) .hd-save{min-height:44px}
 @media(max-width:400px){.brand{gap:5px!important}.logo b{font-size:20px!important}.hd-jump button{width:36px!important}}
 @media(max-width:345px){.logo{display:none!important}}
 
@@ -79,10 +79,10 @@ html body:not(:has(#write.active)) #community .big4.four button{flex-direction:c
 .story-menu .story-menu-grid .danger.last{grid-column:1/-1;margin-top:12px}
 
 /* Writing: five equal buttons under the page */
-body:has(#write.active) .ai-row{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:6px;margin:0 6px 6px;padding:0;border:0!important;background:none!important}
-body:has(#write.active) .ai-row button,body:has(#write.active) .ai-row .ai-play{flex-direction:column;gap:4px;min-height:58px;padding:4px 0;border:2px solid #a47a22!important;border-radius:10px;font:600 12px/1.1 'SV Sans',sans-serif!important}
-body:has(#write.active) .ai-row .ai-play{border-color:#f5c542!important;background:linear-gradient(180deg,#7c3be6 0 48%,#5a1cc0 52%)!important}
-body.ws-kb:has(#write.active) .ai-row button{min-height:48px}
+body:has(:is(#write,#bots).active) .ai-row{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:6px;margin:0 6px 6px;padding:0;border:0!important;background:none!important}
+body:has(:is(#write,#bots).active) .ai-row button,body:has(:is(#write,#bots).active) .ai-row .ai-play{flex-direction:column;gap:4px;min-height:58px;padding:4px 0;border:2px solid #a47a22!important;border-radius:10px;font:600 12px/1.1 'SV Sans',sans-serif!important}
+body:has(:is(#write,#bots).active) .ai-row .ai-play{border-color:#f5c542!important;background:linear-gradient(180deg,#7c3be6 0 48%,#5a1cc0 52%)!important}
+body.ws-kb:has(:is(#write,#bots).active) .ai-row button{min-height:48px}
 
 /* Story tools and the menu */
 .ws-dhead .ws-link,.side-h .ws-link{min-height:44px;padding:0 16px;border:2px solid var(--cr-line);border-radius:10px;background:#2a1a66;color:#ffe07a}
@@ -108,20 +108,20 @@ html body:not(:has(#write.active)) #acctOut input.field:focus{border-color:#5a1c
 /* Tablets, and phones with Chrome's "Desktop site" on, which lay the page out 980px wide: every page fills the screen. desktop.css takes over from 1000px. */
 @media(min-width:600px) and (max-width:999.98px){
  :root{--edge:0px!important}
- html body .app,html body:has(#write.active,#home.active,#stories.active,#community.active,#settings.active,#profile.active) .app{max-width:none!important}
- html body .nav,html body:has(#write.active,#home.active,#stories.active,#community.active,#settings.active,#profile.active) .nav{width:100%!important}
+ html body .app,html body:has(:is(#write,#bots).active,#home.active,#stories.active,#community.active,#settings.active,#profile.active) .app{max-width:none!important}
+ html body .nav,html body:has(:is(#write,#bots).active,#home.active,#stories.active,#community.active,#settings.active,#profile.active) .nav{width:100%!important}
  html body .logo .logo-t{display:none!important}html body .logo{margin-bottom:0!important}
 }
-@media(min-width:600px) and (max-width:999.98px){body:has(#write.active) #storyBody{padding-inline:max(40px,6%)!important}}
+@media(min-width:600px) and (max-width:999.98px){body:has(:is(#write,#bots).active) :is(#storyBody,#bpBody){padding-inline:max(40px,6%)!important}}
 /* On a phone that layout is shrunk to under half size, so everything is drawn bigger. Screen heights are divided by the same number to still fit. */
 @media(min-width:900px) and (max-width:999.98px) and (pointer:coarse){
  :root{--big:1.75}
- html body header,html body .nav,.page,.side,.toast,.story-menu,.writer-float,.writer-float-menu,.read-bar{zoom:var(--big)}
- html body:not(.ws-kb,.ws-ask,.ws-focus):has(#write.active) .app{padding-bottom:calc(var(--nav-h,64px)*var(--big))}
- html body:not(.ws-kb,.ws-ask,.ws-focus) #write.active{height:calc(100dvh/var(--big) - var(--head-h,50px) - var(--nav-h,64px))}
- html body.ws-focus #write.active{height:calc(var(--seen,100dvh)/var(--big))}
- html body.ws-kb #write #storyBody{height:calc((100dvh - var(--kb))/var(--big) - 262px)}
- html body.ws-ask.ws-kb #write #storyBody{height:calc(var(--seen,100dvh)/var(--big) - 330px)}
+ html body header,html body .nav,.page,.side,.toast,.story-menu,.writer-float,.writer-float-menu,.read-bar,.bot-hear{zoom:var(--big)}
+ html body:not(.ws-kb,.ws-ask,.ws-focus):has(:is(#write,#bots).active) .app{padding-bottom:calc(var(--nav-h,64px)*var(--big))}
+ html body:not(.ws-kb,.ws-ask,.ws-focus) :is(#write,#bots).active{height:calc(100dvh/var(--big) - var(--head-h,50px) - var(--nav-h,64px))}
+ html body.ws-focus :is(#write,#bots).active{height:calc(var(--seen,100dvh)/var(--big))}
+ html body.ws-kb :is(#write,#bots) :is(#storyBody,#bpBody){height:calc((100dvh - var(--kb))/var(--big) - 262px)}
+ html body.ws-ask.ws-kb :is(#write,#bots) :is(#storyBody,#bpBody){height:calc(var(--seen,100dvh)/var(--big) - 330px)}
  .ws-drawer{bottom:calc(var(--kb,0px)/var(--big))}
  .story-menu{max-height:calc(92dvh/var(--big))}
  html body .writer-float-menu{max-height:min(calc(72vh/var(--big)),680px)!important}

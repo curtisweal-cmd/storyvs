@@ -211,7 +211,7 @@
         <p class="small"><b>Your direction:</b> ${direction.trim() ? esc(direction.trim()) : "None – the selected options guide the bots."}</p>
         <details><summary class="small">Your selected options</summary><ul class="small">${summaryLines().map((l) => `<li>${esc(l)}</li>`).join("")}</ul></details>
         <div class="toolbar"><button type="button" class="btn" data-go="start">${left ? "Leave it and start this" : "Start writing"}</button><button type="button" class="btn secondary" data-go="back">Back</button></div></div>` : ""}
-      <p class="small bw-note">Finished chapters wait for you under Read what the bots wrote. All bots follow the same 20 core writing rules.</p>`;
+      <p class="small bw-note">Finished chapters wait for you on the Bot Writing page. All bots follow the same 20 core writing rules.</p>`;
   }
 
   document.addEventListener("click", (e) => {
@@ -284,7 +284,7 @@
     list.innerHTML = (open.length ? open.map((b) => {
       const block = inTheWay(b), n = block ? block.chapters.filter((c) => !c.turned_down).length : 0;
       return `<div class="bot-finish"><b>${esc(b.title)}</b> <span class="bot-unfinished">Unfinished</span><p class="small">${size(b)}</p>
-        ${block ? `<p class="small">${block.running ? "The bots are writing on this now." : "First approve or turn down the " + plural(n) + " waiting above. Then the bots can finish it."}</p>`
+        ${block ? `<p class="small">${block.running ? "The bots are writing on this now." : "First approve or turn down the " + plural(n) + " waiting on the page. Then the bots can finish it."}</p>`
           : `<button type="button" class="btn" data-finish="${Number(b.story_id)}">Finish this story</button>`}</div>`;
     }).join("") : '<p class="small">Every story here has an ending.</p>')
       + (ended.length ? `<p class="small"><b>Finished:</b> ${ended.map((b) => esc(b.title)).join(", ")}</p>` : "");

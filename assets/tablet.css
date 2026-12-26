@@ -5,9 +5,9 @@
  /* Every page uses the whole screen, so the page and the bar no longer change width from one tab to the next */
  html body .app,html body:has(.page.active) .app{max-width:none!important;box-shadow:none!important}
  html body .nav,html body:has(.page.active) .nav{width:100%!important}
- html body .logo .logo-t{display:none!important}html body:not(:has(#write.active)) .logo{margin-bottom:0}
+ html body .logo .logo-t{display:none!important}html body:not(:has(:is(#write,#bots).active)) .logo{margin-bottom:0}
  html body header{padding-inline:20px}
- .page:not(#write):not(#home){padding-inline:20px!important}
+ .page:not(#write,#bots):not(#home){padding-inline:20px!important}
  #read.page{max-width:760px;margin-inline:auto}
 
  /* Home: the quest and the map side by side */
@@ -16,7 +16,7 @@
  #storyList>:is(.lib-shelf,.empty,.notice){grid-column:1/-1}
 
  /* Writing: lines short enough to read */
- #write #storyBody{padding-inline:max(30px,calc(50% - 340px))!important}
+ :is(#write,#bots) :is(#storyBody,#bpBody){padding-inline:max(30px,calc(50% - 340px))!important}
 }
 @media(min-width:760px) and (max-width:999.98px){
  #home.active{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:stretch}
@@ -31,11 +31,11 @@
 }
 /* A phone held sideways is short, so the two rows of writing buttons share one line */
 @media(min-width:600px) and (max-width:999.98px) and (max-height:500px){
- body:has(#write.active) .dock{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
- body:has(#write.active) .dock .ai-busy{grid-column:1/-1}
- body:has(#write.active) .ai-row{margin:0}
- body:not(.ws-kb,.ws-ask,.ws-focus) #write.active{min-height:0}
+ body:has(:is(#write,#bots).active) .dock{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
+ body:has(:is(#write,#bots).active) .dock .ai-busy{grid-column:1/-1}
+ body:has(:is(#write,#bots).active) .ai-row{margin:0}
+ body:not(.ws-kb,.ws-ask,.ws-focus) :is(#write,#bots).active{min-height:0}
  .ws-status{display:none}
 }
 /* Small phones: the arrows covered the end of the name */
-@media(min-width:346px) and (max-width:380px){html body:not(:has(#write.active)):has(.hd-jump:not([hidden])) .logo b{font-size:19px!important}html body .hd-jump button{width:32px!important}}
+@media(min-width:346px) and (max-width:380px){html body:not(:has(:is(#write,#bots).active)):has(.hd-jump:not([hidden])) .logo b{font-size:19px!important}html body .hd-jump button{width:32px!important}}

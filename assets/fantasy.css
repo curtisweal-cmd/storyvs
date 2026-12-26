@@ -91,14 +91,14 @@ input[type=file]::file-selector-button{margin-right:12px;padding:8px 13px;border
 .reader-body span.now{background:#ffc83d40;box-shadow:0 0 0 2px #ffc83d40}
 
 /* Writing studio */
-#write{padding:10px 14px 90px 46px}
+:is(#write,#bots){padding:10px 14px 90px 46px}
 .ws-strip{padding:8px 12px 8px 8px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:none}
 .ws-cover{width:48px;height:64px;border:0;border-radius:3px 7px 7px 3px;box-shadow:0 3px 8px #0006;color:transparent;background:#380b8b center/cover}
-#write .ws-title{font:700 23px/1.15 var(--title)}
+:is(#write,#bots) .ws-title{font:700 23px/1.15 var(--title)}
 .ws-words b{font:700 21px/1.1 var(--title)}
 .ws-status .save-status{color:var(--green);font-size:14px}.ws-link{color:var(--gold-bright);font-weight:600}
 .ws-page{padding:0;border:0;border-radius:10px;background:none;box-shadow:0 0 0 2px var(--gold)}
-#write #storyBody{border:0!important;border-radius:8px!important;background:#fff6e0!important;color:#120b03!important;padding:20px 18px}
+:is(#write,#bots) :is(#storyBody,#bpBody){border:0!important;border-radius:8px!important;background:#fff6e0!important;color:#120b03!important;padding:20px 18px}
 .ws-publish{border:1px solid var(--line);background:var(--panel)}.ws-publish span{font-size:14px}
 .ws-tabs{width:36px;gap:6px}
 .ws-tabs button{border:1px solid #aa4be3;border-left:0;background:#380b8b;color:var(--text);box-shadow:none}
@@ -150,7 +150,7 @@ body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 .btn.secondary{border-width:1.5px!important;font-weight:700!important}
 .field,input.field,select.field,textarea.field{border-width:1.5px!important}
 .reader-body{font-size:19.5px}
-#write #storyBody::placeholder{color:#5c4a28!important}
+:is(#write,#bots) :is(#storyBody,#bpBody)::placeholder{color:#5c4a28!important}
 .btn:disabled{opacity:1;background:#161625!important;border-color:#675f86!important;color:#b9b2d0!important}
 /* Colours from the Account screen Curt picked: gold outlines on cards, purple outlines on second buttons.
    Shadows are dark and tight, never a coloured glow, so edges stay sharp. */
