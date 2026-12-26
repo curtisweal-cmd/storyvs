@@ -281,7 +281,7 @@ h1,h2,h3,h4{font-weight:600}
 <link rel="stylesheet" href="./assets/fantasy.css?v=8">
 <link rel="stylesheet" href="./assets/screens.css?v=15">
 <link rel="stylesheet" href="./assets/writing-tools.css?v=19">
-<link rel="stylesheet" href="./assets/look.css?v=23">
+<link rel="stylesheet" href="./assets/look.css?v=24">
 <link rel="stylesheet" href="./assets/hub.css?v=2">
 <link rel="stylesheet" href="./assets/magic.css?v=2">
 <link rel="stylesheet" href="./assets/bots-account.css?v=8">
@@ -290,8 +290,10 @@ h1,h2,h3,h4{font-weight:600}
 <link rel="stylesheet" href="./assets/desktop.css?v=4">
 <link rel="stylesheet" href="./assets/tablet.css?v=2">
 <link rel="stylesheet" href="./assets/live-writing.css?v=1">
-<link rel="stylesheet" href="./assets/bots-look.css?v=2">
+<link rel="stylesheet" href="./assets/bots-look.css?v=3">
 <link rel="stylesheet" href="./assets/parchment.css?v=1">
+<link rel="stylesheet" href="./assets/writer-desk.css?v=1">
+<link rel="stylesheet" href="./assets/library.css?v=1">
 </head>
 <body>
 <div class="app">
@@ -310,7 +312,7 @@ h1,h2,h3,h4{font-weight:600}
 <button type="button" onclick="go('community');openForums()"><img src="./assets/ui/map-forums.webp" alt="" width="84" height="84"><b>Forums</b></button></nav>
 <div class="hm-books" id="hmBooks" hidden><div class="hm-books-h"><h3 id="hmBooksT"></h3><button type="button" class="ws-link" onclick="go('stories')">See all in Library</button></div><div class="hm-row" id="hmRow"></div></div>
 </section>
-<section id="stories" class="page"><div class="hero2 lib"><h2>Library</h2><p>Every story you write, and every story you can read.</p></div><div class="lib-top"><input class="field" id="storySearch" type="search" aria-label="Search your library" placeholder="Search titles, genres or authors…" oninput="renderStories()"><button class="btn" onclick="newStory()">New story</button></div><div class="lib-tabs" id="libTabs" role="group" aria-label="Which stories to show"><button type="button" data-lib="all" aria-pressed="true">All</button><button type="button" data-lib="mine" aria-pressed="false">Mine</button><button type="button" data-lib="others" aria-pressed="false">Others</button><button type="button" data-lib="classics" aria-pressed="false">Classics</button></div><div id="storyList"></div><section id="libraryVersionPanel" class="card" style="display:none;padding:14px;margin-top:14px"><div class="row" style="justify-content:space-between;align-items:center"><h3 id="libraryVersionTitle" style="margin:0">Saved versions</h3><button class="btn ghost" onclick="closeLibraryVersions()">Close</button></div><p class="small">Choose a previous saved version to restore it in the editor. Your current draft is preserved first.</p><div id="libraryVersionList" class="toolbar"></div></section></section>
+<section id="stories" class="page"><div class="hero2 lib"><h2>Library</h2><p>Every story you write, and every story you can read.</p></div><div class="lib-top"><input class="field" id="storySearch" type="search" aria-label="Search your library" placeholder="Search titles, genres or authors…" oninput="renderStories()"><button class="btn" onclick="newStory()">New story</button></div><div class="lib-tabs" id="libTabs" role="group" aria-label="Which stories to show"><button type="button" data-lib="all" data-ic="book" aria-pressed="true">All</button><button type="button" data-lib="mine" data-ic="feather" aria-pressed="false">Mine</button><button type="button" data-lib="others" data-ic="people" aria-pressed="false">Others</button><button type="button" data-lib="classics" data-ic="castle" aria-pressed="false">Classics</button></div><div id="storyList"></div><section id="libraryVersionPanel" class="card" style="display:none;padding:14px;margin-top:14px"><div class="row" style="justify-content:space-between;align-items:center"><h3 id="libraryVersionTitle" style="margin:0">Saved versions</h3><button class="btn ghost" onclick="closeLibraryVersions()">Close</button></div><p class="small">Choose a previous saved version to restore it in the editor. Your current draft is preserved first.</p><div id="libraryVersionList" class="toolbar"></div></section></section>
 
 <section id="read" class="page">
 <button class="btn ghost" onclick="go('stories')">← Back to stories</button>
@@ -319,15 +321,15 @@ h1,h2,h3,h4{font-weight:600}
 <div id="readerVersionTabs" class="tabs" style="display:none"><button class="tabbtn on" id="readEditedTab" onclick="showStoryVersion('edited')">Edited version</button><button class="tabbtn" id="readOriginalTab" onclick="showStoryVersion('original')">Original version</button></div>
 <button type="button" class="btn vio listen" data-ic="play" onclick="readFrom(0)">Listen to this story</button>
 <div id="readBody" class="reader-body"></div>
-<button class="btn secondary" id="editBtn" style="margin-top:8px" onclick="editStory(currentId)">✎ Edit this story</button>
+<button class="btn secondary" id="editBtn" style="margin-top:8px" onclick="editStory(currentId)">✎ Edit this story</button><button class="btn" id="classicWrite" style="margin-top:8px;display:none" onclick="writeClassic(currentId)">✎ Write your own version</button>
 <p class="small" id="classicNote" style="display:none">A public-domain classic, retold for Storyvs.</p>
 </section>
 
 <section id="write" class="page"><h2 id="editorTitle" class="ws-sr">Create a story</h2><div id="activeStoryIndicator" class="ws-sr" role="status"><span id="activeStoryName">No active story selected</span></div>
 <div class="strip"><img id="stripArt" alt="" width="50" height="50"><div class="strip-s"><small>Active story</small><input id="storyTitle" aria-label="Story title" placeholder="Name your story"><em id="stripGenre"></em></div><button type="button" class="strip-c" aria-haspopup="dialog" onclick="chapterList()"><b id="wsChapters">1</b><em id="wsChapterWord">chapter</em></button><div class="strip-w" data-ic="feather"><span><b id="wsWords">0</b> words</span></div></div>
-<div class="ws-page"><div class="pg-t"><span id="pageName" aria-hidden="true"></span><input id="chapterTitle" aria-label="Chapter title" value="Chapter 1" placeholder="Chapter 1"></div><textarea class="field" id="storyBody" aria-label="Your chapter" placeholder="Start writing here…"></textarea></div>
+<div class="ws-page"><div class="pg-t"><span id="pageName" aria-hidden="true"></span><input id="pageTitle" data-mirror="storyTitle" aria-label="Story title" placeholder="Name your story"></div><input id="chapterTitle" aria-label="First chapter's title" value="Chapter 1" placeholder="Chapter 1" hidden><textarea class="field" id="storyBody" aria-label="Your chapter" placeholder="Start writing here…"></textarea></div>
 <div class="ws-status" id="wsStatus"><button type="button" class="ws-link" id="wsFocus" aria-pressed="false" onclick="toggleFocusMode()">Focus mode</button></div>
-<div class="dock" id="wsDock"><div class="ai-busy" id="aiBusy" role="status" hidden><span id="aiBusyText"></span><button type="button" id="aiBusyStop" onclick="aiStop=true;this.hidden=true">Stop</button></div><div class="fmt" role="toolbar" aria-label="Formatting"><button type="button" id="fmUndo" aria-label="Undo" onclick="undoEdit()"><svg class="ic l" viewBox="0 0 24 24"><path d="M8 4L3 9l5 5M3 9h11a6 6 0 0 1 0 11h-3"/></svg></button><button type="button" id="fmRedo" aria-label="Redo" onclick="redoEdit()"><svg class="ic l" viewBox="0 0 24 24"><path d="M16 4l5 5-5 5M21 9H10a6 6 0 0 0 0 11h3"/></svg></button><button type="button" class="fm-ch" aria-label="Add a chapter break here" onclick="newChapter()">+ Chapter</button><button type="button" class="fm-focus" aria-label="Focus mode" onclick="toggleFocusMode()"><svg class="ic l" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/></svg>Focus</button><button type="button" aria-label="Bold" onclick="formatText('**')">B</button><button type="button" aria-label="Italic" onclick="formatText('*')"><i>I</i></button><button type="button" aria-label="Underline" onclick="formatText('__')"><u>U</u></button><button type="button" id="fmAlign" aria-label="Line up both sides" onclick="alignText()"><svg class="ic l" viewBox="0 0 24 24"><path d="M3 5h18M3 10h18M3 15h18M3 20h18"/></svg></button></div>
+<div class="dock" id="wsDock"><div class="ai-busy" id="aiBusy" role="status" hidden><span id="aiBusyText"></span><button type="button" id="aiBusyStop" onclick="aiStop=true;this.hidden=true">Stop</button></div><div class="fmt" role="toolbar" aria-label="Formatting"><button type="button" id="fmUndo" aria-label="Undo" onclick="undoEdit()"><svg class="ic l" viewBox="0 0 24 24"><path d="M8 4L3 9l5 5M3 9h11a6 6 0 0 1 0 11h-3"/></svg></button><button type="button" id="fmRedo" aria-label="Redo" onclick="redoEdit()"><svg class="ic l" viewBox="0 0 24 24"><path d="M16 4l5 5-5 5M21 9H10a6 6 0 0 0 0 11h3"/></svg></button><button type="button" class="fm-ch" aria-label="Add a chapter break here" onclick="newChapter()">+ Chapter</button><button type="button" class="fm-focus" aria-haspopup="dialog" aria-label="Writer's tools" onclick="writerTools()"><svg class="ic l" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4C12 4 7 9 5 19M20 4c0 7-4 11-12 11M3 21h9"/></svg>Tools</button><button type="button" aria-label="Bold" onclick="formatText('**')">B</button><button type="button" aria-label="Italic" onclick="formatText('*')"><i>I</i></button><button type="button" aria-label="Underline" onclick="formatText('__')"><u>U</u></button><button type="button" id="fmAlign" aria-label="Line up both sides" onclick="alignText()"><svg class="ic l" viewBox="0 0 24 24"><path d="M3 5h18M3 10h18M3 15h18M3 20h18"/></svg></button></div>
 <div class="ai-row"><button type="button" class="ai-play" id="barPlay" data-ic="play" aria-label="Play my story" onclick="readDraftAloud()">Play</button><button type="button" data-ic="pencil" onclick="runBookAI('continue')">Continue</button><button type="button" data-ic="wand" aria-label="Improve all text" onclick="runBookAI('edit')">Improve all</button><button type="button" aria-label="Storyvs Assistant" onclick="toggleWriterMenu()"><svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 3l1.900 5.600L17.500 10.500l-5.600 1.900L10 18l-1.900-5.600L2.500 10.500l5.600-1.900zM18.500 13.500l1 2.500 2.500 1-2.500 1-1 2.500-1-2.500-2.500-1 2.500-1z"/></svg>Assistant</button><button type="button" data-ws-open="plot" aria-label="Story options: plot and format"><svg class="ic l" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5"/></svg>Options</button></div></div>
 <div class="ws-actions"><button class="btn" id="saveBtn" onclick="saveStory()">Save draft on this phone</button></div>
 <div class="switch ws-publish" id="publishWrap" style="display:none"><label for="storyPublish"><b>Publish to everyone</b><span>Turn on, then save. Anyone can read it in the Library.</span></label><input type="checkbox" id="storyPublish"></div>
@@ -486,7 +488,7 @@ h1,h2,h3,h4{font-weight:600}
 <button type="button" data-ic="palette" class="sub" onclick="go('art')">Artist’s Corner</button>
 <button type="button" data-ic="bulb" class="sub" onclick="go('community');showView('community','ideas')">Share an idea</button>
 <button type="button" data-ic="user" onclick="go('settings')">Account</button>
-<button type="button" data-ic="shield" id="sideAdmin" hidden onclick="openAdmin()">Admin page</button>
+<button type="button" data-ic="shield" id="sideAdmin" class="gold" hidden onclick="openAdmin()">Admin page</button>
 <button type="button" class="log-out" data-ic="exit" id="sideLogout" data-logout hidden onclick="logout()">Log out</button>
 <button type="button" data-ic="user" id="sideLogin" onclick="go('settings')">Log in</button>
 </div>
@@ -522,8 +524,6 @@ h1,h2,h3,h4{font-weight:600}
   <button class="assistant-action" type="button" onclick="askStoryAI('continuity')"><span>Check Continuity</span><small>Finds names, places and facts that don’t match</small></button>
   <button class="assistant-action in-row" type="button" onclick="runBookAI('edit')"><span>Edit all my work</span><small>Grammar, clarity and flow, start to finish</small></button>
   <button class="assistant-action" type="button" onclick="showSelectionEditor()"><span>Edit highlighted text</span><small>Tell the AI what to change in one part</small></button>
-  <button class="assistant-action" type="button" id="menuFocus" onclick="toggleWriterMenu(false);toggleFocusMode()"><span>Focus mode</span><small>Only your page, with the bars and menus put away</small></button>
-  <div class="assistant-voice"><label for="assistantVoice">Reading voice</label><select id="assistantVoice" onchange="saveVoice(this.value)"><option value="">Automatic</option></select></div>
  </div>
 </div>
 </div>
@@ -1152,7 +1152,7 @@ function storyCard(s){
  // Tapping the cover does nothing on purpose. Write or Read opens the story; everything else is in Options, or press and hold.
  const sid=String(s.id).replace(/[^a-zA-Z0-9_-]/g,''),text=String(s.editedBody||s.body||'').trim(),words=text?text.split(/\s+/).length:0;
  const writing=String(editingId)===String(s.id)?'<span class="lib-now">Writing now</span>':'';
- return `<div class="story lib-card" data-sid="${sid}"><div class="book"><img src="${bookCover(s.genre,s.id)}" alt="" loading="lazy" width="360" height="360"><h3${String(s.title||'').length>34||/\S{13,}/.test(String(s.title||''))?' class="long"':''}>${escapeHtml(s.title||'Untitled')}</h3></div><div class="story-info"><span class="small"><b>${escapeHtml(s.genre||'Other')}</b>${escapeHtml(storyLabel(s))} · ${words.toLocaleString()} words</span>${writing}</div><div class="lib-go"><button type="button" class="btn" aria-label="${canEdit(s)?'Write':'Read'} ${escapeHtml(s.title||'Untitled')}" onclick="${canEdit(s)?'editStory':'openStory'}('${sid}')">${canEdit(s)?'Write':'Read'}</button><button type="button" class="btn secondary" aria-label="Options for ${escapeHtml(s.title||'Untitled')}" onclick="openStoryMenu('${sid}')">Options</button></div></div>`;
+ return `<div class="story lib-card" data-sid="${sid}"><div class="book"><img src="${bookCover(s.genre,s.id)}" alt="" loading="lazy" width="360" height="360"><h3${String(s.title||'').length>34||/\S{13,}/.test(String(s.title||''))?' class="long"':''}>${escapeHtml(s.title||'Untitled')}</h3></div><div class="story-info"><span class="small"><b>${escapeHtml(s.genre||'Other')}</b>${escapeHtml(storyLabel(s))} · ${words.toLocaleString()} words</span>${writing}</div><div class="lib-go"><button type="button" class="btn" aria-label="${canEdit(s)?'Write':s.classic?'Write your own version of':'Read'} ${escapeHtml(s.title||'Untitled')}" onclick="${canEdit(s)?'editStory':s.classic?'writeClassic':'openStory'}('${sid}')">${canEdit(s)||s.classic?'Write':'Read'}</button><button type="button" class="btn secondary" aria-label="Options for ${escapeHtml(s.title||'Untitled')}" onclick="openStoryMenu('${sid}')">Options</button></div></div>`;
 }
 function toggleLibrarySaved(id){
  const key=String(id),items=selectedLibraryIds(),next=items.includes(key)?items.filter(x=>x!==key):[...items,key];
@@ -1187,7 +1187,7 @@ function renderStories(){
  const mine=items.filter(canEdit),shelves=[
   ['mine','My stories','',mine,'Your stories will appear here, published or private.'],
   ['others','From other writers','',items.filter(s=>!mine.includes(s)),'No other writer has published a story yet.'],
-  ['classics','Classic tales','Old public-domain stories, retold for Storyvs. Free to read and listen to.',CLASSICS.filter(match),'']];
+  ['classics','Classic tales','Old fairy tales and fables, free for everyone. Tap Write to make your own version. The first one stays as it is.',CLASSICS.filter(match),'']];
  const shown=shelves.filter(([key,,,list])=>libShelf==='all'?list.length||key==='mine'&&!q:libShelf===key);
  $('storyList').innerHTML=shown.map(([,title,note,list,none])=>'<div class="lib-shelf"><h3>'+title+'</h3>'+(note?'<p class="small">'+note+'</p>':'')+'</div>'+(list.length?list.map(storyCard).join(''):'<div class="empty">'+(q?'Nothing here matches your search.':none)+'</div>')).join('')||'<div class="empty">Nothing matches your search.</div>';
 }
@@ -1226,7 +1226,7 @@ function findSpeaker(narr,recent){if(!narr)return '';const name="((?:(?:Sir|Lord
 function segmentsOf(par){const out=[];const re=/["“][^"“”]*["”]?/g;let last=0,m;
  while((m=re.exec(par))){if(m.index>last)out.push({t:par.slice(last,m.index),q:false});out.push({t:m[0],q:true});last=m.index+m[0].length;if(!m[0].length)break}
  if(last<par.length)out.push({t:par.slice(last),q:false});return out.filter(x=>x.t.trim())}
-function openStory(id,fromBack=false){let s=findStory(id);if(!s)return;narrationSource='story';currentId=s.id;readerVersion='edited';$('readTitle').textContent=s.title;$('readScene').style.setProperty('--scene','url('+new URL(coverArt(s.genre,s.id),document.baseURI)+')');$('readGenre').textContent=(s.genre||'Other')+' · '+storyLabel(s);$('editBtn').style.display=canEdit(s)?'':'none';$('classicNote').style.display=s.classic?'':'none';if(s.classic)$('classicNote').textContent='A public-domain classic, retold for Storyvs. Source: '+(s.source||'traditional tale')+'.';$('readDesc').textContent=s.desc||'';const original=String(s.originalBody??s.body??''),edited=String(s.editedBody??s.body??'');const tabs=$('readerVersionTabs');tabs.style.display=!s.classic&&original!==edited?'flex':'none';$('readEditedTab').classList.add('on');$('readOriginalTab').classList.remove('on');buildReader({...s,body:edited});go('read',fromBack);
+function openStory(id,fromBack=false){let s=findStory(id);if(!s)return;narrationSource='story';currentId=s.id;readerVersion='edited';$('readTitle').textContent=s.title;$('readScene').style.setProperty('--scene','url('+new URL(coverArt(s.genre,s.id),document.baseURI)+')');$('readGenre').textContent=(s.genre||'Other')+' · '+storyLabel(s);$('editBtn').style.display=canEdit(s)?'':'none';$('classicNote').style.display=$('classicWrite').style.display=s.classic?'':'none';if(s.classic)$('classicNote').textContent='A public-domain classic, retold for Storyvs. Source: '+(s.source||'traditional tale')+'.';$('readDesc').textContent=s.desc||'';const original=String(s.originalBody??s.body??''),edited=String(s.editedBody??s.body??'');const tabs=$('readerVersionTabs');tabs.style.display=!s.classic&&original!==edited?'flex':'none';$('readEditedTab').classList.add('on');$('readOriginalTab').classList.remove('on');buildReader({...s,body:edited});go('read',fromBack);
  try{const u=new URL(location.href);u.searchParams.set('story',String(s.dbId||s.id));history.replaceState({...history.state,storyVersePage:'read',storyId:s.id},'',u);document.title=s.title+' · Storyvs'}catch(e){}
  logView(s)}
 // Opening a story or having it read aloud counts as one view. The database skips repeats within 30 minutes.
@@ -1442,13 +1442,10 @@ function shortVoices(code,saved){
  return first?[first,list.find(v=>v!==first&&v.lang.replace('_','-')!==first.lang.replace('_','-'))||list[1]].filter(Boolean):[];
 }
 function initReadSettings(){
- const sel=$('settingsVoice'),small=$('assistantVoice');if(!sel)return;
+ const sel=$('settingsVoice');if(!sel)return;
  const saved=load('sv_voice',''),option=(value,label)=>'<option value="'+escapeHtml(value)+'">'+escapeHtml(label)+'</option>';
  const google=googleReady||saved.startsWith('google:')?'<optgroup label="Keeps playing with the app closed">'+GOOGLE_VOICES.map(([v,label])=>option('google:'+v,label)).join('')+'</optgroup>':'';
  sel.innerHTML=option('','Automatic')+google+Object.entries(VOICE_LANGUAGES).map(([code,name])=>{const list=shortVoices(code,saved);return list.length?'<optgroup label="'+name+'">'+list.map(v=>option(v.name,voiceLabel(v))).join('')+'</optgroup>':''}).join('');
- // The assistant shows an ElevenLabs voice only when it is the one in use. The full list of favourites is in Settings.
- const eleven=saved.startsWith('elevenlabs:')?option(saved,elevenVoices.find(v=>'elevenlabs:'+v.voice_id===saved)?.name||'My ElevenLabs voice'):'';
- small.innerHTML=sel.innerHTML+eleven;small.value=[...small.options].some(o=>o.value===saved)?saved:'';
  sel.innerHTML+=(elevenVoices.length?'<optgroup label="Your ElevenLabs favourites">'+elevenVoices.map(v=>option('elevenlabs:'+v.voice_id,v.name||'Voice')).join('')+'</optgroup>':'');
  sel.value=[...sel.options].some(o=>o.value===saved)?saved:'';
  askGoogleVoices();
@@ -2337,11 +2334,19 @@ window.addEventListener('unhandledrejection',e=>{console.error('Storyvs error:',
 /* Simple story-first actions and autosave */
 let storyMenuTimer=null,storyMenuId=null,suppressStoryClickTarget=null,storyMenuClickReset=null,autosaveTimer=null,contextTimer=null;
 
+// The old tales belong to everyone, so writing in one starts the writer's own copy. The tale itself never changes.
+function writeClassic(id){
+ const s=CLASSICS.find(x=>x.id===id);if(!s)return;const title='My '+s.title.replace(/^The /,'');
+ const had=[...cloud,...stories].find(x=>canEdit(x)&&x.title===title);if(had){editStory(had.id);return}
+ newStory();$('storyTitle').value=title;setSelectValue('storyGenre','Fantasy');$('storyDesc').value='My own version of '+s.title+'.';$('storyBody').value=s.body;
+ for(const x of ['storyTitle','storyBody'])$(x).dispatchEvent(new Event('input',{bubbles:true}));
+ refreshWriteStrip();showToast('This is your own copy. Change anything you like.');
+}
 function openStoryMenu(id){
  const s=findStory(id);if(!s)return;closeStoryMenu();storyMenuId=String(id);const mine=canEdit(s),kept=selectedLibraryIds().includes(String(id)),item=(act,label,cls)=>'<button type="button"'+(cls?' class="'+cls+'"':'')+' onclick="storyMenuAction(\''+act+'\')">'+label+'</button>';
  const back=document.createElement('div');back.id='storyMenuBackdrop';back.className='story-menu-backdrop';
  const words=String(s.editedBody||s.body||'').trim().split(/\s+/).filter(Boolean).length;
- back.innerHTML='<div class="story-menu" role="dialog" aria-modal="true" aria-label="Story options"><div class="story-menu-top"><img src="'+bookCover(s.genre,id)+'" alt=""><div><h3>'+escapeHtml(s.title||'Untitled story')+'</h3><p>'+words.toLocaleString()+' words</p></div></div><div class="story-menu-grid">'+(mine?item('edit','Write','main')+item('read','Read'):item('read','Read','main'))+item('speak','Read aloud',mine?'':'wide')+(mine?item('versions','Saved versions','wide')+(canMakeCover(s)?item('cover','New cover picture','wide'):'')+item('continue','AI continue writing · 1 credit','wide'):'')+(s.published&&!mine?item('keep',kept?'Remove from my Library':'Keep in my Library'):'')+(isAdmin&&mine&&s.dbId&&!s.published?item('bot','Have a bot write the next 3 chapters','wide'):'')+'<button type="button" class="wide" onclick="closeStoryMenu()">Cancel</button>'+(mine?item('delete','Delete story','danger last'):'')+'</div></div>';
+ back.innerHTML='<div class="story-menu" role="dialog" aria-modal="true" aria-label="Story options"><div class="story-menu-top"><img src="'+bookCover(s.genre,id)+'" alt=""><div><h3>'+escapeHtml(s.title||'Untitled story')+'</h3><p>'+words.toLocaleString()+' words</p></div></div><div class="story-menu-grid">'+(mine?item('edit','Write','main')+item('read','Read'):item('read','Read','main'))+(s.classic?item('classic','Write my version'):'')+item('speak','Read aloud',mine||s.classic?'':'wide')+(mine?item('versions','Saved versions','wide')+(canMakeCover(s)?item('cover','New cover picture','wide'):'')+item('continue','AI continue writing · 1 credit','wide'):'')+(s.published&&!mine?item('keep',kept?'Remove from my Library':'Keep in my Library'):'')+(isAdmin&&mine&&s.dbId&&!s.published?item('bot','Have a bot write the next 3 chapters','wide'):'')+'<button type="button" class="wide" onclick="closeStoryMenu()">Cancel</button>'+(mine?item('delete','Delete story','danger last'):'')+'</div></div>';
  back.addEventListener('click',e=>{if(e.target===back)closeStoryMenu()});document.body.appendChild(back);
 }
 // A yes or no question on the app's own sheet. Resolves true only when the yes button is tapped.
@@ -2356,6 +2361,7 @@ function askYes(title,text,yes,no='Keep it'){
 async function storyMenuAction(action){
  const id=storyMenuId,s=findStory(id);if(!s)return;closeStoryMenu();
  if(action==='read'){openStory(id);return}
+ if(action==='classic'){writeClassic(id);return}
  if(action==='cover'){newCover(id);return}
  if(action==='bot'){openBots(s.dbId);return}
  if(action==='speak'){if(canEdit(s)){logView(s);editStory(id)}else openStory(id);setTimeout(()=>readDraftAloud(),150);return}
@@ -2593,9 +2599,9 @@ function addSimpleAutosaveStatus(){
 </script>
 
 <script src="./assets/screens.js?v=15"></script>
-<script src="./assets/writing-tools.js?v=22"></script>
+<script src="./assets/writing-tools.js?v=23"></script>
 <script src="./assets/chapters.js?v=7"></script>
-<script src="./assets/look.js?v=10"></script>
+<script src="./assets/look.js?v=11"></script>
 <script src="./assets/recovery.js?v=3"></script>
 <script src="./assets/covers.js?v=3"></script>
 <script src="./assets/bot-approvals.js?v=15"></script>
@@ -2603,11 +2609,12 @@ function addSimpleAutosaveStatus(){
 <script src="./assets/bot-actions.js?v=1"></script>
 <script src="./assets/bot-page.js?v=1"></script>
 <script src="./assets/hub.js?v=2"></script>
-<script src="./assets/swipe.js?v=7"></script>
+<script src="./assets/swipe.js?v=8"></script>
 <script src="./assets/jump.js?v=5"></script>
 <script src="./assets/text-guard.js?v=1"></script>
-<script src="./assets/game.js?v=2"></script>
+<script src="./assets/game.js?v=3"></script>
 <script src="./assets/desktop.js?v=1"></script>
+<script src="./assets/writer-desk.js?v=1"></script>
 <script src="./assets/live-writing.js?v=2"></script>
 <script>
 // A phone can keep this page open for days, or open a saved older copy. When a newer version is live,

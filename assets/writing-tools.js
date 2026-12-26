@@ -526,17 +526,24 @@ function showFontSample(){const p=$('fontSample');if(p){p.style.fontFamily=$('st
 /* ---- Keep the menu and the bar clear of the phone keyboard ---- */
 {
  const root=document.documentElement,vv=window.visualViewport,touch=matchMedia('(pointer:coarse)');let tall=innerHeight,wide=innerWidth,timer=null;
- const typing=()=>{const a=document.activeElement;return !!a&&a.inputMode!=='none'&&(a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&!/^(checkbox|radio|range|button|submit|file)$/.test(a.type)))};
+ // A box that is only for reading, such as a bot's chapter, opens no keyboard.
+ const typing=()=>{const a=document.activeElement;return !!a&&!a.readOnly&&a.inputMode!=='none'&&(a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&!/^(checkbox|radio|range|button|submit|file)$/.test(a.type)))};
  function place(late){
   if(innerWidth!==wide){wide=innerWidth;tall=innerHeight}tall=Math.max(tall,innerHeight);
   // Some phones shrink the page for the keyboard. Others lay the keyboard over it.
-  const over=vv&&vv.scale<1.05?Math.max(0,innerHeight-vv.height-vv.offsetTop):0,shrunk=typing()&&tall-innerHeight>150,up=over>120||shrunk;
-  root.style.setProperty('--kb',over>120?Math.round(over)+'px':'0px');root.style.setProperty('--seen',Math.round(vv?.height||innerHeight)+'px');
+  // A phone showing the desktop site also zooms in on a box when it is tapped. Less of the page shows then, but that is no keyboard,
+  // so the zoom is taken out before the missing height is measured.
+  const z=vv?innerWidth/vv.width:1,zoomed=z>1.05&&vv.scale>0,left=vv?innerHeight-vv.height*(zoomed?z:1):0,covered=vv&&(zoomed||vv.scale<1.05);
+  const over=covered?Math.max(0,left-(zoomed?0:vv.offsetTop)):0,shrunk=typing()&&tall-innerHeight>Math.max(150,tall*.2),up=(covered&&left>120&&typing())||over>120||shrunk;
+  root.style.setProperty('--kb',over>120?Math.round(over)+'px':'0px');root.style.setProperty('--seen',Math.round((vv?.height||innerHeight)*(zoomed?z:1))+'px');
+  // Menus that float are placed on the part of the page that shows, at the size they had before the zoom.
+  document.body.classList.toggle('ws-zoomed',zoomed);
+  // One finger moves around a page that is zoomed in. At its edge the same swipe goes to the next screen again.
+  root.style.setProperty('--pan',!zoomed?'pan-y pinch-zoom':'pan-y pinch-zoom'+(vv.offsetLeft>3?' pan-left':'')+(vv.offsetLeft+vv.width<innerWidth-3?' pan-right':''));
+  if(zoomed)for(const [k,v] of [['--vz',z],['--vl',vv.offsetLeft+'px'],['--vt',vv.offsetTop+'px'],['--vw',vv.width+'px'],['--vh',vv.height+'px'],['--vb',Math.max(0,innerHeight-vv.offsetTop-vv.height)+'px']])root.style.setProperty(k,v);
   document.body.classList.toggle('ws-kb',up);
   // If a touch screen gives no sign of its keyboard, the top half of the screen is the safe place.
-  // Picking a voice closes the keyboard, but must not move the menu.
-  const choosing=document.body.classList.contains('ws-top')&&document.activeElement===$('assistantVoice');
-  document.body.classList.toggle('ws-top',!up&&touch.matches&&(choosing||(late===true&&typing())));
+  document.body.classList.toggle('ws-top',!up&&touch.matches&&late===true&&typing());
  }
  const soon=()=>{clearTimeout(timer);place();timer=setTimeout(()=>place(true),500)};
  vv?.addEventListener('resize',soon);vv?.addEventListener('scroll',()=>place(document.body.classList.contains('ws-top')));addEventListener('resize',soon);

@@ -58,6 +58,8 @@ renderHome=drawHome;
 const storiesBase=renderStories;renderStories=function(){
  storiesBase();drawHome();
  document.querySelectorAll('#libTabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lib===libShelf)));
+ const own=myStories().length,others=cloud.filter(s=>s.published&&!canEdit(s)).length,n={all:own+others+CLASSICS.length,mine:own,others,classics:CLASSICS.length};
+ document.querySelectorAll('#libTabs button').forEach(b=>{b.dataset.n=count(n[b.dataset.lib])});
 };
 $('libTabs').addEventListener('click',e=>{const b=e.target.closest('[data-lib]');if(b){libShelf=b.dataset.lib;renderStories()}});
 const accountBase=renderAccount;renderAccount=function(){accountBase();drawTrophies();drawHome()};

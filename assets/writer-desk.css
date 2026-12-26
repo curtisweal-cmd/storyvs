@@ -1,0 +1,52 @@
+/* The Writing page's floating assistant, its writer's tools, and the title at the head of the page. */
+
+/* ---- The assistant floats over the lower part of the page: talk above, the box to type in always at the bottom ---- */
+.writer-float-menu:not([style*="none"]){display:flex!important;flex-direction:column;max-height:min(calc(50dvh/var(--big,1)),520px)!important;padding:0!important;overflow:hidden!important}
+.writer-float-menu .assistant-top{position:static;flex:none;margin:0;padding:8px 10px 8px 14px;border-radius:0}
+.writer-float-menu .assistant-head{padding:0}.writer-float-menu:not(.bot-help) :is(.assistant-head .small,.assistant-top .ws-undo){display:none}.bot-help .ws-undo{margin:6px 0 0}
+.writer-float-menu .assistant-head strong{font-size:19px}
+.writer-float-menu .assistant-chat{display:contents}
+.writer-float-menu .chat-log{order:1;flex:1 1 auto;min-height:0;max-height:none!important;margin:0;padding:10px 12px 2px}
+.writer-float-menu .assistant-page{order:2;flex:none;display:flex!important;flex-wrap:wrap;gap:7px;padding:10px 12px 0}
+.writer-float-menu .assistant-action{flex:1 1 auto;width:auto!important;min-height:44px;margin:0!important;padding:8px 10px!important;align-items:center;justify-content:center;border-radius:11px!important}
+.writer-float-menu .assistant-action small{display:none}.writer-float-menu .assistant-action span{font-size:14.5px;text-align:center}
+.writer-float-menu .chat-ask{order:3;flex:none;margin:0;padding:10px 12px 12px}
+.writer-float-menu:has(#chatText:focus) .assistant-page{display:none!important}
+html body.ws-kb .writer-float-menu{max-height:calc(var(--seen,100dvh)/var(--big,1) - 16px)!important}
+
+/* Put away, it stays on the page as a round button. The same on Writing and Bot Writing. */
+.as-bubble{position:fixed;z-index:10020;right:calc(var(--edge) + 16px);bottom:calc(var(--nav-h,64px) + 158px + env(safe-area-inset-bottom));display:none;place-items:center;width:54px;height:54px;padding:0;border:2px solid #ffd060;border-radius:50%;background:linear-gradient(180deg,#7a2df0,#4f0db7);color:#fff;box-shadow:0 6px 18px #000a;zoom:var(--big,1)}
+.as-bubble svg{width:28px;height:28px;fill:currentColor}
+body:has(:is(#write,#bots).active):not(.ws-kb,.ws-ask,.find-on) .as-bubble{display:grid}
+body:has(.writer-float-menu:not([style*="none"])) .as-bubble,body:has(.story-menu-backdrop,.ws-drawer.on:not([role=complementary]),.side.on) .as-bubble{display:none!important}
+body.ws-focus .as-bubble{bottom:calc(74px + env(safe-area-inset-bottom))}
+
+/* ---- Writer's tools ---- */
+.wt-nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 10px}
+.wt-nums div{padding:8px 10px;border:1.5px solid #c79a3a;border-radius:11px;background:var(--cream,#fff6e2)}
+.wt-nums b{display:block;font-size:19px;line-height:1.2}.wt-nums span{font-size:14px}
+.wt-goal{margin:0 0 12px}.wt-goal .bar{height:10px;margin:6px 0 0;overflow:hidden;border:1px solid #7a4c12;border-radius:9px}.wt-goal i{display:block;height:100%;background:#4f0db7}
+.find-bar{position:fixed;z-index:10023;top:calc(8px + env(safe-area-inset-top));left:calc(var(--edge) + 8px);right:calc(var(--edge) + 8px);max-width:560px;margin:0 auto;padding:10px;border:2px solid #c79a3a;border-radius:14px;background:#fdeed0;box-shadow:0 10px 28px #000b;color:#2a1a0c;zoom:var(--big,1)}
+.find-bar[hidden]{display:none}
+.find-bar .fb-row{display:flex;gap:7px;margin-bottom:7px}.find-bar .fb-row:last-of-type{margin:0}
+.find-bar input:not(#zz){flex:1;min-width:0;height:44px;padding:0 11px;border:2px solid #9a6a1c!important;border-radius:10px;background:#fffaf0!important;color:#241a10!important;font-size:16px}
+.find-bar input:not(#zz)::placeholder{color:#6b553c!important;-webkit-text-fill-color:#6b553c;opacity:1}
+.find-bar button{flex:none;min-width:44px;min-height:44px;padding:0 11px;border:1.5px solid #c79a3a;border-radius:10px;background:#4f0db7;color:#fff;font-size:14.5px;font-weight:700}
+.find-bar button.plain{background:#fff6e2;color:#2a1a0c}.find-bar .fb-end button{flex:1}
+.find-bar button:disabled{opacity:.5}.find-bar p{margin:0 0 7px;font-size:14.5px;font-weight:600}
+
+/* ---- The story's title at the head of the page ---- */
+#pageName.none{opacity:.62}
+#write #chapterTitle{display:block;width:auto;max-width:calc(100% - 60px);margin:2px auto 0;padding:2px 6px;border:1px solid transparent;border-radius:7px;background:none;color:#4a2c10;font:italic 600 16px/1.25 var(--title);text-align:center;text-overflow:ellipsis}
+#write #chapterTitle[hidden],.ws-kb .ws-page:has(#storyBody:focus) #chapterTitle{display:none}
+#write #chapterTitle:focus{border-color:#a8700f;background:#fff6e0}
+
+/* ---- Zoomed in by the phone: menus sit on the part of the page that shows, at their usual size ---- */
+html body.ws-zoomed :is(.writer-float-menu,.find-bar,.ask-bar,.as-bubble){--e:calc(var(--big,1)/var(--vz));zoom:calc(var(--big,1)/var(--vz))}
+html body.ws-zoomed .ask-bar{zoom:calc(1/var(--vz))}
+html body.ws-zoomed :is(.writer-float-menu,.find-bar,.ask-bar){left:calc(var(--vl)/var(--e) + 8px)!important;right:auto!important;width:calc(var(--vw)/var(--e) - 16px)!important;max-width:none!important;margin:0!important}
+html body.ws-zoomed :is(.writer-float-menu,.ask-bar){top:auto!important;bottom:calc(var(--vb)/var(--e) + 8px)!important}
+html body.ws-zoomed .writer-float-menu{max-height:calc(var(--vh)/var(--e) - 16px)!important}
+html body.ws-zoomed:not(.ws-kb) .writer-float-menu{max-height:calc(var(--vh)/var(--e)*.55)!important}
+html body.ws-zoomed .find-bar{top:calc(var(--vt)/var(--e) + 8px)}
+html body.ws-zoomed .as-bubble{right:auto;left:calc((var(--vl) + var(--vw))/var(--e) - 70px);bottom:calc(var(--vb)/var(--e) + 90px)}
