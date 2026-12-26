@@ -130,11 +130,12 @@
   /* How much to write. A new book also gets a genre and a reading age; a story already begun keeps its own. */
   const SIZES = [1, 3, 5, 10], LENGTHS = [2200, 2600, 3000, 3500, 4000, 5000], AGES = ["Young Adult", "Adult", "Middle Grade"], LEADS = [["deepseek", "DeepSeek"], ["glm", "GLM"]];
   const plural = (n) => n + (n === 1 ? " chapter" : " chapters");
+  // Curt set 4,000 words a chapter on 26 December 2026. "length" is a new name, so a length picked before that does not stay.
   function plan() {
     const saved = read("sv_wheel_plan_" + bot, {}) || {}, has = (list, v, d) => (list.includes(v) ? v : d);
-    return { chapters: has(SIZES, saved.chapters, 10), words: has(LENGTHS, saved.words, 2600), genre: has(genres(), saved.genre, ""), audience: has(AGES, saved.audience, AGES[0]), lead: has(LEADS.map(([id]) => id), saved.lead, "deepseek") };
+    return { chapters: has(SIZES, saved.chapters, 10), words: has(LENGTHS, saved.length, 4000), genre: has(genres(), saved.genre, ""), audience: has(AGES, saved.audience, AGES[0]), lead: has(LEADS.map(([id]) => id), saved.lead, "deepseek") };
   }
-  const setPlan = (change) => write("sv_wheel_plan_" + bot, { ...plan(), ...change });
+  const setPlan = (change) => write("sv_wheel_plan_" + bot, { ...(read("sv_wheel_plan_" + bot, {}) || {}), ...change });
   const genres = () => [...($("storyGenre")?.options || [])].map((o) => o.value).filter((g) => g && g !== "Other");
   function planPicker(now) {
     const p = plan(), pick = (id, label, items, cur) => `<div><label for="${id}">${label}</label><select id="${id}" class="field">${items.map(([v, n]) => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></div>`;
@@ -241,8 +242,8 @@
     if (t.dataset.go === "start") return start();
   });
   document.addEventListener("change", (e) => {
-    const field = { bwWords: "words", bwGenre: "genre", bwAge: "audience" }[e.target?.id];
-    if (field) { keepDirection(); setPlan({ [field]: field === "words" ? Number(e.target.value) : e.target.value }); render(); }
+    const field = { bwWords: "length", bwGenre: "genre", bwAge: "audience" }[e.target?.id];
+    if (field) { keepDirection(); setPlan({ [field]: field === "length" ? Number(e.target.value) : e.target.value }); render(); }
   });
   document.addEventListener("change", (e) => { if (e.target && e.target.id === "botStory") { keepDirection(); write("sv_wheel_story_" + bot, e.target.value); render(); } });
   document.addEventListener("input", (e) => { if (e.target && e.target.id === "botWheelDirection") keepDirection(); });
