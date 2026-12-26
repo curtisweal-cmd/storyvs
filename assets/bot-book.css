@@ -1,0 +1,24 @@
+/* A bot book on the Bot Writing page: every chapter under its own bold line, set like a printed book. */
+#bpPage .pg-t{display:none!important}#bpPage>#bpBody{display:none!important}
+.bk{padding:14px 16px 8px;color:#1d130a}.bk-wait{margin:0;padding:60px 14px;text-align:center;font:18px/1.5 var(--title);color:#4a3115}
+.bk-top{text-align:center;padding:2px 8px 12px;border-bottom:2px solid #b98a2c}.bk-top h2{margin:0;font:700 29px/1.1 var(--title);color:#17100a!important;text-shadow:none!important;background:none!important;-webkit-text-fill-color:#17100a}.bk-top p{margin:5px 0 10px;font:italic 15px/1.3 var(--title);color:#4a3115}
+.bk-top button{min-height:40px;padding:0 14px;margin:0 3px;border:1.5px solid #9a6b1c;border-radius:9px;background:#fff4dc;color:#2a1a0c;font:700 14px 'SV Sans',sans-serif}
+.bk-ch{border-bottom:2px solid #b98a2c}.bk-h{display:grid;grid-template-columns:minmax(0,1fr) auto 32px;align-items:center;gap:10px;width:100%;min-height:68px;padding:9px 2px;border:0;background:none;color:#17100a;text-align:left}
+.bk-h small{display:block;margin-bottom:1px;font:800 13px/1.2 'SV Sans',sans-serif;letter-spacing:1.6px;text-transform:uppercase;color:#7a4200}.bk-h b{display:block;font:700 19px/1.2 var(--title)}.bk-h em{font:500 13px 'SV Sans',sans-serif;color:#54391c}
+.bk-h i{display:grid;place-items:center;width:32px;height:32px;border:2px solid #7a4200;border-radius:50%;background:#2a1a0c;color:#ffd45e;font:700 21px/1 'SV Sans',sans-serif}
+.bk-ch.on .bk-h{position:sticky;top:-14px;z-index:1;margin:0 -8px;width:calc(100% + 16px);min-height:50px;padding-inline:10px;border-bottom:1px solid #b98a2c;background:#f0d9ae}
+.bk-ch.on .bk-h b{display:none}
+.bk-t{padding:20px 6px 6px;font:18px/1.62 'SV Book',Georgia,serif}.bk-t .hh{text-align:center;margin-bottom:16px}.bk-t .hh b{display:block;font:700 15px var(--title);letter-spacing:3px;text-transform:uppercase}.bk-t .hh strong{display:block;margin:5px 0 6px;font:700 25px/1.15 var(--title)}.bk-t .hh span{color:#9a6b1c;font-size:18px}
+.bk-t p{margin:0;text-align:justify;text-indent:1.5em;hyphens:auto}.bk-t p.f{text-indent:0}.bk-t p.d::first-letter{float:left;margin:5px 7px 0 0;font:700 56px/.78 var(--title);color:#6b3d00}.bk-t .s{margin:14px 0;text-align:center;color:#9a6b1c;letter-spacing:10px}
+.bk-a{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:16px 0 18px}.bk-a button{min-height:46px;border:2px solid #b98a2c;border-radius:10px;background:linear-gradient(180deg,#2a2029,#120d14);color:#ffe07a;font:700 14.5px 'SV Sans',sans-serif}.bk-a .w{grid-column:1/-1}
+.bk textarea{display:block;width:100%;height:330px;margin-top:12px;padding:12px 14px;border:2px solid #c79a3a;border-radius:10px;background:#fffaf0!important;color:#1d130a!important;font:18px/1.62 'SV Book',Georgia,serif}
+.bk-n{margin:8px 2px 0;color:#1c5a2a;font:700 14.5px 'SV Sans',sans-serif}
+.bk-ch.on .bk-h small{font-size:15px;margin:0}
+.bk-more{margin-top:14px!important;text-align:center!important;text-indent:0!important;font-style:italic;color:#6b4a10}
+#bots .bk #bpBody{display:block!important;width:100%;height:52vh!important;min-height:220px!important;margin-top:12px;padding:12px 14px!important;border:2px solid #c79a3a!important;border-radius:10px!important;background:#fffaf0!important;color:#1d130a!important;line-height:1.62;overflow-y:auto!important}
+body.ws-kb #bots .bk #bpBody{height:calc((100dvh - var(--kb,0px))/var(--big,1) - 300px)!important;min-height:120px!important}
+.bk-n[data-state=warn]{color:#8a2b12}.bk-n:empty{display:none}
+/* The wheel, the book and the row of buttons move as one page, and the buttons stay in reach. */
+body:not(.ws-kb,.ws-ask,.ws-focus) #bots.active{overflow:hidden auto}
+body:not(.ws-kb,.ws-ask,.ws-focus) #bots.active #bpPage{display:block;flex:1 0 auto!important;min-height:calc(100% - 190px)}
+body:not(.ws-kb,.ws-ask,.ws-focus) #bots.active #bpDock{position:sticky;bottom:0;z-index:2;background:#060606}

@@ -22,6 +22,8 @@ jobs:
         run: node --experimental-strip-types scripts/check-bot-boxes.mjs
       - name: Check the writing assistant reads the story and the author's request
         run: node --experimental-strip-types scripts/check-assistant-prompt.mjs
+      - name: Check that saving one chapter of a bot book changes nothing else
+        run: node --experimental-strip-types scripts/check-bot-book.mjs
       - name: Check how the bots' chapters are marked
         run: node --experimental-strip-types scripts/check-bot-craft.mjs
       - name: Run whole bot batches against a stand-in AI

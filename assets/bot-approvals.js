@@ -1,6 +1,7 @@
 /* Storyvs owner-only bot approval queue.
    Shown on the Bot Writing screen. Database RLS and the decision
    Edge Function independently enforce ownership; this UI check is not security. */
+const botNameOf = (id) => ({ contemporary_romance: "Romance bot", free_team: "Free bots" })[id] || "Dark Fantasy bot";
 function botApprovalChapterList(batch) {
   const state = batch.working_state && typeof batch.working_state === "object" ? batch.working_state : {};
   const made = (number) => (Array.isArray(state.review_summary?.chapters) ? state.review_summary.chapters : []).find((c) => Number(c?.number) === number);
@@ -109,7 +110,7 @@ function renderBotApprovalCard(batch) {
   meta.textContent = String(state.genre || "Genre not set") + " · " + (state.story_id ? "Continuation" : "New novel");
   const detail = document.createElement("div");
   detail.className = "small";
-  detail.textContent = (chapters.length === 1 ? "Chapter " + chapters[0].number : "Chapters " + String(batch.start_chapter) + "–" + String(batch.end_chapter)) + " · " + totalWords.toLocaleString() + " words · " + (batch.bot_id === "contemporary_romance" ? "Romance bot" : "Dark Fantasy bot");
+  detail.textContent = (chapters.length === 1 ? "Chapter " + chapters[0].number : "Chapters " + String(batch.start_chapter) + "–" + String(batch.end_chapter)) + " · " + totalWords.toLocaleString() + " words · " + botNameOf(batch.bot_id);
   info.append(title, meta, detail);
   const direction = String(state.owner_pick?.wheel?.direction || "");
   if (direction) {
@@ -338,7 +339,7 @@ function renderBotReading(held, reading, decided) {
   list.replaceChildren(...books.map((book) => {
     const chapters = [...book.chapters, ...(book.draft ? [{ ...book.draft, draft: true }] : [])];
     const d = fold(book.id, "bot-book", String(book.title || "Untitled novel"),
-      (book.bot === "contemporary_romance" ? "Romance bot" : "Dark Fantasy bot") + " · " + chapters.length + (chapters.length === 1 ? " chapter" : " chapters") + " to read");
+      botNameOf(book.bot) + " · " + chapters.length + (chapters.length === 1 ? " chapter" : " chapters") + " to read");
     const state = document.createElement("p");
     state.className = "small"; state.textContent = book.state;
     if (book.notes?.length) {

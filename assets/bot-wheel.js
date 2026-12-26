@@ -99,6 +99,7 @@
     if (Array.isArray(r.data?.books)) { books = r.data.books; unfinished = r.data.unfinished || []; canFinish = r.data.can_finish === true; server = "ready"; }
     else server = r.status === 400 ? "old" : r.status === 401 ? "signin" : "down";
     keepDirection(); render(); renderUnfinished();
+    window.botPage?.library?.(server === "ready" ? books : null, unfinished);
     loadTeam();
   };
   window.renderBotWheel = () => { keepDirection(); render(); renderUnfinished(); };

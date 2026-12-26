@@ -65,51 +65,6 @@ export const DEFAULT_FORMAT: Pick<
   chapterHeading: "Chapter 1",
 };
 
-const RANDOM_POOLS = {
-  title: [
-    "The Map Beneath the Rain",
-    "A Quiet Kind of Thunder",
-    "The Last Lantern Keeper",
-    "Where the Roads Remember",
-    "The Shape of a Promise",
-    "Beyond the Winter Gate",
-  ],
-  genre: [
-    "Fantasy",
-    "Mystery",
-    "Romance",
-    "Science fiction",
-    "Adventure",
-    "Literary fiction",
-    "Thriller",
-  ],
-  description: [
-    "A long-hidden discovery forces an ordinary person to choose between a safe life and an uncertain truth.",
-    "Two people with opposing goals uncover a secret that changes what they believe about their home.",
-    "A difficult journey tests a small group whose members each have something important to lose.",
-    "An unexplained event disrupts a familiar world and reveals a much larger conflict.",
-  ],
-  pov: ["First person", "Second person", "Third person limited", "Third person omniscient"] as StoryPOV[],
-  tense: ["Past", "Present"] as StoryTense[],
-  bookLength: ["Short story", "Novella", "Full-length novel"] as StoryBookLength[],
-  chapterHeading: ["Chapter 1", "Chapter 1 — The Beginning", "1 — The Beginning"],
-  characters: [
-    "A determined protagonist with a personal stake; a trusted ally with a different perspective; an opposing force with understandable motives.",
-    "A cautious lead character, an unpredictable companion, and a rival whose goals complicate the journey.",
-    "A resourceful central character, someone they struggle to trust, and an antagonist whose choices have consequences.",
-  ],
-  chapterIdeas: [
-    "Opening: establish the character and disruption. Middle: deepen the conflict and force a difficult choice. Ending: reveal a consequence that changes the direction of the story.",
-    "Chapter 1: discovery and first decision. Chapter 2: setback and new information. Chapter 3: confrontation and an irreversible choice.",
-    "Begin with a meaningful problem; escalate through character-driven complications; end the chapter with a specific change or revelation.",
-  ],
-  plotPoints: [
-    "Establish the ordinary situation; introduce the inciting incident; escalate the central conflict; force a consequential choice; show the result.",
-    "A discovery changes the protagonist's goal; an early attempt fails; new evidence reframes the problem; the protagonist commits to a risk.",
-    "Introduce the central tension; reveal what is at stake; complicate the plan; make the protagonist choose; carry the consequences forward.",
-  ],
-} as const;
-
 /**
  * The Writing Studio boxes that have no canonical field above. Every writer and
  * reviewer must see them, and a saved chapter must never drop them.
@@ -192,10 +147,6 @@ export function plainText(value: unknown): string {
 /** The first value with something in it. An empty box must not hide an older name that is filled in. */
 function firstText(...values: unknown[]): unknown {
   return values.find((value) => !isMissing(value));
-}
-
-function choose<T>(values: readonly T[]): T {
-  return values[Math.floor(Math.random() * values.length)];
 }
 
 /**
@@ -303,14 +254,14 @@ export function normalizeStoryContext(
 }
 
 /**
- * Fill only missing values. Use this for newly created or automatically
- * generated books; never call it when loading an existing saved story.
+ * Gives a new book its format where nobody chose one. Its people, plot and title are never filled in here:
+ * the owner had the ready-made list taken out on 26 December 2026, so those come from the owner or the plan.
  */
 export function randomizeMissingContext(
   partial: Partial<StoryContext> = {},
   isExistingStory = true,
 ): StoryContext {
-  // Existing manuscripts must never receive randomly generated replacement context.
+  // Existing manuscripts must never receive replacement context.
   // The story-bot new-story planning path opts in with isExistingStory=false.
   if (isExistingStory) {
     return { ...partial, ...normalizeStoryContext(partial as Record<string, unknown>) } as StoryContext;
@@ -323,30 +274,24 @@ export function randomizeMissingContext(
   const source: Partial<StoryContext> = { ...partial, ...canonical };
   return {
     ...pickStudioBoxes(source as Record<string, unknown>),
-    title: isMissing(source.title) ? choose(RANDOM_POOLS.title) : String(source.title),
-    genre: isMissing(source.genre) ? choose(RANDOM_POOLS.genre) : String(source.genre),
-    description: isMissing(source.description)
-      ? choose(RANDOM_POOLS.description)
+    title: isMissing(source.title) ? "" : String(source.title),
+    genre: isMissing(source.genre) ? "Fantasy" : String(source.genre),
+    description: isMissing(source.description) ? ""
       : String(source.description),
-    pov: isMissing(source.pov) ? choose(RANDOM_POOLS.pov) : source.pov!,
-    tense: isMissing(source.tense) ? choose(RANDOM_POOLS.tense) : source.tense!,
+    pov: isMissing(source.pov) ? DEFAULT_FORMAT.pov : source.pov!,
+    tense: isMissing(source.tense) ? DEFAULT_FORMAT.tense : source.tense!,
     audience: isMissing(source.audience)
       ? DEFAULT_FORMAT.audience
       : source.audience!,
-    bookLength: isMissing(source.bookLength)
-      ? choose(RANDOM_POOLS.bookLength)
+    bookLength: isMissing(source.bookLength) ? DEFAULT_FORMAT.bookLength
       : source.bookLength!,
-    chapterHeading: isMissing(source.chapterHeading)
-      ? choose(RANDOM_POOLS.chapterHeading)
+    chapterHeading: isMissing(source.chapterHeading) ? DEFAULT_FORMAT.chapterHeading
       : String(source.chapterHeading),
-    characters: isMissing(source.characters)
-      ? choose(RANDOM_POOLS.characters)
+    characters: isMissing(source.characters) ? ""
       : String(source.characters),
-    chapterIdeas: isMissing(source.chapterIdeas)
-      ? choose(RANDOM_POOLS.chapterIdeas)
+    chapterIdeas: isMissing(source.chapterIdeas) ? ""
       : String(source.chapterIdeas),
-    plotPoints: isMissing(source.plotPoints)
-      ? choose(RANDOM_POOLS.plotPoints)
+    plotPoints: isMissing(source.plotPoints) ? ""
       : String(source.plotPoints),
     idea: isMissing(source.idea) ? "" : String(source.idea),
     mainCharacter: isMissing(source.mainCharacter) ? "" : String(source.mainCharacter),

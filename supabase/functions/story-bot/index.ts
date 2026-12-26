@@ -33,6 +33,7 @@ import { CLOUDFLARE_PLAN_CENTS, isPaidWriter, PAID_WRITERS } from "../_shared/cl
 import { applyEdits, CHAPTER_TARGET, CRAFT_GUIDE, EDIT_FORMAT, PLAN_GUIDE, withoutEditMarks, withoutTitle } from "../_shared/craft.ts";
 import { FIRST_WRITER, LAST_WRITERS, botLabel, isWriter, team, WRITERS } from "../_shared/writers.ts";
 import { decideChapters, FINISHED_BOOK, isApprovalRecord, lastChapterIn } from "../_shared/decide.ts";
+import { readBook, saveBookChapter } from "../_shared/book.ts";
 import { seriesNote } from "../_shared/series.ts";
 import { getConfig } from "../_shared/config/chapterLengthConfig.ts";
 import chapterLengthConfig from "../_shared/config/chapter-length.config.json" with { type: "json" };
@@ -236,7 +237,7 @@ const botNamed = (value: unknown): BotId | null => {
 /** The unpublished stories the owner can hand to a bot, and any batch that stopped part way. */
 async function ownerBooks(owner: string) {
   const { data: rows, error } = await admin.from("stories")
-    .select("id,title,genre,body,updated_at").eq("user_id", owner).eq("published", false)
+    .select("id,title,genre,body,updated_at,people:story_plan->characterList").eq("user_id", owner).eq("published", false)
     .order("updated_at", { ascending: false }).limit(200);
   if (error) throw new Error("Could not read your stories: " + error.message);
   const { data: novels, error: novelError } = await admin.from("novels")
@@ -255,6 +256,8 @@ async function ownerBooks(owner: string) {
       story_id: Number(row.id), title: String(row.title || "Untitled"), genre: String(row.genre || ""),
       words: countWords(String(row.body)), bot: botFor(row.id), updated_at: row.updated_at,
       chapters: lastChapterIn(String(row.body)), ended: ended(row.id),
+      // The wheel offers the people of the story that is open.
+      people: [...new Set((Array.isArray(row.people) ? row.people as Record<string, unknown>[] : []).map((person) => String(person?.name || "").trim().slice(0, 40)).filter(Boolean))].slice(0, 12),
     }));
   const unfinished = [];
   for (const bot of Object.keys(DB_BOT) as BotId[]) {
@@ -881,7 +884,7 @@ ${contentLimits(pick.audience)}`;
 
         if (!lastReview) {
           const rawChapters = (Array.isArray(rawPlan.chapters) ? rawPlan.chapters as ChapterOutline[] : []).slice(0, CHAPTERS_PER_BATCH);
-          if (rawChapters.length < CHAPTERS_PER_BATCH) {
+          if (rawChapters.length < CHAPTERS_PER_BATCH || isMissing(rawPlan.title)) {
             // The next try starts from a fresh plan, not this one. Ask again before giving up.
             const shortPlans = Number(savedState.short_plans || 0) + 1;
             const again = shortPlans < 3;
@@ -1911,7 +1914,7 @@ Deno.serve(async (req) => {
       return json({ error: (error as Error).message }, 500);
     }
   }
-  const isRunAction = ["books", "money", "status", "pause", "set_aside", "bots", "drop_bot", "keep_bot", "try_bot", "delete_check", "decide"].includes(String(body.action)) || body.background === true;
+  const isRunAction = ["books", "book", "save_chapter", "money", "status", "pause", "set_aside", "bots", "drop_bot", "keep_bot", "try_bot", "delete_check", "decide"].includes(String(body.action)) || body.background === true;
   if (!isRunAction) return await runStep(req);
 
   // Starting, watching and pausing a run in the background: the signed-in owner only.
@@ -1919,6 +1922,10 @@ Deno.serve(async (req) => {
     const { data: signedIn } = byTimer ? { data: { user: { id: await ownerAccount() } } } : token ? await admin.auth.getUser(token) : { data: null };
     if (!signedIn?.user || signedIn.user.id !== await ownerAccount()) return json({ error: "Not authorised." }, 401);
     if (body.action === "books") return json(await ownerBooks(signedIn.user.id));
+    if (body.action === "book" || body.action === "save_chapter") {
+      const answer = await (body.action === "book" ? readBook(admin, signedIn.user.id, body.story_id) : saveBookChapter(admin, signedIn.user.id, body));
+      return json(answer.body, answer.status);
+    }
     if (body.action === "money") return json(await moneyUsed());
     if (body.action === "bots") return json(await botsPage(signedIn.user.id));
     if (body.action === "decide") {
