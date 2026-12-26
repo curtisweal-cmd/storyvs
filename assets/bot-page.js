@@ -52,6 +52,7 @@ window.botPage = (() => {
     const pill = $("hdBot"), yes = n && !n.chapter.turned_down && can("approve", n) === true; pill.hidden = !n;
     pill.dataset.state = editing ? "busy" : yes ? "warn" : n?.chapter.draft ? "busy" : "ok";
     pill.querySelector("span").textContent = editing ? "Editing" : yes ? "Your turn" : n?.chapter.draft ? "Draft" : n?.chapter.turned_down ? "Turned down" : "Written";
+    showSaved(editing);
     pill.setAttribute("aria-label", "Choose a bot chapter");
     // While you edit, the thin row holds only the two ways out of it.
     $("bpPrev").hidden = $("bpNext").hidden = !!editing; $("bpBooks").hidden = !!editing;
@@ -100,7 +101,16 @@ window.botPage = (() => {
   /* Every change saves by itself a moment after you stop typing. The phone keeps a copy from the first letter until the server has it. */
   let saveTimer = null, waits = 0;
   const saveSoon = (ms) => { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, ms); };
-  const say = (e, note) => { e.note = note; if (editing === e) $("bpStatus").textContent = status(); };
+  const say = (e, note, state = "warn") => {
+    e.note = note; e.state = state;
+    if (editing === e) { $("bpStatus").textContent = status(); showSaved(e); }
+  };
+  /** The green tick is only for words the server has. */
+  function showSaved(e) {
+    const state = e?.state || "ok", pill = $("hdBot");
+    $("bpStatus").dataset.state = state; if (!e) return;
+    pill.dataset.state = state; pill.querySelector("span").textContent = state === "ok" ? "Editing" : state === "busy" ? "Saving" : "Not saved";
+  }
   /** Sends the words on the page. True when the server has every one of them. One send at a time. */
   function saveNow() {
     const e = editing; clearTimeout(saveTimer);
@@ -111,8 +121,8 @@ window.botPage = (() => {
     const el = $("bpBody"), text = el.value.trim(), chapter = e.n.chapter;
     e.stuck = !text;
     if (!text) { say(e, "The page is empty, so nothing was saved. Your chapter is still as it was."); return false; }
-    if (text === chapter.body.trim() && chapter.tried === undefined) { keepBotDraft(e.key, null); say(e, "All changes saved."); return true; }
-    say(e, "Saving…"); keepBotDraft(e.key, { was: chapter.body, text: el.value, tried: text, at: Date.now() });
+    if (text === chapter.body.trim() && chapter.tried === undefined) { keepBotDraft(e.key, null); say(e, "All changes saved.", "ok"); return true; }
+    say(e, "Saving…", "busy"); keepBotDraft(e.key, { was: chapter.body, text: el.value, tried: text, at: Date.now() });
     const r = await save(e.n.book, chapter, text), still = editing === e ? el.value : text;
     e.stuck = !!r.error;
     if (r.error) {
@@ -124,7 +134,7 @@ window.botPage = (() => {
     }
     waits = 0;
     if (still.trim() !== text) { keepBotDraft(e.key, { was: chapter.body, text: still, at: Date.now() }); if (editing === e) saveSoon(1200); return false; }
-    keepBotDraft(e.key, null); say(e, "All changes saved.");
+    keepBotDraft(e.key, null); say(e, "All changes saved.", "ok");
     return true;
   }
   async function saveEdit() {
@@ -239,7 +249,8 @@ window.botPage = (() => {
   $("bpBody").addEventListener("input", () => {
     if (!editing) return;
     const { chapter } = editing.n, kept = keepBotDraft(editing.key, { was: chapter.body, text: $("bpBody").value, tried: chapter.tried, at: Date.now() });
-    say(editing, kept ? "Saving…" : "This phone is full. Stay on this page until it says All changes saved."); saveSoon(1500);
+    say(editing, kept ? "Saving…" : "This phone is full. Stay on this page until it says All changes saved.", kept ? "busy" : "warn");
+    $("bpWords").textContent = wordCount($("bpBody").value).toLocaleString(); saveSoon(1500);
   });
   $("bpPrev").addEventListener("click", () => step(-1)); $("bpNext").addEventListener("click", () => step(1)); $("bpBooks").addEventListener("click", list);
   $("bpEdit").addEventListener("click", () => (editing ? saveEdit() : run("edit"))); $("bpTurnDown").addEventListener("click", () => (editing ? cancelEdit() : run("turnDown")));

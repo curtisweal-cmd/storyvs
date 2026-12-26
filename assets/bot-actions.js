@@ -26,7 +26,10 @@
     if (busy) return { error: "Still working on your last tap.", again: true };
     busy = true;
     try {
-      const { data, error } = await sb.functions.invoke("story-bot", { body: { action: "decide", batch_id: book.id, decision, chapters } });
+      // A phone that loses its signal can wait for an answer forever, and every later save would wait behind it.
+      // The server only takes words that follow on from what it has, so a late arrival can't undo a newer save.
+      let clock; const late = new Promise((_, no) => { clock = setTimeout(() => no(new Error("no answer")), window.botAnswerWait || (decision === "edit" ? 20000 : 60000)); });
+      const { data, error } = await Promise.race([sb.functions.invoke("story-bot", { body: { action: "decide", batch_id: book.id, decision, chapters } }), late]).finally(() => clearTimeout(clock));
       if (error) {
         let said = ""; try { said = (await error.context.json())?.error; } catch (_) { /* no answer */ }
         const status = Number(error.context?.status) || 0;
