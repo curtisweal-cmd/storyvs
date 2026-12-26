@@ -1536,7 +1536,12 @@ async function saveNewPassword(){
 }
 function openEmailLink(){
  if(needsNewPassword)go('settings',true);
- else if(emailLink.get('error_code')){go('settings',true);showConfirmHelp('That email link was already used or is too old. If you confirmed your account before, just log in above.',false)}
+ else if(emailLink.get('error_code')){
+  go('settings',true);
+  // The log-in box appears once the page and the session are ready. Showing this sooner would leave it below the screen.
+  const tell=async()=>{try{await sb?.auth.getSession()}catch(e){}setTimeout(()=>showConfirmHelp('That email link was already used or is too old. If you confirmed your account before, just log in above.',false),50)};
+  if(document.readyState==='complete')tell();else window.addEventListener('load',tell,{once:true});
+ }
 }
 async function acctSubmit(){if(!sb){showToast('Supabase is not connected.');return}
  let email=$('acctEmail').value.trim(),password=$('acctPass').value,btn=$('acctBtn');
