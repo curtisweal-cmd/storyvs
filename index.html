@@ -284,7 +284,7 @@ h1,h2,h3,h4{font-weight:600}
 <link rel="stylesheet" href="./assets/look.css?v=24">
 <link rel="stylesheet" href="./assets/hub.css?v=2">
 <link rel="stylesheet" href="./assets/magic.css?v=2">
-<link rel="stylesheet" href="./assets/bots-account.css?v=8">
+<link rel="stylesheet" href="./assets/bots-account.css?v=9">
 <link rel="stylesheet" href="./assets/game.css?v=3">
 <link rel="stylesheet" href="./assets/crisp.css?v=4">
 <link rel="stylesheet" href="./assets/desktop.css?v=4">
@@ -449,7 +449,7 @@ h1,h2,h3,h4{font-weight:600}
 <div class="ws-page"><div class="pg-t"><span id="bpPageName"></span></div><textarea class="field" id="bpBody" aria-label="The bot's chapter" readonly></textarea></div>
 <div class="ws-status"><div class="save-status" id="bpStatus" role="status"></div></div>
 <div class="dock" id="bpDock"><div class="fmt" role="toolbar" aria-label="Chapters"><button type="button" id="bpPrev" aria-label="Previous chapter"><svg class="ic l" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" id="bpBooks">Books</button><button type="button" id="bpEdit">Edit</button><button type="button" id="bpTurnDown">Turn down</button><button type="button" id="bpNext" aria-label="Next chapter"><svg class="ic l" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
-<div class="ai-row"><button type="button" class="ai-play" id="bpPlay" data-ic="play" aria-label="Read this chapter aloud">Play</button><button type="button" id="bpApprove"><svg class="ic l" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.500l5.500 5.500L20 6.500"/></svg>Approve</button><button type="button" id="bpWrite" data-ic="pencil" aria-label="Have a bot write">Write</button><button type="button" id="bpAssistant" aria-label="Storyvs Assistant"><svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 3l1.900 5.600L17.500 10.500l-5.600 1.900L10 18l-1.900-5.600L2.500 10.500l5.600-1.900zM18.500 13.500l1 2.500 2.500 1-2.500 1-1 2.500-1-2.500-2.500-1 2.500-1z"/></svg>Assistant</button><button type="button" id="bpOptions" aria-label="Bot options"><svg class="ic l" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5"/></svg>Options</button></div></div>
+<div class="ai-row"><button type="button" class="ai-play" id="bpPlay" data-ic="play">Read aloud</button><button type="button" id="bpApprove"><svg class="ic l" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.500l5.500 5.500L20 6.500"/></svg>Approve</button><button type="button" id="bpWrite" data-ic="pencil" aria-label="Have a bot write">Write</button><button type="button" id="bpAssistant" aria-label="Storyvs Assistant"><svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 3l1.900 5.600L17.500 10.500l-5.600 1.900L10 18l-1.900-5.600L2.500 10.500l5.600-1.900zM18.500 13.500l1 2.500 2.500 1-2.500 1-1 2.500-1-2.500-2.500-1 2.500-1z"/></svg>Assistant</button><button type="button" id="bpOptions" aria-label="Bot options"><svg class="ic l" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5"/></svg>Options</button></div></div>
 <div class="ws-tabs"><button type="button" aria-label="Open the bot tools" onclick="botPage.tools('bpDrawer')"><span>Bots</span></button></div>
 <div class="ws-shade" id="bpShade" hidden onclick="botPage.tools()"></div>
 <aside class="ws-drawer" id="bpDrawer" role="dialog" aria-label="Bot tools" inert><div class="ws-dhead"><div><b>Bot tools</b><span>Only you can see this</span></div><button type="button" class="ws-link" onclick="botPage.tools()">Close</button></div><div class="ws-dbody">
@@ -1250,6 +1250,7 @@ function renderHome(){ return; }
 /* ---------- Reader + read aloud ---------- */
 const SpeechUtterance=window.SpeechSynthesisUtterance||window.webkitSpeechSynthesisUtterance;const canSpeak=!!(window.speechSynthesis&&SpeechUtterance); // Browser speech is the free fallback.
  let freeVoiceMode=false;
+let voiceBegan=false; // True once a sound has really come out, so a second tap on Read aloud does not pause a voice that is still starting.
 /* Free device speech is the default. ElevenLabs is an explicit optional upgrade. */
 const VOICE_LANGUAGES={en:'English',fr:'French',de:'German',es:'Spanish',uk:'Ukrainian'},voiceLanguage=v=>String(v.lang).slice(0,2).toLowerCase();
 // Google voices are real audio, so they keep playing with the app closed or the screen off.
@@ -1369,7 +1370,7 @@ async function speakNext(id){
   const url=await fetchSegment(segment);
   if(id!==runId)return;
   const player=voicePlayer||(voicePlayer=new Audio());narrationAudio=player;
-  player.onplay=()=>{if(id===runId&&!speaking){speaking=true;setPlayLabel()}};
+  player.onplay=()=>{voiceBegan=true;if(id===runId&&!speaking){speaking=true;setPlayLabel()}};
   // A call, another app or pulled-out headphones can pause the sound without a tap here.
   player.onpause=()=>{if(live()&&!player.ended&&!player.error){speaking=false;setPlayLabel()}};
   player.ontimeupdate=()=>{if(id!==runId||!player.duration||player.ended)return;const at=sentenceAt(segment,player.currentTime/player.duration);if(at!==ci){ci=at;mark(at)}};
@@ -1420,7 +1421,7 @@ function speakFreeFrom(index,id,plain=false){
   speaking=false;readerActive=false;setPlayLabel();showToast('Your phone’s voice did not start. Check the media volume, then look for Text-to-speech in your phone settings.');
  };
  const wait=setTimeout(()=>{if(!started)failed()},6000);
- utterance.onstart=()=>{started=true;clearTimeout(wait)};
+ utterance.onstart=()=>{started=voiceBegan=true;clearTimeout(wait)};
  utterance.onend=()=>{clearTimeout(wait);if(!mine())return;if(!started&&document.hidden){holdReading();return}ci=index+1;setTimeout(()=>speakFreeFrom(index+1,id,plain),60)};
  utterance.onerror=ev=>{clearTimeout(wait);if(ev.error!=='canceled'&&ev.error!=='interrupted')failed();else if(mine())holdReading()};
  synth.resume();synth.speak(utterance);
@@ -1461,7 +1462,7 @@ function readFrom(i){
  setPlayLabel();toggleWriterMenu(false);speakNext(runId);
 }
 function stopReading(){
- runId++;narrationRequestId++;speaking=false;readerActive=false;ci=0;freeVoiceMode=false;if(window.speechSynthesis)window.speechSynthesis.cancel();
+ voiceBegan=false;runId++;narrationRequestId++;speaking=false;readerActive=false;ci=0;freeVoiceMode=false;if(window.speechSynthesis)window.speechSynthesis.cancel();
  dropPlayer();dropSegments();narrationSegmentIndex=0;mark(-1);setPlayLabel();
 }
 function updateAssistantReadControls(){
@@ -2742,8 +2743,8 @@ function addSimpleAutosaveStatus(){
 <script src="./assets/covers.js?v=3"></script>
 <script src="./assets/bot-approvals.js?v=15"></script>
 <script src="./assets/bot-wheel.js?v=12"></script>
-<script src="./assets/bot-actions.js?v=1"></script>
-<script src="./assets/bot-page.js?v=1"></script>
+<script src="./assets/bot-actions.js?v=2"></script>
+<script src="./assets/bot-page.js?v=2"></script>
 <script src="./assets/hub.js?v=2"></script>
 <script src="./assets/swipe.js?v=8"></script>
 <script src="./assets/jump.js?v=5"></script>

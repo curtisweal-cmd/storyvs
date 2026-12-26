@@ -57,3 +57,7 @@ body:has(#settings.active) #settings .set button{border-color:#ffc43d;background
 /* Finish this story */
 .bot-finish{margin-top:10px;padding:14px;border:1.5px solid #c79a3a;border-radius:14px;background:#fff6e0;color:#2a1a0c}.bot-finish>b{font-size:1.15rem}.bot-finish .btn{width:100%;margin-top:8px}
 .bot-unfinished{display:inline-block;margin-left:6px;padding:2px 10px;border:1.5px solid #a8480f;border-radius:999px;background:#fff3dc;color:#7a2f06;font-size:.85rem;font-weight:700}
+/* While a bot chapter is edited: the green tick only shows once the words are saved. */
+.ws-status #bpStatus[data-state=busy]{color:#f3d9a0}.ws-status #bpStatus[data-state=warn]{color:#ffb27a;font-weight:600}
+.ws-status #bpStatus[data-state=busy]::before,.ws-status #bpStatus[data-state=warn]::before{background:none;border:2px solid currentColor;border-radius:50%;width:22px;font:700 14px/18px sans-serif;text-align:center}
+.ws-status #bpStatus[data-state=busy]::before{content:"…"}.ws-status #bpStatus[data-state=warn]::before{content:"!"}
