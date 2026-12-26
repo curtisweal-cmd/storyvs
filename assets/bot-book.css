@@ -7,13 +7,12 @@
 .bk-h small{display:block;margin-bottom:1px;font:800 13px/1.2 'SV Sans',sans-serif;letter-spacing:1.6px;text-transform:uppercase;color:#7a4200}.bk-h b{display:block;font:700 19px/1.2 var(--title)}.bk-h em{font:500 13px 'SV Sans',sans-serif;color:#54391c}
 .bk-h i{display:grid;place-items:center;width:32px;height:32px;border:2px solid #7a4200;border-radius:50%;background:#2a1a0c;color:#ffd45e;font:700 21px/1 'SV Sans',sans-serif}
 .bk-ch.on .bk-h{position:sticky;top:-14px;z-index:1;margin:0 -8px;width:calc(100% + 16px);min-height:50px;padding-inline:10px;border-bottom:1px solid #b98a2c;background:#f0d9ae}
-.bk-ch.on .bk-h b{display:none}
 .bk-t{padding:20px 6px 6px;font:18px/1.62 'SV Book',Georgia,serif}.bk-t .hh{text-align:center;margin-bottom:16px}.bk-t .hh b{display:block;font:700 15px var(--title);letter-spacing:3px;text-transform:uppercase}.bk-t .hh strong{display:block;margin:5px 0 6px;font:700 25px/1.15 var(--title)}.bk-t .hh span{color:#9a6b1c;font-size:18px}
 .bk-t p{margin:0;text-align:justify;text-indent:1.5em;hyphens:auto}.bk-t p.f{text-indent:0}.bk-t p.d::first-letter{float:left;margin:5px 7px 0 0;font:700 56px/.78 var(--title);color:#6b3d00}.bk-t .s{margin:14px 0;text-align:center;color:#9a6b1c;letter-spacing:10px}
 .bk-a{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:16px 0 18px}.bk-a button{min-height:46px;border:2px solid #b98a2c;border-radius:10px;background:linear-gradient(180deg,#2a2029,#120d14);color:#ffe07a;font:700 14.5px 'SV Sans',sans-serif}.bk-a .w{grid-column:1/-1}
 .bk textarea{display:block;width:100%;height:330px;margin-top:12px;padding:12px 14px;border:2px solid #c79a3a;border-radius:10px;background:#fffaf0!important;color:#1d130a!important;font:18px/1.62 'SV Book',Georgia,serif}
 .bk-n{margin:8px 2px 0;color:#1c5a2a;font:700 14.5px 'SV Sans',sans-serif}
-.bk-ch.on .bk-h small{font-size:15px;margin:0}
+.bk-ch.on .bk-h b{overflow:hidden;font-size:21px;text-overflow:ellipsis;white-space:nowrap}.bk-h b:empty{display:none}
 .bk-more{margin-top:14px!important;text-align:center!important;text-indent:0!important;font-style:italic;color:#6b4a10}
 #bots .bk #bpBody{display:block!important;width:100%;height:52vh!important;min-height:220px!important;margin-top:12px;padding:12px 14px!important;border:2px solid #c79a3a!important;border-radius:10px!important;background:#fffaf0!important;color:#1d130a!important;line-height:1.62;overflow-y:auto!important}
 body.ws-kb #bots .bk #bpBody{height:calc((100dvh - var(--kb,0px))/var(--big,1) - 300px)!important;min-height:120px!important}
@@ -22,3 +21,21 @@ body.ws-kb #bots .bk #bpBody{height:calc((100dvh - var(--kb,0px))/var(--big,1) -
 body:not(.ws-kb,.ws-ask,.ws-focus) #bots.active{overflow:hidden auto}
 body:not(.ws-kb,.ws-ask,.ws-focus) #bots.active #bpPage{display:block;flex:1 0 auto!important;min-height:calc(100% - 190px)}
 body:not(.ws-kb,.ws-ask,.ws-focus) #bots.active #bpDock{position:sticky;bottom:0;z-index:2;background:#060606}
+/* The Bot Wheel: seven big circles, the open book's name above them, and the choices in a sheet with big buttons. */
+.bw-wheel{height:318px;max-width:320px}.bw-node{width:80px;height:80px;margin:-40px 0 0 -40px}.bw-node span{font-size:13px;font-weight:700}
+.bw-node i{position:absolute;right:-3px;top:-3px;display:grid;place-items:center;min-width:25px;height:25px;border:2px solid #fff3c4;border-radius:13px;background:#f5b52c;color:#2b1404;font:800 14px/1 'SV Sans',sans-serif}
+.bw-three{grid-template-columns:repeat(3,1fr)}#botWheelTop .bw-about{margin:3px 0 0;font:16px/1.3 var(--title);color:#3a2712}
+.bw-picks{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin:0 6px 8px;font:14.5px/1.35 'SV Sans',sans-serif;color:#3a2712}html body #bots .bw-picks span{padding:4px 10px;border-radius:12px;background:#4a16a8;color:#fff!important;font-weight:600}
+.bw-quick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 4px 8px}.bw-quick button,.bw-turn button{min-height:46px;border:2px solid #b98a2c;border-radius:10px;background:#fff4dc;color:#2a1a0c;font:700 15px 'SV Sans',sans-serif}.bw-quick button:disabled{opacity:.55}
+html body .story-menu.bw-sheet{padding-top:0;background:#ecd5ad url(./ui/paper.webp) center/120% 120%!important;color:#1d130a}
+.bw-sheet .bw-sh{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;margin:0 -16px 2px;padding:12px 16px 8px;border-bottom:2px solid #b98a2c;background:#f0d9ae}
+html body .bw-sheet h3{margin:0;font:700 25px/1.1 var(--title);color:#3b1466!important}html body .bw-sheet p{margin:8px 0 4px;font:italic 16px/1.3 var(--title);color:#4a3115!important}
+html body .bw-sheet button{width:auto;margin:0;text-align:center}html body .bw-sheet .bw-done{min-height:46px;padding:0 24px;border:2px solid #7a4200;border-radius:10px;background:linear-gradient(180deg,#ffe48a 0 48%,#f8b52a 52%);color:#2b1404;font:800 17px 'SV Sans',sans-serif}
+.bw-sheet .bw-group{margin:14px 0 0}.bw-sheet .bw-gkey{margin:10px 0 8px;font:700 17px 'SV Sans',sans-serif;color:#1d130a}.bw-sheet .bw-gkey span{font-weight:500;font-size:14px;color:#54391c}
+.bw-sheet .bw-chips{gap:8px}html body .bw-sheet .bw-chip{min-height:48px;padding:8px 16px;border:2px solid #b98a2c!important;border-radius:12px;background:#fff4dc!important;color:#1d130a!important;font:600 16px 'SV Sans',sans-serif}html body .bw-sheet .bw-chip.on{border-color:#2c0a6b!important;background:#4a16a8!important;color:#fff!important}
+.bw-turn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:20px}
+/* What the paid AI has used: one thin row on the Writing page, for the owner. */
+#moneyPanel{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 6px 7px;padding:7px 12px 9px;border:2px solid #c79a3a;border-radius:10px;background:#ecd5ad url(./ui/paper.webp) center/120% 120%;color:#3a2712;font:14px/1.3 'SV Sans',sans-serif}
+#moneyPanel[hidden],body:is(.ws-kb,.ws-ask,.ws-focus) #moneyPanel{display:none}#moneyPanel span{display:block;white-space:nowrap}#moneyPanel b{color:#1d130a;font-size:15px}
+#moneyPanel div>i{display:block;height:7px;margin-top:5px;overflow:hidden;border:1px solid #7a4200;border-radius:5px;background:#fff4dc}#moneyPanel i i{display:block;height:100%;background:#4a16a8}#moneyPanel .full i i{background:#a3301a}
+@media(min-width:1000px){body:has(#write.active) #moneyPanel{margin:8px 28px 0;font-size:15px}}

@@ -1,52 +1,46 @@
 /* Storyvs Bot Wheel
  * Lives on the Bot Writing screen, which only the owner has. The owner picks a bot and a story, writes an optional
  * direction, sets each writing bot's options, and starts a batch of 1, 3, 5 or 10 chapters.
- * The batch runs through the existing story-bot pipeline and always waits in
- * Approvals: nothing is published until the owner approves it.
+ * The batch runs through the existing story-bot pipeline. Finished chapters go into the owner's private book:
+ * nothing is published until the owner publishes it.
  *
- * Every option list always has one choice selected, so the bots are always guided.
- * The direction box is optional: when it is empty the selected options guide the bots.
+ * The wheel follows the book that is open on the page. Every list starts on "From the story", which sends nothing, so the
+ * bots take it from the book itself. No circle holds more than 20 options: the owner asked for that on 26 December 2026.
+ * Each book keeps its own choices.
  */
 (function () {
   "use strict";
 
-  // Each bot box: groups of options. type "one" = exactly one selected, "many" = at least one.
-  // hidden: not shown and not sent, so the bots judge it from the story. Delete the word to bring a list back:
-  // whatever was picked in it before is still saved.
-  const ALL_BOTS = [
+  // Each circle: lists of options. type "one" = one at a time, "many" = as many as you like. people: the open book's own people are offered too.
+  const BOTS = [
     { id: "plot", icon: "open", name: "Plot", groups: [
-      { key: "What happens", type: "one", options: ["Keep going naturally", "Big fight", "Secret revealed", "Romance moment", "Rival appears", "Villain makes a move", "New quest", "Training or levelling up", "Betrayal", "Rest and recovery chapter"] },
-      { key: "Pace", type: "one", def: 3, options: ["Very slow and detailed", "Slow", "Steady", "Balanced", "Brisk", "Fast", "Very fast and punchy", "Builds slow, ends fast"] },
-      { key: "Chapter endings", type: "one", options: ["Big cliffhanger", "Shock twist", "Danger ahead", "Secret half-revealed", "Emotional moment", "Soft hook", "Calm ending", "Funny ending"] },
+      { key: "What happens", type: "one", options: ["Big fight", "Secret revealed", "Romance moment", "Rival appears", "Villain makes a move", "New quest", "Betrayal", "Rescue", "Chase or escape", "Plan goes wrong", "Quiet chapter to rest", "Win with a price"] },
+      { key: "How the chapter ends", type: "one", options: ["Big cliffhanger", "Shock twist", "Danger ahead", "Secret half told", "Emotional moment", "Soft hook", "Calm ending", "Funny ending"] },
     ] },
-    { id: "characters", icon: "user", name: "Characters", groups: [
-      { key: "Focus on", type: "one", options: ["The main pair", "The hero", "The heroine", "The rival", "The villain", "A mentor or friend", "Side characters", "The whole cast"] },
-      { key: "Growth this batch", hidden: true, type: "one", options: ["Level up", "New skill", "New class or title", "Learns a lesson", "Faces a fear", "Loses something", "Earns respect", "Gets hurt and has to recover", "No change"] },
-      { key: "Relationship moment", type: "one", options: ["Closer together", "Sweet quiet moment", "Argument", "Misunderstanding", "Jealousy", "Rescue", "Secret shared", "Working as a team", "Apart for a while", "None"] },
+    { id: "characters", icon: "user", name: "Characters", people: true, groups: [
+      { key: "Who to follow", type: "one", options: ["The main pair", "The hero", "The heroine", "The rival", "The villain", "A mentor or friend", "Side characters", "The whole cast"] },
+      { key: "Between them", type: "one", options: ["Closer together", "Sweet quiet moment", "Argument", "Misunderstanding", "Jealousy", "One saves the other", "Secret shared", "Working as a team", "Apart for a while", "Trust broken", "Making up", "First kiss"] },
     ] },
     { id: "dialogue", icon: "chat", name: "Dialogue", groups: [
-      { key: "Amount of talking", hidden: true, type: "one", def: 3, options: ["Very little", "Light", "Some", "Balanced", "Plenty", "Lots", "Mostly dialogue", "Varies by scene"] },
-      { key: "Tone", type: "one", def: 9, options: ["Funny", "Warm", "Romantic", "Serious", "Tense", "Angry", "Sad", "Banter and teasing", "Mysterious", "Mixed"] },
+      { key: "How they talk", type: "many", options: ["Funny", "Warm", "Romantic", "Serious", "Tense", "Angry", "Sad", "Teasing", "Mysterious", "Polite but cold", "Short and sharp", "Says less than they mean"] },
+      { key: "How much talking", type: "one", options: ["Very little", "Some", "Balanced", "Plenty", "Mostly talking"] },
     ] },
     { id: "world", icon: "palette", name: "World", groups: [
-      { key: "New places", hidden: true, type: "one", options: ["None", "A new room or building", "A new town", "A dungeon or ruin", "A forest or wild land", "A city", "Another kingdom", "A hidden or secret place"] },
-      { key: "Detail level", hidden: true, type: "one", def: 7, options: ["Minimal", "Light", "Light-medium", "Medium", "Medium-rich", "Rich", "Very rich", "Only where it matters"] },
-      { key: "World focus", hidden: true, type: "one", def: 2, options: ["Magic rules", "Money and trade", "Food and daily life", "Weather and seasons", "History and legends", "Politics and rulers", "Monsters and creatures", "Guilds and classes"] },
+      { key: "Where it happens", type: "one", options: ["Stay where we are", "A new room or building", "A new town", "A city", "A ruin or underground place", "A forest or wild land", "On the road", "By the sea", "A hidden place", "Back home"] },
+      { key: "Show more of", type: "many", options: ["Daily life and food", "Weather and seasons", "History and legends", "Rulers and politics", "Money and trade", "Magic or special rules", "Creatures", "Sounds and smells"] },
     ] },
     { id: "narration", icon: "play", name: "Narration", groups: [
-      { key: "Point of view", type: "one", options: ["Keep the story's current one", "First person (hero)", "First person (heroine)", "First person, swapping between the leads", "Third person close (hero)", "Third person close (heroine)", "Third person close, swapping", "Third person wide", "Storyteller narrator"] },
-      { key: "Tense", hidden: true, type: "one", options: ["Keep the story's current one", "Past", "Present"], note: "Only two real tenses exist, so this list is short." },
-      { key: "Style", type: "one", options: ["Level-up serial with [system messages]", "Classic fantasy", "Cosy", "Adventure", "Romance-led", "Comedy", "Mystery", "Dark fantasy (ages 13+)", "Epic"] },
+      { key: "Who tells it", type: "one", options: ["The hero, as I", "The heroine, as I", "The leads take turns, as I", "Close to the hero", "Close to the heroine", "Close, taking turns", "A storyteller"] },
+      { key: "Speed", type: "one", options: ["Slow and detailed", "Steady", "Brisk", "Fast", "Starts slow, ends fast"] },
+      { key: "Style", type: "one", options: ["Cosy", "Adventure", "Romantic", "Funny", "Mystery", "Dark (ages 13+)", "Epic", "Classic fantasy"] },
     ] },
-    { id: "continuity", icon: "shield", name: "Continuity", groups: [
-      { key: "Continuity checker must check", hidden: true, type: "many", all: true, options: ["Names", "Levels and classes", "Skills and powers", "Injuries and healing time", "Money and possessions", "Timeline", "Places", "Who knows which secret", "Relationships"] },
+    { id: "feelings", icon: "heart", name: "Feelings", groups: [
+      { key: "What the reader should feel", type: "many", options: ["Hope", "Joy", "Love", "Longing", "Wonder", "Excitement", "Suspense", "Fear", "Dread", "Anger", "Grief", "Loneliness", "Guilt", "Pride", "Relief", "Curiosity", "Tenderness", "Courage", "Surprise", "Peace"] },
     ] },
     { id: "quality", icon: "star", name: "Quality", groups: [
-      { key: "Quality checker extra focus", hidden: true, type: "many", def: [0, 1, 8], options: ["Dialogue", "Pacing", "Emotion", "Description", "Originality", "No repetition", "Conflict and stakes", "Foreshadowing", "Chapter endings"] },
+      { key: "Checkers look harder at", type: "many", options: ["Facts match earlier chapters", "Names and people", "Time and dates", "Places", "Who knows which secret", "Injuries and healing", "Money and belongings", "No repeated lines", "No repeated scenes", "Natural talking", "Clear action", "Strong opening line", "Strong last line", "Show, don't tell", "Every scene matters", "Fewer clichés", "Hints for later", "Promises kept", "Spelling and grammar", "Easy to read"] },
     ] },
   ];
-
-  const BOTS = ALL_BOTS.map((b) => ({ ...b, groups: b.groups.filter((g) => !g.hidden) })).filter((b) => b.groups.length);
 
   const $ = (id) => document.getElementById(id);
   const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (_) { return d; } };
@@ -54,28 +48,28 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   let bot = read("sv_wheel_bot", "dark-fantasy");
-  let openBox = null;
 
-  function defaults() {
-    const out = {};
+  // Choices are remembered for each book. A list with nothing picked is left to the story.
+  const labelOf = (b, g) => b.name + " – " + g.key;
+  const picksKey = () => "sv_wheel_picks_" + (story()?.story_id ?? "new_" + bot);
+  function choicesNow() {
+    const saved = read(picksKey(), {}) || {}, out = {};
     for (const b of BOTS) for (const g of b.groups) {
-      const label = b.name + " – " + g.key;
-      if (g.type === "many") out[label] = g.all ? g.options.slice() : (g.def || [0]).map((i) => g.options[i]);
-      else out[label] = g.options[g.def || 0];
+      const v = [].concat(saved[labelOf(b, g)] || []).filter((o) => typeof o === "string" && (g.options.includes(o) || (b.people && people().includes(o))));
+      if (v.length) out[labelOf(b, g)] = g.type === "many" ? v : v.slice(0, 1);
     }
     return out;
   }
-  // Choices are remembered per writing bot, because each bot carries on its own book.
-  function loadChoices() {
-    const saved = read("sv_wheel_choices_" + bot, {}), base = defaults();
-    for (const k of Object.keys(base)) {
-      const v = saved[k];
-      if (Array.isArray(base[k]) ? Array.isArray(v) && v.length : typeof v === "string" && v) base[k] = v;
-    }
-    return base;
+  const people = () => (story()?.people || []).filter((n) => typeof n === "string");
+  /** What is sent to the bots: only what was really picked. */
+  const flatChoices = () => Object.fromEntries(Object.entries(choicesNow()).map(([k, v]) => [k, v.join(", ")]));
+  function pick(label, option) {
+    const all = choicesNow(), g = BOTS.flatMap((b) => b.groups.map((x) => ({ ...x, label: labelOf(b, x) }))).find((x) => x.label === label), cur = all[label] || [];
+    if (option === null) delete all[label];
+    else if (cur.includes(option)) { all[label] = cur.filter((o) => o !== option); if (!all[label].length) delete all[label]; }
+    else all[label] = g.type === "many" ? [...cur, option].slice(-6) : [option];
+    write(picksKey(), all);
   }
-  let choices = loadChoices();
-  const saveChoices = () => write("sv_wheel_choices_" + bot, { ...read("sv_wheel_choices_" + bot, {}), ...choices });
 
   function build() {
     if ($("botWheelPanel") || !$("botWheelHost")) return;
@@ -112,11 +106,13 @@
   // Called from a story's Options in the Library.
   let wanted = null;
   window.pickBotStory = (id) => { wanted = String(id); useWanted(); };
+  // The wheel follows the book that is open on the page.
+  window.wheelFollows = (id) => { if (String(story()?.story_id) === String(id)) return; keepDirection(); wanted = String(id); render(); };
   function useWanted() {
     const b = wanted && books.find((x) => String(x.story_id) === wanted);
     if (!b) return;
     wanted = null;
-    if (b.bot && b.bot !== bot) { bot = b.bot; write("sv_wheel_bot", bot); choices = loadChoices(); }
+    if (b.bot && b.bot !== bot) { bot = b.bot; write("sv_wheel_bot", bot); }
     write("sv_wheel_story_" + bot, String(b.story_id));
   }
   function storyPicker() {
@@ -144,8 +140,8 @@
   const genres = () => [...($("storyGenre")?.options || [])].map((o) => o.value).filter((g) => g && g !== "Other");
   function planPicker(now) {
     const p = plan(), pick = (id, label, items, cur) => `<div><label for="${id}">${label}</label><select id="${id}" class="field">${items.map(([v, n]) => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></div>`;
-    return `<div class="bw-gkey" id="bwLeadName">Who writes it?</div>
-      <div class="bw-seg" role="radiogroup" aria-labelledby="bwLeadName">${LEADS.map(([id, n]) => `<button type="button" role="radio" aria-checked="${p.lead === id}" class="${p.lead === id ? "on" : ""}" data-lead="${id}">${n}</button>`).join("")}</div>
+    return `${bot === "free-team" ? '<p class="small">The free bots take turns writing, and the two paid bots check every chapter.</p>' : `<div class="bw-gkey" id="bwLeadName">Who writes it?</div>
+      <div class="bw-seg" role="radiogroup" aria-labelledby="bwLeadName">${LEADS.map(([id, n]) => `<button type="button" role="radio" aria-checked="${p.lead === id}" class="${p.lead === id ? "on" : ""}" data-lead="${id}">${n}</button>`).join("")}</div>`}
       <div class="bw-gkey" id="bwSizeName">How many chapters?</div>
       <div class="bw-seg bw-four" role="radiogroup" aria-labelledby="bwSizeName">${SIZES.map((n) => `<button type="button" role="radio" aria-checked="${p.chapters === n}" class="${p.chapters === n ? "on" : ""}" data-size="${n}">${n}</button>`).join("")}</div>
       <div class="bw-two">${pick("bwWords", "Chapter length", LENGTHS.map((n) => [n, "About " + n.toLocaleString() + " words"]), p.words)}
@@ -166,10 +162,11 @@
     showToast("Set aside."); window.loadBotBooks();
   }
   const leftOver = () => typeof botRunning !== "undefined" && botRunning ? [] : unfinished;
-  const nameOf = (id) => id === "romance" ? "Romance" : "Dark Fantasy";
+  const WHO = [["dark-fantasy", "Dark Fantasy"], ["romance", "Romance"], ["free-team", "Free bots"]];
+  const nameOf = (id) => (WHO.find(([x]) => x === id) || WHO[0])[1];
 
   function summaryLines() {
-    return Object.entries(choices).map(([k, v]) => k + ": " + (Array.isArray(v) ? v.join(", ") : v));
+    return Object.entries(flatChoices()).map(([k, v]) => k + ": " + v);
   }
 
   let asking = false; // The "Ready to write" box is open. It stays open when the page refreshes itself.
@@ -181,54 +178,91 @@
     const now = story(), left = leftOver().find((u) => u.bot === bot);
     const p = plan(), size = p.chapters;
     const running = typeof botRunning !== "undefined" && botRunning;
+    const picked = choicesNow(), many = Object.values(picked).flat().length;
     const ring = BOTS.map((b, i) => {
-      const angle = (i / BOTS.length) * 2 * Math.PI - Math.PI / 2;
-      const x = Math.round(Math.cos(angle) * 100), y = Math.round(Math.sin(angle) * 100);
-      return `<button type="button" class="bw-node${openBox === b.id ? " on" : ""}" style="transform:translate(${x}px,${y}px)" data-box="${b.id}" aria-pressed="${openBox === b.id}"><b>${ico(b.icon)}</b><span>${esc(b.name)}</span></button>`;
+      const angle = (i / BOTS.length) * 2 * Math.PI - Math.PI / 2, x = Math.round(Math.cos(angle) * 112), y = Math.round(Math.sin(angle) * 112);
+      const n = b.groups.reduce((sum, g) => sum + (picked[labelOf(b, g)] || []).length, 0);
+      return `<button type="button" class="bw-node${n ? " on" : ""}" style="transform:translate(${x}px,${y}px)" data-box="${b.id}" aria-label="${esc(b.name)}, ${n ? n + " picked" : "from the story"}"><b>${ico(b.icon)}</b><span>${esc(b.name)}</span>${n ? `<i>${n}</i>` : ""}</button>`;
     }).join("");
-    const wheel = `<div class="bw-wheel" aria-label="Writing bots">${ring}
+    const wheel = `<div class="bw-wheel" aria-label="Bot Wheel choices">${ring}
         <button type="button" class="bw-center" ${running || server !== "ready" ? "disabled" : ""} data-go="summary"><b>Write</b><span>${plural(size)}</span></button>
-      </div>`;
-    if ($("botWheelTop")) $("botWheelTop").innerHTML = "<h3>Bot Wheel</h3>" + wheel;
-    const box = BOTS.find((b) => b.id === openBox);
-    const boxHtml = box ? `<div class="bw-box"><h4>${esc(box.name)} bot</h4>${box.groups.map((g) => {
-      const label = box.name + " – " + g.key, cur = choices[label];
-      return `<div class="bw-group"><div class="bw-gkey">${esc(g.key)}${g.type === "many" ? ' <span class="small">(pick any, at least one)</span>' : ""}</div><div class="bw-chips">${g.options.map((o) => {
-        const on = Array.isArray(cur) ? cur.includes(o) : cur === o;
-        return `<button type="button" class="bw-chip${on ? " on" : ""}" aria-pressed="${on}" data-label="${esc(label)}" data-opt="${esc(o)}" data-many="${g.type === "many"}">${esc(o)}</button>`;
-      }).join("")}</div>${g.note ? `<p class="small">${esc(g.note)}</p>` : ""}</div>`;
-    }).join("")}</div>` : `<p class="small bw-hint">Tap a bot on the wheel to see and change its options. Every list always has one option chosen, and the bots work out the rest from your story.</p>`;
+      </div>
+      <p class="bw-picks">${many ? Object.values(picked).flat().map((o) => `<span>${esc(o)}</span>`).join("") : "Nothing picked, so the bots follow the story."}</p>
+      <div class="bw-quick"><button type="button" data-quick="surprise">Surprise me</button><button type="button" data-quick="clear"${many ? "" : " disabled"}>Clear choices</button></div>`;
+    const about = server !== "ready" ? "Loading your story…" : !now ? "A new book" : `<b>${esc(now.title)}</b> · ${now.ended ? "this book is finished" : now.chapters ? "next is chapter " + (Number(now.chapters) + 1) : "the bots carry on from here"}`;
+    if ($("botWheelTop")) $("botWheelTop").innerHTML = `<h3>Bot Wheel</h3><p class="bw-about">${about}</p>` + wheel;
+    drawOptions();
 
     panel.innerHTML = `
       ${leftOver().map(stoppedCard).join("")}
-      <div class="bw-seg" role="radiogroup" aria-label="Which kind of book">
-        ${[["dark-fantasy", "Dark Fantasy"], ["romance", "Romance"]].map(([id, n]) => `<button type="button" role="radio" aria-checked="${bot === id}" class="${bot === id ? "on" : ""}" data-bot="${id}">${n}</button>`).join("")}
+      <div class="bw-seg bw-three" role="radiogroup" aria-label="Which bot">
+        ${WHO.map(([id, n]) => `<button type="button" role="radio" aria-checked="${bot === id}" class="${bot === id ? "on" : ""}" data-bot="${id}">${n}</button>`).join("")}
       </div>
       ${storyPicker()}
       ${planPicker(now)}
       <label for="botWheelDirection">Your direction <span class="small">(optional)</span></label>
-      <textarea id="botWheelDirection" class="field" rows="3" maxlength="3000" placeholder="What should happen? e.g. Demi finds out Curtis is secretly rich. Leave empty and the bots follow the options you have selected.">${esc(direction)}</textarea>
-      <p class="small bw-note">What you write here steers the chapters and comes first. If it is empty, the bots follow your selected options with only a little freedom.</p>
+      <textarea id="botWheelDirection" class="field" rows="3" maxlength="3000" placeholder="What should happen? e.g. Demi finds out Curtis is secretly rich. Leave empty and the bots follow your story and what you picked on the wheel.">${esc(direction)}</textarea>
+      <p class="small bw-note">What you write here steers the chapters and comes first. If it is empty, the bots follow your story and the wheel.</p>
       ${wheel}
-      ${boxHtml}
       ${asking && !running && server === "ready" ? `<div class="bw-summary" id="bwReady"><h4>Ready to write</h4>
-        <p class="small"><b>Bot:</b> ${bot === "romance" ? "Romance" : "Dark Fantasy"} · ${plural(size)} of about ${p.words.toLocaleString()} words. Each one is written, checked by a different bot, then put in your private book.</p>
+        <p class="small"><b>Bot:</b> ${nameOf(bot)} · ${plural(size)} of about ${p.words.toLocaleString()} words. Each one is written, checked by a different bot, then put in your private book.</p>
         <p class="small"><b>Story:</b> ${now ? esc(now.title) + ", next " + plural(size) : "A new book" + (p.genre ? ", " + esc(p.genre) : "") + ", " + esc(p.audience)}</p>
         ${left ? `<p class="small"><b>Heads up:</b> this bot has an unfinished batch for ${esc(left.title)}, ${left.chapters_written} of ${plural(left.chapters || 3)} done. Starting this one leaves those chapters behind.${left.moved ? "" : ` To keep them, tap Back, then ${left.working ? "Watch it" : "Carry on"}.`}</p>` : ""}
-        <p class="small"><b>Writer:</b> ${LEADS.find(([id]) => id === p.lead)[1]}. The other one checks and steps in if needed. Never more than $${dayCap()} a day and $${cap()} a month.</p>
-        <p class="small"><b>Your direction:</b> ${direction.trim() ? esc(direction.trim()) : "None – the selected options guide the bots."}</p>
-        <details><summary class="small">Your selected options</summary><ul class="small">${summaryLines().map((l) => `<li>${esc(l)}</li>`).join("")}</ul></details>
+        <p class="small"><b>Writer:</b> ${bot === "free-team" ? "The free bots, taking turns. The two paid bots check." : `${LEADS.find(([id]) => id === p.lead)[1]}. The other one checks and steps in if needed.`} Never more than $${dayCap()} a day and $${cap()} a month.</p>
+        <p class="small"><b>Your direction:</b> ${direction.trim() ? esc(direction.trim()) : "None. The story and the wheel guide the bots."}</p>
+        ${many ? `<details><summary class="small">What you picked on the wheel</summary><ul class="small">${summaryLines().map((l) => `<li>${esc(l)}</li>`).join("")}</ul></details>` : ""}
         <div class="toolbar"><button type="button" class="btn" data-go="start">${left ? "Leave it and start this" : "Start writing"}</button><button type="button" class="btn secondary" data-go="back">Back</button></div></div>` : ""}
       <p class="small bw-note">Finished chapters go into your private book. Nothing is published. All bots follow the same 20 core writing rules.</p>`;
   }
 
+  /* One circle's options, in a sheet of their own with big buttons. A tap picks, a second tap takes it back, Done closes. */
+  let openBox = null;
+  function options(id) {
+    openBox = id;
+    const back = document.createElement("div"); back.className = "story-menu-backdrop"; back.id = "bwSheet";
+    back.innerHTML = '<div class="story-menu bw-sheet" role="dialog" aria-modal="true"></div>';
+    back.addEventListener("click", (e) => {
+      const t = e.target.closest("button");
+      if (e.target === back || t?.dataset.done !== undefined) return shut();
+      if (!t) return;
+      if (t.dataset.box) openBox = t.dataset.box; else pick(t.dataset.label, t.dataset.opt ?? null);
+      keepDirection(); render();
+      if (t.dataset.box) back.firstElementChild.scrollTop = 0;
+    });
+    back.addEventListener("keydown", (e) => { if (e.key === "Escape") shut(); });
+    document.body.append(back); drawOptions(); back.querySelector("[data-done]").focus({ preventScroll: true });
+  }
+  function shut() { const from = openBox; openBox = null; $("bwSheet")?.remove(); $("botWheelTop")?.querySelector(`[data-box="${from}"]`)?.focus({ preventScroll: true }); }
+  function drawOptions() {
+    const host = $("bwSheet")?.firstElementChild, box = BOTS.find((b) => b.id === openBox); if (!host || !box) return;
+    const picked = choicesNow(), now = story(), at = BOTS.indexOf(box), near = (n) => BOTS[(at + n + BOTS.length) % BOTS.length];
+    host.setAttribute("aria-label", box.name);
+    const chip = (label, o, on, text) => `<button type="button" class="bw-chip${on ? " on" : ""}" aria-pressed="${on}" data-label="${esc(label)}"${o === null ? "" : ` data-opt="${esc(o)}"`}>${esc(text || o)}</button>`;
+    const list = (label, items, cur, first) => `<div class="bw-chips">${first ? chip(label, null, !cur.length, "From the story") : ""}${items.map((o) => chip(label, o, cur.includes(o))).join("")}</div>`;
+    const active = document.activeElement?.closest?.("#bwSheet button")?.dataset, place = host.scrollTop;
+    host.innerHTML = `<div class="bw-sh"><h3>${esc(box.name)}</h3><button type="button" class="bw-done" data-done>Done</button></div>
+      <p>${now ? esc(now.title) : "A new book"}</p>
+      ${box.groups.map((g, i) => {
+        const label = labelOf(box, g), cur = picked[label] || [], own = box.people && !i ? people() : [];
+        return `<div class="bw-group"><div class="bw-gkey">${esc(g.key)}${g.type === "many" ? " <span>(pick up to 6)</span>" : ""}</div>${list(label, g.options, cur, true)}${own.length ? `<div class="bw-gkey">People in this story</div>${list(label, own, cur, false)}` : ""}</div>`;
+      }).join("")}
+      <div class="bw-turn"><button type="button" data-box="${near(-1).id}">‹ ${esc(near(-1).name)}</button><button type="button" data-box="${near(1).id}">${esc(near(1).name)} ›</button></div>`;
+    host.scrollTop = place;
+    if (active) [...host.querySelectorAll("button")].find((b) => b.dataset.label === active.label && b.dataset.opt === active.opt && b.dataset.box === active.box)?.focus({ preventScroll: true });
+  }
+  /** One option in three or four of the circles. Who tells the story is never changed by chance. */
+  function surprise() {
+    const all = {}, from = BOTS.filter((b) => !["narration", "quality"].includes(b.id)).sort(() => Math.random() - 0.5).slice(0, 4);
+    for (const b of from) { const g = b.groups[0]; all[labelOf(b, g)] = [g.options[Math.floor(Math.random() * g.options.length)]]; }
+    write(picksKey(), all);
+  }
   document.addEventListener("click", (e) => {
-    const t = e.target.closest?.("#botWheelTop button");
+    const t = e.target.closest?.("#botWheelTop button, #botWheelPanel :is([data-box],[data-quick])");
     if (!t) return;
     keepDirection();
-    if (t.dataset.box) openBox = t.dataset.box; else asking = true;
-    render(); window.botPage.tools("botRunBox");
-    $("botWheelPanel").querySelector(t.dataset.box ? ".bw-box" : "#bwReady")?.scrollIntoView({ block: "start" });
+    if (t.dataset.box) return options(t.dataset.box);
+    if (t.dataset.quick) { if (t.dataset.quick === "surprise") surprise(); else write(picksKey(), {}); return render(); }
+    asking = true; render(); window.botPage.tools("botRunBox"); $("bwReady")?.scrollIntoView({ block: "start" });
   });
   document.addEventListener("click", (e) => {
     const panel = $("botWheelPanel");
@@ -239,19 +273,7 @@
     if (t.dataset.aside) { setAside(t.dataset.carryBot, t.dataset.aside); return; }
     if (t.dataset.size) { keepDirection(); setPlan({ chapters: Number(t.dataset.size) }); return render(); }
     if (t.dataset.lead) { keepDirection(); setPlan({ lead: t.dataset.lead }); return render(); }
-    if (t.dataset.bot) { keepDirection(); bot = t.dataset.bot; write("sv_wheel_bot", bot); choices = loadChoices(); return render(); }
-    if (t.dataset.box) { keepDirection(); openBox = openBox === t.dataset.box ? null : t.dataset.box; return render(); }
-    if (t.dataset.opt !== undefined) {
-      keepDirection();
-      const label = t.dataset.label, opt = t.dataset.opt;
-      if (t.dataset.many === "true") {
-        const cur = Array.isArray(choices[label]) ? choices[label].slice() : [];
-        const i = cur.indexOf(opt);
-        if (i >= 0) { if (cur.length === 1) { if (typeof showToast === "function") showToast("Keep at least one selected."); return; } cur.splice(i, 1); } else cur.push(opt);
-        choices[label] = cur;
-      } else choices[label] = opt;
-      saveChoices(); return render();
-    }
+    if (t.dataset.bot) { keepDirection(); bot = t.dataset.bot; write("sv_wheel_bot", bot); return render(); }
     if (t.dataset.go === "summary") { keepDirection(); asking = true; render(); return $("bwReady")?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
     if (t.dataset.go === "back") { keepDirection(); asking = false; return render(); }
     if (t.dataset.go === "start") return start();
@@ -272,8 +294,7 @@
     keepDirection(); asking = false;
     if (typeof runBotBatch !== "function") return;
     if (!sb) { showToast("The bots could not be reached. Your choices are saved."); return; }
-    const flat = {};
-    for (const [k, v] of Object.entries(choices)) flat[k] = Array.isArray(v) ? v.join(", ") : v;
+    const flat = flatChoices();
     const wheel = { direction: read("sv_wheel_direction_" + bot, "").trim(), choices: flat };
     const now = story(), left = leftOver().find((u) => u.bot === bot);
     const started = runBotBatch(bot, wheel, { ...plan(), ...(now ? { story_id: now.story_id } : { new_book: true }) }, left?.run_id);
@@ -313,7 +334,7 @@
     if (b.bot && b.bot !== bot || !b.bot) {
       keepDirection();
       bot = b.bot || (/romance/i.test(b.genre) ? "romance" : "dark-fantasy");
-      write("sv_wheel_bot", bot); choices = loadChoices();
+      write("sv_wheel_bot", bot);
     }
     const n = toTheEnd(b), p = plan(), left = leftOver().find((u) => u.bot === bot);
     const yes = await askYes("Finish " + b.title + "?",
@@ -322,8 +343,7 @@
     if (!yes) return;
     asking = false;
     write("sv_wheel_story_" + bot, String(b.story_id));
-    const flat = {};
-    for (const [k, v] of Object.entries(choices)) flat[k] = Array.isArray(v) ? v.join(", ") : v;
+    const flat = flatChoices();
     const started = runBotBatch(bot, { direction: "", choices: flat }, { ...p, chapters: n, story_id: b.story_id, finish: true }, left?.run_id);
     render();
     $("botRunBox").open = true; $("botRunStatus").scrollIntoView({ block: "center", behavior: "smooth" });
