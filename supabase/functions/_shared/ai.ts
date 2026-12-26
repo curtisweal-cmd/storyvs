@@ -188,7 +188,12 @@ export const MONTHLY_BUDGET_CENTS = Math.max(
   Number(env("BOT_MONTHLY_BUDGET_CENTS") || 3000) - (cloudflareOn() ? CLOUDFLARE_PLAN_CENTS : 0),
 );
 /** Most paid AI in one UTC day, so bots that start by themselves cannot use up the month at once. */
-export const DAILY_BUDGET_CENTS = Number(env("BOT_DAILY_BUDGET_CENTS") || 100);
+const DAILY_BUDGET_CENTS = Number(env("BOT_DAILY_BUDGET_CENTS") || 100);
+/** Days the owner gave another limit, by UTC date. It counts everything spent that day, and the month's limit still holds. */
+const DAY_LIMITS: Record<string, number> = {
+  "2026-12-26": 500, // To finish a whole book.
+};
+export const dailyBudgetCents = (): number => DAY_LIMITS[new Date(Date.now()).toISOString().slice(0, 10)] ?? DAILY_BUDGET_CENTS;
 
 /**
  * Part of the day's money that only the Writing page's assistant may use. The bots write on their own and would
@@ -236,7 +241,7 @@ export async function todaySpendCents(): Promise<number> {
 
 /** For work that writes its own spend row first, such as covers: is what is already recorded, that row included, over a limit? */
 export async function overBudget(): Promise<boolean> {
-  return await monthSpendCents() > MONTHLY_BUDGET_CENTS || await todaySpendCents() > DAILY_BUDGET_CENTS;
+  return await monthSpendCents() > MONTHLY_BUDGET_CENTS || await todaySpendCents() > dailyBudgetCents();
 }
 
 type Reservation = { id: string | null; cents: number };
@@ -248,7 +253,7 @@ type Reservation = { id: string | null; cents: number };
  */
 async function reserveBudget(cents: number, dayCap?: number, forAssistant = false): Promise<Reservation> {
   const today = await todaySpendCents();
-  if (today + inFlightReserveCents + cents > DAILY_BUDGET_CENTS - (forAssistant ? 0 : ASSISTANT_SHARE_CENTS)) throw new BudgetExceeded(today, true);
+  if (today + inFlightReserveCents + cents > dailyBudgetCents() - (forAssistant ? 0 : ASSISTANT_SHARE_CENTS)) throw new BudgetExceeded(today, true);
   const { data, error } = await admin.rpc("ai_reserve_paid", {
     p_cents: cents, p_month_cap: MONTHLY_BUDGET_CENTS, p_feature: dayCap === undefined ? "bots" : "live", p_day_cap: dayCap ?? null,
   });
