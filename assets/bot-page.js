@@ -1,7 +1,7 @@
 /* The Bot Writing page, laid out like the Writing page: one bot chapter at a time on the framed page, the same strip above it and the same bar below.
    Only the owner sees it. The chapters come from botReadBooks(), and what the buttons do is in bot-actions.js. */
 window.botPage = (() => {
-  const KEEP = "sv_bot_page", { can: allowed, play, approve, approveAll, allOf, turnDown, assistant, save } = window.botPageActions;
+  const KEEP = "sv_bot_page", { can: allowed, play, approve, approveAll, allOf, turnDown, assistant, save, mark: markOf } = window.botPageActions;
   const wordCount = (text) => (text.trim() ? text.trim().split(/\s+/).length : 0);
   let books = [], loaded = false, failed = false, editing = null, shown = "";
   let at = load(KEEP, null) || {};
@@ -90,7 +90,7 @@ window.botPage = (() => {
   /** The same unsaved-words store as the old approval list, so nothing typed is lost when the app closes. */
   function edit(n) {
     const key = n.book.id + ":" + n.chapter.number, draft = botDrafts()[key], el = n.el, was = n.chapter.body;
-    if (draft?.tried !== undefined) n.chapter.tried = draft.tried;
+    if (Array.isArray(draft?.tried)) n.chapter.tried = draft.tried;
     editing = { key, n, was, start: was }; botEditsOpen.add(key); stopReading();
     el.readOnly = false; el.value = draft ? String(draft.text) : was; el.scrollTop = 0;
     if (draft) { editing.note = "These are your words from last time. Saving them now…"; saveSoon(300); } else editing.note = "Your changes save by themselves.";
@@ -122,7 +122,7 @@ window.botPage = (() => {
     e.stuck = !text;
     if (!text) { say(e, "The page is empty, so nothing was saved. Your chapter is still as it was."); return false; }
     if (text === chapter.body.trim() && chapter.tried === undefined) { keepBotDraft(e.key, null); say(e, "All changes saved.", "ok"); return true; }
-    say(e, "Saving…", "busy"); keepBotDraft(e.key, { was: chapter.body, text: el.value, tried: text, at: Date.now() });
+    say(e, "Saving…", "busy"); keepBotDraft(e.key, { was: chapter.body, text: el.value, tried: [...(chapter.tried || []), markOf(text)], at: Date.now() });
     const r = await save(e.n.book, chapter, text), still = editing === e ? el.value : text;
     e.stuck = !!r.error;
     if (r.error) {
@@ -164,7 +164,8 @@ window.botPage = (() => {
         const text = String(draft?.text || "").trim(), there = chapter.body.trim();
         if (!text || text === there) { if (text) keepBotDraft(key, null); continue; }
         // The chapter was changed somewhere else since. Nothing is written over it: Edit shows the kept words.
-        if (there !== String(draft.was || "").trim() && there !== draft.tried) continue;
+        if (there !== String(draft.was || "").trim() && !(Array.isArray(draft.tried) && draft.tried.includes(markOf(there)))) continue;
+        if (Array.isArray(draft.tried)) chapter.tried = draft.tried;
         const r = await save(book, chapter, text);
         if (r.error) { if (r.again) setTimeout(sendKept, 30000); continue; }
         if (String(botDrafts()[key]?.text || "").trim() === text) keepBotDraft(key, null);

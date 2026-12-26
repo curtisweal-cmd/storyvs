@@ -88,15 +88,27 @@
     await reload(false);
     return !r.error;
   }
+  /** A short mark for a text, so every try can be remembered without keeping a copy of each. */
+  const textMark = (text) => { let h = 5381, k = 52711; const t = String(text).trim(); for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); h = (h * 33) ^ c; k = (k * 31 + c) | 0; } return t.length + "." + (h >>> 0).toString(36) + "." + (k >>> 0).toString(36); };
+  /** The chapter as the server has it now, or null when it can't be read. */
+  async function onServer(book, chapter) {
+    const { data } = await sb.functions.invoke("story-bot", { body: { action: "list" } }).catch(() => ({}));
+    const found = data?.batches && botReadBooks(data.batches, data.reading, data.decided).find((b) => b.id === book.id)?.chapters.find((c) => c.number === chapter.number);
+    return found ? found.body.trim() : null;
+  }
   /** Saves the owner's own words into the chapter. Answers {error} in plain words, or {success}. */
   async function save(book, chapter, text) {
     const ok = can("edit", { book, chapter }); if (ok !== true) return { error: ok };
-    // An answer can get lost after the words did arrive. Then the server holds what was sent last, not what it had before.
-    const put = (was) => send(book, "edit", [{ number: chapter.number, was, body: text }]), tried = chapter.tried;
-    chapter.tried = text.trim();
+    const put = (was) => send(book, "edit", [{ number: chapter.number, was, body: text }]);
+    chapter.tried = [...new Set([...(chapter.tried || []), textMark(text)])];
     let r = await put(chapter.body);
-    if (r.status === 409 && tried !== undefined && tried !== chapter.body) r = await put(tried);
-    if (!r.error) { chapter.body = text.trim(); delete chapter.tried; } else if (!r.again) chapter.tried = tried;
+    // An answer can get lost after the words did arrive. Then the server holds something sent from here, and it is safe to go on from that.
+    if (r.status === 409 && chapter.tried.length > 1) {
+      const there = await onServer(book, chapter);
+      if (there === null) return { ...r, again: true };
+      if (chapter.tried.includes(textMark(there))) r = await put(there);
+    }
+    if (!r.error) { chapter.body = text.trim(); delete chapter.tried; }
     return r;
   }
 
@@ -267,6 +279,6 @@
     return button("Approve all " + list.length + (open(book).length > list.length ? " (" + span(list) + ")" : " chapters"), "", () => approveAll(book));
   }
 
-  window.botPageActions = { play, approve, turnDown, assistant, save, approveAll, allOf, can };
+  window.botPageActions = { mark: textMark, play, approve, turnDown, assistant, save, approveAll, allOf, can };
   window.botChapterButtons = bar; window.botApproveAllButton = allButton;
 })();
