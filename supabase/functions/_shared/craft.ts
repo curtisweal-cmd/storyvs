@@ -178,7 +178,7 @@ export function proseFaults(raw: string): string[] {
     if (first) starts.set(first, (starts.get(first) || 0) + 1);
   }
   const common = [...starts].filter(([word]) => !/^(?:the|a|an|I)$/i.test(word)).sort((a, b) => b[1] - a[1])[0];
-  if (common && sentences.length >= 40 && common[1] / sentences.length > 0.16) notes.push(`${common[1]} of ${sentences.length} sentences start with "${common[0]}". Vary how sentences begin.`);
+  if (common && sentences.length >= 40 && common[1] / sentences.length > 0.22) notes.push(`${common[1]} of ${sentences.length} sentences start with "${common[0]}". Vary some of them, but keep who does what plain: things do not move by themselves.`);
 
   const seen = new Map<string, number>();
   const list = text.toLowerCase().match(/[\p{L}']+/gu) || [];
