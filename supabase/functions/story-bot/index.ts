@@ -209,6 +209,8 @@ async function storyMoved(storyId: unknown, expectedBody: unknown): Promise<stri
     : "You changed this story after the bot started, so these chapters no longer follow on from it.";
 }
 
+// What approving a bot's chapters writes on its book. A book with its ending says FINISHED_BOOK instead.
+const APPROVED_BOOK = "Approved by owner";
 const DB_BOT: Record<BotId, string> = { "dark-fantasy": "dark_fantasy", romance: "contemporary_romance" };
 
 /** The unpublished stories the owner can hand to a bot, and any batch that stopped part way. */
@@ -624,6 +626,8 @@ async function runStep(req: Request): Promise<Response> {
     const TARGET_WORDS = pick.words;
     // The writer is asked for this much. Anything over the locked floor of MIN_WORDS is accepted.
     const ASK_AT_LEAST = Math.max(MIN_WORDS, Math.round(TARGET_WORDS * 0.85));
+    // Under this a chapter that is being repaired anyway is also asked for the scene it hurried. It never causes a repair by itself.
+    const WELL_SHORT = Math.round(TARGET_WORDS * 0.8);
     const ASK_AT_MOST = Math.min(MAX_WORDS, Math.round(TARGET_WORDS * 1.2));
     // The owner picks between the paid writers. The free bots only step in for them, in their own order.
     const picked = isPaidWriter(pick.lead) ? pick.lead : undefined;
@@ -1185,7 +1189,7 @@ CHAPTER BEATS: ${beats}
 CONTINUITY FACTS: ${continuity}
 ${priorText ? "STORY SO FAR — continue from the exact ending; do not recap or repeat it:\n" + priorText.slice(-memory) : "This is the opening chapter. Establish the protagonist, setting and central tension."}
 
-Write approximately ${TARGET_WORDS} words of finished prose, at least ${ASK_AT_LEAST} and never more than ${ASK_AT_MOST}. Share the words out between the beats before you start, so the last beat gets its full scene inside that length. Never pad. Follow the context's point of view, tense, audience, characters and plot plan strictly. No filler, verbal padding, repetitive scenes or generic transitions. Output only the chapter prose.`;
+${priorText ? "Before you write, check the last chapters above: where each person is, what they carry, their injuries, the day and hour, and who knows what. Carry on from exactly there and contradict none of it. Do not write the check down.\n" : ""}Write approximately ${TARGET_WORDS} words of finished prose, at least ${ASK_AT_LEAST} and never more than ${ASK_AT_MOST}. Reach that length by playing each beat out as a full scene, with action, talk, setbacks and choices that change something. Share the words out between the beats before you start, so the last beat gets its full scene inside that length. Never pad. Follow the context's point of view, tense, audience, characters and plot plan strictly. No filler, verbal padding, repetitive scenes or generic transitions. Output only the chapter prose.`;
       const result = await generate(
         { system: WRITER_SYSTEM, prompt: chapterPrompt(10000), longPrompt: chapterPrompt(LONG_MEMORY), maxTokens: WRITER_MAX_TOKENS, temperature: 0.9, lead: proseLead, paidLead, rest, waitForPaid: true, gemini: "first", ...PROSE_TIME },
         `story-bot:${bot}:chapter${number}`,
@@ -1316,7 +1320,7 @@ Return only the complete chapter prose.`;
         title: chapterTitle,
         goal,
         continuity,
-        prior: priorText.slice(-5000),
+        prior: priorText.slice(-12000),
         text: draft,
         word_count: words,
         story_context: contextText,
@@ -1334,6 +1338,7 @@ Return only the complete chapter prose.`;
         const goodDraft = byPaidWriter([draftWriter, ...draftWriters]) && score >= GOOD_DRAFT && !blocking.length;
         const notes = [
           `Editor's score: ${score}; verdict: ${verdict}.`,
+          ...(!tooShort && words < WELL_SHORT ? [`The chapter has ${words} words and was asked for about ${TARGET_WORDS}. Find the beat that is told in the greatest hurry and play it out as a full scene, with new action, talk and a choice. Do not stretch what is already there.`] : []),
           ...(tooShort ? [`The chapter has ${words} words; aim for about ${TARGET_WORDS} and at least ${ASK_AT_LEAST}, without padding. Add meaningful action, character decisions and consequences, not filler.`] : []),
           ...blocking.map((item) => String(item)),
           ...problems.slice(0, goodDraft ? 4 : 12).map((problem) =>
@@ -1712,7 +1717,7 @@ const CAN_CARRY_ON = /^(?:Paused: (?:the free AI|today's paid AI|this month's pa
  * What a timer should do for this bot: carry on the oldest batch that only ran out of AI, or else start one.
  * Nothing new is started while a finished batch waits for the owner, or after one that stopped for another reason.
  */
-async function timerRun(bot: BotId): Promise<{ skip: string } | { run_id: string; wait_ms: number; story_id?: number; new_book?: boolean; chapters?: number }> {
+async function timerRun(bot: BotId): Promise<{ skip: string } | { run_id: string; wait_ms: number; story_id?: number; new_book?: boolean; chapters?: number; finish?: boolean }> {
   const botDbId = bot === "romance" ? "contemporary_romance" : "dark_fantasy";
   const { data, error } = await admin.from("bot_batches")
     .select("batch_id,status,idempotency_key,blocked_reason,locked_until,working_state,started_at")
@@ -1735,21 +1740,24 @@ async function timerRun(bot: BotId): Promise<{ skip: string } | { run_id: string
   if (rows.some((row) => row.status === "reviewed")) return { skip: "awaiting-approval" };
   if (rows[0]?.status === "blocked") return { skip: "waiting-for-owner" };
 
-  // The bot's newest book that is still going, read from the story as it is now. A new book when there is none.
+  // The bot's newest book without an ending, read from the story as it is now. A new book when there is none.
+  // A book that got to its length without an ending is marked as abandoned, but it only needs its last chapters.
   const owner = await ownerAccount();
-  const { data: books, error: booksError } = await admin.from("novels").select("story_id")
-    .eq("bot_id", botDbId).eq("user_id", owner).eq("abandoned", false).in("status", ["approved", "active"]).is("deleted_at", null)
-    .order("updated_at", { ascending: false }).limit(5);
+  const { data: books, error: booksError } = await admin.from("novels").select("story_id,abandoned,status_detail")
+    .eq("bot_id", botDbId).eq("user_id", owner).in("status", ["approved", "active"]).is("deleted_at", null)
+    .order("updated_at", { ascending: false }).limit(20);
   if (booksError) throw new Error("Could not read the bot's books: " + booksError.message);
   const run_id = "timer-" + new Date(Math.floor(now / 10800000) * 10800000).toISOString().slice(0, 13).replace("T", "-");
   for (const book of (books || []) as Record<string, unknown>[]) {
-    if (!book.story_id) continue;
+    if (!book.story_id || (book.abandoned === true && book.status_detail !== APPROVED_BOOK)) continue;
     const { data: story, error: storyError } = await admin.from("stories").select("id,body,published").eq("id", Number(book.story_id)).eq("user_id", owner).maybeSingle();
     if (storyError) throw new Error("Could not read the story: " + storyError.message);
     const text = String(story?.body || "");
-    if (story && story.published !== true && text.trim() && lastChapterIn(text) < NOVEL_LENGTH_CHAPTERS) {
-      return { run_id, wait_ms: 1500, story_id: Number(story.id), chapters: Math.min(MAX_CHAPTERS, NOVEL_LENGTH_CHAPTERS - lastChapterIn(text)) };
-    }
+    if (!story || story.published === true || !text.trim()) continue;
+    const left = NOVEL_LENGTH_CHAPTERS - lastChapterIn(text);
+    return left > 0
+      ? { run_id, wait_ms: 1500, story_id: Number(story.id), chapters: Math.min(MAX_CHAPTERS, left) }
+      : { run_id, wait_ms: 1500, story_id: Number(story.id), chapters: DEFAULT_CHAPTERS, finish: true };
   }
   // A new book starts with three, so a weak opening is seen before seven more chapters stand on it.
   return { run_id, wait_ms: 1500, new_book: true, chapters: DEFAULT_CHAPTERS };
