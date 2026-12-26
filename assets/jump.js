@@ -3,16 +3,18 @@
 // The words on the Writing and Bot Writing pages scroll inside their own box, so there the arrows move the box. Everywhere else they move the page.
 {
 const box=()=>$('write').classList.contains('active')?$('storyBody'):$('bots').classList.contains('active')?$('bpBody'):document.documentElement;
+// The Bot Wheel sits above the chapter, so on that page the arrows move the page as well as the words.
+const boxes=()=>$('bots').classList.contains('active')?[$('bpBody'),$('bots')]:[box()];
 const jumps=$('hdJump'),up=$('jumpTop'),down=$('jumpEnd');
 let waiting=0;
 function sync(){
- waiting=0;const b=box(),room=b.scrollHeight-b.clientHeight,at=b.scrollTop;
- up.setAttribute('aria-disabled',String(at<8));down.setAttribute('aria-disabled',String(at>room-8));
+ waiting=0;const all=boxes();
+ up.setAttribute('aria-disabled',String(all.every(b=>b.scrollTop<8)));down.setAttribute('aria-disabled',String(all.every(b=>b.scrollTop>b.scrollHeight-b.clientHeight-8)));
  document.body.classList.toggle('scrolled',scrollY>8);
 }
 const later=()=>{waiting||=setTimeout(sync,60)};
 function jump(end){
- const b=box();b.scrollTop=end?b.scrollHeight:0;
+ const b=box();for(const each of boxes())each.scrollTop=end?each.scrollHeight:0;
  if(b!==document.documentElement)window.scrollTo(0,0); // keep the whole page box in view
  sync();
 }

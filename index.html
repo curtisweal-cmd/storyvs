@@ -290,7 +290,7 @@ h1,h2,h3,h4{font-weight:600}
 <link rel="stylesheet" href="./assets/desktop.css?v=4">
 <link rel="stylesheet" href="./assets/tablet.css?v=2">
 <link rel="stylesheet" href="./assets/live-writing.css?v=1">
-<link rel="stylesheet" href="./assets/bots-look.css?v=3">
+<link rel="stylesheet" href="./assets/bots-look.css?v=4">
 <link rel="stylesheet" href="./assets/parchment.css?v=2">
 <link rel="stylesheet" href="./assets/writer-desk.css?v=1">
 <link rel="stylesheet" href="./assets/library.css?v=2">
@@ -447,7 +447,7 @@ h1,h2,h3,h4{font-weight:600}
 
 <section id="bots" class="page"><h2 class="ws-sr">Bot Writing</h2>
 <div class="strip"><img id="bpArt" alt="" width="50" height="50"><div class="strip-s"><small>Bot story</small><input id="bpTitle" aria-label="Bot story" readonly tabindex="-1"><em id="bpAbout"></em></div><button type="button" class="strip-c" aria-haspopup="dialog" aria-label="Choose a bot chapter" onclick="botPage.list()"><b id="bpNumber">0</b><em id="bpNumberWord">chapters</em></button><div class="strip-w" data-ic="feather"><span><b id="bpWords">0</b> words</span></div></div>
-<div class="ws-page"><div class="pg-t"><span id="bpPageName"></span></div><textarea class="field" id="bpBody" aria-label="The bot's chapter" readonly></textarea></div>
+<div class="ws-page" id="bpPage"><div class="pg-t"><span id="bpPageName"></span></div><textarea class="field" id="bpBody" aria-label="The bot's chapter" readonly></textarea></div>
 <div class="ws-status"><div class="save-status" id="bpStatus" role="status"></div></div>
 <div class="dock" id="bpDock"><div class="fmt" role="toolbar" aria-label="Chapters"><button type="button" id="bpPrev" aria-label="Previous chapter"><svg class="ic l" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" id="bpBooks">Books</button><button type="button" id="bpEdit">Edit</button><button type="button" id="bpTurnDown">Turn down</button><button type="button" id="bpNext" aria-label="Next chapter"><svg class="ic l" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
 <div class="ai-row"><button type="button" class="ai-play" id="bpPlay" data-ic="play">Read aloud</button><button type="button" id="bpApprove"><svg class="ic l" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.500l5.500 5.500L20 6.500"/></svg>Approve</button><button type="button" id="bpWrite" data-ic="pencil" aria-label="Have a bot write">Write</button><button type="button" id="bpAssistant" aria-label="Storyvs Assistant"><svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 3l1.900 5.600L17.500 10.500l-5.600 1.900L10 18l-1.900-5.600L2.500 10.500l5.600-1.900zM18.500 13.500l1 2.500 2.500 1-2.500 1-1 2.500-1-2.500-2.500-1 2.500-1z"/></svg>Assistant</button><button type="button" id="bpOptions" aria-label="Bot options"><svg class="ic l" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5"/></svg>Options</button></div></div>
@@ -2743,12 +2743,12 @@ function addSimpleAutosaveStatus(){
 <script src="./assets/recovery.js?v=4"></script>
 <script src="./assets/covers.js?v=3"></script>
 <script src="./assets/bot-approvals.js?v=15"></script>
-<script src="./assets/bot-wheel.js?v=12"></script>
+<script src="./assets/bot-wheel.js?v=13"></script>
 <script src="./assets/bot-actions.js?v=2"></script>
-<script src="./assets/bot-page.js?v=2"></script>
+<script src="./assets/bot-page.js?v=3"></script>
 <script src="./assets/hub.js?v=2"></script>
 <script src="./assets/swipe.js?v=8"></script>
-<script src="./assets/jump.js?v=5"></script>
+<script src="./assets/jump.js?v=6"></script>
 <script src="./assets/text-guard.js?v=1"></script>
 <script src="./assets/game.js?v=3"></script>
 <script src="./assets/desktop.js?v=1"></script>

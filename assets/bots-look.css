@@ -21,11 +21,11 @@ html body:has(#bots.active) #botWheelPanel .field:focus{border-color:#5a1cc0!imp
 /* A choice is cream, the picked one is violet, as on the log in page */
 #botWheelPanel :is(.bw-seg button,.bw-chip){background:#fff4dc;border:2px solid var(--rim);color:var(--ink)}
 #botWheelPanel :is(.bw-seg button.on,.bw-chip.on){background:#4a16a8;border-color:#2c0a6b;color:#fff}
-#botWheelPanel .bw-node{background:linear-gradient(180deg,#2a2029,#120d14);border:2px solid #c79a3a;color:#fff}
-#botWheelPanel .bw-node :is(b,span){color:#fff}#botWheelPanel .bw-node .ic{color:#f5b52c}
-#botWheelPanel .bw-node.on{background:linear-gradient(180deg,#7c3be6,#4a16a8);border-color:#ffe07a;box-shadow:0 0 0 3px #4a16a855}
-#botWheelPanel .bw-center{border:3px solid #7a4200;box-shadow:0 4px 0 #7a4200}
-#botWheelPanel .bw-center:disabled{opacity:1;background:#cdb58b;border-color:#a58a5c;box-shadow:none}#botWheelPanel .bw-center:disabled :is(b,span){color:#57432a}
+:is(#botWheelPanel,#botWheelTop) .bw-node{background:linear-gradient(180deg,#2a2029,#120d14);border:2px solid #c79a3a;color:#fff}
+:is(#botWheelPanel,#botWheelTop) .bw-node :is(b,span){color:#fff}:is(#botWheelPanel,#botWheelTop) .bw-node .ic{color:#f5b52c}
+:is(#botWheelPanel,#botWheelTop) .bw-node.on{background:linear-gradient(180deg,#7c3be6,#4a16a8);border-color:#ffe07a;box-shadow:0 0 0 3px #4a16a855}
+:is(#botWheelPanel,#botWheelTop) .bw-center{border:3px solid #7a4200;box-shadow:0 4px 0 #7a4200}
+:is(#botWheelPanel,#botWheelTop) .bw-center:disabled{opacity:1;background:#cdb58b;border-color:#a58a5c;box-shadow:none}:is(#botWheelPanel,#botWheelTop) .bw-center:disabled :is(b,span){color:#57432a}
 #botWheelPanel :is(.bw-box,.bw-summary){background:#fff6e2;border:2px solid #c79a3a}
 #botWheelPanel :is(.bw-box,.bw-summary) h4{color:#4a1f6e}
 
@@ -64,3 +64,13 @@ html body #bots #bpDock #bpApprove:not(.off) .ic{color:#2b1404!important}
 html body:has(#bots.active),html body:has(#bots.active) .app{background:#060606!important}
 #bpBody{font-family:'SV Book',Georgia,'Times New Roman',serif!important}
 .story-menu .ch-list li.bp-book{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:14px 0 6px;border-bottom:2px solid #c79a3a;color:var(--title-ink,#3b1466)}
+/* The Bot Wheel at the top of the page. The chapter keeps its full size below it, and the bottom buttons stay in reach. */
+#botWheelTop{flex:none;margin:0 6px 8px;padding:8px 8px 2px;border:2px solid #c79a3a;border-radius:12px;background:#ecd5ad url(./ui/paper.webp) center/120% 120%;text-align:center}
+#botWheelTop h3{margin:0;font:700 21px/1.2 var(--title);color:#3b1466}
+#botWheelTop .bw-wheel{margin:0 auto}
+body:is(.ws-kb,.ws-ask,.ws-focus) #botWheelTop{display:none}
+body:not(.ws-kb,.ws-ask,.ws-focus) #bots.active:has(#botWheelTop){overflow:hidden auto}
+body:not(.ws-kb,.ws-ask,.ws-focus) #bots.active:has(#botWheelTop) #bpPage{flex:1 0 auto;min-height:calc(100% - 190px)}
+body:not(.ws-kb,.ws-ask,.ws-focus) #bots.active:has(#botWheelTop) #bpDock{position:sticky;bottom:0;z-index:2;background:#060606}
+/* While the wheel shows, a swipe moves the page. The chapter's own words scroll once the wheel is out of the way. */
+#bots.wheel-seen #bpBody{overflow-y:hidden}
