@@ -190,7 +190,7 @@ body:not(.ws-focus) #wsFocus{display:none}body.ws-focus #wsStatus{display:flex;m
 /* The formatting bar sits above the assistant's bar, as Curt asked: page, formatting, Play, bottom bar */
 .dock .fmt{margin:0 0 5px}
 /* Sideways moves belong to the app's own swiping, not to the browser's back and forward. Rows that scroll sideways still do. */
-html,body{overscroll-behavior-x:none}main,:is(#storyBody,#bpBody){touch-action:pan-y pinch-zoom}
+html,body{overscroll-behavior-x:none}main,:is(#storyBody,#bpBody){touch-action:var(--pan,pan-y pinch-zoom)}
 
 /* Sharper look, on every page but Writing, which keeps its own colors.
    Panels are a clear blue-violet with a gold edge, so they stand apart from the picture or the dark page behind them.

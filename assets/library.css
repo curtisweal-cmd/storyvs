@@ -1,0 +1,17 @@
+/* The Library's four doors and its shelves, and the Admin page button. */
+html body .lib-tabs{gap:9px}
+html body .lib-tabs button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;min-height:92px;padding:8px 2px 7px;overflow:hidden;border:2px solid #c79a3a;border-radius:13px;background:linear-gradient(180deg,#0000 10%,#0b0610d9 62%,#0b0610),var(--door) center/cover!important;box-shadow:inset 0 0 0 2px #0a0508,0 3px 0 #000;color:#ffe9a8;font:700 15px/1.1 var(--fancy,Georgia,serif);text-shadow:0 1px 3px #000}
+.lib-tabs [data-lib=all]{--door:url(./ui/map-library.webp)}.lib-tabs [data-lib=mine]{--door:url(./ui/map-write.webp)}.lib-tabs [data-lib=others]{--door:url(./ui/map-collab.webp)}.lib-tabs [data-lib=classics]{--door:url(./ui/castle.webp)}
+html body .lib-tabs button .ic{width:24px;height:24px;color:#ffcf5a;filter:drop-shadow(0 1px 3px #000)}
+.lib-tabs button::after{content:attr(data-n);position:absolute;top:5px;right:5px;min-width:22px;padding:2px 5px;border:1px solid #c79a3a;border-radius:9px;background:#0b0610e6;color:#fff;font:700 13px/1.2 'SV Sans',system-ui,sans-serif;text-align:center}
+html body .lib-tabs button[aria-pressed=true]{border-color:#fff0b0;background:linear-gradient(180deg,#ffe07a,#f59a00)!important;box-shadow:inset 0 0 0 2px #fff6cf88,0 0 14px #f5b52c99;color:#2b1404;text-shadow:none}
+html body .lib-tabs button[aria-pressed=true] .ic{color:#2b1404;filter:none}
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) #stories .lib-shelf{padding:14px 16px;text-align:center}
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) #stories .lib-shelf h3{display:flex;align-items:center;justify-content:center;gap:12px;font-size:23px}
+#stories .lib-shelf h3::before,#stories .lib-shelf h3::after{content:"";flex:0 1 74px;height:11px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 74 11' preserveAspectRatio='xMaxYMid slice'%3E%3Cpath d='M0 5.500L58 4v3z' fill='%239a6a1c'/%3E%3Cpath d='M58 5.500L65 1l7 4.500-7 4.500z' fill='%239a6a1c'/%3E%3C/svg%3E") right center/auto 100% no-repeat}
+#stories .lib-shelf h3::after{transform:scaleX(-1)}
+
+/* Admin page: gold with black letters */
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) :is(#adminBtn,.side .set #sideAdmin){min-height:58px;border:2px solid #fff0b0!important;border-radius:12px;background:linear-gradient(180deg,#ffe07a,#f5b52c 55%,#e08a10)!important;box-shadow:0 0 16px #f5b52c88,0 3px 0 #5a3500!important;color:#120a02!important;font-size:18px;font-weight:800}
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) :is(#adminBtn,.side .set #sideAdmin) .ic{color:#120a02!important}
+html body #ownerRow:has(#adminBtn[style*="block"]){border:0!important;background:none!important;box-shadow:none!important;padding:0}
