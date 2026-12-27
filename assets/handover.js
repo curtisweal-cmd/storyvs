@@ -1,0 +1,181 @@
+/* Writing School, Character Forge, Party, Campaign board, Lore Codex, the two assistants and the admin-only story templates. */
+(function(){
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){window.showToast?.('Could not save on this device.')}};
+const toast=m=>window.showToast?.(m);
+// isAdmin and sb are top-level let/const in index.html, so they are not window properties.
+const admin=()=>typeof isAdmin!=='undefined'&&isAdmin===true;
+const client=()=>typeof sb!=='undefined'?sb:null;
+
+/* ---------- Writing School ---------- */
+const LESSONS=[
+ {id:'show',t:"Show, don't tell",b:'Let the reader see it. Instead of "She was angry", write what her hands did.',tip:'Pick one feeling in your passage and replace its name with an action or a detail.'},
+ {id:'pov',t:'Point of view',b:'Decide whose eyes the reader borrows, and stay there until a clear break.',tip:'Read one scene and check that every thought belongs to the same person.'},
+ {id:'dialogue',t:'Dialogue that moves',b:'Each line should want something, reveal something, or push the scene on.',tip:'Cut any line of dialogue that only says hello.'},
+ {id:'pacing',t:'Pacing and hooks',b:'Slow down for moments that matter, and end chapters on a question.',tip:'End your chapter one beat earlier, on the open question.'}
+];
+const lessonDone=()=>load('sv_lessons',[]);
+function renderSchool(){
+ const done=lessonDone(),pct=Math.round(done.length/LESSONS.length*100);
+ $('schoolBody').innerHTML='<div class="hv-prog"><span class="pill">'+done.length+' of '+LESSONS.length+' lessons</span><div class="hv-bar"><i style="width:'+pct+'%"></i></div></div>'+
+ LESSONS.map(l=>'<article class="hv-card"><h3>'+esc(l.t)+'</h3><p>'+esc(l.b)+'</p><p class="small">Try it now: '+esc(l.tip)+'</p><button type="button" class="btn '+(done.includes(l.id)?'secondary':'')+'" data-lesson="'+l.id+'">'+(done.includes(l.id)?'Done ✓ (undo)':'Mark as done')+'</button></article>').join('');
+ $('schoolBody').querySelectorAll('[data-lesson]').forEach(b=>b.onclick=()=>{let d=lessonDone();const id=b.dataset.lesson;d=d.includes(id)?d.filter(x=>x!==id):[...d,id];save('sv_lessons',d);renderSchool()});
+}
+
+/* ---------- Character Forge and Party ---------- */
+const STATS=['Might','Agility','Wits','Will','Charm'];
+const party=()=>load('sv_party',[]);
+let forgeStats=null;
+function rollStats(){forgeStats=STATS.map(()=>1+Math.floor(Math.random()*20));renderForge()}
+function renderForge(){
+ const s=forgeStats||STATS.map(()=>0);
+ $('forgeStats').innerHTML=STATS.map((n,i)=>'<div class="hv-stat"><b>'+(s[i]||'–')+'</b><span>'+n+'</span></div>').join('');
+}
+function addCharacter(){
+ const name=$('forgeName').value.trim();if(!name){toast('Give your character a name.');return}
+ const list=party();
+ list.push({id:Date.now(),name,race:$('forgeRace').value.trim(),cls:$('forgeClass').value.trim(),bg:$('forgeBg').value.trim(),stats:forgeStats||STATS.map(()=>0)});
+ save('sv_party',list);forgeStats=null;['forgeName','forgeRace','forgeClass','forgeBg'].forEach(i=>$(i).value='');renderForge();toast('Added to your party.');window.go('party');
+}
+function renderParty(){
+ const list=party();
+ $('partyList').innerHTML=list.length?list.map(c=>'<article class="hv-card"><h3>'+esc(c.name)+'</h3><p class="small">'+esc([c.race,c.cls].filter(Boolean).join(' · ')||'No race or class yet')+'</p>'+(c.bg?'<p>'+esc(c.bg)+'</p>':'')+'<div class="hv-stats">'+STATS.map((n,i)=>'<div class="hv-stat"><b>'+(c.stats[i]||'–')+'</b><span>'+n+'</span></div>').join('')+'</div><button type="button" class="btn ghost" data-rm="'+c.id+'">Remove</button></article>').join(''):'<div class="empty">No one at the table yet.</div>';
+ $('partyList').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{save('sv_party',party().filter(c=>String(c.id)!==b.dataset.rm));renderParty()});
+}
+
+/* ---------- Campaign board ---------- */
+const campaign=()=>load('sv_campaign',{chapters:[{t:'Chapter 1',tasks:[]}]});
+let chap=0;
+function renderCampaign(){
+ const c=campaign();if(chap>=c.chapters.length)chap=0;
+ const all=c.chapters.flatMap(x=>x.tasks),pct=all.length?Math.round(all.filter(t=>t.done).length/all.length*100):0;
+ const ch=c.chapters[chap];
+ $('campaignBody').innerHTML='<div class="hv-chips">'+c.chapters.map((x,i)=>'<button type="button" class="pill'+(i===chap?' on':'')+'" data-ch="'+i+'">'+esc(x.t)+'</button>').join('')+'<button type="button" class="pill" id="cmpAddCh">＋ Chapter</button></div>'+
+ '<div class="hv-prog"><span class="pill">'+pct+'% done</span><div class="hv-bar"><i style="width:'+pct+'%"></i></div></div>'+
+ '<div>'+(ch.tasks.length?ch.tasks.map((t,i)=>'<label class="hv-task"><input type="checkbox" data-t="'+i+'"'+(t.done?' checked':'')+'> <span>'+esc(t.text)+'</span></label>').join(''):'<div class="empty">No tasks in this chapter.</div>')+'</div>'+
+ '<input class="field" id="cmpTask" maxlength="200" placeholder="Add a task…"><button type="button" class="btn" id="cmpAddTask">Add task</button>';
+ $('campaignBody').querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{chap=+b.dataset.ch;renderCampaign()});
+ $('campaignBody').querySelectorAll('[data-t]').forEach(b=>b.onchange=()=>{const d=campaign();d.chapters[chap].tasks[+b.dataset.t].done=b.checked;save('sv_campaign',d);renderCampaign()});
+ $('cmpAddCh').onclick=()=>{const d=campaign();d.chapters.push({t:'Chapter '+(d.chapters.length+1),tasks:[]});save('sv_campaign',d);chap=d.chapters.length-1;renderCampaign()};
+ $('cmpAddTask').onclick=()=>{const v=$('cmpTask').value.trim();if(!v)return;const d=campaign();d.chapters[chap].tasks.push({text:v,done:false});save('sv_campaign',d);renderCampaign()};
+}
+
+/* ---------- Lore Codex ---------- */
+const LORE=[
+ ['The Gilded Keep','Places','The last dry cliff, now the capital. Gold outside, salt rot underneath. The Nine Houses rule from it; none will say which one brokered the bargain.','Founded: year 112 of the Salt','Ruled by: the Nine Houses'],
+ ['The Salt Marshes','Places','The drowned lowlands. At low tide the rooftops show.','Founded: the drowning','Ruled by: nobody'],
+ ['The Lantern Roads','Places','Causeways between drowned towns, lit by lanterns nobody remembers lighting. Safe if you keep moving and never step off the stones.','Founded: before the bargain','Ruled by: the lantern-keepers'],
+ ['The Nine Houses','People','The ruling families, each holding a different version of what was traded.','Founded: year 1 of the Salt','Ruled by: the Compact'],
+ ['Wandering Wolves','People','Houses that lost their cliff. Not literal wolves. An insult and a compliment at once.','Founded: scattered','Ruled by: the road'],
+ ['The Patient','Creatures','What waits in the water beside the Lantern Roads is only ever called the Patient.','Named: never','Counted: unknown'],
+ ['Ember Magic','Magic','The only magic that works near the sea. The practitioner burns something they will miss, a memory, a name, a year, and while the ember holds, they can do the impossible.','Cost: memory, name, years','Taught by: the Reader\'s Guild'],
+ ['The Old Compact','History','The bargain, written on something that is not paper. Each generation a reader goes down and returns with one more clause.','Written: on no paper','Read by: one a generation'],
+ ['The Blank','Places','Beyond the surveyed edge there is no ground and no sky, just a grey nothing.','Named: by the Guild','Counted: unmappable'],
+ ['The Signing Floor','Places','The Guild\'s hall, where new land becomes real.','Founded: year 1 of the Survey','Ruled by: the Guild'],
+ ['Sable Reach','Places','A trading town unmade when its page was struck from the master map. Nobody outside the Guild remembers it.','Founded: a trade, now unmade','Ruled by: nobody'],
+ ['The Cartographers\' Guild','People','Holds the map, and therefore holds reality. Signed land is solid; it has weather, roads and laws.','Founded: the first survey','Ruled by: the Master Map'],
+ ['Blank-touched','People','People who walked into the Blank and came back with something missing beyond memory. They see things not yet surveyed.','Named: the half-seen','Counted: unknown'],
+ ['Surveyor\'s Ink','Magic','Made from places, pressed and bottled. Ink from a great city draws grander terrain than one from a hedgerow.','Cost: a place you knew','Sold by: the ink-houses'],
+ ['The Debt','Magic','To draw something new, a cartographer gives up something already mapped. You buy a mile of new coast by surrendering a mile you knew.','Cost: one mile for one mile','Recorded in: the ledger-stone'],
+ ['The Predrawn Page','History','A place drawn before it was discovered. Either the map predicts, or someone is selling the future.','Written: before the survey','Read by: one apprentice']
+];
+let loreAt=0,loreCat='All';
+function renderLore(){
+ const cats=['All',...new Set(LORE.map(e=>e[1]))];
+ const shown=LORE.map((e,i)=>[e,i]).filter(([e])=>loreCat==='All'||e[1]===loreCat);
+ if(!shown.some(([,i])=>i===loreAt))loreAt=shown[0][1];
+ const e=LORE[loreAt];
+ $('loreBody').innerHTML='<div class="hv-chips">'+cats.map(c=>'<button type="button" class="pill'+(c===loreCat?' on':'')+'" data-cat="'+esc(c)+'">'+esc(c)+'</button>').join('')+'</div>'+
+ '<div class="hv-chips">'+shown.map(([x,i])=>'<button type="button" class="pill'+(i===loreAt?' on':'')+'" data-e="'+i+'">'+esc(x[0])+'</button>').join('')+'</div>'+
+ '<article class="hv-parch"><h3>'+esc(e[0])+'</h3><p class="small">'+esc(e[1])+'</p><p>'+esc(e[2])+'</p><p><b>'+esc(e[3])+'</b></p><p><b>'+esc(e[4])+'</b></p></article>';
+ $('loreBody').querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{loreCat=b.dataset.cat;renderLore()});
+ $('loreBody').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{loreAt=+b.dataset.e;renderLore()});
+}
+
+/* ---------- Assistants: the owl for everyone, the bear for admins only ---------- */
+const OWL=[["Show, don't tell","Swap one named feeling in this passage for something the reader can see."],["Cut the filler","Look for 'just', 'very' and 'really'. Most can go."],["End on a question","Stop the chapter one beat early, on the open question."]];
+function assistant(kind){
+ const key='sv_assistant_'+kind,on=localStorage.getItem(key)!=='0';
+ const el=document.createElement('aside');el.className='hv-assist '+kind;el.id=kind==='owl'?'coachOwl':'botKeeper';
+ el.innerHTML='<button type="button" class="hv-disc" aria-label="'+(kind==='owl'?'Writing Coach':'Bot Keeper')+'">'+(kind==='owl'?'🦉':'🐻')+'</button><label class="hv-tog"><input type="checkbox"'+(on?' checked':'')+'> <span>'+(kind==='owl'?'Coach':'Keeper')+'</span></label><div class="hv-bubble" hidden></div>';
+ const bubble=el.querySelector('.hv-bubble'),cb=el.querySelector('input');let n=0;
+ const sync=()=>{bubble.hidden=true;el.classList.toggle('off',!cb.checked);localStorage.setItem(key,cb.checked?'1':'0')};
+ cb.onchange=sync;sync();
+ el.querySelector('.hv-disc').onclick=()=>{if(!cb.checked)return;
+  if(kind==='owl'){const t=OWL[n++%OWL.length];bubble.innerHTML='<b>'+esc(t[0])+'</b><br>'+esc(t[1])}
+  else{bubble.innerHTML='<b>Bot Keeper</b><br>Open Bot Writing to see which bots wrote, what is held for approval and what budget remains.'}
+  bubble.hidden=!bubble.hidden};
+ document.body.appendChild(el);return el;
+}
+function placeAssistants(page){
+ const owl=$('coachOwl'),bear=$('botKeeper');
+ if(owl)owl.style.display=(page==='write'||page==='school')?'':'none';
+ if(bear)bear.style.display=(page==='bots'&&admin())?'':'none';
+}
+
+/* ---------- Admin-only story templates ---------- */
+let templates=[],tplAt=0;
+async function loadTemplates(){
+ if(!admin()||!client()){$('templatesBody').innerHTML='';return}
+ const {data,error}=await client().rpc('admin_list_story_templates');
+ if(error){$('templatesBody').innerHTML='<div class="empty">Could not load templates.</div>';return}
+ templates=data||[];tplAt=0;renderTemplates();
+}
+function renderTemplates(){
+ if(!templates.length){$('templatesBody').innerHTML='<div class="empty">No templates.</div>';return}
+ const t=templates[tplAt];
+ $('templatesBody').innerHTML='<div class="toolbar"><button type="button" class="btn secondary" id="tplNext">Next template ↻</button><span class="small">'+(tplAt+1)+' of '+templates.length+'</span></div>'+
+ '<article class="hv-card"><h3>'+esc(t.title)+'</h3><p class="small">'+esc(t.subtitle)+' · '+esc(t.genre)+'</p>'+
+ '<ol>'+t.arcs.map(a=>'<li><b>'+esc(a.title)+'</b>'+(a.hours?' ('+esc(a.hours)+' h)':'')+'<br><span class="small">'+esc(a.what)+'</span></li>').join('')+'</ol>'+
+ '<h4>Must stay consistent</h4><ul>'+t.world_rules.map(r=>'<li class="small">'+esc(r)+'</li>').join('')+'</ul>'+
+ '<button type="button" class="btn" id="tplSeed">Start a story from this</button></article>';
+ $('tplNext').onclick=()=>{tplAt=(tplAt+1)%templates.length;renderTemplates()};
+ $('tplSeed').onclick=async()=>{
+  const b=$('tplSeed');b.disabled=true;
+  const {error}=await client().rpc('admin_seed_story_from_template',{p_template_id:t.id});
+  b.disabled=false;
+  if(error){toast('Could not start the story: '+error.message);return}
+  toast('Private story created from the template.');await window.refreshLibrary?.();window.go('stories');
+ };
+}
+
+/* ---------- Pages, menu and navigation ---------- */
+function mount(){
+ const main=document.querySelector('main');if(!main||$('school'))return;
+ const sec=(id,title,inner)=>'<section id="'+id+'" class="page hv-page"><div class="section-head"><h2>'+title+'</h2><button type="button" class="btn ghost" onclick="go(\'home\')">← Home</button></div>'+inner+'</section>';
+ main.insertAdjacentHTML('beforeend',
+  sec('school','Writing School','<div id="schoolBody"></div>')+
+  sec('forge','Character Forge','<label for="forgeName">Name</label><input class="field" id="forgeName" maxlength="60"><label for="forgeRace">Race</label><input class="field" id="forgeRace" maxlength="60"><label for="forgeClass">Class</label><input class="field" id="forgeClass" maxlength="60"><label for="forgeBg">Background</label><textarea class="field" id="forgeBg" maxlength="500"></textarea><div class="hv-stats" id="forgeStats"></div><div class="toolbar"><button type="button" class="btn secondary" id="forgeRoll">🎲 Roll stats</button><button type="button" class="btn" id="forgeAdd">Add to party</button></div>')+
+  sec('party','The Party','<div id="partyList"></div><div class="toolbar"><button type="button" class="btn" onclick="go(\'forge\')">Add a member</button><button type="button" class="btn secondary" onclick="go(\'campaign\')">Campaign board</button></div>')+
+  sec('campaign','Campaign board','<div id="campaignBody"></div>')+
+  sec('lore','Lore Codex','<div id="loreBody"></div>')+
+  sec('templates','Story templates','<p class="small">Owner only. A story started from a template is a private copy and is not linked back.</p><div id="templatesBody"></div>'));
+ $('forgeRoll').onclick=rollStats;$('forgeAdd').onclick=addCharacter;
+ const places=document.querySelector('#sideMenu .set.places');
+ if(places){const add=(ic,id,label,extra)=>places.insertAdjacentHTML('beforeend','<button type="button" data-ic="'+ic+'" '+(extra||'')+' onclick="go(\''+id+'\')">'+label+'</button>');
+  add('open','school','Writing School');add('people','forge','Character Forge');add('people','party','The Party');add('open','campaign','Campaign board');add('open','lore','Lore Codex');add('shield','templates','Story templates','id="sideTemplates" hidden')}
+ assistant('owl');assistant('bear');
+}
+function wrapGo(){
+ const orig=window.go;if(!orig||orig.hv)return;
+ const wrapped=function(page,fromBack){
+  if(page==='templates'&&!admin()){window.showToast?.('Admins only.');page='settings'}
+  const r=orig.call(this,page,fromBack);
+  if(page==='art')document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page==='art'));
+  placeAssistants(page);
+  if(page==='school')renderSchool();
+  if(page==='forge')renderForge();
+  if(page==='party')renderParty();
+  if(page==='campaign')renderCampaign();
+  if(page==='lore')renderLore();
+  if(page==='templates')loadTemplates();
+  const side=$('sideTemplates');if(side)side.hidden=!admin();
+  return r;
+ };
+ wrapped.hv=true;window.go=wrapped;
+}
+function init(){mount();wrapGo();placeAssistants(document.querySelector('.page.active')?.id)}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
