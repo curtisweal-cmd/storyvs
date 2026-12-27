@@ -31,3 +31,6 @@ html body:not(#zz):not(#zz) #settings .ac-hero h2,html body:not(#zz):not(#zz) #s
 /* Pictures inside the boxes: a thin gold frame, like the picture page */
 html body:not(#zz):not(#zz) :is(#home,#community,#settings,#stories,#art) :is(.hm-story,.hm-book,.mp,.jn2) img{border:2px solid var(--gl-gold)!important;border-radius:10px!important;box-shadow:none!important}
 @media(max-width:999px){html body:not(#zz) #home .hm-top{background:linear-gradient(180deg,#160e29d9 0,#160e2966 60px,#160e2900 120px,#160e2900 62%,#160e29),url(./art/hub-castle.webp) 50% 34%/cover no-repeat;border-bottom-color:var(--gl-gold)}}
+/* The log-in form sits on paper, so its boxes stay cream: dark text on a dark box could not be read */
+html body:not(#zz):not(#zz):not(#zz) #settings #acctOut input.field{background:#fffaf0!important}
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) #settings #confirmHelp{padding:16px!important}

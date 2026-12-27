@@ -295,7 +295,7 @@ h1,h2,h3,h4{font-weight:600}
 <link rel="stylesheet" href="./assets/writer-desk.css?v=1">
 <link rel="stylesheet" href="./assets/library.css?v=2">
 <link rel="stylesheet" href="./assets/colours.css?v=1">
-<link rel="stylesheet" href="./assets/gallery.css?v=1">
+<link rel="stylesheet" href="./assets/gallery.css?v=2">
 <link rel="stylesheet" href="./assets/bot-book.css?v=2">
 </head>
 <body>
@@ -1651,7 +1651,7 @@ function renderAcct(){let on=!!sb;
  $('notConnected').style.display=on?'none':'block';
  $('acctOut').style.display=on&&!me&&authChecked?'block':'none';$('acctPending').style.display=on&&!me&&!authChecked?'block':'none';$('acctIn').style.display=on&&me?'block':'none';$('newPassBox').style.display=on&&me&&needsNewPassword?'block':'none';
  if(me){$('acctWho').textContent=me.email||myName();loadWallet();loadPacks();loadMembership();loadCreatorEarnings();checkAdmin()}else{$('creditHistory').open=false;$('creditHistoryList').innerHTML='';loadCreatorEarnings();isAdmin=false;$('adminBtn').style.display='none';if($('botApprovalsBox'))$('botApprovalsBox').style.display='none';if($('botApprovalList'))$('botApprovalList').innerHTML='';if($('botApprovalCount'))$('botApprovalCount').textContent=''}
- $('coinCount').textContent=me?(lastCreditsFor(me.id)??'…')+' coins':authChecked||!on?'Log in':'…';setSaveLabel()}
+ $('coinCount').textContent=me?(lastCreditsFor(me.id)??'…')+' credits':authChecked||!on?'Log in':'…';setSaveLabel()}
 // Keep Storyvs's account UI synchronized with Supabase session changes.
 if(sb){
  sb.auth.onAuthStateChange((_event,session)=>{
@@ -1682,7 +1682,7 @@ async function restoreStoryVerseSession(){
 const PAYMENTS_OPEN=false,PAY_LATER='Payments open on launch day.';
 let packsLoaded=false,payOn=false;
 let lastCredits=null;
-function setCredits(n){if(n===null||n===undefined)return;lastCredits={user:me?.id,n};$('creditCount').textContent=n;$('coinCount').textContent=String(n)+' coins'}
+function setCredits(n){if(n===null||n===undefined)return;lastCredits={user:me?.id,n};$('creditCount').textContent=n;$('coinCount').textContent=String(n)+' credits'}
 let walletAt=0,membershipActive=false;
 async function loadMembership(){
  if(!sb||!me){membershipActive=false;return}
