@@ -290,12 +290,12 @@
     }
   },
   "bot_production": {
-    "target_words": 2800,
-    "accept_min": 2200,
-    "accept_max": 3000,
+    "target_words": 3500,
+    "accept_min": 3000,
+    "accept_max": 4000,
     "max_rewrite_attempts": 3,
     "on_short": "rewrite_then_warn",
     "on_long": "warn",
-    "source": "spec: master handover s6 (writer target 2,200-5,000; old 2,000 target and 1,800-2,600 range not to be used) and s8 (repair attempts raised from one to three by the owner on 25 Dec 2026; the checker reports length and never pads or truncates). accept_max 3,000 was set by the owner on 26 Dec 2026 (\"3,000 words at most\"; it was 5,000). target_words 2,800 keeps the writers under it (it was 4,000 for one day, and 2,600 before that). Any target from 2,200 to 3,000 is allowed."
+    "source": "spec: master handover s6 (writer target 2,200-5,000; old 2,000 target and 1,800-2,600 range not to be used) and s8 (repair attempts raised from one to three by the owner on 25 Dec 2026; the checker reports length and never pads or truncates). accept_min 3,000, target_words 3,500 and accept_max 4,000 were set by the owner on 27 Dec 2026 (\"at least 3,000\"); before that 3,000 was the most. Any target from 3,000 to 4,000 is allowed."
   }
 }

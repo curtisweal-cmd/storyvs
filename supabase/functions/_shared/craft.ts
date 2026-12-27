@@ -3,7 +3,8 @@
 // The 20 core rules say what must be true of a story. This file says how to get there on the page. It was
 // written from faults found in real bot chapters: scenes summed up instead of played out, a comparison in
 // every other sentence, feelings explained after they were shown, everyone speaking in the same voice, and
-// a "moment of change" speech at the end of every scene.
+// a "moment of change" speech at the end of every scene. It holds no sample scene: a ferry in one turned up
+// in two books, and the owner wants the bots to draw only on plot, format, continuity and quality (27 December 2026).
 
 /** The mark, out of 100, that a chapter has to reach. The owner asked for 9 out of 10. */
 export const CHAPTER_TARGET = 90;
@@ -28,31 +29,7 @@ SENTENCES
 - Leave out stock phrases: a breath they didn't know they were holding, a heart hammering against ribs, eyes that flicker, voices barely above a whisper, silence that is deafening, a shiver down the spine, air thick with anything, something shifting between them.
 - Keep the facts straight: who is in the room, what they hold, where they are hurt, what time it is, who knows which secret.
 
-THE SOUND TO AIM FOR. This is from a different book. Learn from how it works, and never reuse its people, objects, jokes or lines:
-<example>
-The ferry had gone. Nell stood on the slip with two suitcases and a cake tin, and Mr Pugh stood beside her holding the rope he had not thrown in time.
-
-"There's the four o'clock," he said.
-
-"It's Sunday."
-
-"There's that, too."
-
-She opened the tin. Most of the icing had stuck to the lid. She broke off a corner anyway and gave it to him, because he had carried the heavier case down from the road and had not mentioned his knee, which everybody in Port Averil knew about.
-
-"Could your nephew take me over?"
-
-"Could." Mr Pugh ate the cake slowly. "He'd want to know what's in the small case. He's like that. Took a fellow across in March and asked him all the way about his hat."
-
-"Books," said Nell.
-
-"Heavy, for books."
-
-The small case ticked. Neither of them looked at it.
-
-"I'll tell him books," Mr Pugh said, and he picked the case up again, further from his body than before.
-</example>
-Why it works: ordinary things carry the danger, people say less than they mean, the joke and the worry sit in the same line, and nobody's heart, breath or eyes are described.`;
+THE SOUND TO AIM FOR: ordinary things carry the danger, people say less than they mean, the joke and the worry sit in the same line, and nobody's heart, breath or eyes are described. Every person, place, object and joke comes from this book's own plan and the chapters before it.`;
 
 export const PLAN_GUIDE = `Make the plan easy to turn into scenes:
 - Give each chapter three to five beats, no more. Each beat is something that happens on the page: who wants what, who or what stops them, and what is different afterwards. No themes or summaries.

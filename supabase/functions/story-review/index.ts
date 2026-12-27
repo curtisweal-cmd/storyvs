@@ -141,6 +141,7 @@ Deno.serve(async (req) => {
         {
           system,
           prompt,
+          forTest: body.for_test === true,
           // Notes on a long batch need more room, or the reply is cut off and cannot be read.
           maxTokens: kind === "plan" ? 2500 : String(body.batch_text || "").length > 90000 ? 6000 : 3500,
           temperature: 0.4,
