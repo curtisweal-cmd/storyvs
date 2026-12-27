@@ -1544,6 +1544,7 @@ function showConfirmHelp(message,resend=true){
 }
 function hideConfirmHelp(){if($('confirmHelp'))$('confirmHelp').style.display='none'}
 function confirmationRedirectUrl(){return new URL('./',window.location.href).href}
+const TOO_MANY_EMAILS='No email was sent, because too many went out in the last hour. If you already have one from us, open the newest and tap its link. If not, try again in an hour.';
 async function resendSignupConfirmation(){
  if(!sb){showToast('Supabase is not connected.');return}
  const email=$('acctEmail').value.trim(),btn=$('resendConfirmBtn');
@@ -1554,7 +1555,7 @@ async function resendSignupConfirmation(){
   if(error)throw error;
   showConfirmHelp('A new confirmation email was requested. Check the inbox and spam folder for '+email+'. Open the newest message and tap Confirm Email.');
   showToast('Confirmation email requested.');
- }catch(e){showToast(e.message||'Could not resend the confirmation email.')}
+ }catch(e){e?.status===429?showConfirmHelp(TOO_MANY_EMAILS,false):showToast(e.message||'Could not resend the confirmation email.')}
  finally{btn.disabled=false;btn.textContent='Resend confirmation email'}
 }
 async function sendPasswordReset(){
@@ -1565,8 +1566,8 @@ async function sendPasswordReset(){
  try{
   const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:confirmationRedirectUrl()});
   if(error)throw error;
-  showConfirmHelp('If '+email+' has an account, a password email is on its way. Check the inbox and spam folder, then tap the link in the newest message.',false);
- }catch(e){showToast(e?.status===429?'Too many emails were sent. Please try again in an hour.':e?.message||'Could not send the password email.')}
+  showConfirmHelp('If '+email+' has an account, a password email is on its way. Check the inbox and spam folder, then tap the link in the newest message. Older links stop working.',false);
+ }catch(e){e?.status===429?showConfirmHelp(TOO_MANY_EMAILS,false):showToast(e?.message||'Could not send the password email.')}
  finally{btn.disabled=false;btn.textContent='Forgot password?'}
 }
 async function saveNewPassword(){
@@ -1585,7 +1586,7 @@ function openEmailLink(){
  else if(emailLink.get('error_code')){
   go('settings',true);
   // The log-in box appears once the page and the session are ready. Showing this sooner would leave it below the screen.
-  const tell=async()=>{try{await sb?.auth.getSession()}catch(e){}setTimeout(()=>showConfirmHelp('That email link was already used or is too old. If you confirmed your account before, just log in above.',false),50)};
+  const tell=async()=>{try{await sb?.auth.getSession()}catch(e){}setTimeout(()=>showConfirmHelp('That email link is too old or was already used. Only the newest email works, so open the last one we sent you. If that fails, type your email above and tap Forgot password.',false),50)};
   if(document.readyState==='complete')tell();else window.addEventListener('load',tell,{once:true});
  }
 }
@@ -1602,6 +1603,12 @@ async function acctSubmit(){if(!sb){showToast('Supabase is not connected.');retu
    const result=await sb.auth.signUp({email,password,options:{data:{name},emailRedirectTo:confirmationRedirectUrl()}});
    if(result.error)throw result.error;
    data=result.data;
+   // Supabase gives no error for an email that already has an account. It sends back a user with no identities, and no email goes out.
+   if(!data.session&&data.user&&data.user.identities?.length===0){
+    acctTab('login');
+    showConfirmHelp(email+' already has an account, so no email was sent. Log in with your password above. If you forgot it, tap Forgot password.',false);
+    return
+   }
    if(name&&!$('displayName').value){$('displayName').value=name;store('sv_name',name)}
    if(!data.session){
     acctTab('login');
@@ -1627,8 +1634,9 @@ async function acctSubmit(){if(!sb){showToast('Supabase is not connected.');retu
    showConfirmHelp('This account still needs email confirmation. Check the inbox and spam folder, then tap Confirm Email. If the message is missing, resend it below.');
    showToast('Please confirm your email before logging in.');
   }else if(code==='invalid_credentials'||/invalid login credentials/i.test(message)){
-   showToast('Email or password did not match. If this is a new account, use Create account or resend its confirmation email.');
-  }else showToast(message||'Account request failed.');
+   showConfirmHelp('That email and password did not match. Check both, or tap Forgot password to get an email with a link to choose a new one.',false);
+  }else if(e?.status===429)showConfirmHelp(TOO_MANY_EMAILS,false);
+  else showToast(message||'Account request failed.');
  }finally{btn.disabled=false;btn.textContent=acctMode==='signup'?'Create account':'Log in'}}
 let loggingOut=false;
 async function logout(){
