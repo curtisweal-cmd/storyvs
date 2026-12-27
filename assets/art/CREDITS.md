@@ -34,3 +34,6 @@ hub-castle, hub-pines, hub-tree, lantern, mist-castle, night-keep, star-book, va
 vale-lake, violet-castle, and everything in assets/ui (castle-dusk and hub-dusk are recolored for the violet look).
 
 assets/art/blue holds blue copies of the fantasy pictures, used for the book covers in the Library.
+
+home-night, home-night-phone, home-rider and home-logo in assets/ui were cut from the Home page picture the
+app's owner supplied on December 27, 2026, with its words and buttons taken out.

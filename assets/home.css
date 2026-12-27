@@ -1,0 +1,56 @@
+/* The Home page, matched to Curt's moonlit castle picture, December 27, 2026. Loaded last.
+   Every rule is for Home only. --u is one pixel of Curt's 1024 pixel picture, so a tablet or computer keeps its layout;
+   phones get their own layout at the bottom. */
+#home{container-type:inline-size}#home>*{--u:min(calc(100cqw/1000),1.3px)}
+html body:not(#zz) #home.active{display:block!important}
+/* The big logo is on the page, so the small one in the bar steps aside */
+html body:has(#home.active) .brand .logo{display:none!important}
+.hs{position:relative;margin:-62px -16px 0;padding:calc(34*var(--u)) 0 calc(40*var(--u));text-align:center;background:url(./ui/home-night.webp) 50% 0/max(100%,calc(1024*var(--u))) auto no-repeat}
+.hs-logo{display:block;width:calc(240*var(--u));height:auto;margin:0 auto}
+html body:not(#zz):not(#zz):not(#zz) #home .hs p.hs-tag{margin:0;font:italic 400 calc(24*var(--u))/1.3 'SV Serif',Georgia,serif;color:#e6cb94;text-shadow:0 1px 4px #0b0a1c}
+html body:not(#zz):not(#zz):not(#zz) #home h3.hs-h{max-width:calc(640*var(--u));margin:calc(38*var(--u)) auto 0;font:700 calc(54*var(--u))/1.17 'SV Serif',Georgia,serif;text-transform:uppercase;color:#fbeed3!important;-webkit-text-fill-color:#fbeed3!important;text-shadow:0 2px 3px #0b0a1c,0 0 14px #0b0a1ccc}
+.hs-orn{display:block;width:calc(340*var(--u));margin:calc(12*var(--u)) auto 0;overflow:visible}.hs-orn path{fill:none;stroke:#d8b878;stroke-width:1.6}
+.hs-go{display:flex;justify-content:center;gap:calc(28*var(--u));margin-top:calc(18*var(--u))}
+.hs-rider{display:none}
+/* The two buttons: a gold frame with a point at each end */
+html body .hs-b{width:calc(296*var(--u));height:calc(74*var(--u));margin:0;padding:0;border:0;color:#fff6e0;font:600 calc(27*var(--u))/1 'SV Serif',Georgia,serif;text-shadow:0 1px 3px #3a2204,0 0 6px #3a2204;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 296 74' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop stop-color='%23b8802c'/%3E%3Cstop offset='.5' stop-color='%23a36a1c'/%3E%3Cstop offset='1' stop-color='%23c28a34'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M1 37l12-10V14L25 3h246l12 11v13l12 10-12 10v13l-12 11H25L13 60V47z' fill='%23573a14' stroke='%23f0d190' stroke-width='2'/%3E%3Cpath d='M20 18l9-9h238l9 9v38l-9 9H29l-9-9z' fill='url(%23a)' stroke='%23ffe3a0' stroke-width='2'/%3E%3Cpath d='M7 37l7-6v12zM289 37l-7-6v12z' fill='%23f0d190'/%3E%3C/svg%3E") 50%/100% 100% no-repeat;filter:drop-shadow(0 0 7px #e8a83a80)}
+html body .hs-b.v{text-shadow:0 1px 3px #0b0a1c;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 296 74' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop stop-color='%232c2160'/%3E%3Cstop offset='1' stop-color='%231d1546'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M1 37l12-10V14L25 3h246l12 11v13l12 10-12 10v13l-12 11H25L13 60V47z' fill='%23140e30' stroke='%23c9a25e' stroke-width='2'/%3E%3Cpath d='M20 18l9-9h238l9 9v38l-9 9H29l-9-9z' fill='url(%23a)' stroke='%23d8b878' stroke-width='1.500'/%3E%3Cpath d='M7 37l7-6v12zM289 37l-7-6v12z' fill='%23d8b878'/%3E%3C/svg%3E");filter:drop-shadow(0 2px 5px #0b0a1c)}
+.hs-b:active{transform:translateY(2px)}
+.hs :focus-visible{outline:3px solid #fff;outline-offset:3px;border-radius:8px}.hs-map button:focus-visible{outline-color:#4a1ca0}
+/* The parchment map */
+.hs-map{position:relative;width:calc(616*var(--u));height:calc(384*var(--u));margin:calc(30*var(--u)) auto 0;border:calc(3*var(--u)) solid #c79c55;border-radius:calc(12*var(--u));background:radial-gradient(#fbf0d8 40%,#ecd9b1);box-shadow:0 0 0 1px #5a3f18,0 6px 18px #0b0a1ccc}
+.hs-map::before{content:"";position:absolute;inset:calc(8*var(--u));border:calc(70*var(--u)) solid transparent;border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='210' height='210' fill='none' stroke='%23c29a58' stroke-width='1.600'%3E%3Cg id='c'%3E%3Cpath d='M5 70V5h65M12 70V28M28 12h42M12 28c0-9 7-16 16-16M14 58c9-3 9-14 2-15-5 0-6 7-1 7M58 14c-3 9-14 9-15 2 0-5 7-6 7-1M16 40c14-1 23-10 24-24M20 20c12 2 17 9 18 18-9-1-16-6-18-18z'/%3E%3C/g%3E%3Cuse href='%23c' transform='matrix(-1 0 0 1 210 0)'/%3E%3Cuse href='%23c' transform='matrix(1 0 0 -1 0 210)'/%3E%3Cuse href='%23c' transform='rotate(180 105 105)'/%3E%3Cpath d='M70 5h70M70 12h70M70 205h70M70 198h70M5 70v70M12 70v70M205 70v70M198 70v70'/%3E%3C/svg%3E") 70;pointer-events:none}
+.hs-defs{position:absolute}
+.hs-trail{position:absolute;inset:0;width:100%;height:100%}.hs-trail path{fill:none;stroke:#cdb283;stroke-width:3;stroke-dasharray:.1 7;stroke-linecap:round;vector-effect:non-scaling-stroke}
+html body .hs-map button{position:absolute;left:var(--x);top:var(--y);display:flex;flex-direction:column;align-items:center;gap:calc(3*var(--u));width:calc(150*var(--u));margin:0 0 0 calc(-75*var(--u));padding:0;border:0;background:none;color:#2f2316;transform:translateY(calc(-44*var(--u)))}
+.hs-map button svg{display:block;width:calc(88*var(--u));height:calc(88*var(--u));filter:drop-shadow(0 2px 3px #4a321680)}
+.hs-map button b{font:600 calc(19*var(--u))/1.2 'SV Sans',sans-serif;white-space:nowrap}
+.hs-map button:active svg{transform:scale(.95)}
+.hs-new{--x:35%;--y:19%}.hs-open{--x:65%;--y:19%}.hs-idea{--x:15%;--y:46%}.hs-art{--x:85%;--y:46%}.hs-collab{--x:35%;--y:72%}.hs-account{--x:65%;--y:72%}
+.hs-i path{fill:url(#hsGold)}.hs-i .o{stroke:#241a49;stroke-width:2.5;paint-order:stroke}.hs-i .d{fill:none;stroke:#2a1f55;stroke-width:2;stroke-linecap:round}.hs-i .d.f{fill:#2a1f55;stroke:none}.hs-i .l{fill:none;stroke:#e2c07c;stroke-width:3;stroke-linecap:round}
+/* What a writer had on Home before stays, under the map */
+#home>.hm-hero,#home>.hm-quest,#home>.hm-books{max-width:min(100%,calc(800*var(--u)));margin:0 auto 18px!important}
+@media(min-width:1000px){.hs{margin:0 calc(-1*max(36px,50vw - var(--wide)/2)) 24px;background-color:#160e29}#home>.hm-books{max-width:none}}
+/* Phones, and a phone showing the desktop site: the castle stands behind the title, and the rider waits beside the buttons.
+   --p is one pixel of a 390 pixel wide phone, so everything grows and shrinks together. */
+@media(max-width:699px),(max-width:999px) and (max-aspect-ratio:3/5){
+ #home>*{--p:calc(100cqw/358)}
+ .hs{--u:calc(.62*var(--p))!important;padding:calc(60*var(--p)) 0 calc(22*var(--p));background:url(./ui/home-night-phone.webp) 60% 0/auto calc(560*var(--p)) no-repeat}
+ .hs-logo{width:calc(156*var(--p))}
+ html body:not(#zz):not(#zz):not(#zz) #home .hs p.hs-tag{font-size:calc(16*var(--p))}
+ html body:not(#zz):not(#zz):not(#zz) #home h3.hs-h{max-width:calc(350*var(--p));margin-top:calc(14*var(--p));font-size:calc(32*var(--p))}
+ .hs-orn{width:calc(230*var(--p));margin-top:calc(9*var(--p))}
+ .hs-go{display:grid;grid-template-columns:calc(104*var(--p)) calc(212*var(--p));grid-template-rows:auto auto;gap:calc(9*var(--p)) calc(8*var(--p));align-content:center;align-items:center;margin-top:calc(8*var(--p))}
+ .hs-rider{display:block;grid-row:1/3;width:calc(108*var(--p));height:auto}
+ html body .hs-b{width:calc(212*var(--p));height:calc(52*var(--p));font-size:calc(19*var(--p))}
+ .hs-map{width:calc(100% - 24*var(--p));height:calc(318*var(--p));margin-top:calc(4*var(--p));border-width:calc(2*var(--p));border-radius:calc(9*var(--p))}
+ .hs-map::before{inset:calc(5*var(--p));border-width:calc(48*var(--p))}
+ html body .hs-map button{width:calc(112*var(--p));margin-left:calc(-56*var(--p));gap:calc(2*var(--p));transform:translateY(calc(-36*var(--p)))}
+ .hs-map button svg{width:calc(72*var(--p));height:calc(72*var(--p))}.hs-map button b{font-size:calc(14*var(--p))}
+ .hs-idea{--x:17%}.hs-art{--x:83%}
+}
+@media(min-width:700px) and (max-width:999px) and (max-aspect-ratio:3/5){#home>*{--p:calc(100cqw/412)}}
+@media(max-width:999px){#home>.hm-hero,#home>.hm-quest,#home>.hm-books{max-width:none}}
+@media(min-width:1000px){#home>.hm-hero,#home>.hm-quest{width:min(100%,800px);max-width:none}}
+/* Only a circle and its name can be tapped, so neighbours never take each other's taps */
+html body .hs-map button{pointer-events:none}.hs-map button :is(svg,b){pointer-events:auto}
