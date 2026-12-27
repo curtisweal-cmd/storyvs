@@ -218,7 +218,7 @@
   /* One circle's options, in a sheet of their own with big buttons. A tap picks, a second tap takes it back, Done closes. */
   let openBox = null;
   function options(id) {
-    openBox = id;
+    $("bwSheet")?.remove(); openBox = id; // Two quick taps must not stack two sheets.
     const back = document.createElement("div"); back.className = "story-menu-backdrop"; back.id = "bwSheet";
     back.innerHTML = '<div class="story-menu bw-sheet" role="dialog" aria-modal="true"></div>';
     back.addEventListener("click", (e) => {
