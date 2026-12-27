@@ -1,0 +1,48 @@
+/* The opening page look for Library, Collaboration, Artist’s Corner and Account, from the picture Curt approved on December 27, 2026.
+   Loaded last. Writing, Bot Writing, the reader and Admin are not touched. */
+:root{--n:#160e29}
+/* 1 painted scene behind the whole page */
+html body:has(:is(#stories,#community,#settings,#art).active)::before{content:""!important;display:block!important;position:fixed!important;inset:0!important;z-index:0;opacity:1!important;background:linear-gradient(180deg,#160e2999,#160e2966 40%,#160e29b3),url(./ui/castle-dusk.webp) 50% 100%/cover no-repeat!important;pointer-events:none}
+html body:has(:is(#community,#art).active)::before{background:linear-gradient(180deg,#160e2999,#160e2959 40%,#160e29b3),url(./ui/hub-dusk.webp) 50% 100%/cover no-repeat!important}
+html body:not(#zz):has(:is(#stories,#community,#settings,#art).active) .app{background:none!important;position:relative;z-index:1}
+/* 2 the opening's big scene and gold title plate */
+html body:not(#zz):not(#zz):not(#zz) .page.active :is(.hero2,.ac-hero){position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;min-height:0!important;margin:-62px -16px 16px!important;padding:236px 32px 32px!important;border:0!important;border-bottom:2px solid #c99a3f!important;border-radius:0!important;box-shadow:none!important;overflow:hidden;
+background:linear-gradient(180deg,#160e29d9 0,#160e2966 60px,#160e2900 110px,#160e2900 64%,#160e29),var(--gl-pic) 50% var(--pos,30%)/cover no-repeat!important}
+.hero2.lib{--pos:40%}.hero2.artc{--pos:20%}
+html body:not(#zz):not(#zz):not(#zz) .page.active :is(.hero2,.ac-hero)::before{content:""!important;display:block!important;position:absolute;inset:216px 16px 14px;z-index:0;border:2px solid #c99a3f;border-radius:12px;background:#21163ceb;box-shadow:inset 0 0 0 3px #24170a,inset 0 0 0 4.5px #e8c263,0 3px 0 #07031c}
+.page.active :is(.hero2,.ac-hero)>*{position:relative;z-index:1}
+html body:not(#zz):not(#zz):not(#zz) .page.active :is(.hero2,.ac-hero) h2{font-size:31px!important;line-height:1.05!important;margin:0!important}
+html body:not(#zz):not(#zz):not(#zz) .page.active .hero2 p{font-size:16px!important;margin:6px 0 0!important}
+html body:not(#zz) .page.active .hero2 em{transform:none;margin-top:6px;font-size:20px}
+html body:not(#zz):not(#zz):not(#zz) .page.active .ac-hero{flex-direction:row;justify-content:flex-start;align-items:center;gap:14px}
+html body:not(#zz) #art .back{position:relative;z-index:3;background:#160e29e6!important}
+html body:not(#zz):not(#zz):not(#zz) #art.active>.hero2{margin-top:-122px!important}
+/* 3 round picture places on the parchment map */
+html body:not(#zz):not(#zz) #community .big4,html body:not(#zz):not(#zz) #libTabs{padding:20px 10px 18px!important;border:0!important;background:url(./ui/paper.webp) center/100% 100% no-repeat!important;border-radius:8px}
+html body:not(#zz):not(#zz) #community .big4{display:grid!important;grid-template-columns:1fr 1fr!important;gap:16px 6px!important}
+html body:not(#zz):not(#zz) #libTabs{gap:4px!important;margin-top:14px!important}
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) :is(#community .big4 button,#libTabs button){display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:7px!important;min-height:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;overflow:visible;color:#2b1404!important;text-shadow:none!important;font:700 15px/1.15 var(--fancy)!important;text-align:center}
+html body:not(#zz) :is(#community .big4 button,#libTabs button)::before{content:"";display:block;flex:none;width:var(--d);height:var(--d);border:3px solid #d9971b;border-radius:50%;box-shadow:0 0 0 2px #4a2408,0 4px 5px #4a240899;background:var(--m) var(--p,50% 50%)/cover}
+html body:not(#zz) #community .big4 button{--d:96px}html body:not(#zz) #libTabs button{--d:64px;font-size:14px!important}
+html body:not(#zz) :is(#community .big4 button,#libTabs button) .ic{display:none!important}
+#community .big4 button:nth-child(1){--m:url(./ui/map-write.webp)}
+#community .big4 button:nth-child(2){--m:url(./ui/map-collab.webp)}
+#community .big4 button:nth-child(3){--m:url(./ui/map-forums.webp)}
+#community .big4 button:nth-child(4){--m:url(./ui/map-ideas.webp)}
+#libTabs [data-lib=all]{--m:url(./ui/map-library.webp)}
+#libTabs [data-lib=mine]{--m:url(./ui/map-write.webp)}
+#libTabs [data-lib=others]{--m:url(./ui/map-forums.webp)}
+#libTabs [data-lib=classics]{--m:url(./art/vale-castle.webp)}
+html body:not(#zz):not(#zz) #libTabs [aria-pressed=true]::before{border-color:#fff0b0;box-shadow:0 0 0 3px #6d22c9,0 0 12px 4px #ffb52cb3}
+html body:not(#zz) #libTabs button::after{top:-4px;right:calc(50% - 38px)}
+/* 4 gold section ribbons; 5 trophies as medals on parchment */
+html body:not(#zz):not(#zz):not(#zz):not(#zz) :is(#community,#settings,#art) .pnl-h{background:linear-gradient(180deg,#5a1cb4,#33107c)!important;border-bottom:2px solid #c99a3f!important}
+html body:not(#zz):not(#zz):not(#zz):not(#zz) #acTrophies{margin:10px;padding:20px 8px!important;background:url(./ui/paper.webp) center/100% 100% no-repeat;border-radius:8px}
+html body:not(#zz):not(#zz):not(#zz):not(#zz) #acTrophies .tr :is(b,small){color:#2b1404!important}
+html body:not(#zz) #acTrophies .tr i{border:3px solid #d9971b;background:radial-gradient(circle at 35% 28%,#8a5a2a,#4a2408);color:#ffe2a0;box-shadow:0 0 0 2px #4a2408,0 4px 5px #4a240899}
+html body:not(#zz) #acTrophies .tr.won i{background:radial-gradient(circle at 35% 28%,#fff0b0,#f59a00);color:#3a1a00}
+/* small fix: the note's words ran over its frame */
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) #art>.notice{padding:16px!important}
+.page .hero2.lib{--gl-pic:url(./art/star-book.webp)}.page .hero2.hub{--gl-pic:url(./art/dusk-tree.webp);--pos:36%}.page .hero2.artc{--gl-pic:url(./art/night-keep.webp)}#settings#settings .ac-hero{--gl-pic:url(./art/ember-castle.webp);--pos:36%}
+html body:not(#zz):not(#zz):not(#zz):not(#zz) #settings .ac-hero{border:0!important;border-bottom:2px solid #c99a3f!important;border-radius:0!important;box-shadow:none!important}
+html body:not(#zz):not(#zz):not(#zz):not(#zz) .page.active :is(.hero2,.ac-hero)::after{display:none!important}
