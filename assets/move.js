@@ -1,11 +1,10 @@
-// Moving from the GitHub address to storyvs.ca. A phone keeps stories, unsaved writing and saved
+// Storyvs lives at storyvs.ca only. The older addresses send people there. A phone keeps stories, unsaved writing and saved
 // versions separately for each web address, so opening the new address would look empty.
 // The old address packs them into the part of the link after "#", which browsers never send to a
 // server, and the new address adds them to what is there. Nothing is ever replaced or deleted.
+// With nothing kept only on this phone, the old address goes straight to the new one.
 const svMove=(()=>{
-const OLD='curtisweal-cmd.github.io',NEW='https://storyvs.ca/',TAG='#bring=',ROOM=1000000;
-// Off until the new address works. Until then, adding ?move=1 to the old address shows the button for a test.
-const MOVED=false;
+const OLD=['curtisweal-cmd.github.io','storyvs.storyvs.workers.dev'],NEW='https://storyvs.ca/',TAG='#bring=',ROOM=1000000;
 const get=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(_){return d}};
 const text=k=>{try{return localStorage.getItem(k)}catch(_){return null}};
 const VERSIONS='sv_story_versions_',ID=/^(?:db)?\d{1,20}$|^working$/;
@@ -142,6 +141,12 @@ async function leave(){
   else go();
  }catch(e){panel('That did not work','Nothing was changed. '+(e?.message||''),[['OK']])}
 }
+// Is there writing here that the account may not have?
+function onlyHere(){
+ const a=collect(),b=a.backup,open=b&&(b.body||b.title||b.desc)?[b]:[];
+ const kept=Object.entries(a.drafts).some(([k,d])=>k.startsWith('recovery-')||d&&!d.synced&&(d.body||d.title||d.desc));
+ return !!(a.stories.length||a.deleted.length||a.ideas.length||a.arts.length||kept||open.some(d=>!Object.values(a.drafts).some(x=>x?.synced&&x.body===d.body)));
+}
 function offer(){
  const bar=document.createElement('button');bar.type='button';bar.id='moveBar';bar.className='btn';
  bar.style.cssText='position:fixed;left:14px;right:14px;top:78px;z-index:79;margin:auto;max-width:490px';
@@ -152,7 +157,9 @@ if(location.hash.startsWith(TAG)){
  const packed=location.hash.slice(TAG.length);
  // Take it out of the address at once, so it does not stay in the history or get shared.
  history.replaceState(null,'',location.pathname+location.search);
- if(location.hostname!==OLD)arrive(packed);
-}else if(location.hostname===OLD&&(MOVED||new URLSearchParams(location.search).get('move')==='1'))offer();
+ if(!OLD.includes(location.hostname))arrive(packed);
+}else if(OLD.includes(location.hostname)){
+ if(onlyHere())offer();else location.replace(NEW+location.search+location.hash);
+}
 return {pack,open,add};
 })();

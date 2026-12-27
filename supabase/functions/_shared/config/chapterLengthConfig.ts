@@ -4,7 +4,7 @@
 //    Node build; the bots run as Deno Edge Functions.
 //  - Fixed a string-quoting syntax error in the hard_gates registry message.
 //  - semanticCheck is exported so the invariants can be unit-tested without Ajv.
-// The numbers live in the config file, never here. See CHAPTER-LENGTH-CONFIG.md.
+// The numbers live in the config file, never here.
 
 import Ajv2020 from "npm:ajv@8.17.1/dist/2020.js";
 import type { ValidateFunction } from "npm:ajv@8.17.1";
@@ -37,7 +37,7 @@ export interface Placeholder {
   blocks_complete?: boolean; count_separately?: boolean;
   count?: boolean; class?: RuleClass;
 }
-// Optional block. The shipped values come from the locked spec: see CHAPTER-LENGTH-CONFIG.md.
+// Optional block. The shipped values come from the locked spec.
 export interface BotProduction {
   target_words?: number;
   accept_min?: number;

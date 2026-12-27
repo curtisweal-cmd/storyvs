@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-const targets = ["index.html", "backup.html"];
+const targets = ["index.html"];
 let checked = 0;
 for (const target of targets) {
   const html = readFileSync(new URL("../" + target, import.meta.url), "utf8");

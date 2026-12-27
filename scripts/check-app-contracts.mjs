@@ -84,8 +84,7 @@ const sqlBuiltins = new Set([
 ]);
 
 // Database functions that exist in production but whose SQL has never been
-// committed. Presence was recorded from the live database in
-// BOT-FIXES-REMAINING.md ("Database facts confirmed during this pass").
+// committed. Presence was recorded from the live database.
 // Remove a name here as soon as its definition lands in supabase/migrations.
 const liveOnlyFunctions = new Set([]);
 
