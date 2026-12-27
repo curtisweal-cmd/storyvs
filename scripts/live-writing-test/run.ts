@@ -27,7 +27,7 @@ const usual = (c: Call): string => {
   if (c.kind === "record") return JSON.stringify({ summaries: [...c.prompt.matchAll(/<chapter position="(\d+)">/g)].map((m) => ({ position: Number(m[1]), summary: `What happened at ${m[1]}, told in enough words to be of use.` })), continuity: "Ada has the salt and a sore foot.", people: "Ada: carrier", ...(/"affects"/.test(c.prompt) ? { change: "Ada is now called Edda.", affects: [3], replan: true } : {}) });
   if (c.kind === "check" || c.kind === "plan_check") return review();
   if (c.kind === "repair" || c.kind === "fix") return editOf(c.prompt, "MENDED");
-  return prose(2600);
+  return prose(3300);
 };
 let AI: (c: Call) => any = usual; const calls: Call[] = [];
 G.fetch = async (url: string, init: any = {}) => {
