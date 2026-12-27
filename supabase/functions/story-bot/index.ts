@@ -35,6 +35,7 @@ import { FIRST_WRITER, LAST_WRITERS, botLabel, isWriter, team, WRITERS } from ".
 import { decideChapters, FINISHED_BOOK, isApprovalRecord, lastChapterIn } from "../_shared/decide.ts";
 import { readBook, saveBookChapter } from "../_shared/book.ts";
 import { seriesNote } from "../_shared/series.ts";
+import { numberedParagraphs, SHORTEN_FORMAT, shortenChapter } from "../_shared/shorten.ts";
 import { getConfig } from "../_shared/config/chapterLengthConfig.ts";
 import chapterLengthConfig from "../_shared/config/chapter-length.config.json" with { type: "json" };
 import {
@@ -118,7 +119,7 @@ const longBatchPlan = (size: number) => size > 5
 const endingPlan = (size: number) => `\nTHIS IS THE END OF THE BOOK. ${size === 1 ? "This chapter" : `These ${chapterWord(size)}`} must bring the whole story to a proper close. Settle the main conflict through the main character's own choice and at a real cost. Pay off or answer every open thread that matters, and open no new ones that cannot be closed here. ${size === 1 ? "It" : "The last chapter"} ends the story for good: no cliffhanger, no "to be continued" and no set-up for a sequel. List the open threads in the continuity, with the chapter that closes each one.`;
 const ENDING_GOAL = " THIS IS THE LAST CHAPTER OF THE BOOK. It must settle the main conflict, close the open threads and end the story for good. A satisfying final ending replaces any pull towards a next chapter: judge and write it as an ending, with no cliffhanger.";
 // Chapter length comes from the shared config, never from numbers in this file. The bot may aim,
-// ask for a repair and warn. It never trims a chapter and never fails a batch because of length.
+// ask for a repair, have a long chapter shortened, and warn. It never chops a chapter and never fails a batch because of length.
 const BOT_LENGTH = getConfig(chapterLengthConfig).bot_production;
 if (!BOT_LENGTH?.target_words || !BOT_LENGTH.accept_min || !BOT_LENGTH.accept_max
     || BOT_LENGTH.max_rewrite_attempts === undefined) {
@@ -135,6 +136,8 @@ const MIN_REPLY_CHARS = 2000;
 const WRITER_MAX_TOKENS = Math.max(8000, Math.ceil(MAX_WORDS * 1.6));
 /** Repairs per chapter. If it still does not pass, the best draft is kept, flagged, and the batch goes on. */
 const MAX_REWRITES = BOT_LENGTH.max_rewrite_attempts;
+/** Goes at bringing one chapter under the limit. Each is one short AI answer and one check. */
+const MAX_CUTS = 3;
 /** Tries at one repair that ran out of time before a good draft is kept as it is. */
 const MAX_SLOW_REPAIRS = 4;
 /** A whole chapter takes the best free writer over a minute, so it gets most of a step (150 s) before another bot is asked. */
@@ -160,6 +163,9 @@ const REVISION_SYSTEM = withRules(
 
 const EDIT_SYSTEM = withRules(
   "You are a novelist fixing a chapter to an editor's notes, passage by passage. Return only the edits, in the format you are given.\n\n" + CRAFT_GUIDE);
+
+const SHORTEN_SYSTEM = withRules(
+  "You are a careful line editor. A finished chapter is over its word limit, and you choose what the reader will not miss. Return only the lines you are asked for.");
 
 /** The chapter after a repair. Edits go into the draft; a bot that sent a whole chapter instead is taken at its word if it kept the length. */
 function afterRepair(draft: string, draftWriter: string, reply: { text: string; bot: string }, title: string): { text: string; writer: string } {
@@ -1259,7 +1265,7 @@ ${priorText ? "Before you write, check the last chapters above: where each perso
         MIN_REPLY_CHARS,
       );
       if (!result.text.trim()) throw new Error(`Writer returned an empty body for chapter ${number}.`);
-      // Never trimmed: a long chapter is kept whole, and the review stage warns about its length.
+      // Never chopped here: the review stage sends a long chapter to be shortened.
       const draftText = withoutTitle(result.text, chapterTitle);
       const words = countWords(draftText);
       return await saveCheckpoint({
@@ -1359,6 +1365,37 @@ Return only the complete chapter prose.`;
       }, { stage: "review", chapter: number, rewrite: rewriteCount + 1, draft_words: revisedWords });
     }
 
+    if (stage === "shorten") {
+      const draft = String(workingState.draft || "").trim();
+      const words = countWords(draft);
+      const over = words - MAX_WORDS;
+      const back = (text: string, tries: number, by = "") => saveCheckpoint({
+        ...workingState, stage: "review", draft: text, draft_words: countWords(text), cut_tries: tries,
+        draft_writers: [...new Set([...(Array.isArray(workingState.draft_writers) ? workingState.draft_writers.map(String) : []), by].filter(Boolean))],
+      }, { stage: "review", chapter: number, draft_words: countWords(text) });
+      if (over <= 0 || failedTries >= MAX_SLOW_REPAIRS) return await back(draft, MAX_CUTS);
+      const shortenPrompt = `Chapter ${number}: ${chapterTitle} has ${words} words. The limit is ${MAX_WORDS}. Take out at least ${over + 100} words, and no more than ${over + 350}.
+
+WHAT THE CHAPTER MUST STILL DO: ${goal}
+ITS BEATS, WHICH ALL STAY: ${beats}
+
+THE CHAPTER, WITH ITS PARAGRAPHS NUMBERED:
+${numberedParagraphs(draft)}
+
+- Take out what the reader will not miss: a beat that happens twice, a description that says a thing again, talk that goes nowhere.
+- Keep every event, clue, fact, promise and object that matters later, who is speaking, and the ending.
+- What is left must read on smoothly. Where a cut would leave a gap, give the paragraph beside it in a shorter version that closes the gap.
+- Add nothing new, and keep the voice, tense and names.
+
+${SHORTEN_FORMAT}`;
+      const reply = await generate(
+        { system: SHORTEN_SYSTEM, prompt: shortenPrompt, maxTokens: WRITER_MAX_TOKENS, temperature: 0.3, lead: proseLead, paidLead, rest, waitForPaid: true, paid, ...PROSE_TIME },
+        `story-bot:${bot}:chapter${number}:shorten`,
+        3,
+      );
+      return await back(shortenChapter(draft, reply.text, countWords, MIN_WORDS), Number(workingState.cut_tries || 0) + 1, reply.bot);
+    }
+
     if (stage === "review") {
       const draft = String(workingState.draft || "").trim();
       const trimmedWords = Number(workingState.draft_trimmed || 0);
@@ -1392,11 +1429,11 @@ Return only the complete chapter prose.`;
       const verdict = String(review.verdict || "revise");
       const blocking = Array.isArray(review.blocking) ? review.blocking : [];
       const approved = score >= CHAPTER_TARGET && verdict === "approve" && blocking.length === 0;
+      // Its repairs are over once it has been shortened. The limit is the owner's rule, so the short one stays, with its own mark.
+      const cuts = Number(workingState.cut_tries || 0);
       const tooShort = words < MIN_WORDS && rewriteCount < MAX_REWRITES;
-      // One repair to bring a long chapter under the limit. After that it is kept as it is, with a warning.
-      const tooLong = words > MAX_WORDS && rewriteCount < 1;
       let kept = { text: draft, score, words, provider: draftWriter || "unknown", trimmed: trimmedWords, checker: String(review.bot || ""), passed: approved };
-      if (!approved || tooShort || tooLong) {
+      if (!cuts && (!approved || tooShort)) {
         const problems = Array.isArray(review.findings?.problems)
           ? review.findings!.problems as Record<string, unknown>[]
           : [];
@@ -1437,6 +1474,14 @@ Return only the complete chapter prose.`;
         };
       }
 
+      if (countWords(kept.text) > MAX_WORDS && cuts < MAX_CUTS) {
+        return await saveCheckpoint({
+          ...workingState, stage: "shorten", draft: kept.text, draft_provider: kept.provider,
+          draft_writers: kept.text === draft ? draftWriters : workingState.best_writers || draftWriters,
+          draft_words: countWords(kept.text), draft_trimmed: kept.trimmed,
+        }, { stage: "shorten", chapter: number, draft_words: countWords(kept.text) });
+      }
+
       const chapter: WrittenChapter = {
         number,
         title: chapterTitle,
@@ -1465,6 +1510,7 @@ Return only the complete chapter prose.`;
         draft_writers: [],
         draft_words: 0,
         rewrite_count: 0,
+        cut_tries: 0,
         review_notes: "",
         best_draft: "", best_score: 0, best_notes: "", best_provider: "", best_writers: [], best_trimmed: 0, best_checker: "", best_passed: false, best_blocked: false,
       }, { stage: nextStage, chapter: number, chapter_approved: kept.passed, review_score: kept.score });
@@ -1562,6 +1608,7 @@ ${EDIT_FORMAT}`;
       // outside the band is recorded as a warning on the chapter.
       const { text: editText, writer: editWriter } = afterRepair(target.body, target.provider, revised, target.title);
       if (editText === target.body) return await dropEdit("the edit could not be placed in the chapter");
+      if (countWords(editText) > MAX_WORDS && countWords(editText) > countWords(target.body)) return await dropEdit(`the edit took the chapter over ${MAX_WORDS} words`);
       if (countWords(editText) < target.words * 0.6) return await dropEdit("the edit lost too much of the chapter");
       return await saveCheckpoint({
         ...workingState, stage: "finalize_recheck", edit_text: editText, edit_provider: editWriter, edit_by: revised.bot, edit_trimmed: 0,
