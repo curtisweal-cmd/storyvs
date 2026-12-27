@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the SQL files in sql/live on the live database, in order, and checks that no story changed.
+# Runs the SQL files in sql/live on the live database, in order (all of them, or the one named in FILES), and checks that no story changed.
 # Started only by hand, from the "Update the live database" workflow. Every file is safe to run twice.
 set -euo pipefail
 : "${SUPABASE_ACCESS_TOKEN:?missing}" "${PROJECT_REF:?missing}"
@@ -23,7 +23,7 @@ stories() {
 }
 
 before=$(stories) || { echo "$before"; echo "Nothing was changed." | tee -a "$OUT"; exit 1; }
-for file in sql/live/*.sql; do
+for file in sql/live/${FILES:-*}.sql; do
   echo "Running $file"
   if ! run "$file"; then
     echo "**$file did not run, and nothing from it was kept.** Send Claude a screenshot of this page." | tee -a "$OUT"
@@ -33,7 +33,7 @@ for file in sql/live/*.sql; do
 done
 after=$(stories)
 if [[ "$before" == "$after" ]]; then
-  echo "**Done.** All the updates are in. All ${after%% *} stories are exactly as they were." | tee -a "$OUT"
+  echo "**Done.** The update is in. All ${after%% *} stories are exactly as they were." | tee -a "$OUT"
 else
-  echo "**All the updates are in.** A story was saved, added or removed during the run (${before%% *} before, ${after%% *} now), so Claude should compare them." | tee -a "$OUT"
+  echo "**The update is in.** A story was saved, added or removed during the run (${before%% *} before, ${after%% *} now), so Claude should compare them." | tee -a "$OUT"
 fi

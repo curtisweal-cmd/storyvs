@@ -4,6 +4,14 @@ name: Update the live database
 # a schedule or another tool.
 on:
   workflow_dispatch:
+    inputs:
+      update:
+        description: Which update to run
+        type: choice
+        default: Hide button only
+        options:
+          - Hide button only
+          - All the updates
 
 permissions:
   contents: read
@@ -14,7 +22,7 @@ concurrency:
 
 jobs:
   update:
-    name: Recovery bin, credits, free Plus, story bots and live writing
+    name: ${{ inputs.update }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     if: github.ref == 'refs/heads/main'
@@ -24,4 +32,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run the updates and check the stories
+        env:
+          FILES: ${{ inputs.update == 'All the updates' && '*' || '6-hide-a-story' }}
         run: bash scripts/live-database-update.sh
