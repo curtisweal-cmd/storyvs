@@ -181,9 +181,13 @@ export const MONTHLY_BUDGET_CENTS = Math.max(
 );
 /** Most paid AI in one UTC day, so bots that start by themselves cannot use up the month at once. */
 const DAILY_BUDGET_CENTS = Number(env("BOT_DAILY_BUDGET_CENTS") || 250); // The owner set $2.50 on 26 December 2026.
-/** Days the owner gave another limit, by UTC date. It counts everything spent that day, and the month's limit still holds. */
-const DAY_LIMITS: Record<string, number> = {};
-export const dailyBudgetCents = (): number => DAY_LIMITS[new Date(Date.now()).toISOString().slice(0, 10)] ?? DAILY_BUDGET_CENTS;
+/**
+ * Days the owner gave a higher limit for a test, by UTC date. It counts everything spent that day, and the month's limit
+ * still holds. Only the owner's test and the Writing page's assistant may use the extra; the timed bots stop where they always do.
+ */
+const TEST_DAY_LIMITS: Record<string, number> = { "2026-12-27": 500, "2026-12-28": 500 };
+export const dailyBudgetCents = (withExtra = false): number =>
+  Math.max(DAILY_BUDGET_CENTS, withExtra ? TEST_DAY_LIMITS[new Date(Date.now()).toISOString().slice(0, 10)] ?? 0 : 0);
 
 /**
  * Part of the day's money that only the Writing page's assistant may use. The bots write on their own and would
@@ -241,9 +245,9 @@ type Reservation = { id: string | null; cents: number };
  * paid AI together, and live writing has its own on top.
  * Throws BudgetExceeded when the money is not there.
  */
-async function reserveBudget(cents: number, dayCap?: number, forAssistant = false): Promise<Reservation> {
+async function reserveBudget(cents: number, dayCap?: number, forAssistant = false, forTest = false): Promise<Reservation> {
   const today = await todaySpendCents();
-  if (today + inFlightReserveCents + cents > dailyBudgetCents() - (forAssistant ? 0 : ASSISTANT_SHARE_CENTS)) throw new BudgetExceeded(today, true);
+  if (today + inFlightReserveCents + cents > dailyBudgetCents(forAssistant || forTest) - (forAssistant ? 0 : ASSISTANT_SHARE_CENTS)) throw new BudgetExceeded(today, true);
   const { data, error } = await admin.rpc("ai_reserve_paid", {
     p_cents: cents, p_month_cap: MONTHLY_BUDGET_CENTS, p_feature: dayCap === undefined ? "bots" : "live", p_day_cap: dayCap ?? null,
   });
@@ -331,6 +335,8 @@ export type Rest = Record<string, number>;
 export type AiResult = { text: string; provider: string; model: string; attempts: number; bot: string };
 
 type CallArgs = {
+  /** The owner's own test: it may use the extra money of a day in TEST_DAY_LIMITS. */
+  forTest?: boolean;
   system: string;
   prompt: string;
   maxTokens: number;
@@ -523,7 +529,7 @@ export async function generate(
     }
     let held: Reservation | null = null, used: SpendRow | undefined;
     if (a.costs) {
-      try { held = await reserveBudget(mostItCanCost(a.provider, a.model, a.asked), args.paidDayCents, functionName.startsWith("story-ai")); } catch (e) {
+      try { held = await reserveBudget(mostItCanCost(a.provider, a.model, a.asked), args.paidDayCents, functionName.startsWith("story-ai"), args.forTest); } catch (e) {
         if (!(e instanceof BudgetExceeded)) throw e;
         capReached = e;
         noMoney++;
