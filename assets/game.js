@@ -41,7 +41,11 @@ function drawHome(){
  $('hmQuest').innerHTML=questHtml(mine);
  // Someone new: not logged in, and nothing written on this device.
  const visitor=!me&&(authChecked||!sb)&&!mine.length&&!$('storyBody').value.trim();
- $('hmWelcome').hidden=!visitor;$('home').classList.toggle('visitor',visitor);
+ $('home').classList.toggle('visitor',visitor);
+ // Logged in, the first button opens the Writing page and the second the Library. A visitor gets a blank page and the log-in form.
+ const out=!me&&(authChecked||!sb),login=$('hsLogin');
+ $('hsStart').onclick=()=>visitor?newStory():go('write');
+ login.textContent=out?'Log in or start':'Open a story';login.onclick=()=>go(out?'settings':'stories');
  drawBooks(mine);
 }
 function drawTrophies(){
