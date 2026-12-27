@@ -26,8 +26,10 @@ html body .hs-map button{position:absolute;left:var(--x);top:var(--y);display:fl
 .hs-map button svg{display:block;width:calc(88*var(--u));height:calc(88*var(--u));filter:drop-shadow(0 2px 3px #4a321680)}
 .hs-map button b{font:600 calc(19*var(--u))/1.2 'SV Sans',sans-serif;white-space:nowrap}
 .hs-map button:active svg{transform:scale(.95)}
-.hs-new{--x:35%;--y:19%}.hs-open{--x:65%;--y:19%}.hs-idea{--x:15%;--y:46%}.hs-art{--x:85%;--y:46%}.hs-collab{--x:35%;--y:72%}.hs-account{--x:65%;--y:72%}
+.hs-new{--x:33%;--y:19%}.hs-dnd{--x:50%;--y:15.5%}.hs-open{--x:67%;--y:19%}.hs-idea{--x:15%;--y:46%}.hs-art{--x:85%;--y:46%}.hs-collab{--x:35%;--y:72%}.hs-account{--x:65%;--y:72%}
 .hs-i path{fill:url(#hsGold)}.hs-i .o{stroke:#241a49;stroke-width:2.5;paint-order:stroke}.hs-i .d{fill:none;stroke:#2a1f55;stroke-width:2;stroke-linecap:round}.hs-i .d.f{fill:#2a1f55;stroke:none}.hs-i .l{fill:none;stroke:#e2c07c;stroke-width:3;stroke-linecap:round}
+/* D&D Mode: a smaller circle between the two on top, as in the picture. It only says it is coming until its page exists. */
+html body .hs-map .hs-dnd{transform:translateY(calc(-36*var(--u)))}.hs-map .hs-dnd svg{width:calc(72*var(--u));height:calc(72*var(--u))}.hs-trail .n{display:none}
 /* What a writer had on Home before stays, under the map */
 #home>.hm-hero,#home>.hm-quest,#home>.hm-books{max-width:min(100%,calc(800*var(--u)));margin:0 auto 18px!important}
 @media(min-width:1000px){.hs{margin:0 calc(-1*max(36px,50vw - var(--wide)/2)) 24px;background-color:#160e29}#home>.hm-books{max-width:none}}
@@ -47,7 +49,9 @@ html body .hs-map button{position:absolute;left:var(--x);top:var(--y);display:fl
  .hs-map::before{inset:calc(5*var(--p));border-width:calc(48*var(--p))}
  html body .hs-map button{width:calc(112*var(--p));margin-left:calc(-56*var(--p));gap:calc(2*var(--p));transform:translateY(calc(-36*var(--p)))}
  .hs-map button svg{width:calc(72*var(--p));height:calc(72*var(--p))}.hs-map button b{font-size:calc(14*var(--p))}
- .hs-idea{--x:17%}.hs-art{--x:83%}
+ .hs-new{--x:27%;--y:18%}.hs-dnd{--y:15%}.hs-open{--x:73%;--y:18%}.hs-idea{--x:17%;--y:48%}.hs-art{--x:83%;--y:48%}.hs-collab,.hs-account{--y:76%}
+ html body .hs-map .hs-dnd{transform:translateY(calc(-29*var(--p)))}.hs-map .hs-dnd svg{width:calc(58*var(--p));height:calc(58*var(--p))}
+ .hs-trail .w{display:none}.hs-trail .n{display:inline}
 }
 @media(min-width:700px) and (max-width:999px) and (max-aspect-ratio:3/5){#home>*{--p:calc(100cqw/412)}}
 @media(max-width:999px){#home>.hm-hero,#home>.hm-quest,#home>.hm-books{max-width:none}}
