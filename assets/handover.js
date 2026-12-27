@@ -163,6 +163,7 @@ function wrapGo(){
  const wrapped=function(page,fromBack){
   if(page==='templates'&&!admin()){window.showToast?.('Admins only.');page='settings'}
   const r=orig.call(this,page,fromBack);
+  if(page==='art')document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page==='art'));
   placeAssistants(page);
   if(page==='school')renderSchool();
   if(page==='forge')renderForge();

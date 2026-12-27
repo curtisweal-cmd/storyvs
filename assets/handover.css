@@ -18,3 +18,20 @@
 .hv-assist.off .hv-disc{opacity:.35;filter:grayscale(1)}
 .hv-bubble{max-width:230px;background:#efe0bd;color:#241a10;border:1px solid #a8873f;border-radius:12px;padding:10px;font-size:13px}
 .hv-bubble[hidden]{display:none}
+
+/* Design tokens from the handover. */
+:root{--ink:#0d0c14;--night:#171326;--rule:#514366;--gold-dim:#a8873f;--gold-glow:#ffdd9a;--cream:#f3ead8;--parchment:#efe0bd;--parchment-2:#e3d0a5;--teal:#1d4a47;--purple:#6b4fa8}
+
+/* Bottom bar: Home, Library, Create, Artist, Collaborate, Account, Bots. */
+html body .nav{grid-template-columns:repeat(6,minmax(0,1fr))!important;background:var(--night)!important;border-top:1px solid var(--gold-dim)!important;box-shadow:0 -1px 10px #f1c66d33!important}
+html body .nav:has(#navBots:not([hidden])){grid-template-columns:repeat(7,minmax(0,1fr))!important}
+html body .nav button{font:500 10px/1.1 system-ui,sans-serif!important;white-space:nowrap;padding:6px 0!important;min-height:58px!important;border:0!important;background:none!important;color:#d9d4ea!important;box-shadow:none!important;text-shadow:none!important;overflow:visible}
+html body .nav button[data-page=home]{order:1}html body .nav button[data-page=stories]{order:2}html body .nav button[data-page=write]{order:3}html body .nav button[data-page=art]{order:4}html body .nav button[data-page=community]{order:5}html body .nav button[data-page=settings]{order:6}html body .nav button[data-page=bots]{order:7}
+html body .nav button svg{width:30px;height:30px;padding:5px;margin:0 auto 2px;display:block;border-radius:999px;border:0;background:none;box-shadow:none}
+html body .nav button.active{color:var(--gold)!important;background:none!important}
+html body .nav button.active::before{display:none}
+html body .nav button.active svg{background:var(--purple);box-shadow:0 0 10px #6b4fa8aa}
+html body .nav button.active svg,html body .nav button.active svg .f{fill:var(--gold)}
+html body .nav button.active svg path:not(.f){stroke:var(--gold)}
+html body .nav button svg{margin-top:0!important}
+@media(max-width:374px){html body .nav button{font-size:9px!important}html body .nav button svg{width:26px;height:26px;padding:4px}}
