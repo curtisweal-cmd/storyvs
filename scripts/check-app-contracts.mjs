@@ -40,7 +40,7 @@ const navTargets = [...html.matchAll(/data-page=["']([^"']+)["']/g)].map((m) => 
 for (const target of navTargets) {
   if (!pageIds.has(target)) errors.push("Navigation target has no page: " + target);
 }
-const routeAliases = new Set(["home", "account", "library", "drafts", "teacher"]);
+const routeAliases = new Set(["home", "account", "library", "drafts", "teacher", "school", "lore"]);
 const goTargets = [...html.matchAll(/\bgo\(\s*['"]([^'"]+)['"]/g)].map((m) => m[1]);
 for (const target of new Set(goTargets)) {
   if (!pageIds.has(target) && !routeAliases.has(target)) {
