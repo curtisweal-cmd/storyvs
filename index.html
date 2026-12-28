@@ -290,7 +290,7 @@ h1,h2,h3,h4{font-weight:600}
 <link rel="stylesheet" href="./assets/desktop.css?v=4">
 <link rel="stylesheet" href="./assets/tablet.css?v=2">
 <link rel="stylesheet" href="./assets/live-writing.css?v=1">
-<link rel="stylesheet" href="./assets/handover.css?v=1">
+<link rel="stylesheet" href="./assets/handover.css?v=3">
 <link rel="stylesheet" href="./assets/bots-look.css?v=5">
 <link rel="stylesheet" href="./assets/parchment.css?v=2">
 <link rel="stylesheet" href="./assets/writer-desk.css?v=1">
@@ -362,8 +362,14 @@ h1,h2,h3,h4{font-weight:600}
 <section id="art" class="page"><button class="btn ghost back" onclick="go('community')">← Collaboration</button><div class="hero2 artc"><h2>Artist’s Corner</h2><p>Show your art to the people who write.</p></div><div class="pnl"><div class="pnl-h"><i data-ic="palette"></i><h3>Add your art</h3></div><label>Artwork title</label><input class="field" id="artTitle" placeholder="Name your artwork"><label>What kind of art?</label><select class="field" id="artType"><option>Digital art</option><option>Drawing / painting</option><option>Photography</option><option>Comic / manga</option><option>Character design</option><option>Animation</option><option>Other</option></select><label>Choose an image from your phone</label><input class="field" type="file" id="artFile" accept="image/*"><button class="btn" onclick="saveArt()">Add to my gallery</button></div><div id="artGallery" class="section" style="padding:0;margin-top:20px"></div><div class="notice">Logged in? Your art goes into the public gallery (pictures up to 5 MB). Not logged in? It stays on this phone only.</div></section>
 
 <section id="community" class="page">
-<div data-v="home"><div class="hero2 hub"><h2>Collaboration Hub</h2><p>Work together, find partners, and bring your stories to life!</p><em>Great stories are better together!</em></div>
-<div class="big4 four"><button type="button" class="b-v" data-ic="plus" onclick="newStory()">Create new project</button><button type="button" class="b-b" data-ic="people" onclick="openForums(true)">Join a project or group</button><button type="button" class="b-g" data-ic="chat" onclick="openForums()">Open forums</button><button type="button" class="b-gold" data-ic="bulb" onclick="showView('community','ideas')">Share an idea</button></div>
+<div data-v="home"><div class="cm-intro"><h2>Campaign</h2><p>Find your party. Forge the story together.</p></div>
+<div class="cm-map" role="group" aria-label="Campaign map"><img src="./assets/campaign-map.svg" alt="" width="1200" height="430">
+<button type="button" class="cm-node cm-storyteller" onclick="go('stories')"><span class="cm-ic">📖</span><span class="cm-lab">Storyteller</span></button>
+<button type="button" class="cm-node cm-writer" onclick="go('write')"><span class="cm-ic">✎</span><span class="cm-lab">Writer</span></button>
+<button type="button" class="cm-node cm-editor" onclick="go('school')"><span class="cm-ic">🏆</span><span class="cm-lab">Editor</span></button>
+<button type="button" class="cm-node cm-artist" onclick="go('art')"><span class="cm-ic">🖌</span><span class="cm-lab">Artist</span></button>
+<button type="button" class="cm-node cm-cartographer" onclick="go('lore')"><span class="cm-ic">⚑</span><span class="cm-lab">Cartographer</span></button></div>
+<div class="big4 four"><button type="button" class="b-v" data-ic="plus" onclick="newStory()">Start a campaign</button><button type="button" class="b-b" data-ic="people" onclick="openForums(true)">Join a party</button><button type="button" class="b-g" data-ic="chat" onclick="openForums()">Open the tavern</button><button type="button" class="b-gold" data-ic="bulb" onclick="showView('community','ideas')">Share an idea</button></div>
 <details class="pnl" id="bioBox"><summary>Your bio</summary><p class="hint">Other writers see your name on your posts. Changes save by themselves.</p><label for="displayName">Name</label><input class="field" id="displayName" placeholder="Your creator name" onchange="saveProfile()"><label for="aboutMe">About you</label><textarea class="field" id="aboutMe" rows="3" placeholder="What do you love writing?" onchange="saveProfile()"></textarea></details>
 </div>
 <button type="button" class="btn ghost back" data-v="ideas forum" hidden onclick="showView('community','home')">← Collaboration Hub</button>

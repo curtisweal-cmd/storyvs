@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 430" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustrated parchment map with rivers, forests, and mountains">
+  <defs>
+    <linearGradient id="paper" x2="0" y2="1"><stop stop-color="#ead8aa"/><stop offset="1" stop-color="#c9ad75"/></linearGradient>
+    <pattern id="grain" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="4" cy="8" r="1" fill="#705c3a" opacity=".18"/>
+      <circle cx="18" cy="17" r="1.3" fill="#fff2cc" opacity=".3"/>
+      <path d="M2 21l7-2" stroke="#6c5733" opacity=".12"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="430" fill="url(#paper)"/>
+  <rect width="1200" height="430" fill="url(#grain)"/>
+  <rect x="20" y="18" width="1160" height="394" rx="8" fill="none" stroke="#6c5130" stroke-width="5"/>
+  <rect x="32" y="30" width="1136" height="370" rx="6" fill="none" stroke="#927448" stroke-width="2"/>
+  <path d="M0 70 Q120 38 190 95 T345 92 Q410 110 362 166 T250 215 Q215 260 310 275 T420 360 Q390 410 300 430" fill="none" stroke="#6d8b7c" stroke-width="20" opacity=".55"/>
+  <path d="M0 70 Q120 38 190 95 T345 92 Q410 110 362 166 T250 215 Q215 260 310 275 T420 360 Q390 410 300 430" fill="none" stroke="#d5c18e" stroke-width="13"/>
+  <path d="M480 35 Q430 85 500 117 T545 205 Q525 270 610 283 T660 395" fill="none" stroke="#5c7667" stroke-width="8" opacity=".65"/>
+  <path d="M480 35 Q430 85 500 117 T545 205 Q525 270 610 283 T660 395" fill="none" stroke="#d6c18d" stroke-width="5"/>
+  <g fill="none" stroke="#846d46" stroke-width="2" opacity=".75">
+    <path d="M315 95q45-45 90 0q-45-20-90 0z M335 99q25-28 50 0"/>
+    <path d="M780 110q60-68 120 0q-60-30-120 0z M800 115q40-48 80 0"/>
+    <path d="M925 150q48-55 96 0q-48-25-96 0z M940 153q33-39 66 0"/>
+    <path d="M690 320q45-54 90 0q-45-25-90 0z M706 323q29-39 58 0"/>
+    <path d="M490 332q35-42 70 0q-35-20-70 0z M502 335q23-30 46 0"/>
+  </g>
+  <g fill="#b19b6b" stroke="#544a37" stroke-width="3">
+    <path d="M720 188l48-75 36 54 42-91 52 91 32-46 64 78z"/>
+    <path d="M755 180l22-40 20 29 48-72 31 54 25-29 35 46z" fill="#dbc99b"/>
+    <path d="M850 315l42-64 38 52 48-77 52 77 33-43 47 63z"/>
+    <path d="M886 308l17-31 25 28 49-63 27 44 25-27 35 47z" fill="#d9c695"/>
+  </g>
+  <g fill="#5d6840" stroke="#3d4932" stroke-width="2">
+    <path d="M120 195l14-35 14 35h-9l15 24h-40l15-24z"/>
+    <path d="M155 208l13-31 13 31h-8l14 21h-38l14-21z"/>
+    <path d="M180 190l15-36 15 36h-9l16 25h-44l16-25z"/>
+    <path d="M610 128l15-35 15 35h-9l15 22h-42l15-22z"/>
+    <path d="M645 143l13-30 13 30h-8l14 20h-38l14-20z"/>
+    <path d="M1000 230l15-35 15 35h-9l15 23h-42l15-23z"/>
+    <path d="M1040 242l13-30 13 30h-8l14 20h-38l14-20z"/>
+    <path d="M330 330l14-32 14 32h-8l14 21h-40l14-21z"/>
+  </g>
+  <path d="M285 245 C350 210 340 170 420 155 S500 215 575 225 S675 180 750 185 S830 230 900 205" fill="none" stroke="#765b35" stroke-width="4" stroke-dasharray="9 9" opacity=".8"/>
+  <g transform="translate(1070 325)" fill="none" stroke="#5b492e">
+    <circle r="52" stroke-width="3"/>
+    <circle r="38" stroke-width="1.5"/>
+    <path d="M0-46L9 0 0 46-9 0z" fill="#9e8350" stroke-width="2"/>
+    <path d="M-46 0L0-9 46 0 0 9z" fill="#d7c28f" stroke-width="2"/>
+    <g fill="#4e402b" stroke="none" font-size="16" text-anchor="middle" font-family="Georgia,serif">
+      <text y="-59">N</text><text y="72">S</text><text x="-63" y="5">W</text><text x="63" y="5">E</text>
+    </g>
+  </g>
+</svg>
