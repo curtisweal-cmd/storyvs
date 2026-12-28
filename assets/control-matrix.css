@@ -1,0 +1,22 @@
+/* Control Matrix and bot relay panel: dark panels, gold edges, parchment accents. */
+#matrix .cm-rule{padding:12px 14px;margin:0 0 14px;color:#f3ead8;background:#1d4a4766;border:1px solid #a8873f;border-radius:10px;font:14px/1.45 Georgia,serif}
+.cm-card{margin:0 0 14px;padding:16px;color:#f3ead8;background:linear-gradient(180deg,#221f2c,#1a1722);border:1px solid #a8873f;border-top-color:#ffdd9a;border-radius:12px;box-shadow:inset 0 0 22px #f1c66d14,0 6px 14px #0008}
+.cm-card header{background:none!important;border:0!important;padding:0!important;box-shadow:none!important;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.cm-card h3{margin:0;color:#ffdd9a;font:700 20px Georgia,serif}
+.cm-who{padding:3px 11px;color:#f1c66d;border:1px solid #f1c66d;border-radius:999px;font:600 11px system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.cm-who.adm{color:#ff8787;border-color:#ff6b6b;background:#ff6b6b1f}
+.cm-card .small{margin:6px 0 10px;color:#cbbd9c}
+.cm-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #51436655}
+.cm-row label,.cm-row>span{flex:1;font:15px Georgia,serif}
+.cm-row select.field{flex:0 1 52%;min-width:0}
+.cm-lock{padding:3px 10px;color:#1d4a47;background:#e3d0a5;border-radius:999px;font:700 12px system-ui,sans-serif}
+.cm-tog{flex:none;width:46px;height:24px;padding:2px;display:flex;align-items:center;background:#51436680;border:1px solid #a8873f;border-radius:999px;cursor:pointer}
+.cm-tog::after{content:"";width:18px;height:18px;border-radius:50%;background:#a8873f;transition:margin .15s}
+.cm-tog[aria-checked="true"]{background:#f1c66d38}
+.cm-tog[aria-checked="true"]::after{margin-left:auto;background:#ffdd9a}
+.cm-relay{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.cm-relay li{display:flex;align-items:center;gap:12px;padding:10px 12px;background:#2a2636;border:1px solid #514366;border-radius:10px}
+.cm-relay i{flex:none;width:34px;height:34px;display:grid;place-items:center;color:#f3dfb3;background:radial-gradient(circle at 35% 25%,#76552c,#251b12 76%);border:2px solid #d5b875;border-radius:50%;font:700 15px Georgia,serif;font-style:normal}
+.cm-relay div{flex:1;display:flex;flex-direction:column}
+.cm-relay b{color:#ffdd9a}.cm-relay span{color:#cbbd9c;font-size:13px}
+.cm-relay em{color:#f1c66d;font:600 12px system-ui,sans-serif;font-style:normal;text-align:right}
