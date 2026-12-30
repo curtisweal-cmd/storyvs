@@ -27,17 +27,40 @@ function renderSchool(){
 /* ---------- Character Forge and Party ---------- */
 const STATS=['Might','Agility','Wits','Will','Charm'];
 const party=()=>load('sv_party',[]);
-let forgeStats=null;
-function rollStats(){forgeStats=STATS.map(()=>1+Math.floor(Math.random()*20));renderForge()}
-function renderForge(){
- const s=forgeStats||STATS.map(()=>0);
- $('forgeStats').innerHTML=STATS.map((n,i)=>'<div class="hv-stat"><b>'+(s[i]||'–')+'</b><span>'+n+'</span></div>').join('');
+// Portraits a character can roll. A saved character keeps its number, so only ever add to the end.
+const FACES=[0,1,2,3,4].map(n=>'./assets/ui/night/p'+n+'.webp');
+const NOTES=[['strengths','Strengths','What are they good at?'],['flaws','Flaws','What gets them in trouble?'],['secret','Secret','What are they hiding?'],['goal','Goal','What do they want most?']];
+let forgeStats=null,forgeFace=0,forgeNotes={},forgeOpen=null,forgeBusy=false;
+const stillMotion=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+const replay=(el,c)=>{el.classList.remove(c);void el.offsetWidth;el.classList.add(c)};
+function rollFace(){forgeFace=(forgeFace+1+Math.floor(Math.random()*(FACES.length-1)))%FACES.length;$('forgeFace').src=FACES[forgeFace];replay($('forgeFace'),'nt-flip')}
+function rollStats(){
+ if(forgeBusy)return;
+ forgeStats=STATS.map(()=>1+Math.floor(Math.random()*20));
+ if(stillMotion()){showStats(STATS.length);return}
+ forgeBusy=true;replay($('forgeDie'),'nt-spin');let n=0;showStats(0);
+ const t=setInterval(()=>{showStats(++n);if(n>=STATS.length){clearInterval(t);forgeBusy=false}},190);
 }
+function showStats(n){
+ $('forgePips').innerHTML=STATS.map((_,i)=>'<i'+(forgeStats&&i<n?' class="on"':'')+'></i>').join('');
+ $('forgeStats').innerHTML=forgeStats?STATS.map((s,i)=>'<div><b>'+(i<n?forgeStats[i]:'–')+'</b><span>'+s+'</span></div>').join(''):'';
+}
+function showNotes(){
+ $('forgeChips').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-expanded',String(b.dataset.note===forgeOpen));b.classList.toggle('has',!!(forgeNotes[b.dataset.note]||'').trim())});
+ const n=NOTES.find(x=>x[0]===forgeOpen);$('forgeMore').hidden=!n;
+ if(n){$('forgeNoteLabel').textContent=n[1];$('forgeNote').placeholder=n[2];$('forgeNote').value=forgeNotes[n[0]]||''}
+}
+function renderForge(){if(!forgeBusy)showStats(STATS.length);$('forgeFace').src=FACES[forgeFace];showNotes()}
 function addCharacter(){
- const name=$('forgeName').value.trim();if(!name){toast('Give your character a name.');return}
- const list=party();
- list.push({id:Date.now(),name,race:$('forgeRace').value.trim(),cls:$('forgeClass').value.trim(),bg:$('forgeBg').value.trim(),stats:forgeStats||STATS.map(()=>0)});
- save('sv_party',list);forgeStats=null;['forgeName','forgeRace','forgeClass','forgeBg'].forEach(i=>$(i).value='');renderForge();toast('Added to your party.');window.go('party');
+ if(forgeBusy)return;
+ const name=$('forgeName').value.trim();if(!name){toast('Give your character a name.');$('forgeName').focus();return}
+ if(!forgeStats){toast('Roll the dice first.');$('forgeRoll').focus();return}
+ const list=party(),c={id:Date.now(),name,race:$('forgeRace').value.trim(),cls:$('forgeClass').value.trim(),bg:$('forgeBg').value.trim(),stats:forgeStats,face:forgeFace};
+ NOTES.forEach(([k])=>{const v=(forgeNotes[k]||'').trim();if(v)c[k]=v});
+ list.push(c);
+ // Keep what was typed if this phone refuses to save.
+ try{localStorage.setItem('sv_party',JSON.stringify(list))}catch(e){toast('Could not save on this device.');return}
+ forgeStats=null;forgeNotes={};forgeOpen=null;['forgeName','forgeRace','forgeClass','forgeBg'].forEach(i=>$(i).value='');renderForge();toast(name+' joined your party.');window.go('party');
 }
 function renderParty(){
  const list=party();
@@ -147,12 +170,22 @@ function mount(){
  const sec=(id,title,inner)=>'<section id="'+id+'" class="page hv-page"><div class="section-head"><h2>'+title+'</h2><button type="button" class="btn ghost" onclick="go(\'home\')">← Home</button></div>'+inner+'</section>';
  main.insertAdjacentHTML('beforeend',
   sec('school','Writing School','<div id="schoolBody"></div>')+
-  sec('forge','Character Forge','<label for="forgeName">Name</label><input class="field" id="forgeName" maxlength="60"><label for="forgeRace">Race</label><input class="field" id="forgeRace" maxlength="60"><label for="forgeClass">Class</label><input class="field" id="forgeClass" maxlength="60"><label for="forgeBg">Background</label><textarea class="field" id="forgeBg" maxlength="500"></textarea><div class="hv-stats" id="forgeStats"></div><div class="toolbar"><button type="button" class="btn secondary" id="forgeRoll">🎲 Roll stats</button><button type="button" class="btn" id="forgeAdd">Add to party</button></div>')+
+  '<section id="forge" class="page hv-page night"><div class="nt-pil l"></div><div class="nt-pil r"></div>'+
+  '<div class="nt-hero"><button type="button" class="nt-back" onclick="go(\'home\')">← Home</button><h2>Character Forge</h2><p class="nt-tag">Build someone worth writing about.</p></div>'+
+  '<div class="nt-card"><div class="nt-in"><div class="nt-two"><div><div class="nt-por"><img class="nt-face" id="forgeFace" src="'+FACES[0]+'" alt="Character portrait"><img class="nt-ring" src="./assets/ui/night/ring.webp" alt=""></div><button type="button" class="nt-sbtn" id="forgePortrait">Roll a portrait</button></div>'+
+  '<div class="nt-f">'+[['forgeName','Name',60],['forgeRace','Race',60],['forgeClass','Class',60],['forgeBg','Background',500]].map(f=>'<input id="'+f[0]+'" aria-label="'+f[1]+'" placeholder="'+f[1]+'" maxlength="'+f[2]+'" autocomplete="off">').join('')+'</div></div>'+
+  '<button type="button" class="nt-dice" id="forgeRoll"><img id="forgeDie" src="./assets/ui/night/die.webp" alt=""><span><b>Roll the dice</b><span class="nt-pips" id="forgePips"></span></span></button><div class="nt-st" id="forgeStats" aria-live="polite"></div>'+
+  '<div class="nt-chips" id="forgeChips">'+NOTES.map(n=>'<button type="button" data-note="'+n[0]+'" aria-controls="forgeMore">'+n[1]+'</button>').join('')+'</div>'+
+  '<div class="nt-more" id="forgeMore" hidden><label for="forgeNote" id="forgeNoteLabel"></label><textarea id="forgeNote" rows="3" maxlength="500"></textarea></div></div></div>'+
+  '<button type="button" class="nt-big" id="forgeAdd">Forge my character</button></section>'+
   sec('party','The Party','<div id="partyList"></div><div class="toolbar"><button type="button" class="btn" onclick="go(\'forge\')">Add a member</button><button type="button" class="btn secondary" onclick="go(\'campaign\')">Campaign board</button></div>')+
   sec('campaign','Campaign board','<div id="campaignBody"></div>')+
   sec('lore','Lore Codex','<div id="loreBody"></div>')+
   sec('templates','Story templates','<p class="small">Owner only. A story started from a template is a private copy and is not linked back.</p><div id="templatesBody"></div>'));
- $('forgeRoll').onclick=rollStats;$('forgeAdd').onclick=addCharacter;
+ $('forgePortrait').onclick=rollFace;$('forgeRoll').onclick=rollStats;
+ $('forgeChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;forgeOpen=forgeOpen===b.dataset.note?null:b.dataset.note;showNotes();if(forgeOpen)$('forgeNote').focus()};
+ $('forgeNote').oninput=e=>{forgeNotes[forgeOpen]=e.target.value;$('forgeChips').querySelector('[data-note="'+forgeOpen+'"]').classList.toggle('has',!!e.target.value.trim())};
+ $('forgeAdd').onclick=addCharacter;
  const places=document.querySelector('#sideMenu .set.places');
  if(places){const add=(ic,id,label,extra)=>places.insertAdjacentHTML('beforeend','<button type="button" data-ic="'+ic+'" '+(extra||'')+' onclick="go(\''+id+'\')">'+label+'</button>');
   add('open','school','Writing School');add('people','forge','Character Forge');add('people','party','The Party');add('open','campaign','Campaign board');add('open','lore','Lore Codex');add('shield','templates','Story templates','id="sideTemplates" hidden')}
@@ -164,6 +197,7 @@ function wrapGo(){
   if(page==='templates'&&!admin()){window.showToast?.('Admins only.');page='settings'}
   const r=orig.call(this,page,fromBack);
   if(page==='art')document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page==='art'));
+  if(page==='forge')document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page==='write'));
   placeAssistants(page);
   if(page==='school')renderSchool();
   if(page==='forge')renderForge();

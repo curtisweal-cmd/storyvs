@@ -1,0 +1,36 @@
+/* Night look: castle, parchment in a gold frame, gold buttons. Used by the Character Forge (Curt's picture 2805, approved Dec 29, 2026). */
+@font-face{font-family:'SV Night Italic';font-style:italic;font-display:swap;src:url(./fonts/source-serif-italic.woff2) format('woff2')}
+html body .page.night.active{position:relative;z-index:0;max-width:640px!important;margin:0 auto!important;padding:0 0 120px!important;color:#f3e6c8;background:none!important}
+.page.night.active::before{content:"";position:fixed;inset:0;z-index:-3;background:#0b111d radial-gradient(120% 50% at 50% 100%,#4a2114,#0b111d00);pointer-events:none}
+html:has(.page.night.active){background-color:#0b111d!important}
+.night .nt-pil{position:fixed;top:0;bottom:0;width:min(13vw,190px);background-size:100% 100%;pointer-events:none;display:none;z-index:-2}
+.night .nt-pil.l{left:0;background-image:url(./ui/night/pl.webp)}.night .nt-pil.r{right:0;background-image:url(./ui/night/pr.webp)}
+@media(min-width:900px){.night .nt-pil{display:block}}
+.night .nt-hero{position:relative;min-height:clamp(230px,34vw,320px);padding:14px 16px 74px;display:flex;flex-direction:column}
+.night .nt-hero::before{content:"";position:absolute;inset:0;background:url(./ui/night/hero.webp) 66% 0/cover;z-index:-1;-webkit-mask:linear-gradient(#000 70%,#0000);mask:linear-gradient(#000 70%,#0000)}
+@media(min-width:700px){.night .nt-hero::before{inset:0 -14%;-webkit-mask:linear-gradient(90deg,#0000,#000 14%,#000 86%,#0000),linear-gradient(#000 70%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,#0000,#000 14%,#000 86%,#0000),linear-gradient(#000 70%,#0000);mask-composite:intersect}}
+html body .night .nt-back{align-self:flex-start;min-height:44px;padding:8px 14px;border:1.5px solid #d9b76c;border-radius:8px;background:#0c1526cc;color:#f0d798;font:600 15px/1 inherit;box-shadow:none}
+html body .night .nt-hero h2{font:700 clamp(33px,9vw,46px)/1.05 'SV Merriweather',Merriweather,Gelasio,Georgia,serif;margin:auto 0 5px;text-align:center;color:#fbeecb;text-shadow:0 3px 10px #000,0 0 2px #000;text-transform:none;font-variant:normal;letter-spacing:0;background:none;-webkit-text-fill-color:currentColor}
+html body .night .nt-tag{margin:0;text-align:center;font:italic 18px/1.3 'SV Night Italic',Georgia,serif;color:#ecd6a4;text-shadow:0 1px 5px #000}
+.night .nt-card{margin:-56px 10px 0;border:34px solid;border-image:url(./ui/night/frame.png) 44 fill/34px;color:#3a2814;position:relative}
+.night .nt-in{margin:-14px -16px}
+.night .nt-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:14px;align-items:center}
+.night .nt-por{position:relative;aspect-ratio:1;max-width:240px;margin:auto;width:100%}
+.night .nt-por img{position:absolute;display:block;max-width:none}.night .nt-face{inset:14%;width:72%;height:72%;border-radius:50%}.night .nt-ring{inset:0;width:100%;height:100%}
+.night .nt-flip{animation:nt-fl .45s}@keyframes nt-fl{0%{transform:rotateY(90deg)}}
+.night .nt-f{display:grid;gap:9px}
+html body .night .nt-f input,html body .night .nt-more textarea{width:100%;min-height:44px;margin:0;padding:9px 11px;background:#fbf1d8!important;border:1.5px solid #a3824c!important;outline:1px solid #a3824c66;outline-offset:-5px;border-radius:5px;color:#2e1f0e!important;-webkit-text-fill-color:#2e1f0e;box-shadow:0 1px 2px #5a3c1555;font-size:16px}
+html body .night .nt-f input:focus,html body .night .nt-more textarea:focus{outline:3px solid #7a4fc0;outline-offset:0}
+html body .night .nt-f input::placeholder,html body .night .nt-more textarea::placeholder{color:#4e3a20;-webkit-text-fill-color:#4e3a20;opacity:1}
+html body .night .nt-sbtn{display:block;margin:6px auto 0;min-height:44px;border:2px solid #7c5519;border-radius:6px;background:linear-gradient(#f3d88f,#c99a45);box-shadow:inset 0 0 0 1.5px #fff1c0aa,0 2px 5px #0005;font-weight:700;font-size:16px;padding:8px 12px;color:#33210c}
+html body .night .nt-dice{display:grid;grid-template-columns:78px minmax(0,1fr);gap:10px;align-items:center;margin-top:16px;width:100%;text-align:left;background:#f7ebcf;border:1.5px solid #b79a63;border-radius:8px;padding:4px 12px 4px 6px;color:#3a2814;box-shadow:none}
+.night .nt-dice img{width:78px;display:block}.night .nt-spin{animation:nt-sp .8s ease-out}@keyframes nt-sp{to{transform:rotate(720deg)}}
+.night .nt-dice b{display:block;font-size:17px;color:#3a2814}
+.night .nt-pips{display:flex;gap:6px;margin-top:5px}.night .nt-pips i{width:17px;height:17px;border-radius:50%;border:2px solid #6d5029;background:#a08a68}.night .nt-pips i.on{background:radial-gradient(circle at 35% 30%,#fff0b0,#e0a52f 65%)}
+.night .nt-st{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:10px;text-align:center;color:#3a2814}.night .nt-st span{font-size:13px;display:block}.night .nt-st b{font:700 22px/1.2 'SV Merriweather',Merriweather,Gelasio,Georgia,serif;display:block}
+.night .nt-chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:14px}
+html body .night .nt-chips button{min-height:44px;padding:4px 2px;background:#fbf1d8;border:1.5px solid #a3824c;border-radius:6px;color:#3a2814;font-size:clamp(13px,3.6vw,16px);box-shadow:none}
+html body .night .nt-chips button[aria-expanded=true]{background:#3d2768;color:#fbe9bd;border-color:#d9b05a}.night .nt-chips button.has::after{content:" ✓"}
+.night .nt-more{margin-top:9px}.night .nt-more[hidden]{display:none}html body .night .nt-more label{font-weight:700;display:block;margin:0 0 4px;color:#3a2814}
+html body .night .nt-big{display:block;width:min(330px,82%);margin:22px auto 0;min-height:58px;font:700 20px/1.2 'SV Merriweather',Merriweather,Gelasio,Georgia,serif;color:#fff6da;text-shadow:0 1px 3px #5b3000;border:2px solid #f4cf7c;border-radius:9px;background:linear-gradient(#d99a35,#a7661a 55%,#c98427);box-shadow:inset 0 0 0 2px #6f420f,0 0 26px #f39a2a88}
+@media(prefers-reduced-motion:reduce){.night *{animation:none!important}}
