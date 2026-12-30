@@ -1,4 +1,4 @@
--- Run on a throwaway database made from test-copy/schema.sql plus the recovery bin migration.
+-- Run on a throwaway database built from supabase/migrations and sql/live.
 \set ON_ERROR_STOP on
 begin;
 insert into auth.users(id) values ('00000000-0000-0000-0000-00000000000a'),('00000000-0000-0000-0000-00000000000b');

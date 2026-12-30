@@ -1,4 +1,4 @@
--- Run on a throwaway database made from test-copy/schema.sql plus the two 202612240700xx/0701xx migrations.
+-- Run on a throwaway database built from supabase/migrations and sql/live.
 \set ON_ERROR_STOP on
 begin;
 insert into auth.users(id) select ('00000000-0000-0000-0000-00000000000'||x)::uuid from unnest(array['a','b','c']) x;

@@ -19,7 +19,7 @@ A phone-first app for writing and reading stories. It lives in one place: **http
 | `index.html`, `assets/` | The app |
 | `supabase/functions/` | The server side: story bots, assistant, reviewer, covers, read aloud, payments |
 | `supabase/migrations/`, `sql/live/` | How the database is built, and its updates |
-| `scripts/`, `sql/tests/`, `test-copy/` | Checks that run before a change goes live |
+| `scripts/`, `sql/tests/` | Checks that run before a change goes live; throwaway schemas are built from migrations |
 | `.github/workflows/` | The jobs below |
 
 ## How a change goes live

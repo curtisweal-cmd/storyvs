@@ -243,7 +243,7 @@ Read from the shipped files on 30 December 2026, not from the concept art:
 - `service-worker.js` is present, so a phone will cache the app aggressively. A stale screen after an edit is usually the cache, not a bug.
 - `manifest.webmanifest` and `app-icon.svg` are present, so it installs as a PWA.
 - `wrangler.jsonc` points at **Cloudflare**, while the handover and the live URL point at **GitHub Pages**. Two deployment targets are configured and only one can win.
-- `test-copy/` sits at the repo root. Anything at the root is published publicly by GitHub Pages.
+- `test-copy/` has been removed; validation assembles throwaway schemas from the checked-in migrations and SQL updates.
 - The bot functions are deployed and active: `story-bot` (94 versions), `story-bot-live` (18), plus `story-ai`, `story-review`, `story-cover`, `story-bot-decision` and the billing functions.
 
 ## Suggested build order
@@ -702,7 +702,7 @@ Steps 2 to 4 can be done without the bear existing. Step 6 should not be built b
 
 **A2. Pick one deployment target.** `wrangler.jsonc` points at Cloudflare; the handover and live URL point at GitHub Pages. Two are configured, one can win.
 
-**A3. `test-copy/` at the repo root.** Anything at the root is published by Pages. Decide whether it ships.
+**A3. `test-copy/` at the repo root.** Removed at the owner's request; tests now assemble throwaway schemas from the checked-in migrations and SQL updates.
 
 **A4. Clear the branches.** The repository has **59 branches**, of which 20 are `claude/project-thread-*`. GitHub's own branch list marks the merged ones; start there. Nothing was deleted by the assistant, because no tool to compare or delete a branch was available.
 

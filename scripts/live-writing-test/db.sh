@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds a throwaway database from the saved copy of the live one, runs the live-writing update twice, then its tests.
+# Builds a throwaway database from the checked-in migrations, runs the live-writing update twice, then its tests.
 # Needs PostgreSQL. Uses PGHOST and the usual settings, and only ever touches a database called storyvs_test.
 set -e
 cd "$(dirname "$0")/../.."
@@ -25,9 +25,15 @@ create table storage.buckets(id text primary key, name text, public boolean, fil
 create table vault.decrypted_secrets(name text, decrypted_secret text);
 create function net.http_post(url text, headers jsonb, body jsonb, timeout_milliseconds int) returns bigint language sql as $$ select 1::bigint $$;
 SQL
-# The live database is PostgreSQL 17, which has one more right than 16.
-if [ "$(q -Atc 'show server_version_num')" -lt 170000 ]; then sed -E '/^grant maintain on /Id; s/, maintain//Ig; s/maintain, //Ig' test-copy/schema.sql; else cat test-copy/schema.sql; fi | q >/dev/null
-q -f sql/live/4-live-writing.sql >/dev/null; q -f sql/live/4-live-writing.sql
+pg_version=$(q -Atc 'show server_version_num')
+for migration in supabase/migrations/*.sql sql/live/*.sql; do
+  if [ "$pg_version" -lt 170000 ]; then
+    sed -E '/^grant maintain on /Id; s/, maintain//Ig; s/maintain, //Ig' "$migration" | q >/dev/null
+  else
+    q -f "$migration" >/dev/null
+  fi
+done
+q -f sql/live/4-live-writing.sql >/dev/null
 out=$(mktemp); trap 'rm -f "$out"' EXIT
 if q -f sql/tests/live_writing.sql >"$out" 2>&1; then grep -o 'ok  .*' "$out"; echo "All $(grep -c 'NOTICE:  ok' "$out") database tests passed."
 else grep -o 'ok  .*' "$out" || true; grep -A4 ERROR "$out"; exit 1; fi

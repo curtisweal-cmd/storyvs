@@ -1,4 +1,4 @@
--- Run on a throwaway database made from test-copy/schema.sql plus migrations 20261224070000 to 20261224080000.
+-- Run on a throwaway database built from supabase/migrations and sql/live.
 \set ON_ERROR_STOP on
 begin;
 create function pg_temp.ok(c boolean, what text) returns void language plpgsql as $$ begin if c is not true then raise exception 'FAILED: %', what; end if; raise notice 'ok  %', what; end $$;

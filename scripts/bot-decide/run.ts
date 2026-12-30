@@ -1,4 +1,4 @@
-// Approving, turning down and editing single chapters, against the real tables and database functions in test-copy/schema.sql.
+// Approving, turning down and editing single chapters against the checked-in database migrations.
 //   sh scripts/bot-decide/run.sh      (needs `npm i @electric-sql/pglite` somewhere, with PGLITE pointing at its folder)
 import { readFileSync } from "node:fs";
 const { PGlite } = await import(process.env.PGLITE + "/dist/index.js");
