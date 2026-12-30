@@ -25,6 +25,8 @@ async function back(){
  const p=at(PLACE);let touched=false;
  const touch=()=>{touched=true};['pointerdown','keydown'].forEach(e=>addEventListener(e,touch,{capture:true,once:true}));
  const until=async ok=>{for(let i=0;i<60&&!touched;i++){if(ok())return true;await new Promise(r=>setTimeout(r,200))}return false};
+ // The link in the "ready" text. The page opens once the owner is known, and for nobody else.
+ if(/[?&]page=bots\b/.test(location.search)){if(await until(()=>isAdmin))go('bots');return}
  if(!p||!$(p.page)?.classList.contains('page')||Date.now()-p.when>HOURS*36e5)return;
  if(/[?&](page|story|move|membership)=|#./.test(location.search+location.hash))return; // A link asked for its own page.
  if(LATE.includes(p.page)&&!await until(()=>isAdmin))return;
