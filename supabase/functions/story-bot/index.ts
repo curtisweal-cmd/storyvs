@@ -37,7 +37,7 @@ import { readBook, saveBookChapter } from "../_shared/book.ts";
 import { seriesNote } from "../_shared/series.ts";
 import { namesIn, newBookNote, readRules, RELAY_CHAPTERS, rulesNote, saveRules, withQuotes } from "../_shared/bot-rules.ts";
 import { inWorld, isWorldGenre, markWorld, WORLD_NOTE, WORLD_PLAN } from "../_shared/world.ts";
-import { loreNote, namePoolNote, readLore } from "../_shared/lore.ts";
+import { loreNote, namePoolNote, NO_LORE, readLore } from "../_shared/lore.ts";
 import { readyText, textOwner } from "../_shared/alert.ts";
 import { alertKey, alertOwner, cleanPhone, eventAlert } from "../_shared/push.ts";
 import { numberedParagraphs, SHORTEN_FORMAT, shortenChapter } from "../_shared/shorten.ts";
@@ -93,6 +93,10 @@ const NO_GORE = "No gore for its own sake.";
 // The timers use timerRun() below instead: the same held-for-approval batches the button starts, on the owner's word
 // of 25 December 2026 ("Switch the bots on"). Switching the two timers off in Supabase Cron switches that off.
 const AUTONOMOUS_WRITES_RELEASED = false;
+/** The owner, December 30, 2026: the bots finish the books they have begun first. The owner can still start a new one by hand. */
+const TIMERS_START_NEW_BOOKS = false;
+/** The owner, the same day: the new lore stays off until those books are done and the owner turns it on. */
+const LORE_ON = false;
 
 /** A new batch has at most RELAY_CHAPTERS. One that was started before that rule may have 10, and still finishes. */
 const MAX_CHAPTERS = 10;
@@ -694,7 +698,7 @@ async function runStep(req: Request): Promise<Response> {
     let series = String(savedState.series_note || "");
     const rules = await readRules(admin);
     // Read again at every step, so an entry the owner adds is used from the next chapter on.
-    const lore = await readLore(admin, owner), moreWorld = loreNote(lore);
+    const lore = LORE_ON ? await readLore(admin, owner) : NO_LORE, moreWorld = loreNote(lore);
     const wheelText = wheelGuidanceBlock(pick.wheel);
     // Every prompt and every review built from the story context carries the author's
     // wheel instructions and a closing reminder of the 20 core rules.
@@ -1913,6 +1917,7 @@ async function timerRun(bot: BotId): Promise<{ skip: string } | { run_id: string
       ? { run_id, wait_ms: 1500, story_id: Number(story.id), chapters: Math.min(RELAY_CHAPTERS, left) }
       : { run_id, wait_ms: 1500, story_id: Number(story.id), chapters: DEFAULT_CHAPTERS, finish: true };
   }
+  if (!TIMERS_START_NEW_BOOKS) return { skip: "no-unfinished-book" };
   return { run_id, wait_ms: 1500, new_book: true, chapters: RELAY_CHAPTERS };
 }
 
