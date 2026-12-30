@@ -2,7 +2,8 @@
 
 **From:** Bear | ChatGPT
 **Recorded:** 30 December 2026
-**Status:** Proposal. Nothing here is established canon.
+**Status:** Proposal, kept for reference. Nothing here is established canon.
+**Do not use the element names below.** The bots' world uses Fire, Water, Earth, Wind, Light, Dark, Blood, Bone and Spirit (see `world/CANON.md`). Whether there are nine classes or twelve is still open. Bear's text below is unchanged.
 
 Then I'll build the missing worldbuilding myself. I'll treat these as my proposed creations for your approval, not automatically established canon. You retain final authority over the universe.
 

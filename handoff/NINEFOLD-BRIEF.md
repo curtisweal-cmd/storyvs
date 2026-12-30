@@ -12,11 +12,10 @@ The story bots write in one universe: **The Ninefold Expanse**. These are the in
 
 | File | What it is | Who reads it |
 |---|---|---|
-| `world/ninefold-expanse.json` | The nine elements as data. One record per element. | The bots, when they build a prompt. |
+| `world/ninefold-expanse.json` | The nine elements as data. One record per element. | Reference. The running bots read their own copy, `supabase/functions/_shared/world.ts`. |
 | `world/CANON.md` | The same nine, written out in prose. | Humans and bots both. |
 | `stories/heir-of-the-lowfire.md` | A sample story, four parts. Shows the voice. | Reference. |
 | `docs/POLICY-MANUAL.md` | The twelve policies. | Everyone. |
-| `docs/GOVERNANCE.md` | The master rule for every AI. | Every AI. |
 
 ---
 
@@ -34,7 +33,7 @@ The story bots write in one universe: **The Ninefold Expanse**. These are the in
 | Bone | Oldstone | Old Blood | The Oldwalk |
 | Spirit | Lowborn | Light Bearer | The Longroad |
 
-Nine elements, nine races, nine classes, nine Ambassadors. Twelve disciples each. Do not add or rename any of the nine without Curtis's approval.
+Nine elements, nine races, nine Ambassadors. The class column is a proposal: `world/CANON.md` counts nine classes, while `docs/BOT-TEAM.md` and `docs/POLICY-MANUAL.md` say twelve. Do not add or rename any of the nine without Curtis's approval.
 
 ---
 
@@ -52,7 +51,7 @@ Nine elements, nine races, nine classes, nine Ambassadors. Twelve disciples each
 
 **6. Do not touch the live app.** No code, database, deployment or permission changes without Curtis's explicit approval for that exact job.
 
-**7. Two things still open.** The four-stage and the twelve disciples per Ambassador are proposals, not canon. The guild names are built from Northern Tutchone sounds, carry no translation, and need a speaker check before publication.
+**7. Still open.** Whether there are nine classes or twelve is Curtis's decision. The four-stage and the twelve disciples per Ambassador are proposals, not canon. The guild names are built from Northern Tutchone sounds, carry no translation, and need a speaker check before publication.
 
 ---
 
