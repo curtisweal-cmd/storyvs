@@ -1778,9 +1778,9 @@ ${EDIT_FORMAT}`;
       error: null,
     }).eq("batch_id", batch.batch_id);
     if (holdError) throw new Error("Could not hold the batch for approval: " + holdError.message);
-    // The owner reads these and says yes before the bots write on. Only a test he asked for goes straight into its book.
-    const filed = pick.test && await fileInBook(batch.batch_id, owner, written);
-    if (filed) {
+    // The owner has asked for no approval step: a batch every checker passed goes straight into its private book. Anything flagged, and anything that can't be filed, still waits for a yes. Nothing is published.
+    const filed = (pick.test || needsAttention.length === 0) && await fileInBook(batch.batch_id, owner, written);
+    if (filed && pick.test) {
       // The timers pass over books marked like this, so only the owner can have a test book carried on.
       const { data: done } = await admin.from("bot_batches").select("working_state").eq("batch_id", batch.batch_id).maybeSingle();
       const book = Number((done?.working_state as Record<string, unknown> | undefined)?.story_id);
