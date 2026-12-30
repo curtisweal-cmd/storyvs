@@ -16,6 +16,6 @@ assert.deepEqual(namesIn([[{ name: "Ada" }, { name: "Ada" }], null, [{}]]), ["Ad
 assert.equal(withQuotes(`"Don't," she said. "It's 'fine'."`, "curly"), "“Don’t,” she said. “It’s ‘fine’.”");
 assert.equal(withQuotes("“Don’t,”", "straight"), `"Don't,"`);
 assert.equal(withQuotes(`"a"`, "asis"), `"a"`);
-const sql = read("supabase/migrations/20261230120000_bot_rules.sql");
+const sql = read("supabase/migrations/20261230115240_bot_rules.sql");
 assert.ok(/enable row level security/.test(sql) && /revoke all on public\.bot_rules from public, anon, authenticated/.test(sql));
 console.log("The bots' rules are in order.");
