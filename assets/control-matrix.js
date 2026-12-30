@@ -10,7 +10,7 @@ const RULES=[
  {k:'quotes',l:'Quotation marks',o:[['asis','As written'],['curly','Curly “ ”'],['straight','Straight " "']]},
  {k:'new_names',l:'New character names in every new book',on:true}
 ];
-const ALWAYS=['8 chapters at most, then the bots wait for your yes','A different bot checks every chapter','Only you can publish','No credits are used for your bots'];
+const ALWAYS=['8 chapters at most, then the bots wait for your yes','A different bot checks every chapter','Only you publish what they write','No credits are used for your bots'];
 let rules=null,problem='',saving=false;
 
 function row(r){

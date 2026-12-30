@@ -11,3 +11,6 @@
 .cm-tog::after{content:"";width:18px;height:18px;border-radius:50%;background:#a8873f;transition:margin .15s}
 .cm-tog[aria-checked="true"]{background:#f1c66d38}
 .cm-tog[aria-checked="true"]::after{margin-left:auto;background:#ffdd9a}
+#matrixBox .cm-row :is(label,span){font-family:inherit}
+#matrixBox .cm-tog{background:#8b7a5c66;border-color:#7a5a24}#matrixBox .cm-tog::after{background:#6b5a3a}
+#matrixBox .cm-tog[aria-checked="true"]{background:#4714a8;border-color:#a8873f}#matrixBox .cm-tog[aria-checked="true"]::after{background:#ffdd9a}
