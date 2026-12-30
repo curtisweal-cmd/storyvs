@@ -26,7 +26,7 @@ SQL
 if [ "$(q -Atc 'show server_version_num')" -lt 170000 ]; then sed -E '/^grant maintain on /Id; s/, maintain//Ig; s/maintain, //Ig' test-copy/schema.sql; else cat test-copy/schema.sql; fi | q >/dev/null
 # Today's credit and spending code, then the update itself, twice.
 q -f supabase/migrations/20261224080000_credit_history_and_story_log.sql >/dev/null; q -f sql/live/4-live-writing.sql >/dev/null
-for _ in 1 2; do q -f supabase/migrations/20261230130000_dungeon_games.sql >/dev/null; done; echo "The update ran twice."
+for _ in 1 2; do q -f supabase/migrations/20261230184357_dungeon_games.sql >/dev/null; done; echo "The update ran twice."
 out=$(mktemp); trap 'rm -f "$out"' EXIT
 unset PGOPTIONS
 if q -f scripts/dungeon-test/rights.sql >"$out" 2>&1; then grep -o 'ok  .*' "$out"; echo "All $(grep -c 'NOTICE:  ok' "$out") database tests passed."
