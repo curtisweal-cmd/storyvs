@@ -26,7 +26,45 @@ function renderSchool(){
 
 /* ---------- Character Forge and Party ---------- */
 const STATS=['Might','Agility','Wits','Will','Charm'];
-const party=()=>load('sv_party',[]);
+// Logged out, characters live on this phone (sv_party). Logged in, they live on the account, with a copy here for when
+// there is no connection. "unsaved" marks one the account does not have yet; sv_party_gone_ lists ones still to delete there.
+const uid=()=>typeof me!=='undefined'&&me?me.id:null;
+const partyKey=()=>uid()?'sv_party_'+uid():'sv_party';
+const listAt=k=>{const v=load(k,[]);return Array.isArray(v)?v:[]};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+const PARTY_MAX=100;
+let partyState='';
+function claimGuests(){
+ const guests=uid()?listAt('sv_party'):[];if(!guests.length)return;
+ const mine=listAt(partyKey()),have=new Set(mine.map(c=>c.id));
+ if(put(partyKey(),[...mine,...guests.filter(c=>!have.has(c.id)).map(c=>({...c,unsaved:true}))]))put('sv_party',[]);
+}
+function party(){claimGuests();return listAt(partyKey())}
+let partySync=null,partyAgain=false;
+function syncParty(){
+ if(partySync){partyAgain=true;return partySync}
+ partySync=(async()=>{do{partyAgain=false;await syncOnce()}while(partyAgain)})().finally(()=>{partySync=null;if($('party')?.classList.contains('active'))renderParty()});
+ return partySync;
+}
+async function syncOnce(){
+ const u=uid(),db=client();if(!u||!db){partyState='';return}
+ claimGuests();
+ const key='sv_party_'+u,goneKey='sv_party_gone_'+u,table=()=>db.from('account_characters');
+ try{
+  const gone=listAt(goneKey);
+  if(gone.length){const {error}=await table().delete().eq('user_id',u).in('id',gone);if(error)throw error;put(goneKey,listAt(goneKey).filter(id=>!gone.includes(id)))}
+  const fresh=listAt(key).filter(c=>c.unsaved);
+  if(fresh.length){
+   const rows=fresh.map(({unsaved,...c})=>({user_id:u,id:c.id,character:c}));
+   const {error}=await table().upsert(rows,{onConflict:'user_id,id',ignoreDuplicates:true});if(error)throw error;
+  }
+  const {data,error}=await table().select('id,character').eq('user_id',u).order('id');if(error)throw error;
+  // Read again: something may have been added or removed while we waited.
+  const sent=new Set(fresh.map(c=>c.id)),nowGone=listAt(goneKey),later=listAt(key).filter(c=>c.unsaved&&!sent.has(c.id));
+  put(key,[...data.filter(x=>!nowGone.includes(x.id)).map(x=>({...x.character,id:x.id})),...later]);
+  partyState=later.length||nowGone.length?'waiting':'saved';
+ }catch(e){partyState='waiting';console.warn('Characters not saved to the account yet:',e)}
+}
 // Portraits a character can roll. A saved character keeps its number, so only ever add to the end.
 const FACES=[0,1,2,3,4].map(n=>'./assets/ui/night/p'+n+'.webp');
 const NOTES=[['strengths','Strengths','What are they good at?'],['flaws','Flaws','What gets them in trouble?'],['secret','Secret','What are they hiding?'],['goal','Goal','What do they want most?']];
@@ -54,18 +92,21 @@ function renderForge(){if(!forgeBusy)showStats(STATS.length);$('forgeFace').src=
 function addCharacter(){
  if(forgeBusy)return;
  const name=$('forgeName').value.trim();if(!name){toast('Give your character a name.');$('forgeName').focus();return}
+ if(party().length>=PARTY_MAX){toast('Your party is full. Remove someone first.');return}
  if(!forgeStats){toast('Roll the dice first.');$('forgeRoll').focus();return}
  const list=party(),c={id:Date.now(),name,race:$('forgeRace').value.trim(),cls:$('forgeClass').value.trim(),bg:$('forgeBg').value.trim(),stats:forgeStats,face:forgeFace};
  NOTES.forEach(([k])=>{const v=(forgeNotes[k]||'').trim();if(v)c[k]=v});
+ if(uid())c.unsaved=true;
  list.push(c);
  // Keep what was typed if this phone refuses to save.
- try{localStorage.setItem('sv_party',JSON.stringify(list))}catch(e){toast('Could not save on this device.');return}
+ if(!put(partyKey(),list)){toast('Could not save on this device.');return}
  forgeStats=null;forgeNotes={};forgeOpen=null;['forgeName','forgeRace','forgeClass','forgeBg'].forEach(i=>$(i).value='');renderForge();partyAt=c.id;toast(name+' joined your party.');window.go('party');
 }
 let partyAt=null,partySure=false;
 function renderParty(){
  const list=party();let c=list.find(x=>x.id===partyAt);
  if(!c){c=list[0];partyAt=c?c.id:null;partySure=false}
+ $('partyWhere').textContent=!uid()?'Saved on this device only. Log in to keep them on your account.':partyState==='saved'&&!list.some(x=>x.unsaved)?'Saved to your account.':partyState==='waiting'?'Not on your account yet. Storyvs will try again.':'Saving to your account…';
  $('partyFaces').innerHTML=list.map(x=>'<button type="button" data-id="'+esc(x.id)+'" aria-pressed="'+(x===c)+'"><span class="nt-por"><img class="nt-face" src="'+(FACES[x.face]||FACES[0])+'" alt=""><img class="nt-ring" src="./assets/ui/night/ring.webp" alt=""></span><b>'+esc(x.name)+'</b></button>').join('');
  $('partyList').innerHTML=c?'<div class="nt-rule"></div><p class="nt-who">'+esc([c.race,c.cls].filter(Boolean).join(' · ')||'No race or class yet')+'</p><div class="nt-rows">'+STATS.map((n,i)=>{const v=+(c.stats||[])[i]||0;return '<div>'+n+'<span class="nt-pips">'+[0,1,2,3,4].map(k=>'<i'+(k<Math.ceil(v/4)?' class="on"':'')+'></i>').join('')+'<em>'+(v||'–')+'</em></span></div>'}).join('')+'</div>'+
   '<div class="nt-info">'+[['bg','Background'],...NOTES].filter(n=>c[n[0]]).map(n=>'<p><b>'+n[1]+':</b> '+esc(c[n[0]])+'</p>').join('')+'</div><button type="button" class="nt-rm" id="partyRemove">'+(partySure?'Tap again to remove ':'Remove ')+esc(c.name)+'</button>':'<p class="nt-who">No one at the table yet. Tap Add a member to make your first character.</p>';
@@ -78,7 +119,9 @@ function openMember(e){
 function removeMember(e){
  if(!e.target.closest('#partyRemove'))return;
  if(!partySure){partySure=true;renderParty();$('partyRemove').focus();return}
- save('sv_party',party().filter(c=>c.id!==partyAt));partyAt=null;partySure=false;renderParty();
+ const id=partyAt,left=party().filter(c=>c.id!==id);
+ if(uid()&&!put('sv_party_gone_'+uid(),[...new Set([...listAt('sv_party_gone_'+uid()),id])])){toast('Could not save on this device.');return}
+ save(partyKey(),left);partyAt=null;partySure=false;renderParty();syncParty();
 }
 
 /* ---------- Campaign board ---------- */
@@ -193,7 +236,7 @@ function mount(){
   '<button type="button" class="nt-big" id="forgeAdd">Forge my character</button></section>'+
   '<section id="party" class="page hv-page night"><div class="nt-pil l"></div><div class="nt-pil r"></div>'+
   '<div class="nt-hero"><button type="button" class="nt-back" onclick="go(\'home\')">← Home</button><h2>The Party</h2><p class="nt-tag">Your table, gathered.</p></div>'+
-  '<div class="nt-card"><div class="nt-in"><p class="nt-help">The characters you make in Character Forge.</p><div class="nt-mem" id="partyFaces"></div><div id="partyList"></div>'+
+  '<div class="nt-card"><div class="nt-in"><p class="nt-help">The characters you make in Character Forge.<br><small id="partyWhere" role="status"></small></p><div class="nt-mem" id="partyFaces"></div><div id="partyList"></div>'+
   '<div class="nt-btns"><button type="button" class="nt-gold" onclick="go(\'forge\')">Add a member</button><button type="button" class="nt-pale" onclick="go(\'campaign\')">Campaign board</button></div></div></div></section>'+
   sec('campaign','Campaign board','<div id="campaignBody"></div>')+
   sec('lore','Lore Codex','<div id="loreBody"></div>')+
@@ -218,7 +261,7 @@ function wrapGo(){
   placeAssistants(page);
   if(page==='school')renderSchool();
   if(page==='forge')renderForge();
-  if(page==='party')renderParty();
+  if(page==='party'){renderParty();syncParty()}
   if(page==='campaign')renderCampaign();
   if(page==='lore')renderLore();
   if(page==='templates')loadTemplates();
@@ -227,6 +270,11 @@ function wrapGo(){
  };
  wrapped.hv=true;window.go=wrapped;
 }
-function init(){mount();wrapGo();placeAssistants(document.querySelector('.page.active')?.id)}
+function init(){
+ mount();wrapGo();placeAssistants(document.querySelector('.page.active')?.id);
+ // The wait lets index.html note who is logged in first.
+ client()?.auth.onAuthStateChange(()=>setTimeout(()=>{partyAt=null;partyState='';if($('party').classList.contains('active'))renderParty();syncParty()},0));
+ window.addEventListener('online',()=>syncParty());
+}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
