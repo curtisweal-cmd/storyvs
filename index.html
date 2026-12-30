@@ -304,6 +304,7 @@ h1,h2,h3,h4{font-weight:600}
 <link rel="stylesheet" href="./assets/inside-pages.css?v=1">
 <link rel="stylesheet" href="./assets/night.css?v=2">
 <link rel="stylesheet" href="./assets/campaign.css?v=1">
+<link rel="stylesheet" href="./assets/dungeon.css?v=1">
 </head>
 <body>
 <div class="app">
@@ -316,7 +317,7 @@ h1,h2,h3,h4{font-weight:600}
 <div class="hs-go"><img class="hs-rider" src="./assets/ui/home-rider.webp" alt="" width="100" height="150"><button type="button" class="hs-b" id="hsStart" onclick="go('write')">Start Writing</button><button type="button" class="hs-b v" id="hsLogin" onclick="go('stories')">Open a story</button></div>
 <nav class="hs-map" aria-label="Places"><svg width="0" height="0" class="hs-defs" aria-hidden="true"><defs><radialGradient id="hsNight" cy=".38"><stop offset="0" stop-color="#3a2b6b"/><stop offset="1" stop-color="#1a1238"/></radialGradient><radialGradient id="hsSun" cy=".4"><stop offset="0" stop-color="#c98a2b"/><stop offset="1" stop-color="#7a4710"/></radialGradient><linearGradient id="hsGold" x2="0" y2="1"><stop offset="0" stop-color="#f6e3b4"/><stop offset="1" stop-color="#cf9f4e"/></linearGradient><g id="hsRing"><path d="M50 1l6 6H44zM50 99l6-6H44zM1 50l6-6v12zM99 50l-6-6v12z" fill="#b98d48" stroke="#4a3216"/><circle cx="50" cy="50" r="45" fill="#6b4c22" stroke="#33220f" stroke-width="1.500"/><circle cx="50" cy="50" r="42.500" fill="none" stroke="#d9b36a" stroke-width="2"/><circle cx="50" cy="50" r="38.500" fill="url(#hsNight)" stroke="#e2c07c" stroke-width="1.500"/></g></defs></svg><svg class="hs-trail" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="w" d="M33 19H67L85 46 65 72H35L15 46zM33 19L65 72M67 19L35 72M15 46H85"/><path class="n" d="M27 18H73L83 48 65 76H35L17 48zM27 18L65 76M73 18L35 76M17 48H83"/></svg>
 <button type="button" class="hs-new" onclick="newStory()"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#hsRing"/><g class="hs-i"><path d="M34 28h30a6 6 0 0 1 6 6v5h-9v27a7 7 0 0 1-7 7H33a7 7 0 0 1-7-7v-4h9V34a6 6 0 0 0-6-6z"/><path class="d" d="M41 39h12M41 46h9M41 53h6"/><path class="o" d="M77 25C62 29 52 41 48 60l-3 9 3-1 3-7c12-4 22-16 26-36z"/><path class="d" d="M50 61c5-13 12-22 21-29"/></g></svg><b>New story</b></button>
-<button type="button" class="hs-dnd" onclick="openForums()"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#hsRing"/><g class="hs-i"><path d="M50 23l24 14v27L50 78 26 64V37z"/><path class="d" d="M50 35L34 61h32zM50 23v12M26 37l24-2 24 2M26 37l8 24-8 3M74 37l-8 24 8 3M50 78L34 61M50 78l16-17"/></g></svg><b>D&amp;D Mode</b></button>
+<button type="button" class="hs-dnd" onclick="go('dungeon')"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#hsRing"/><g class="hs-i"><path d="M50 23l24 14v27L50 78 26 64V37z"/><path class="d" d="M50 35L34 61h32zM50 23v12M26 37l24-2 24 2M26 37l8 24-8 3M74 37l-8 24 8 3M50 78L34 61M50 78l16-17"/></g></svg><b>D&amp;D Mode</b></button>
 <button type="button" class="hs-open" onclick="go('stories')"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#hsRing"/><g class="hs-i"><path d="M48 36C40 29 31 28 22 30v35c9-2 18-1 26 5zM52 36c8-7 17-8 26-6v35c-9-2-18-1-26 5z"/><path class="d" d="M28 38c5-1 10 0 14 3M28 46c5-1 10 0 14 3M28 54c5-1 10 0 14 3M72 38c-5-1-10 0-14 3M72 46c-5-1-10 0-14 3M72 54c-5-1-10 0-14 3"/></g></svg><b>Open a story</b></button>
 <button type="button" class="hs-char" onclick="go('forge')"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#hsRing"/><g class="hs-gold"><circle cx="50" cy="50" r="38.5"/><path d="M50 24l21 7v17c0 13-8 21-21 28-13-7-21-15-21-28V31z"/><path class="l" d="M50 24l21 7v17c0 13-8 21-21 28-13-7-21-15-21-28V31zM50 35l12 7v14l-12 7-12-7V42zM50 35v7M38 42l12 0 12 0M50 42l-8 13h16zM38 56l4-1M62 56l-4-1M50 63l-8-8M50 63l8-8"/></g></svg><b>Create a character</b></button>
 <button type="button" class="hs-party" onclick="go('party')"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#hsRing"/><g class="hs-gold"><circle cx="50" cy="50" r="38.5"/><path d="M33 30h34v42l-17-9-17 9z"/><path class="l" d="M28 30h44M33 30h34v42l-17-9-17 9zM44 38v19M44 40l10 5-10 6M23 47l4-3M77 47l-4-3M24 60h4M76 60h-4"/></g></svg><b>Create a party</b></button>
@@ -430,6 +431,7 @@ h1,h2,h3,h4{font-weight:600}
 <label>Email</label><input class="field" id="acctEmail" type="email" placeholder="you@example.com" autocomplete="email">
 <label>Password</label><input class="field" id="acctPass" type="password" placeholder="At least 8 characters" autocomplete="current-password">
 <button class="btn" id="acctBtn" type="submit" style="width:100%">Log in</button>
+<p class="small" style="margin:10px 0 0">Your information is kept with companies outside Canada. <a href="./privacy.html">See our privacy policy</a>.</p>
 <button class="btn secondary" id="forgotBtn" type="button" style="width:100%;margin-top:10px" onclick="sendPasswordReset()">Forgot password?</button>
 </form>
 <form id="newPassBox" class="notice" style="display:none;padding:16px" onsubmit="event.preventDefault();saveNewPassword()">
@@ -450,6 +452,11 @@ h1,h2,h3,h4{font-weight:600}
 <p class="small" id="payNote" style="margin-top:8px">Checkout opens in a new tab. When you're done, come back here and your credits update on their own.</p>
 <button class="btn secondary" id="membershipManage" style="width:100%;display:none;margin-top:8px" onclick="manageMembership()">Manage membership</button>
 <div class="profilebox" id="backupBox" style="margin:14px 0 12px"><h3 style="margin:0 0 4px">Back up my stories</h3><p class="small">Saves every story you own, with its boxes and saved versions, to this phone.</p><div class="pair"><button type="button" class="btn secondary" id="backupBtn" onclick="downloadBackup()">Download backup</button><button type="button" class="btn ghost" onclick="downloadBackup(true)">Readable copy</button></div></div>
+<details id="deleteBox" style="margin-top:14px"><summary style="cursor:pointer;font-weight:700;min-height:44px;padding:10px 0">Delete my account</summary>
+<form onsubmit="event.preventDefault();deleteAccount()"><p class="small">This deletes your account, stories, art, posts, characters, games and credits for good. It can’t be undone, and the Recovery bin won’t have them. Back up your stories first if you want to keep them.</p>
+<label for="deletePass">Your password</label><input class="field" id="deletePass" type="password" autocomplete="current-password">
+<label for="deleteWord">Type DELETE</label><input class="field" id="deleteWord" autocomplete="off" autocapitalize="characters">
+<button class="btn" id="deleteBtn" type="submit" style="width:100%;margin-top:10px;background:#8f2f22!important;color:#fff!important;border-color:#d98a7c!important;text-shadow:none!important">Delete my account for good</button><p class="small" id="deleteNote" role="status"></p></form></details>
 </div>
 
 <div class="plus" id="membershipBox"><div><b>Plus for beta testers</b><span class="small">$6.99 CAD a month for 100 AI generations. Opens on launch day.</span><span class="small" id="membershipStatus"></span></div>
@@ -549,7 +556,7 @@ h1,h2,h3,h4{font-weight:600}
   <p class="small">Your preference is saved on this device. Automatic is recommended.</p>
  <p class="hint">Each AI action uses 1 credit. Your work is saved first, and Undo puts it back.</p></div>
 <div class="set"><button type="button" data-ic="lock" id="setRow_privacy" aria-expanded="false" aria-controls="setBox_privacy" onclick="sideSetting('privacy')">Privacy &amp; security</button></div>
-<div class="side-box" id="setBox_privacy" hidden><p class="hint">Your stories are private until you turn on Publish to everyone for that story. Your writing streak stays on this phone.</p><button type="button" class="btn secondary" style="width:100%;margin-top:14px" onclick="openCredits()">Back up my stories</button></div>
+<div class="side-box" id="setBox_privacy" hidden><p class="hint">Your stories are private until you turn on Publish to everyone for that story. Your writing streak stays on this phone.</p><button type="button" class="btn secondary" style="width:100%;margin-top:14px" onclick="openCredits()">Back up my stories</button><p class="small" style="margin-top:12px"><a href="./privacy.html">Read the privacy policy</a></p></div>
 <div class="set"><button type="button" data-ic="palette" onclick="soon('Changing the theme')">Theme<span class="soon">Soon</span></button>
 <button type="button" data-ic="gear" id="rowBots" onclick="openBots()">Bot Writing<span class="live" id="rowBotsCount" hidden></span></button>
 <button type="button" data-ic="feather" id="rowLive" onclick="sideMenu(false);go('live')" hidden>Live writing</button>
@@ -586,6 +593,8 @@ function makeRoom(keep){
  return freed;
 }
 try{localStorage.setItem('sv_room','x'.repeat(4000));localStorage.removeItem('sv_room')}catch(e){makeRoom()}
+// Just after someone deleted their account: see deleteAccount.
+try{if(sessionStorage.getItem('sv_deleted')){sessionStorage.removeItem('sv_deleted');Object.keys(localStorage).filter(k=>/^sv_|^sb-/.test(k)).forEach(k=>localStorage.removeItem(k));addEventListener('load',()=>showToast('Your account was deleted.'))}}catch(e){}
 // An email link brings its result in the address. Read it here, because Supabase clears it while it signs the person in.
 const emailLink=new URLSearchParams(location.hash.slice(1));
 let needsNewPassword=['recovery','invite'].includes(emailLink.get('type'))&&!!emailLink.get('access_token');
@@ -1686,6 +1695,25 @@ async function logout(){
   if(sb)loadCloud().catch(e=>console.warn('Public stories after log out:',e)); // The public shelf stays full, as it is for any guest.
  }finally{loggingOut=false;buttons.forEach(b=>b.disabled=false)}
 }
+async function deleteAccount(){
+ const btn=$('deleteBtn'),say=t=>{$('deleteNote').textContent=t},who=me?.id;
+ if(!sb||!who||btn.disabled)return;
+ const password=$('deletePass').value;
+ if($('deleteWord').value.trim().toUpperCase()!=='DELETE'){say('Type DELETE in the box to go on.');$('deleteWord').focus();return}
+ if(!password){say('Type your password too.');$('deletePass').focus();return}
+ btn.disabled=true;say('Deleting…');
+ try{
+  const {data,error}=await sb.functions.invoke('delete-account',{body:{password,confirm:'DELETE'}});
+  if(error||!data?.deleted){let m='';try{m=(await error.context.json()).error}catch(e){}throw new Error(m||'Your account was not deleted. Try again in a minute, or write to storyvssd@gmail.com.')}
+  // Nothing of this person stays on the phone either.
+  try{await sb.auth.signOut({scope:'local'})}catch(e){}
+  try{Object.keys(localStorage).filter(k=>/^sv_|^sb-/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}
+  // The page still holds the open story and saves it on the way out, so the next page clears the phone once more before it reads anything.
+  try{sessionStorage.setItem('sv_deleted','1')}catch(e){}
+  location.replace(location.pathname);
+ }catch(e){btn.disabled=false;say(e.message)}
+ finally{$('deletePass').value=''}
+}
 function lastCreditsFor(id){try{return lastCredits?.user===id?lastCredits.n:null}catch(e){return null}}
 function renderAcct(){let on=!!sb;
  $('notConnected').style.display=on?'none':'block';
@@ -1811,10 +1839,18 @@ async function storiesWithNovelChapterFallback(rows){
 function mapCloudStories(rows){
  return (rows||[]).map(r=>({id:'db'+r.id,dbId:r.id,cloud:true,ai:!!r.ai_generated,user_id:r.user_id,author:r.author_id,title:r.title,genre:r.genre||'Other',desc:isStockBlurb(r.description)?r.description.replace(/StoryVerse/g,'Storyvs'):r.description||'',body:r.edited_body||r.body||'',editedBody:r.edited_body||r.body||'',originalBody:r.original_body??r.body??'',plan:r.story_plan||{},published:!!r.published,updatedAt:r.updated_at,cloudText:r.edited_body||r.body||''}));
 }
+// Your own stories come whole. Other people's published ones come without the plan and the first draft, which are private.
+async function readStories(){
+ const [own,shared]=await Promise.all([me?sb.from('stories').select('*').eq('user_id',me.id).order('updated_at',{ascending:false}).limit(200):{data:[],error:null},sb.rpc('sv_published_stories')]);
+ if(own.error)return own;
+ if(shared.error)console.warn('Published stories did not load:',shared.error.message);
+ const mine=new Set(own.data.map(r=>String(r.id)));
+ return {data:[...own.data,...(shared.data||[]).filter(r=>!mine.has(String(r.id)))].sort((a,b)=>String(b.updated_at).localeCompare(String(a.updated_at))),error:null};
+}
 async function refreshLibrary(){
  if(!sb)return false;
  try{
-  const {data,error}=await sb.from('stories').select('*').order('updated_at',{ascending:false}).limit(200);
+  const {data,error}=await readStories();
   if(error)throw error;
   const hydrated=await storiesWithNovelChapterFallback(data||[]);
   cloud=mapCloudStories(hydrated);
@@ -1831,7 +1867,7 @@ async function loadCloud(){
  if(!sb){renderStories();return}
  // Load each area independently. A missing Community table must never prevent
  // the Library from loading its stories.
- const storyPromise=sb.from('stories').select('*').order('updated_at',{ascending:false}).limit(200);
+ const storyPromise=readStories();
  const ideasPromise=sb.from('ideas').select('*').order('created_at',{ascending:false}).limit(100);
  const artPromise=sb.from('art').select('*').order('created_at',{ascending:false}).limit(100);
  const [st,id,ar]=await Promise.allSettled([storyPromise,ideasPromise,artPromise]);
@@ -2389,7 +2425,7 @@ async function adminLoad(){$('adminBody').innerHTML='<p class="small">Loading…
  const [pr,wa,st,id,ar,pu]=await Promise.all([
   sb.from('profiles').select('*').order('created_at',{ascending:false}).limit(500),
   sb.from('wallets').select('*').limit(500),
-  sb.from('stories').select('id,user_id,author_id,title,genre,published,updated_at,ai_generated').order('updated_at',{ascending:false}).limit(500),
+  readStories(),
   sb.from('ideas').select('*').order('created_at',{ascending:false}).limit(300),
   sb.from('art').select('*').order('created_at',{ascending:false}).limit(300),
   sb.from('purchases').select('*').order('created_at',{ascending:false}).limit(300)]);
@@ -2835,6 +2871,9 @@ function addSimpleAutosaveStatus(){
 <script src="./assets/handover.js?v=4"></script>
 <script src="./assets/control-matrix.js?v=2"></script>
 <script src="./assets/alerts.js?v=1"></script>
+<script src="./assets/dungeon-engine.js?v=1"></script>
+<script src="./assets/dungeon-tale.js?v=1"></script>
+<script src="./assets/dungeon.js?v=1"></script>
 <script src="./assets/keep-place.js?v=2"></script>
 <script>
 // A phone can keep this page open for days, or open a saved older copy. When a newer version is live,
