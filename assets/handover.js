@@ -89,6 +89,13 @@ function showNotes(){
  if(n){$('forgeNoteLabel').textContent=n[1];$('forgeNote').placeholder=n[2];$('forgeNote').value=forgeNotes[n[0]]||''}
 }
 function renderForge(){if(!forgeBusy)showStats(STATS.length);$('forgeFace').src=FACES[forgeFace];showNotes()}
+// The half-made character, for keep-place.js.
+window.svForge={
+ get:()=>forgeStats||Object.values(forgeNotes).some(v=>v)?{stats:forgeStats,face:forgeFace,notes:forgeNotes}:null,
+ set:f=>{const ok=Array.isArray(f?.stats)&&f.stats.length===STATS.length&&f.stats.every(Number.isFinite);
+  forgeStats=ok?f.stats:null;forgeFace=FACES[f?.face]?f.face:0;forgeNotes={};
+  NOTES.forEach(([k])=>{if(typeof f?.notes?.[k]==='string')forgeNotes[k]=f.notes[k]});renderForge()}
+};
 function addCharacter(){
  if(forgeBusy)return;
  const name=$('forgeName').value.trim();if(!name){toast('Give your character a name.');$('forgeName').focus();return}
