@@ -34,6 +34,8 @@ Keys and passwords live only in Supabase and GitHub secrets, never in this repos
 
 ## Pictures from the owner
 
+**How each screen should look: [docs/pictures](docs/pictures/README.md).** 13 pictures from December 30, 2026, with what is built and what is not.
+
 <img width="720" height="1280" alt="247" src="https://github.com/user-attachments/assets/795cb9e7-3dc7-437d-87f4-ece2e0563654" />
 <img width="1080" height="2340" alt="454" src="https://github.com/user-attachments/assets/b7d3bda5-c49f-4baf-b04e-dd6bf031f2e9" />
 <img width="960" height="1025" alt="619" src="https://github.com/user-attachments/assets/4d9a1c05-1fe1-4bf0-a007-ca84d4889675" />
