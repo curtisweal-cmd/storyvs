@@ -1,0 +1,38 @@
+/* Home in depth: sky and castle at the back, mist in the middle, Curt's stone arch in front. Preview, December 30, 2026.
+   Only transforms and opacity move, so a phone can keep up. Nothing moves for people who turned motion off. */
+.hs{isolation:isolate;background-image:none!important}
+.hm-scene{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:#0d1020}
+.hm-scene>*{position:absolute}
+.hm-sky{left:calc(50% - 560*var(--u));top:calc(-20*var(--u));width:calc(940*var(--u));height:calc(826*var(--u));background:url(./ui/home-night.webp) 0 0/100% auto no-repeat;transform-origin:70% 20%;animation:hm-sky 60s ease-in-out infinite alternate}
+.hm-mist{left:0;top:calc(250*var(--u));width:200%;height:calc(420*var(--u));background:url(./ui/motion/mist.webp) 0 0/50% 100% repeat-x;opacity:.75;animation:hm-mist 80s linear infinite}
+.hm-arch{left:50%;top:0;width:calc(1040*var(--u));aspect-ratio:1638/1488;margin-left:calc(-520*var(--u));background:url(./ui/motion/arch.webp) 0 0/100% 100% no-repeat;box-shadow:0 0 0 100vw #0b0e18}
+.hm-end{inset:auto 0 0;height:26%;background:linear-gradient(#160e2900,#160e29 85%)}
+.hm-lamp{display:none}
+.hm-glow{width:calc(420*var(--u));aspect-ratio:1;border-radius:50%;background:radial-gradient(#ffb75a80,#ff9a3a2b 38%,#ff9a3a00 68%);mix-blend-mode:screen;animation:hm-glow 4.6s ease-in-out infinite}
+.hm-glow.l{left:calc(50% - 635*var(--u));top:calc(250*var(--u))}.hm-glow.r{left:calc(50% + 215*var(--u));top:calc(250*var(--u));animation-delay:-1.9s}
+.hm-em{left:var(--x);bottom:var(--b,46%);width:var(--s,4px);height:var(--s,4px);border-radius:50%;background:#ffc46b;box-shadow:0 0 7px 2px #ff8a2b99;opacity:0;animation:hm-em var(--t,11s) linear var(--d,0s) infinite}
+@keyframes hm-sky{from{transform:translate3d(-2.6%,0,0) scale(1.03)}to{transform:translate3d(2.6%,1.2%,0) scale(1.1)}}
+@keyframes hm-mist{to{transform:translate3d(-50%,0,0)}}
+@keyframes hm-glow{0%,100%{opacity:.72}22%{opacity:.95}38%{opacity:.8}61%{opacity:1}80%{opacity:.78}}
+@keyframes hm-em{0%{opacity:0;transform:none}12%{opacity:.95}70%{opacity:.7}100%{opacity:0;transform:translate3d(var(--w,18px),-430px,0)}}
+@keyframes hm-in{from{opacity:0;transform:translate3d(0,14px,0)}}
+/* The words and buttons arrive one after the other. The frame stays put. */
+#home.active .hs>:is(img,p,h3,.hs-orn,.hs-go,.hs-map){animation:hm-in .55s ease-out backwards}
+#home.active .hs>.hs-h{animation-delay:.08s}#home.active .hs>.hs-orn,#home.active .hs>.hs-go{animation-delay:.16s}#home.active .hs>.hs-map{animation-delay:.24s}
+@media(max-width:699px),(max-width:999px) and (max-aspect-ratio:3/5){
+ .hm-sky{left:-7%;top:-4%;width:114%;height:108%;background:url(./ui/home-night-phone.webp) 62% 0/auto calc(620*var(--p)) no-repeat}
+ .hm-mist{top:calc(210*var(--p));height:calc(270*var(--p));width:400%}
+ .hm-arch{left:0;width:100%;margin:0;box-shadow:none;aspect-ratio:1103/1348;background-image:url(./ui/motion/arch-phone.webp)}
+ .hm-lamp{display:block;top:calc(214*var(--p));width:calc(38*var(--p));aspect-ratio:156/336;background:url(./ui/motion/lantern-l.webp) 50% 100%/100% auto no-repeat}
+ .hm-lamp::before{content:"";position:absolute;left:50%;top:0;height:54%;width:calc(3*var(--p));margin-left:calc(-1.5*var(--p));background:linear-gradient(90deg,#2b1a0d,#a8713a,#2b1a0d)}
+ .hm-lamp.l{left:calc(17*var(--p))}.hm-lamp.r{right:calc(17*var(--p));background-image:url(./ui/motion/lantern-r.webp)}
+ .hm-glow{width:calc(190*var(--p))}.hm-glow.l,.hm-glow.r{top:calc(180*var(--p));left:calc(-59*var(--p))}.hm-glow.r{left:auto;right:calc(-59*var(--p))}
+ .hs{padding-top:calc(72*var(--p))}.hs-logo{width:calc(138*var(--p))}
+ html body:not(#zz):not(#zz):not(#zz) #home .hs p.hs-tag{font-size:calc(14.500*var(--p))}
+ html body:not(#zz):not(#zz):not(#zz) #home h3.hs-h{max-width:calc(264*var(--p));font-size:calc(25*var(--p))}
+ .hs-orn{width:calc(180*var(--p))}
+ .hs-go{grid-template-columns:calc(74*var(--p)) calc(184*var(--p));justify-content:center}
+ .hs-rider{width:calc(82*var(--p))}
+ html body .hs-b{width:calc(184*var(--p));height:calc(48*var(--p));font-size:calc(17.500*var(--p))}
+}
+@media(prefers-reduced-motion:reduce){.hm-scene *,#home.active .hs>*{animation:none!important}.hm-em{display:none}}
