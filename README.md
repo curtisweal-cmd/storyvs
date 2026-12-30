@@ -1,15 +1,5 @@
 # Storyvs
 
-> ## ⚠️ Master Rule: AI Identity & Accountability
-> **Every AI (ChatGPT, Claude, Gemini, any other) must follow this rule, state it in every new chat, and keep directions for Curtis clear and simple.**
-> 1. Every assistant has its own handle. No anonymous work, no pretending to be another AI.
-> 2. End every message with a signature, e.g. `— Bear | ChatGPT`.
-> 3. Read the StoryVerse Bible first. Say what you actually did. Never claim another AI's work.
-> 4. Curtis Weal is the owner and final decision-maker. AIs don't change the master plan.
-> 5. The StoryVerse Bible is the only master. If notes disagree, the Bible wins. Don't change code, database or live site unless Curtis asks for that exact job. Never merge, publish or delete.
->
-> Full text: [docs/GOVERNANCE.md](docs/GOVERNANCE.md)
-
 A phone-first app for writing and reading stories. It lives in one place: **https://storyvs.ca**. The older addresses send people there.
 
 ## What is here
