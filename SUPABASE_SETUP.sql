@@ -184,7 +184,19 @@ drop policy if exists "Creators can update their profile" on public.profiles;
 create policy "Creators can update their profile" on public.profiles for update to authenticated using (auth.uid() = id) with check (auth.uid() = id);
 
 drop policy if exists "Published stories and own drafts are readable" on public.stories;
-create policy "Published stories and own drafts are readable" on public.stories for select to anon, authenticated using (published = true or auth.uid() = user_id);
+drop policy if exists "people read their own stories" on public.stories;
+create policy "people read their own stories" on public.stories for select to authenticated using (user_id = (select auth.uid()));
+-- Everyone reads published stories through this, which leaves out the plan and the first draft.
+create or replace function public.sv_published_stories()
+returns table (id bigint, user_id uuid, author_id text, title text, genre text, description text, body text,
+  published boolean, ai_generated boolean, created_at timestamptz, updated_at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select s.id::bigint, s.user_id, s.author_id::text, s.title::text, s.genre::text, s.description::text,
+         coalesce(nullif(s.edited_body, ''), s.body)::text, true, s.ai_generated, s.created_at, s.updated_at
+    from public.stories s where s.published order by s.updated_at desc limit 200;
+$$;
+revoke all on function public.sv_published_stories() from public;
+grant execute on function public.sv_published_stories() to anon, authenticated;
 drop policy if exists "Creators can create stories" on public.stories;
 create policy "Creators can create stories" on public.stories for insert to authenticated with check (auth.uid() = user_id);
 drop policy if exists "Creators can update own stories" on public.stories;

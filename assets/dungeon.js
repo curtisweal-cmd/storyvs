@@ -1,0 +1,194 @@
+/* D&D Mode (Talebound): the doors, the heroes, the play screen and the saved games. dungeon-engine.js has the rules and
+   dungeon-tale.js the opening adventure, which needs no login. After it the Dungeon Master (an AI, on the server) takes over. */
+(()=>{
+const E=DungeonEngine,TALE=DungeonTale,$=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){toast('Could not save on this device.');return false}};
+const toast=m=>window.showToast?.(m);
+// me and sb are top-level names in index.html, so they are not window properties.
+const uid=()=>typeof me!=='undefined'&&me?me.id:null,client=()=>typeof sb!=='undefined'?sb:null;
+const face=n=>'./assets/ui/night/p'+([0,1,2,3,4].includes(n)?n:0)+'.webp';
+const KEEP=8; // Opening adventures kept on one device.
+const LOST=TALE.lost;
+let view='doors',rules=read('sv_dungeon_rules','full')==='story'?'story':'full',game=null,busy=false,sure=null,hero=null,mine=[],mineFor=null,mineState='',ask=0,unsent=''; // unsent: typed words the Dungeon Master has not answered yet.
+
+/* ---------- Saved games. The opening adventure is kept on this device; the Dungeon Master's games are on the account. ---------- */
+const key=()=>'sv_dungeon'+(uid()?'_'+uid():'');
+const good=g=>g&&typeof g==='object'&&g.id&&g.state&&TALE.nodes[g.node]&&Array.isArray(g.log)&&g.log.length;
+const here=()=>{const l=read(key(),[]);return (Array.isArray(l)?l:[]).filter(good).map(g=>({...g,state:E.clean(g.state)}))};
+function keep(){if(!game||game.cloud||game.owner!==uid())return;game.when=Date.now();write(key(),[game,...here().filter(g=>g.id!==game.id)].slice(0,KEEP))}
+const fromCloud=g=>({cloud:true,id:g.id,title:g.title,turn:g.turn,state:E.clean(g.state),scene:g.scene||{text:'',choices:[]},when:Date.parse(g.updated_at)||Date.now(),owner:uid()});
+async function loadMine(){
+ const u=uid(),c=client();if(!u||!c){mine=[];mineFor=null;mineState='';return}
+ if(mineFor!==u){mine=[];mineState='loading';mineFor=u}
+ const {data,error}=await c.from('dungeon_games').select('id,title,turn,state,scene,updated_at').order('updated_at',{ascending:false}).limit(20);
+ if(uid()!==u)return;
+ if(error){console.warn('Dungeon games:',error.message);mineState='error'}else{mine=data.map(fromCloud);mineState='ready'}
+ if(view==='doors')draw();
+}
+async function past(id){
+ const {data}=await client().from('dungeon_turns').select('n,did,text').eq('game_id',id).order('n',{ascending:false}).limit(30);
+ return (data||[]).reverse().map(t=>({did:t.did||'',text:t.text}))}
+
+/* ---------- The opening adventure ---------- */
+const byGrade=(o,g)=>o===undefined?undefined:typeof o==='string'?o:g==='great'?o.great??o.good:g==='good'?o.good:g==='cost'?o.cost??o.good:o.bad??o.cost??o.good;
+const pick=a=>Array.isArray(a)&&a.length?a[Math.floor(Math.random()*a.length)]:'';
+const named=(t,g)=>String(t||'').replaceAll('{name}',()=>g.state.hero.name);
+function enter(g,node,did,lead){
+ const n=TALE.nodes[node];g.node=node;const r=E.apply(g.state,n.fx);g.state=r.state;
+ g.log.push({did,text:named([lead,g.state.over==='lost'?LOST:n.text].filter(Boolean).join('\n\n'),g)});return r.events}
+function begin(h){
+ game={id:'t'+Date.now(),owner:uid(),title:TALE.title,state:E.newGame(h,rules),node:TALE.start,log:[]};
+ enter(game,TALE.start,'','');keep();show('play')}
+function taleTurn(c){
+ const n=TALE.nodes[game.node],foe=game.state.foes[0]?.name||'',r=E.act(game.state,c,1+Math.floor(Math.random()*20)),ev=r.events;
+ const inFight=c.act==='strike'&&foe;
+ // In a fight the round's own line comes first, and the choice's line only when the last foe is down.
+ const line=[inFight?pick(n.round?.[r.grade]).replaceAll('{foe}',()=>foe):'',!inFight||ev.includes('cleared')?byGrade(c.say,r.grade):''].filter(Boolean).join(' ');
+ game.state=r.state;
+ if(ev.includes('lost'))game.log.push({did:c.t,text:named([line,LOST].filter(Boolean).join('\n\n'),game)});
+ else if(ev.includes('fell'))enter(game,n.fell||byGrade(c.to,'bad'),c.t,line);
+ else if(inFight&&r.state.foes.length||c.act==='flee'&&!ev.includes('away')&&r.state.foes.length)game.log.push({did:c.t,text:named(line||'It isn’t over.',game)});
+ else enter(game,byGrade(c.to,r.grade),c.t,line);
+ game.log=game.log.slice(-60);keep();return ev}
+
+/* ---------- The Dungeon Master ---------- */
+async function dm(body){
+ const c=client();if(!c)throw new Error('The Dungeon Master isn’t here right now.');
+ const {data,error}=await c.functions.invoke('dungeon-master',{body});
+ if(!error)return data;
+ let b={};try{b=await error.context.json()}catch(e){}
+ const status=error.context?.status;
+ throw Object.assign(new Error(b.error||(status===404?'The Dungeon Master isn’t awake yet.':'The Dungeon Master didn’t answer. Try again in a minute.')),{game:b.game,status})}
+/** Runs one request. The screen it started from may be gone when the answer comes, so the answer is only shown if it is still wanted. */
+async function askDm(body,did,log){
+ const mineAsk=++ask,who=uid();busy=true;draw();
+ try{
+  const d=await dm(body);window.loadWallet?.(true);
+  if(who!==uid())return;
+  const g=fromCloud(d.game);g.log=[...log,...(body.action==='grow'?[]:[{did,text:g.scene.text}])];
+  mine=[g,...mine.filter(x=>x.id!==g.id)];
+  if(mineAsk!==ask)return;
+  game=g;busy=false;unsent='';show('play',body.action!=='grow');said(d.events||[]);
+ }catch(e){
+  if(mineAsk!==ask||who!==uid())return;
+  busy=false;
+  if(e.game){const l=await past(e.game.id);if(mineAsk!==ask)return;game={...fromCloud(e.game),log:l.length?l:log};toast('That turn was already played.')}else toast(e.message);
+  draw();
+ }}
+const recent=()=>game.log.slice(-6);
+function freshTale(h){
+ if(!uid()){needLogin();return}
+ game={cloud:true,id:'',title:'A new tale',state:E.newGame(h,rules),scene:{text:'',choices:[]},log:[],owner:uid()};view='play';
+ askDm({action:'start',state:game.state},'',[]).then(()=>{if(game&&!game.id&&!busy)show('doors')})}
+function carryOn(){
+ if(!uid()){needLogin();return}
+ const last=game.log.at(-1);
+ askDm({action:'start',title:game.title,state:game.state,scene:{text:last.text,choices:[]},past:recent()},'',recent())}
+function needLogin(){toast('Log in first, so the Dungeon Master can save your game.');window.go?.('settings')}
+async function open(id){
+ const g=here().find(x=>x.id===id)||mine.find(x=>x.id===id);if(!g)return;
+ if(!g.cloud){game=g;show('play');return}
+ const mineAsk=++ask,l=await past(id);if(mineAsk!==ask)return;
+ game={...g,log:l.length?l:[{did:'',text:g.scene.text}]};show('play')}
+async function forget(id){
+ if(sure!==id){sure=id;draw();$('dungeon').querySelector('[data-forget="'+CSS.escape(id)+'"]')?.focus();return}
+ sure=null;const g=mine.find(x=>x.id===id);
+ if(g){const {error}=await client().from('dungeon_games').delete().eq('id',id);if(error){toast('Could not remove that game.');draw();return}mine=mine.filter(x=>x.id!==id)}
+ else write(key(),here().filter(x=>x.id!==id));
+ draw()}
+
+/* ---------- Playing ---------- */
+const lastNode=()=>!game.cloud&&TALE.nodes[game.node]?.last;
+const options=()=>E.growing(game.state)?E.growth(game.state):game.state.over?[]:game.cloud?game.scene.choices:TALE.nodes[game.node].choices||[];
+function choose(i){
+ const c=options()[i];if(!c||busy)return;
+ hush();
+ if(c.act==='grow'){
+  if(game.cloud){askDm({action:'grow',game:game.id,turn:game.turn,pick:i},'',game.log);return}
+  game.state=E.act(game.state,c,20).state;keep();said(['grew']);draw();return}
+ if(game.cloud){askDm({action:'act',game:game.id,turn:game.turn,choice:i},c.t,game.log);return}
+ const ev=taleTurn(c);show('play',true);said(ev)}
+function say(e){e.preventDefault();const t=$('dgSay').value.trim();if(!t||busy)return;hush();unsent=t;askDm({action:'act',game:game.id,turn:game.turn,say:t},t,game.log)}
+function said(ev){if(ev.includes('grew'))toast('Something in you has changed.');else if(ev.includes('gained'))toast('You’re carrying something new.')}
+// Read aloud with the phone's own voice.
+const voice=window.speechSynthesis;let reading=false;
+function hush(){if(reading){reading=false;voice.cancel();const b=$('dgListen');if(b)b.textContent='Listen'}}
+function listen(){
+ if(reading){hush();return}
+ const all=game.log.at(-1).text.split('\n\n').concat(options().map((c,i)=>(i+1)+'. '+c.t));reading=true;$('dgListen').textContent='Stop';voice.cancel();
+ all.forEach((t,i)=>{const u=new SpeechSynthesisUtterance(t);if(i===all.length-1)u.onend=()=>hush();voice.speak(u)})}
+
+/* ---------- Drawing ---------- */
+const paras=t=>String(t).split(/\n{2,}/).map(p=>'<p>'+esc(p).replace(/\n/g,'<br>')+'</p>').join('');
+const portrait=(n,c='')=>'<span class="nt-por '+c+'"><img class="nt-face" src="'+face(n)+'" alt=""><img class="nt-ring" src="./assets/ui/night/ring.webp" alt=""></span>';
+const kindOf=h=>[h.kind,h.cls].filter(Boolean).join(' · ');
+const head=(title,tag,back)=>'<div class="nt-hero"><button type="button" class="nt-back" data-do="'+back[0]+'">← '+back[1]+'</button><h2 tabindex="-1">'+title+'</h2><p class="nt-tag">'+tag+'</p></div>';
+const card=inner=>'<div class="nt-card"><div class="nt-in">'+inner+'</div></div>';
+function doors(){
+ const all=[...here(),...mine].sort((a,b)=>b.when-a.when);
+ const saved=all.map(g=>'<div class="dg-save"><button type="button" class="dg-open" data-open="'+esc(g.id)+'">'+portrait(g.state.hero.face)+'<span><b>'+esc(g.state.hero.name)+'</b><small>'+esc(g.title)+(g.state.place?' · '+esc(g.state.place):'')+'</small><small>'+(g.state.over?'The tale is told':E.healthWords(g.state))+' · '+(g.cloud?'on your account':'on this device')+'</small></span></button><button type="button" class="nt-rm" data-forget="'+esc(g.id)+'" aria-label="'+(sure===g.id?'Tap again to remove ':'Remove ')+esc(g.state.hero.name)+'’s game">'+(sure===g.id?'Sure?':'Remove')+'</button></div>').join('');
+ return head('D&amp;D Mode','A story that waits for your answer.',['home','Home'])+card(
+  (saved?'<h3 class="dg-h">Carry on</h3>'+saved+'<div class="nt-rule"></div>':'')+(mineState==='error'?'<p class="nt-help">The games on your account couldn’t be opened just now.</p>':'')+
+  '<h3 class="dg-h">'+(saved?'Or start again':'Come in')+'</h3>'+
+  '<button type="button" class="dg-door" data-do="quick"><b>Quick play</b><span>Pick someone ready-made. You’re in the tavern in a moment.</span></button>'+
+  '<button type="button" class="dg-door" data-do="own"><b>Play your own</b><span>Bring a character from your party, or make one.</span></button>'+
+  '<fieldset class="dg-dial"><legend>How should it go?</legend>'+[['full','Luck counts','Things can go wrong. So can you.'],['story','Pure story','Your choices decide it, never chance.']].map(r=>'<label><input type="radio" name="dgRules" value="'+r[0]+'"'+(rules===r[0]?' checked':'')+'><span><b>'+r[1]+'</b><small>'+r[2]+'</small></span></label>').join('')+'</fieldset>')}
+function people(list,tag,extra){
+ return head('Who are you?',tag,['doors','Back'])+card(list.map((h,i)=>'<button type="button" class="dg-who" data-hero="'+i+'">'+portrait(h.face)+'<span><b>'+esc(h.name)+'</b><small>'+esc(kindOf(h))+'</small>'+(h.line?'<em>'+esc(h.line)+'</em>':'')+'</span></button>').join('')+(extra||''))}
+// The characters from Character Forge. They are kept under the same names as in handover.js.
+const forged=()=>{const l=read(uid()?'sv_party_'+uid():'sv_party',[]);return Array.isArray(l)?l.filter(c=>c&&c.name).map(c=>({...E.heroFromForge(c),line:c.goal?'Wants: '+c.goal:''})):[]};
+const heroes=()=>view==='own'?forged():E.HEROES.map(h=>({...h,line:h.about}));
+function where(){
+ return head(esc(hero.name),'Where does it start?',[hero.own?'own':'quick','Back'])+card(
+  '<button type="button" class="dg-door" data-do="tale"><b>'+esc(TALE.title)+'</b><span>A tavern, a losing fire, and a woman watching the door. Free, no login.</span></button>'+
+  '<button type="button" class="dg-door" data-do="fresh"><b>Somewhere new</b><span>The Dungeon Master makes up a tale just for you. '+(uid()?'':'Log in first. ')+'Each scene uses one AI credit.</span></button>')}
+function play(){
+ const s=game.state,h=s.hero,n=game.log.length,now=game.log[n-1],grow=E.growing(s),opts=options(),end=s.over||(lastNode()&&!grow);
+ const status='<div class="dg-me">'+portrait(h.face)+'<span><b>'+esc(h.name)+'</b><small>'+(s.over==='lost'?'Gone, and remembered':E.healthWords(s))+' · '+E.nameWords(s)+'</small>'+(s.place?'<small>'+esc(s.place)+'</small>':'')+'</span>'+(voice&&now?'<button type="button" class="nt-pale" id="dgListen" data-do="listen">Listen</button>':'')+'</div>';
+ const things=[['Trying to',s.quest],['Carrying',s.items.join(', ')],['With you',s.friends.join(', ')]].filter(x=>x[1]).map(x=>'<p><b>'+x[0]+':</b> '+esc(x[1])+'</p>').join('');
+ const before=n>1?'<details class="dg-before"><summary>What came before</summary>'+game.log.slice(0,-1).map(l=>(l.did?'<p class="dg-did">'+esc(l.did)+'</p>':'')+paras(l.text)).join('')+'</details>':'';
+ const foes=s.foes.length&&!s.over?'<p class="dg-foes">'+s.foes.map(f=>'<span><b>'+esc(f.name)+'</b> '+E.foeWords(f)+'</span>').join('')+'</p>':'';
+ let below='';
+ if(busy)below='<p class="dg-wait" role="status">The Dungeon Master is thinking…</p>';
+ else if(end)below='<div class="dg-end">'+(s.over?'<p class="nt-help">'+(s.over==='won'?'And that is the end of it. A good one.':'That is the end of this one.')+'</p>':'<p class="nt-help">The story can go on from here. The Dungeon Master remembers all of it. Each scene uses one AI credit.</p><button type="button" class="nt-gold" data-do="carry">Go on with the Dungeon Master</button>')+'<button type="button" class="nt-pale" data-do="doors">Back to the doors</button></div>';
+ else below='<h3 class="dg-h">'+(grow?'Something in you has changed. What is it?':'What do you do?')+'</h3><ol class="dg-opts">'+opts.map((c,i)=>'<li><button type="button" data-pick="'+i+'"><i aria-hidden="true">'+(i+1)+'</i><span>'+esc(c.t)+'</span></button></li>').join('')+'</ol>'+
+  (game.cloud&&!grow?'<form class="dg-say" id="dgForm"><label for="dgSay">Or do something else</label><div><input id="dgSay" maxlength="300" autocomplete="off" placeholder="Say it in your own words"><button type="submit" class="nt-gold">Do it</button></div></form>':'');
+ return head(esc(game.title||'Your tale'),s.quest?esc(s.quest):'',['doors','Leave the table'])+card(status+before+'<div class="dg-scene" id="dgScene" tabindex="-1">'+(now?(now.did?'<p class="dg-did">'+esc(now.did)+'</p>':'')+paras(now.text):'')+'</div>'+foes+below+(things?'<details class="dg-things"><summary>What you have</summary>'+things+'</details>':''))}
+function draw(){
+ const p=$('dungeon');if(!p)return;const typed=$('dgSay')?.value;
+ if(view==='play'&&!game||view==='where'&&!hero)view='doors';
+ $('dgBody').innerHTML=view==='play'?play():view==='where'?where():view==='quick'?people(heroes(),'Four at the bar. One of them is you.'):
+  view==='own'?people(heroes(),'Your party, from Character Forge.',(heroes().length?'':'<p class="nt-help">You haven’t made anyone yet.</p>')+'<button type="button" class="nt-gold dg-wide" data-do="forge">Make a new character</button>'):doors();
+ p.dataset.dg=view;if($('dgSay'))$('dgSay').value=typed||unsent}
+function show(v,scene){
+ if(v!=='play'){hush();ask++;busy=false;unsent=''}
+ if(scene&&$('dgSay'))$('dgSay').value='';
+ view=v;sure=null;draw();
+ if(!$('dungeon').classList.contains('active'))return;
+ if(scene){const s=$('dgScene');s.focus({preventScroll:true});s.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+ else{scrollTo(0,0);$('dgBody').querySelector('h2')?.focus({preventScroll:true})}
+ if(v==='doors')loadMine()}
+const DO={home:()=>window.go?.('home'),doors:()=>show('doors'),quick:()=>show('quick'),own:()=>show('own'),forge:()=>window.go?.('forge'),tale:()=>begin(hero),fresh:()=>freshTale(hero),carry:carryOn,listen};
+function click(e){
+ const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.do)DO[d.do]?.();else if(d.open)open(d.open);else if(d.forget)forget(d.forget);else if(d.pick)choose(+d.pick);
+ else if(d.hero){hero={...heroes()[+d.hero],own:view==='own'};show('where')}}
+
+function init(){
+ const main=document.querySelector('main');if(!main||$('dungeon'))return;
+ main.insertAdjacentHTML('beforeend','<section id="dungeon" class="page hv-page night"><div class="nt-pil l"></div><div class="nt-pil r"></div><div id="dgBody"></div></section>');
+ const p=$('dungeon');p.addEventListener('click',click);p.addEventListener('submit',say);
+ p.addEventListener('change',e=>{if(e.target.name==='dgRules'){rules=e.target.value==='story'?'story':'full';write('sv_dungeon_rules',rules)}});
+ const go=window.go;
+ if(go)window.go=function(page,fromBack){
+  const r=go.call(this,page,fromBack);
+  if(p.classList.contains('active')){if(page==='dungeon'){draw();loadMine()}document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page==='home'))}else hush();
+  return r};
+ // Another person on the same phone must not land in this one's game. The wait lets index.html note who is logged in first.
+ let who=uid();
+ client()?.auth.onAuthStateChange(()=>setTimeout(()=>{if(uid()===who)return;who=uid();if(game&&game.owner!==who){game=null;ask++;busy=false;if(view==='play')view='doors'}mine=[];mineFor=null;draw();loadMine()},0));
+ addEventListener('pagehide',hush);draw()}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
