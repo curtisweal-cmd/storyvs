@@ -25,3 +25,21 @@ self.addEventListener("fetch", event => {
   }
   event.respondWith(caches.match(request).then(cached => cached || fetch(request)));
 });
+
+// Alerts for the owner's phone. Storyvs sends them; see supabase/functions/_shared/push.ts.
+self.addEventListener("push", event => {
+  let alert = {};
+  try { alert = event.data.json(); } catch (error) { /* An empty alert still has to show something. */ }
+  event.waitUntil(self.registration.showNotification(alert.title || "Storyvs", {
+    body: alert.body || "There is something new for you.", tag: alert.tag || "storyvs", renotify: true,
+    icon: "./assets/app-icon-192.png", data: { url: alert.url || "./" }
+  }));
+});
+
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  const url = new URL(event.notification.data?.url || "./", self.registration.scope);
+  if (url.origin !== self.location.origin) return;
+  // A new window, so an open story is never pulled out from under the writer.
+  event.waitUntil(self.clients.openWindow(url.href));
+});

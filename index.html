@@ -486,6 +486,7 @@ h1,h2,h3,h4{font-weight:600}
 </details>
 <details class="profilebox fold" id="botFinishBox" open hidden><summary>Unfinished stories <span class="small" id="botFinishCount"></span></summary><p class="small">These have no ending yet. Tap Finish this story and the bots write on to a proper ending.</p><div id="botFinishList"></div></details>
 <details class="profilebox fold" id="botRunBox" open><summary>Have a bot write</summary><p class="small">It writes on the server, so you can close the app and come back. Allow about 10 minutes a chapter. Finished chapters go into your private book. Nothing is published.</p><p class="small" id="botRunStatus" role="status"></p><button type="button" class="btn ghost" id="botRunStop" style="display:none" onclick="botRunStopped=true;this.textContent='Stopping…'">Pause</button><div id="botWheelHost"></div></details>
+<details class="profilebox fold" id="alertBox"><summary>Alerts on this phone</summary><p class="small" id="alertNote" role="status">Get an alert for ready chapters, stopped bots, sign-ins, new people, comments and new readers, plus your week every Monday morning.</p><button type="button" class="btn" id="alertBtn">Turn alerts on</button><button type="button" class="btn secondary" id="alertTest" hidden>Send a test</button></details>
 <details class="profilebox fold" id="botTeamFold" hidden><summary>The writing bots</summary><div id="botTeamBox" hidden></div></details>
 <details class="profilebox fold" id="botApprovalsBox" style="display:none"><summary>Approve and edit <span class="small" id="botApprovalCount"></span></summary>
   <p class="small" id="botApprovalStatus" style="margin:8px 0">Loading your approval queue…</p>
@@ -2820,6 +2821,7 @@ function addSimpleAutosaveStatus(){
 <script src="./assets/live-writing.js?v=2"></script>
 <script src="./assets/handover.js?v=4"></script>
 <script src="./assets/control-matrix.js?v=1"></script>
+<script src="./assets/alerts.js?v=1"></script>
 <script src="./assets/keep-place.js?v=2"></script>
 <script>
 // A phone can keep this page open for days, or open a saved older copy. When a newer version is live,

@@ -37,6 +37,7 @@ import { readBook, saveBookChapter } from "../_shared/book.ts";
 import { seriesNote } from "../_shared/series.ts";
 import { inWorld, isWorldGenre, markWorld, WORLD_NOTE, WORLD_PLAN } from "../_shared/world.ts";
 import { readyText, textOwner } from "../_shared/alert.ts";
+import { alertKey, alertOwner, cleanPhone, eventAlert } from "../_shared/push.ts";
 import { numberedParagraphs, SHORTEN_FORMAT, shortenChapter } from "../_shared/shorten.ts";
 import { getConfig } from "../_shared/config/chapterLengthConfig.ts";
 import chapterLengthConfig from "../_shared/config/chapter-length.config.json" with { type: "json" };
@@ -1777,7 +1778,17 @@ ${EDIT_FORMAT}`;
       if (error) console.warn("The test book was not marked:", error.message);
     }
 
-    if (!pick.test && request.test_story !== true) await textOwner(readyText(title, startNumber, startNumber - 1 + written.length, filed));
+    if (!pick.test && request.test_story !== true) {
+      const last = startNumber - 1 + written.length;
+      await Promise.all([
+        textOwner(readyText(title, startNumber, last, filed)),
+        alertOwner(admin, {
+          title: filed ? "New chapters are ready" : "Chapters need your approval",
+          body: `${title.slice(0, 60)}: ${startNumber === last ? `chapter ${last}` : `chapters ${startNumber} to ${last}`}. ${filed ? "Tap to read. Nothing is published." : "Tap to read and approve."}`,
+          tag: "ready-" + batch.batch_id, url: "./?page=bots",
+        }),
+      ]);
+    }
 
     return json({
       bot,
@@ -1974,13 +1985,34 @@ Deno.serve(async (req) => {
       return json({ error: (error as Error).message }, 500);
     }
   }
-  const isRunAction = ["books", "book", "save_chapter", "money", "status", "pause", "set_aside", "bots", "drop_bot", "keep_bot", "try_bot", "delete_check", "decide"].includes(String(body.action)) || body.background === true;
+  // News from the once-a-minute timer in the database, which carries the schedule's own secret.
+  if (body.action === "owner_events") {
+    if (!env("BOT_SCHEDULE_TOKEN") || token !== env("BOT_SCHEDULE_TOKEN")) return json({ error: "Not authorised." }, 401);
+    let sent = 0;
+    for (const event of (Array.isArray(body.events) ? body.events : []).slice(0, 20)) { const alert = eventAlert(event); if (alert) sent += await alertOwner(admin, alert); }
+    return json({ sent });
+  }
+  const isRunAction = ["alert_key", "alert_on", "alert_off", "alert_test", "books", "book", "save_chapter", "money", "status", "pause", "set_aside", "bots", "drop_bot", "keep_bot", "try_bot", "delete_check", "decide"].includes(String(body.action)) || body.background === true;
   if (!isRunAction) return await runStep(req);
 
   // Starting, watching and pausing a run in the background: the signed-in owner only.
   try {
     const { data: signedIn } = byTimer ? { data: { user: { id: await ownerAccount() } } } : token ? await admin.auth.getUser(token) : { data: null };
     if (!signedIn?.user || signedIn.user.id !== await ownerAccount()) return json({ error: "Not authorised." }, 401);
+    if (body.action === "alert_key") return json({ key: (await alertKey(admin)).public_key });
+    if (body.action === "alert_on") {
+      const phone = cleanPhone(body.phone);
+      if (!phone) return json({ error: "This browser's alerts cannot be used." }, 400);
+      const { error } = await admin.from("owner_alert_phones").upsert(phone);
+      if (error) throw new Error("Could not save this phone: " + error.message);
+      return json({ on: true });
+    }
+    if (body.action === "alert_off") {
+      const { error } = await admin.from("owner_alert_phones").delete().eq("endpoint", String(body.endpoint || ""));
+      if (error) throw new Error("Could not turn alerts off: " + error.message);
+      return json({ on: false });
+    }
+    if (body.action === "alert_test") return json({ sent: await alertOwner(admin, { title: "Storyvs alerts are working", body: "You will hear about chapters, stopped bots, sign-ins, comments, new readers, and your week every Monday.", tag: "test", url: "./?page=bots" }) });
     if (body.action === "books") return json(await ownerBooks(signedIn.user.id));
     if (body.action === "book" || body.action === "save_chapter") {
       const answer = await (body.action === "book" ? readBook(admin, signedIn.user.id, body.story_id) : saveBookChapter(admin, signedIn.user.id, body));
