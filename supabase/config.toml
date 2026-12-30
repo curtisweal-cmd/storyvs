@@ -18,3 +18,7 @@ verify_jwt = false
 # Live writing. The browser sends the author's sign-in and the timer sends BOT_SCHEDULE_TOKEN, and the function checks both itself.
 [functions.story-bot-live]
 verify_jwt = false
+
+# The Dungeon Master of D&D Mode. Only signed-in people play, so Supabase checks their sign-in and the function reads who it is.
+[functions.dungeon-master]
+verify_jwt = true
