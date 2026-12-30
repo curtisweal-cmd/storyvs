@@ -32,6 +32,8 @@ jobs:
         run: node --experimental-strip-types scripts/check-bot-book.mjs
       - name: Check how the bots' chapters are marked
         run: node --experimental-strip-types scripts/check-bot-craft.mjs
+      - name: Check that the store is closed until it is opened, and gives the right credits
+        run: node --experimental-strip-types scripts/check-store.mjs
       - name: Check that a long batch always fits a bot that may check it
         run: node --experimental-strip-types scripts/check-review-size.mjs
       - name: Run whole bot batches against a stand-in AI

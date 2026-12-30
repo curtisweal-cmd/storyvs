@@ -101,6 +101,9 @@ jobs:
           supabase functions deploy story-cover --project-ref "$PROJECT_REF" --use-api --yes
           # The Approve and Reject buttons for a whole batch.
           supabase functions deploy story-bot-decision --project-ref "$PROJECT_REF" --use-api --yes
+          # The store. It stays closed to everyone but the owner until the secret STORE_OPEN is "yes".
+          supabase functions deploy storyverse-billing --project-ref "$PROJECT_REF" --use-api --yes
+          supabase functions deploy payments --no-verify-jwt --project-ref "$PROJECT_REF" --use-api --yes
       - name: Check it is up and still locked to strangers
         if: inputs.action == 'deploy'
         run: |

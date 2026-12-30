@@ -18,3 +18,6 @@ verify_jwt = false
 # Live writing. The browser sends the author's sign-in and the timer sends BOT_SCHEDULE_TOKEN, and the function checks both itself.
 [functions.story-bot-live]
 verify_jwt = false
+
+[functions.payments]
+verify_jwt = false

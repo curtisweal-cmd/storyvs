@@ -79,7 +79,7 @@ $('storyBody').addEventListener('input',e=>{
 });
 // The app opens on Home. If the phone dropped the app in the middle of writing, or a link asked for a page, it stays there.
 let was='';try{was=sessionStorage.getItem('sv_page')||''}catch(e){}
-if(was!=='write'&&!/[?&](page|story|move|membership)=|#./.test(location.search+location.hash)&&$('write').classList.contains('active')){
+if(was!=='write'&&!/[?&](page|story|move|membership|credits)=|#./.test(location.search+location.hash)&&$('write').classList.contains('active')){
  go('home',true);history.replaceState({storyVersePage:'home'},'',location.href);
 }
 drawTrophies();

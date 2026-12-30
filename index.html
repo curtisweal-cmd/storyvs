@@ -1721,6 +1721,8 @@ async function restoreStoryVerseSession(){
 // Payments stay closed until launch day. Set to true to open Plus and credit packs.
 const PAYMENTS_OPEN=false,PAY_LATER='Payments open on launch day.';
 let packsLoaded=false,payOn=false;
+// The owner can test the checkout while it is closed for everyone else. The server checks this again.
+const canPay=()=>PAYMENTS_OPEN||isAdmin;
 let lastCredits=null;
 function setCredits(n){if(n===null||n===undefined)return;lastCredits={user:me?.id,n};$('creditCount').textContent=n;$('coinCount').textContent=String(n)+' credits'}
 let walletAt=0,membershipActive=false;
@@ -1747,7 +1749,7 @@ async function loadMembership(){
  }catch(e){const s=$('membershipStatus');if(s)s.textContent='Membership status could not load. Refresh and try again.';console.warn('Membership lookup:',e.message)}
 }
 async function billingAction(action){
- if(action==='checkout'&&!PAYMENTS_OPEN){showToast(PAY_LATER);return}
+ if(action==='checkout'&&!canPay()){showToast(PAY_LATER);return}
  if(!sb||!me){showToast('Log in first.');openCredits();return}
  const btn=action==='checkout'?$('membershipBuy'):$('membershipManage');
  if(btn){btn.disabled=true;btn.dataset.old=btn.textContent;btn.textContent='Connecting securely…'}
@@ -1771,18 +1773,23 @@ async function creditLines(uid){
 }
 async function loadCreditHistory(){const box=$('creditHistoryList');if(!sb||!me){box.innerHTML='';return}const who=me.id;box.innerHTML='<p class="small">Loading…</p>';
  try{const html=await creditLines(who);if(me?.id===who)box.innerHTML=html}catch(e){console.warn('Credit history:',e.message);if(me?.id===who)box.innerHTML='<p class="small">Your credit history could not load. Please try again.</p>'}}
-async function loadPacks(){if(packsLoaded)return;if(!PAYMENTS_OPEN){$('packList').innerHTML='<p class="small">You can buy credits from launch day.</p>';$('payNote').textContent='';return}
+async function loadPacks(){if(packsLoaded)return;if(!canPay()){$('packList').innerHTML='<p class="small">You can buy credits from launch day.</p>';$('payNote').textContent='';return}
  try{let r=await fetch(SUPABASE_URL+'/functions/v1/payments/packs',{headers:{apikey:SUPABASE_KEY}});
   let j=await r.json();payOn=!!j.payments;let cur=(j.currency||'cad').toUpperCase();
   $('packList').innerHTML=(j.packs||[]).map(p=>`<button class="pack${p.best?' best':''}" onclick="buyPack('${p.id}')"><span>${p.best?'<span class="badge">BEST VALUE</span>':''}<b>${escapeHtml(p.name)}</b><span class="small">${p.credits} credits</span></span><span class="price">$${(p.price/100).toFixed(2)} ${cur}</span></button>`).join('');
   window._packs=j.packs||[];packsLoaded=true;
   if(!payOn)$('payNote').textContent='Buying credits is switched off right now. Check back soon.';
  }catch(e){$('packList').innerHTML='<p class="small">Credit packs could not load. Check your connection.</p>'}}
-function buyPack(id){if(!me){showToast('Log in first so the credits land on your account.');return}
- if(!payOn){showToast('Buying credits is switched off right now.');return}
- let p=(window._packs||[]).find(x=>x.id===id);if(!p||!p.url)return;
- let u=p.url+'?client_reference_id='+encodeURIComponent(me.id)+(me.email?'&prefilled_email='+encodeURIComponent(me.email):'');
- window.open(u,'_blank','noopener');showToast('Checkout opened. Your credits show up here once it goes through.')}
+let packBusy=false;
+async function buyPack(id){if(!me){showToast('Log in first so the credits land on your account.');return}
+ if(!payOn||!canPay()){showToast('Buying credits is switched off right now.');return}
+ if(packBusy)return;packBusy=true;showToast('Opening secure checkout…');
+ try{
+  const {data,error}=await sb.functions.invoke('storyverse-billing',{body:{action:'buy_pack',pack:id}});
+  if(error){let msg='';try{msg=(await error.context.json())?.error}catch(_){}throw new Error(msg||'Checkout is not working right now. No payment was taken.')}
+  if(!data?.url)throw new Error('Stripe did not return a checkout link. No payment was taken.');
+  window.location.href=data.url;
+ }catch(e){showToast(e.message||'Checkout is not working right now. No payment was taken.')}finally{packBusy=false}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me){loadWallet(true);loadMembership();if(isAdmin)window.loadBotApprovals?.();if($('stories')?.classList.contains('active'))refreshLibrary()}});
 setInterval(()=>{if(!document.hidden&&me&&$('stories')?.classList.contains('active'))refreshLibrary()},300000);
 function openCredits(){go('settings')}
@@ -2312,7 +2319,7 @@ async function checkAdmin(){if(!sb||!me){isAdmin=false;$('adminBtn').style.displ
  try{const {data,error}=await sb.rpc('is_admin');isAdmin=!error&&data===true}catch(e){isAdmin=false}
  $('adminBtn').style.display=isAdmin?'block':'none';
  if($('botApprovalsBox')){$('botApprovalsBox').style.display=isAdmin?'block':'none';if(isAdmin)setTimeout(()=>window.loadBotApprovals?.(),0);else window.clearBotApprovals?.()}
- setTimeout(async()=>{if(isAdmin)await window.loadBotApprovals?.();showBotStatus();if(isAdmin)loadMembership()},50)}
+ setTimeout(async()=>{if(isAdmin)await window.loadBotApprovals?.();showBotStatus();if(isAdmin){loadMembership();loadPacks()}},50)}
 let botRunning=false,botRunStopped=false;
 const BOT_STAGES={plan:'Planning the story',continuation_plan_generate:'Planning the next chapters',continuation_plan_review:'Checking the plan',continuation_plan_revision:'Improving the plan',write:'Writing',review:'Reviewing a chapter',rewrite:'Repairing a chapter',shorten:'Shortening a chapter',finalize:'Checking the chapters fit together',finalize_director:'Final read-through',finalize_improve:'Polishing the chapters',finalize_recheck:'Checking the polish'};
 let botRetryWait=15000;
@@ -2508,6 +2515,8 @@ $('displayName').value=localStorage.getItem('sv_name')||'';$('aboutMe').value=lo
 renderStories();renderIdeas();renderArts();restoreStoryVerseSession();const openCommunityOnLoad=new URLSearchParams(location.search).get('page')==='community'||location.hash==='#suggestions';$('storyBody').addEventListener('input',countWhileTyping);updateDraftStats();installEditorHistory();setupWritingBoxes();writeStoryPlan();addSimpleAutosaveStatus();restoreWorkingBackup();installStoryHoldMenu();go('write',true);openDeepLink();if(openCommunityOnLoad){go('community',true);if(location.hash==='#suggestions')setTimeout(()=>$('suggestions')?.scrollIntoView({behavior:'smooth'}),250)}
 else{const pg=new URLSearchParams(location.search).get('page');if(['home','write','stories','library','profile','account','settings','art','community'].includes(pg))go(pg,true)}
 openEmailLink();
+const creditResult=new URLSearchParams(location.search).get('credits');
+if(creditResult){go('settings',true);showToast(creditResult==='success'?'Thank you! Your credits show up here in a moment.':'Checkout closed. No payment was taken.');history.replaceState(null,'',location.pathname);if(creditResult==='success')[3000,9000,20000].forEach(ms=>setTimeout(()=>loadWallet(true),ms))}
 const membershipResult=new URLSearchParams(location.search).get('membership');
 if(membershipResult==='success'){showToast('Checkout returned successfully. Stripe is confirming your membership.');setTimeout(()=>{if(me)loadMembership()},2500)}
 else if(membershipResult==='cancelled')showToast('Checkout cancelled. Nothing was charged.');
