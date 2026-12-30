@@ -430,6 +430,7 @@ h1,h2,h3,h4{font-weight:600}
 <label>Email</label><input class="field" id="acctEmail" type="email" placeholder="you@example.com" autocomplete="email">
 <label>Password</label><input class="field" id="acctPass" type="password" placeholder="At least 8 characters" autocomplete="current-password">
 <button class="btn" id="acctBtn" type="submit" style="width:100%">Log in</button>
+<p class="small" style="margin:10px 0 0">Your information is kept with companies outside Canada. <a href="./privacy.html">See our privacy policy</a>.</p>
 <button class="btn secondary" id="forgotBtn" type="button" style="width:100%;margin-top:10px" onclick="sendPasswordReset()">Forgot password?</button>
 </form>
 <form id="newPassBox" class="notice" style="display:none;padding:16px" onsubmit="event.preventDefault();saveNewPassword()">
@@ -549,7 +550,7 @@ h1,h2,h3,h4{font-weight:600}
   <p class="small">Your preference is saved on this device. Automatic is recommended.</p>
  <p class="hint">Each AI action uses 1 credit. Your work is saved first, and Undo puts it back.</p></div>
 <div class="set"><button type="button" data-ic="lock" id="setRow_privacy" aria-expanded="false" aria-controls="setBox_privacy" onclick="sideSetting('privacy')">Privacy &amp; security</button></div>
-<div class="side-box" id="setBox_privacy" hidden><p class="hint">Your stories are private until you turn on Publish to everyone for that story. Your writing streak stays on this phone.</p><button type="button" class="btn secondary" style="width:100%;margin-top:14px" onclick="openCredits()">Back up my stories</button></div>
+<div class="side-box" id="setBox_privacy" hidden><p class="hint">Your stories are private until you turn on Publish to everyone for that story. Your writing streak stays on this phone.</p><button type="button" class="btn secondary" style="width:100%;margin-top:14px" onclick="openCredits()">Back up my stories</button><p class="small" style="margin-top:12px"><a href="./privacy.html">Read the privacy policy</a></p></div>
 <div class="set"><button type="button" data-ic="palette" onclick="soon('Changing the theme')">Theme<span class="soon">Soon</span></button>
 <button type="button" data-ic="gear" id="rowBots" onclick="openBots()">Bot Writing<span class="live" id="rowBotsCount" hidden></span></button>
 <button type="button" data-ic="feather" id="rowLive" onclick="sideMenu(false);go('live')" hidden>Live writing</button>

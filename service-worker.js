@@ -17,8 +17,11 @@ self.addEventListener("fetch", event => {
     // Ask the server every time, so a new version shows on the next open.
     // Kept under "./": storyvs.ca's host redirects index.html, and a phone refuses to open a page from a saved redirect.
     event.respondWith(fetch(request, { cache: "no-cache" }).then(response => {
-      const copy = response.clone();
-      caches.open(CACHE_NAME).then(cache => cache.put("./", copy));
+      // Only the app itself is kept. Another page, such as privacy.html, must not take its place.
+      if (["/", "/index.html"].includes(url.pathname.slice(new URL("./", self.location).pathname.length - 1))) {
+        const copy = response.clone();
+        caches.open(CACHE_NAME).then(cache => cache.put("./", copy));
+      }
       return response;
     }).catch(() => caches.match("./")));
     return;
