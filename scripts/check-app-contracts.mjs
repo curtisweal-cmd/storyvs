@@ -36,6 +36,8 @@ const pageIds = new Set([...html.matchAll(/<(?:section|div)\b([^>]*)>/gi)]
   .filter((m) => /class=["'][^"']*\bpage\b/.test(m[1]))
   .map((m) => (m[1].match(/\bid=["']([^"']+)["']/) || [])[1])
   .filter(Boolean));
+// handover.js adds the rest of the pages when the app opens: sec('school',…) and '<section id="forge" class="page…'.
+for (const m of app.matchAll(/\bsec\('([\w-]+)',|<section id="([\w-]+)" class="page\b/g)) pageIds.add(m[1] || m[2]);
 const navTargets = [...html.matchAll(/data-page=["']([^"']+)["']/g)].map((m) => m[1]);
 for (const target of navTargets) {
   if (!pageIds.has(target)) errors.push("Navigation target has no page: " + target);

@@ -1,0 +1,54 @@
+/* The Campaign map on Collaborate (Curt's picture 2811), and the two gold circles on Home (picture 2808). Loaded last. */
+html body:not(#zz):not(#zz):not(#zz):not(#zz):has(#community.active)::before{background:radial-gradient(ellipse at 50% 30%,#1e4d4bcc,transparent 60%),linear-gradient(160deg,#071c25,#0a2a30 50%,#061820)!important}
+html body:not(#zz):not(#zz):not(#zz):not(#zz):has(#community.active){background:#08222a!important}
+html body:not(#zz):not(#zz):not(#zz):not(#zz).scrolled:has(#community.active) header{background:#08222a!important}
+#community .cm-intro{max-width:760px;margin:0 auto;padding:10px 4px 14px}
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) #community .cm-intro h2{margin:0;font:700 clamp(34px,5vw,46px)/1.1 'SV Merriweather',Gelasio,Georgia,serif;text-transform:none;font-variant:normal;letter-spacing:0;color:#fbeecb!important;-webkit-text-fill-color:#fbeecb!important;text-shadow:0 3px 9px #000}
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) #community .cm-intro p{margin:4px 0 0;font:italic 18px/1.35 'SV Night Italic',Georgia,serif;color:#e6d3a3!important}
+.cm-map{position:relative;aspect-ratio:3;max-width:1100px;margin:0 auto;background:url(./ui/campaign-map.webp) 50%/100% 100% no-repeat}
+@media(min-width:700px){.cm-map{-webkit-mask:linear-gradient(90deg,#0000,#000 5%,#000 95%,#0000);mask:linear-gradient(90deg,#0000,#000 5%,#000 95%,#0000)}}
+html body .cm-map button{position:absolute;left:var(--x);top:var(--y);display:flex;flex-direction:column;align-items:center;gap:3px;width:110px;min-height:0;margin:0 0 0 -55px;padding:0;border:0;background:none;box-shadow:none;color:#2b2117;transform:translateY(-27px);pointer-events:none}
+.cm-map button svg{width:56px;height:56px;padding:13px;border-radius:50%;fill:#f6e2b0;background:radial-gradient(circle at 35% 25%,#7a5630,#2c1c11 78%);border:3px solid #cda75c;box-shadow:0 0 0 2px #4a3216,0 3px 7px #3a2814aa;pointer-events:auto}
+.cm-map button b{padding:2px 8px;border:1px solid #b2935c;border-radius:5px;background:#f0e0ba;font:600 15px/1.25 'SV Sans','Open Sans',system-ui,sans-serif;white-space:nowrap;box-shadow:0 1px 3px #6f573899;pointer-events:auto}
+html body .cm-map button:active svg{transform:scale(.95)}
+html body .cm-map button:focus-visible{outline:none}html body .cm-map button:focus-visible svg{outline:3px solid #5b2bb5;outline-offset:3px}
+.cm-teller{--x:26.4%;--y:50%}.cm-writer{--x:38.500%;--y:37%}.cm-editor{--x:50%;--y:49%}.cm-artist{--x:62.500%;--y:61.500%}.cm-carto{--x:73.200%;--y:39%}
+.cm-acts{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;max-width:760px;margin:18px auto}
+html body .cm-acts button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;margin:0;padding:8px 15px;border:2px solid #cda75c;border-radius:9px;color:#fbe9bd;background:linear-gradient(#7a5630,#4a3019 60%,#5d3f22);box-shadow:inset 0 0 0 1.5px #2c1c11,0 3px 7px #0008;font:600 16px/1.2 'SV Sans','Open Sans',system-ui,sans-serif;text-shadow:0 1px 2px #000}
+.cm-acts svg{width:20px;height:20px;flex:none;fill:#f6e2b0}
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) #community #bioBox{max-width:760px;margin:0 auto 14px!important;color:#3a2814!important;background:linear-gradient(160deg,#f8edd2,#e6d2a6)!important;border:2px solid #b98f4c!important;border-radius:10px!important;box-shadow:inset 0 0 0 3px #f8edd2,inset 0 0 0 4px #b98f4c,0 4px 10px #0007!important}
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) #community #bioBox :is(summary,label,.hint){color:#3a2814!important;-webkit-text-fill-color:#3a2814!important;background:none!important;text-shadow:none!important}
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) #community #bioBox .field{color:#2e1f0e!important;-webkit-text-fill-color:#2e1f0e!important;background:#fffaf0!important;border:1.5px solid #a3824c!important}
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) #community #bioBox .field::placeholder{color:#5c4a2e!important;-webkit-text-fill-color:#5c4a2e!important;opacity:1}
+.cm-cards{display:grid;gap:12px;max-width:760px;margin:0 auto 18px}
+html body .cm-cards button{display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 14px;align-items:center;width:100%;min-height:74px;margin:0;padding:10px 16px;text-align:left;border:2px solid #b2935c;border-radius:11px;background:linear-gradient(110deg,#17413f,#0c2b32);box-shadow:inset 0 0 0 3px #0c2b32,inset 0 0 0 4px #b2935c66,0 4px 9px #0007;color:#e9dcb8;font:400 16px/1.35 'SV Sans','Open Sans',system-ui,sans-serif}
+.cm-cards svg{width:40px;height:40px;fill:#e9c476;grid-row:1/3}
+.cm-cards b{font:700 19px/1.25 'SV Merriweather',Gelasio,Georgia,serif;color:#fbeecb;align-self:end}.cm-cards span{align-self:start}
+html body :is(.cm-acts,.cm-cards) button:active{transform:translateY(1px)}
+html body :is(.cm-acts,.cm-cards) button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) #community .pnl:not(#bioBox){background:linear-gradient(110deg,#123634,#0a252c)!important}
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) #community .pnl:not(#bioBox) .pnl-h{background:#0d2f33!important;border-bottom:1px solid #b2935c!important}
+@media(max-width:699px){
+ /* The map runs off both sides of a phone so its five places have room to be tapped. */
+ .cm-wrap{margin:0 -16px;overflow:hidden;padding-bottom:16px}
+ .cm-map{width:128%;margin:0 -14%;aspect-ratio:2.050}
+ html body .cm-map button{width:92px;margin-left:-46px;transform:translateY(-23px)}
+ .cm-artist{--y:65%}.cm-carto{--y:35%;--x:74.500%}
+ .cm-map button svg{width:46px;height:46px;padding:10px}.cm-map button b{font-size:13px;padding:1px 6px}
+ .cm-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px auto 16px}html body .cm-acts button{padding:8px 6px;font-size:15px}
+}
+/* Home: Create a character and Create a party, the two gold circles in the middle. */
+.hs-char{--x:39%;--y:44%}.hs-party{--x:61%;--y:44%}.hs-collab,.hs-account{--y:75%}
+html body .hs-map :is(.hs-char,.hs-party){width:calc(120*var(--u));margin-left:calc(-60*var(--u));transform:translateY(calc(-38*var(--u)))}
+.hs-map :is(.hs-char,.hs-party) svg{width:calc(76*var(--u));height:calc(76*var(--u));filter:drop-shadow(0 0 calc(7*var(--u)) #f0b43c)}
+.hs-map :is(.hs-char,.hs-party) b{white-space:normal;line-height:1.1}
+.hs-gold circle{fill:url(#hsSun);stroke:#fff0bd;stroke-width:1.5}.hs-gold path{fill:#4a2c0b}.hs-gold .l{fill:none;stroke:#ffe9ae;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.hs-map{height:calc(430*var(--u))}
+@media(max-width:699px),(max-width:999px) and (max-aspect-ratio:3/5){
+ .hs-map{height:calc(346*var(--p))}
+ .hs-collab,.hs-account{--y:76%}
+ .hs-char{--x:39.500%;--y:47%}.hs-party{--x:60.500%;--y:47%}
+ html body .hs-map :is(.hs-char,.hs-party){width:calc(76*var(--p));margin-left:calc(-38*var(--p));transform:translateY(calc(-28*var(--p)))}
+ .hs-map :is(.hs-char,.hs-party) svg{width:calc(58*var(--p));height:calc(58*var(--p));filter:drop-shadow(0 0 calc(5*var(--p)) #f0b43c)}
+}
+html body:not(#zz) #community #bioBox>summary::after{border-color:#6b4c22}
