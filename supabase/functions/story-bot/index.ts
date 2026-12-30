@@ -37,6 +37,7 @@ import { readBook, saveBookChapter } from "../_shared/book.ts";
 import { seriesNote } from "../_shared/series.ts";
 import { namesIn, newBookNote, readRules, RELAY_CHAPTERS, rulesNote, saveRules, withQuotes } from "../_shared/bot-rules.ts";
 import { inWorld, isWorldGenre, markWorld, WORLD_NOTE, WORLD_PLAN } from "../_shared/world.ts";
+import { loreNote, namePoolNote, readLore } from "../_shared/lore.ts";
 import { readyText, textOwner } from "../_shared/alert.ts";
 import { alertKey, alertOwner, cleanPhone, eventAlert } from "../_shared/push.ts";
 import { numberedParagraphs, SHORTEN_FORMAT, shortenChapter } from "../_shared/shorten.ts";
@@ -692,13 +693,15 @@ async function runStep(req: Request): Promise<Response> {
     for (const [id, until] of Object.entries((savedState.rest || {}) as Rest)) if (Number(until) > Date.now()) rest[id] = Number(until);
     let series = String(savedState.series_note || "");
     const rules = await readRules(admin);
+    // Read again at every step, so an entry the owner adds is used from the next chapter on.
+    const lore = await readLore(admin, owner), moreWorld = loreNote(lore);
     const wheelText = wheelGuidanceBlock(pick.wheel);
     // Every prompt and every review built from the story context carries the author's
     // wheel instructions and a closing reminder of the 20 core rules.
     const buildPromptContext = (ctx: StoryContext) => {
       const audience = batchAudience(pick.audience, ctx.audience);
       const readers = { ...ctx, audience, description: forReaders(ctx.description, audience) };
-      return [baseBuildPromptContext(readers), series, inWorld(plan) ? WORLD_NOTE : "", wheelText, contentLimits(audience), NO_GORE, rulesNote(rules), rulesReminder()].filter(Boolean).join("\n\n");
+      return [baseBuildPromptContext(readers), series, inWorld(plan) ? WORLD_NOTE : "", inWorld(plan) ? moreWorld : "", wheelText, contentLimits(audience), NO_GORE, rulesNote(rules), rulesReminder()].filter(Boolean).join("\n\n");
     };
     const hasCheckpoint = typeof savedState.stage === "string" && savedState.stage.length > 0;
     let workingState: Record<string, unknown> = hasCheckpoint ? savedState : {};
@@ -873,7 +876,7 @@ The genre is ${bookGenre} and nothing else. The audience is ${pick.audience}: pl
 Return ONLY JSON with: title, blurb, premise, setting, hero, conflict, characters (array of named characters with roles and wants), chapters (${objectWord(CHAPTERS_PER_BATCH)} with number, title, goal and beats), world, continuity, pov and tense.${planLimit(900, CHAPTERS_PER_BATCH)}
 ${CHAPTERS_PER_BATCH === 1 ? "The chapter plan must have a clear purpose and leave a reason to read on." : `The ${CHAPTERS_PER_BATCH} chapter plans must escalate and have distinct purposes.${longBatchPlan(CHAPTERS_PER_BATCH)}`} Avoid recycled plots and titles.
 ${usedTitles.length ? "Do not reuse these titles: " + usedTitles.join("; ") : ""}
-${isWorldGenre(bookGenre) ? WORLD_PLAN : ""}
+${isWorldGenre(bookGenre) ? [WORLD_PLAN, moreWorld, namePoolNote(lore, takenNames)].filter(Boolean).join("\n") : ""}
 ${wheelText}
 
 ${contentLimits(pick.audience)}
