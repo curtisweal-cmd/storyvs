@@ -710,8 +710,6 @@ Steps 2 to 4 can be done without the bear existing. Step 6 should not be built b
 
 **A6. `StoryVerse backup`.** 103 bytes, dated 18 December, holding empty `stories`, `arts` and `ideas`. It has always been empty, so it is not a usable backup. The real data is in Supabase.
 
-**A7. A draft in Gmail is addressed to two outside addresses** — `SupreetB@fdr.on.ca` and `policysupport@surex.com` — and holds **13 design images**, including the "Storyvs plan colours" set across Phone, Tablet and Computer. It appears to be a mis-address rather than a plan. Open it in Gmail and check the recipient line before it is ever sent.
-
 ---
 
 # Part 14 — The screen gallery
