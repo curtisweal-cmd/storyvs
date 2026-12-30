@@ -2516,7 +2516,7 @@ function openStoryMenu(id){
  const s=findStory(id);if(!s)return;closeStoryMenu();storyMenuId=String(id);const mine=canEdit(s),kept=selectedLibraryIds().includes(String(id)),item=(act,label,cls)=>'<button type="button"'+(cls?' class="'+cls+'"':'')+' onclick="storyMenuAction(\''+act+'\')">'+label+'</button>';
  const back=document.createElement('div');back.id='storyMenuBackdrop';back.className='story-menu-backdrop';
  const words=String(s.editedBody||s.body||'').trim().split(/\s+/).filter(Boolean).length;
- back.innerHTML='<div class="story-menu" role="dialog" aria-modal="true" aria-label="Story options"><div class="story-menu-top"><img src="'+bookCover(s.genre,id)+'" alt=""><div><h3>'+escapeHtml(s.title||'Untitled story')+'</h3><p>'+words.toLocaleString()+' words</p></div></div><div class="story-menu-grid">'+(mine?item('edit','Write','main')+item('read','Read'):item('read','Read','main'))+(s.classic?item('classic','Write my version'):'')+item('speak','Read aloud',mine||s.classic?'':'wide')+(mine?item('versions','Saved versions','wide')+(canMakeCover(s)?item('cover','New cover picture','wide'):'')+item('continue','AI continue writing · 1 credit','wide'):'')+(s.published&&!mine?item('keep',kept?'Remove from my Library':'Keep in my Library'):'')+(isAdmin&&mine&&s.dbId&&!s.published?item('bot','Have a bot write the next 3 chapters','wide'):'')+'<button type="button" class="wide" onclick="closeStoryMenu()">Cancel</button>'+(mine?item('delete','Delete story','danger last'):'')+'</div></div>';
+ back.innerHTML='<div class="story-menu" role="dialog" aria-modal="true" aria-label="Story options"><div class="story-menu-top"><img src="'+bookCover(s.genre,id)+'" alt=""><div><h3>'+escapeHtml(s.title||'Untitled story')+'</h3><p>'+words.toLocaleString()+' words</p></div></div><div class="story-menu-grid">'+(mine?item('edit','Write','main')+item('read','Read'):item('read','Read','main'))+(s.classic?item('classic','Write my version'):'')+item('speak','Read aloud',mine||s.classic?'':'wide')+(mine?item('sample','Text a sample','wide')+item('versions','Saved versions','wide')+(canMakeCover(s)?item('cover','New cover picture','wide'):'')+item('continue','AI continue writing · 1 credit','wide'):'')+(s.published&&!mine?item('keep',kept?'Remove from my Library':'Keep in my Library'):'')+(isAdmin&&mine&&s.dbId&&!s.published?item('bot','Have a bot write the next 3 chapters','wide'):'')+'<button type="button" class="wide" onclick="closeStoryMenu()">Cancel</button>'+(mine?item('delete','Delete story','danger last'):'')+'</div></div>';
  back.addEventListener('click',e=>{if(e.target===back)closeStoryMenu()});document.body.appendChild(back);
 }
 // A yes or no question on the app's own sheet. Resolves true only when the yes button is tapped.
@@ -2528,10 +2528,30 @@ function askYes(title,text,yes,no='Keep it'){
   document.body.append(back);back.querySelector('[data-no]').focus();
  });
 }
+// The opening of a story, to text to someone chosen in the phone's own messages app. Storyvs never sees who it goes to.
+function sampleOf(s){
+ const text=String(s.editedBody||s.body||'').trim();
+ if(text.length<=700)return text;
+ const cut=text.slice(0,700),end=Math.max(...['.','!','?','.”','?”','!”'].map(x=>cut.lastIndexOf(x+' ')+x.length),...['.','!','?','”'].map(x=>cut.lastIndexOf(x+'\n')+x.length));
+ return (end>250?cut.slice(0,end):cut.slice(0,cut.lastIndexOf(' ')))+' …';
+}
+function textSample(s){
+ const sample=sampleOf(s);if(!sample){showToast('This story has no words yet.');return}
+ const back=document.createElement('div');back.className='story-menu-backdrop';
+ back.innerHTML='<div class="story-menu" role="dialog" aria-modal="true" aria-labelledby="smpT"><h3 id="smpT">Text a sample</h3><p>Change it if you like. Then pick who gets it in your messages app.</p><textarea class="field" id="smpBox" rows="9" aria-label="Sample to send"></textarea><div class="story-menu-grid"><button type="button" class="main wide" data-send>Open text messages</button><button type="button" data-copy>Copy it</button><button type="button" data-no>Cancel</button></div></div>';
+ document.body.append(back);const box=back.querySelector('#smpBox');box.value=(s.title||'Untitled story')+'\n\n'+sample+'\n\nWritten on Storyvs';
+ back.addEventListener('click',async e=>{
+  if(e.target===back||e.target.dataset.no!==undefined){back.remove();return}
+  if(e.target.dataset.send!==undefined){location.href='sms:?body='+encodeURIComponent(box.value);return}
+  if(e.target.dataset.copy!==undefined){try{await navigator.clipboard.writeText(box.value);showToast('Sample copied.')}catch(x){box.select();showToast('Hold the words to copy them.')}}
+ });
+ back.querySelector('[data-send]').focus();
+}
 async function storyMenuAction(action){
  const id=storyMenuId,s=findStory(id);if(!s)return;closeStoryMenu();
  if(action==='read'){openStory(id);return}
  if(action==='classic'){writeClassic(id);return}
+ if(action==='sample'){textSample(s);return}
  if(action==='cover'){newCover(id);return}
  if(action==='bot'){openBots(s.dbId);return}
  if(action==='speak'){if(canEdit(s)){logView(s);editStory(id)}else openStory(id);setTimeout(()=>readDraftAloud(),150);return}

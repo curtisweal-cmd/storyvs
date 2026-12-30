@@ -35,6 +35,8 @@ import { FIRST_WRITER, LAST_WRITERS, botLabel, isWriter, team, WRITERS } from ".
 import { decideChapters, FINISHED_BOOK, isApprovalRecord, lastChapterIn } from "../_shared/decide.ts";
 import { readBook, saveBookChapter } from "../_shared/book.ts";
 import { seriesNote } from "../_shared/series.ts";
+import { inWorld, isWorldGenre, markWorld, WORLD_NOTE, WORLD_PLAN } from "../_shared/world.ts";
+import { readyText, textOwner } from "../_shared/alert.ts";
 import { numberedParagraphs, SHORTEN_FORMAT, shortenChapter } from "../_shared/shorten.ts";
 import { getConfig } from "../_shared/config/chapterLengthConfig.ts";
 import chapterLengthConfig from "../_shared/config/chapter-length.config.json" with { type: "json" };
@@ -695,7 +697,7 @@ async function runStep(req: Request): Promise<Response> {
     const buildPromptContext = (ctx: StoryContext) => {
       const audience = batchAudience(pick.audience, ctx.audience);
       const readers = { ...ctx, audience, description: forReaders(ctx.description, audience) };
-      return [baseBuildPromptContext(readers), series, wheelText, contentLimits(audience), NO_GORE, rulesReminder()].filter(Boolean).join("\n\n");
+      return [baseBuildPromptContext(readers), series, inWorld(plan) ? WORLD_NOTE : "", wheelText, contentLimits(audience), NO_GORE, rulesReminder()].filter(Boolean).join("\n\n");
     };
     const hasCheckpoint = typeof savedState.stage === "string" && savedState.stage.length > 0;
     let workingState: Record<string, unknown> = hasCheckpoint ? savedState : {};
@@ -863,6 +865,7 @@ The genre is ${bookGenre} and nothing else. The audience is ${pick.audience}: pl
 Return ONLY JSON with: title, blurb, premise, setting, hero, conflict, characters (array of named characters with roles and wants), chapters (${objectWord(CHAPTERS_PER_BATCH)} with number, title, goal and beats), world, continuity, pov and tense.${planLimit(900, CHAPTERS_PER_BATCH)}
 ${CHAPTERS_PER_BATCH === 1 ? "The chapter plan must have a clear purpose and leave a reason to read on." : `The ${CHAPTERS_PER_BATCH} chapter plans must escalate and have distinct purposes.${longBatchPlan(CHAPTERS_PER_BATCH)}`} Avoid recycled plots and titles.
 ${usedTitles.length ? "Do not reuse these titles: " + usedTitles.join("; ") : ""}
+${isWorldGenre(bookGenre) ? WORLD_PLAN : ""}
 ${wheelText}
 
 ${contentLimits(pick.audience)}
@@ -953,7 +956,7 @@ ${NO_GORE}`;
             ...context,
             blurb: description,
             premise: String(rawPlan.premise || context.description),
-            world: plainText(rawPlan.world),
+            world: isWorldGenre(bookGenre) ? markWorld(plainText(rawPlan.world)) : plainText(rawPlan.world),
             continuity,
             chapterOutline: rawChapters,
             characterList: cast,
@@ -1773,6 +1776,8 @@ ${EDIT_FORMAT}`;
       const { error } = book ? await admin.from("novels").update({ status_detail: "Picked by owner" }).eq("story_id", book).eq("user_id", owner) : { error: { message: "no story id" } };
       if (error) console.warn("The test book was not marked:", error.message);
     }
+
+    if (!pick.test && request.test_story !== true) await textOwner(readyText(title, startNumber, startNumber - 1 + written.length, filed));
 
     return json({
       bot,

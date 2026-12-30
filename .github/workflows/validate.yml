@@ -20,6 +20,8 @@ jobs:
         run: node scripts/check-app-contracts.mjs
       - name: Check the bots read and keep every story box
         run: node --experimental-strip-types scripts/check-bot-boxes.mjs
+      - name: Check the bots' world and the ready text
+        run: node --experimental-strip-types scripts/check-world.mjs
       - name: Check the writing assistant reads the story and the author's request
         run: node --experimental-strip-types scripts/check-assistant-prompt.mjs
       - name: Check that saving one chapter of a bot book changes nothing else
