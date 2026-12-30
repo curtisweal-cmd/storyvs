@@ -2,16 +2,16 @@
 
 **Owner:** Curtis Weal
 **Consolidated:** 28 December 2026
-**Updated:** 30 December 2026 — Part 12 added (bot and assistant rules, decisions needed)
-**Purpose:** one document holding the design system, every screen, the build specification, the access rules, the bot and assistant rules, the D&D mode spec and the lore. This replaces the scattered set of handover files, READMEs and Drive documents previously spread across the project.
+**Updated:** 30 December 2026 — Part 12 (bot and assistant rules), Part 13 (decisions needed), Part 14 (the screen gallery)
+**Purpose:** one document holding the design system, every screen, the build specification, the access rules, the bot and assistant rules, the D&D mode spec, the lore and the rendered screen gallery. This replaces the scattered set of handover files, READMEs and Drive documents previously spread across the project.
 
-**Sources consolidated here:** `Storyvs-Developer-Handover.md` (27 Dec 2026), `README-DND-MODE.md`, `Storyvs-Lore-Two-Worlds.md`, and the project's locked specification records.
+**Sources consolidated here:** `Storyvs-Developer-Handover.md` (27 Dec 2026), `README-DND-MODE.md`, `Storyvs-Lore-Two-Worlds.md`, the project's locked specification records, and the ten rendered screens supplied 30 December 2026.
 
 ---
 
 ## Read this first
 
-**Screens are concept art, not screenshots.** Each was drawn from a written description, so the chrome varies slightly between them. Build the chrome once, from Part 4, and let every screen inherit it. Do not trace it from any single image.
+**Screens are concept art, not screenshots.** Each was drawn from a written description, so the chrome varies slightly between them. Build the chrome once, from Part 4, and let every screen inherit it. Do not trace it from any single image. The ten renders are catalogued in Part 14.
 
 **What is built and what is not.** The browser build at `curtisweal-cmd.github.io/storyvs/` exists and runs. Source at `curtisweal-cmd/storyvs`. The owl and the bear exist nowhere in any built file — they are specification only. The D&D mode has no code written. The screens in this pack are specification, not shipped UI.
 
@@ -66,7 +66,7 @@ Active tab is antique gold inside a purple circle. The bar is dark indigo with g
 
 `Bots` is admin-only and hidden from non-admin accounts. That is existing behaviour.
 
-**The built app does not match this.** All four shipped builds carry **four** tabs, with Home and Library squashed into one. This mismatch is the visible reason the navigation looks wrong on a phone. Part 12, step 4 fixes it.
+**The built app does not match this.** All four shipped builds carry **four** tabs, with Home and Library squashed into one. The ten rendered screens in Part 14 all carry the correct seven. This mismatch is the visible reason the navigation looks wrong on a phone. Part 12, step 4 fixes it.
 
 ---
 
@@ -82,6 +82,8 @@ Sits on a circular gold-framed disc with a slim gold toggle, switched on. Tips a
 
 **Read only.** It never rewrites, edits or saves over a writer's words.
 
+Drawn once, in Writing School — Part 14, file 2806.
+
 ## The Bot Keeper — a bear
 
 **Admins only. Never exposed to ordinary accounts.** In this document it reports on the bots: which wrote, which checked, what is held for approval, what budget remains.
@@ -89,6 +91,8 @@ Sits on a circular gold-framed disc with a slim gold toggle, switched on. Tips a
 Same gold-framed disc, same toggle. Example bubble heading: **"Two chapters in"**.
 
 The owner has since widened this role. See **Part 12** — the boss bear, who acts rather than only reporting. The Bot Keeper's reporting duties become one panel of him, not a separate character.
+
+**Not drawn anywhere.** No file in the gallery shows it. Its appearance beyond "same disc, same toggle" is undefined.
 
 Both toggles are user-controlled. Switched off, the character is absent and offers nothing.
 
@@ -138,9 +142,15 @@ Warm, high-contrast, gold on midnight blue. Teal is a wash **inside parchment sh
 
 One painted moonlit castle scene, reused everywhere with different crops and overlays — not a different painting per screen.
 
+## Colours as drawn
+
+The rendered screens in Part 14 run slightly darker and cooler than the table above — deeper teal in the water and sky, warmer parchment against it. The tokens above remain the specification. If the drawings are to be matched exactly, the palette needs re-sampling from those files rather than read from this table.
+
 ---
 
 # Part 5 — Layout, screen by screen
+
+Where a layout below and a rendered screen in Part 14 disagree, **the screen wins** — it is the newer and more specific record.
 
 **Title.** Full-bleed castle. Ornate tome centred. One primary button, one outlined secondary.
 
@@ -184,7 +194,7 @@ This supersedes the earlier instruction to confirm before writing UI code. Earli
 
 ## What already exists — respect it
 
-- The bottom navigation is intended to have seven destinations; the built app has four. See Part 2.
+- The bottom navigation is intended to have seven destinations; the built app has four. See Part 2 and Part 14.
 - Admin gating already exists through `is_admin()`. The `Bots` tab and the bear sit behind it.
 - The left drawer, reading preferences and the assistant panel are already specified in the repo. Do not build new versions.
 - Publishing is owner-only. See Part 13 — the owner has since said readers may publish. **This contradiction is unresolved.**
@@ -545,7 +555,7 @@ One is elegiac; the other is a mystery box. A reader who likes one will not find
 1. **Which target** — **ANSWERED, see Part 6.** Browser build. React Native parked.
 2. **Typefaces** — is there a licensed display serif for the wordmark, or is the system serif final?
 3. **The background art** — one commissioned or painted background is needed; the concepts vary per screen.
-4. **The pillars** — fixed decoration, or drop them on narrow phones?
+4. **The pillars** — fixed decoration, or drop them on narrow phones? **Both treatments are now drawn — Part 14, files 2808 and 2809.**
 5. **The Tavern** — does it link out to an existing Discord server, or host its own rooms? A page listing tables is straightforward; rooms where people talk need Discord or a realtime/voice service such as LiveKit. Nothing in this pack provides that.
 6. **The story templates** — confirm both go behind `is_admin()` only, with no beta-tester access.
 7. **Template B content** — supply the second framework document so its full arc table can be completed here.
@@ -562,7 +572,7 @@ Part 3 describes how the two characters **look**. This part defines what they **
 
 **Target settled here:** the **browser build** — the app at `index.html`, served at `curtisweal-cmd.github.io/storyvs/`. The React Native (Expo) target is parked, not cancelled. Every rule below assumes the browser build.
 
-**Measured against the app as built, 30 December 2026:** the owl and the bear exist in **no** built file. "Bear", "keeper" and "coach" appear zero times across all four shipped builds. These characters are specification, not shipped UI.
+**Measured against the app as built, 30 December 2026:** the owl and the bear exist in **no** built file. "Bear", "keeper" and "coach" appear zero times across all four shipped builds. These characters are specification, not shipped UI. The owl is drawn once — Part 14, file 2806.
 
 ---
 
@@ -654,7 +664,7 @@ Steps 2 to 4 can be done without the bear existing. Step 6 should not be built b
 
 # Part 13 — Decisions needed from Curtis
 
-**Nothing in Parts 12 above should be built around items still open here.** Each line is a question, not a recommendation.
+**Nothing in Part 12 above should be built around items still open here.** Each line is a question, not a recommendation.
 
 ## Blocking — work cannot start without these
 
@@ -674,7 +684,7 @@ Steps 2 to 4 can be done without the bear existing. Step 6 should not be built b
 
 **D7. The background art.** One painted background is needed. Who is making it, and by when? (Part 11, item 3.)
 
-**D8. The pillars on narrow phones.** Keep them fixed, or drop them below a width? (Part 11, item 4.)
+**D8. The pillars on narrow phones.** Keep them fixed, or drop them below a width? **Both treatments are drawn — Part 14, files 2808 and 2809.** (Part 11, item 4.)
 
 **D9. The Tavern.** Link out to an existing Discord server, or host rooms? Rooms where people speak need Discord or a realtime service. Nothing in this pack provides that. (Part 11, item 5.)
 
@@ -683,6 +693,8 @@ Steps 2 to 4 can be done without the bear existing. Step 6 should not be built b
 **D11. Beta tester allowance.** "100 AI generations a month, no end date" — is that still the plan as launch approaches? (Part 7.)
 
 **D12. Bot chapters and writer credits.** Bot batches spend the server's keys, not a writer's credits. Is that permanent, or metered later? (Part 7.)
+
+**D13. The bear's appearance.** No screen in the gallery shows it. Same gold disc and toggle as the owl, or something else? (Part 3, Part 14.)
 
 ## Owner actions — things only the owner can do
 
@@ -698,6 +710,47 @@ Steps 2 to 4 can be done without the bear existing. Step 6 should not be built b
 
 **A6. `StoryVerse backup`.** 103 bytes, dated 18 December, holding empty `stories`, `arts` and `ideas`. It has always been empty, so it is not a usable backup. The real data is in Supabase.
 
+**A7. A draft in Gmail is addressed to two outside addresses** — `SupreetB@fdr.on.ca` and `policysupport@surex.com` — and holds **13 design images**, including the "Storyvs plan colours" set across Phone, Tablet and Computer. It appears to be a mis-address rather than a plan. Open it in Gmail and check the recipient line before it is ever sent.
+
 ---
 
-*Consolidated from the design images, the two framework documents supplied by the owner, the lore written for the Lore Codex, the live app at `curtisweal-cmd.github.io/storyvs/`, and the project's own locked specification records. Nothing in this pack has been built, tested or deployed unless stated. Part 12 added 30 December 2026 from the owner's direction; Part 13 lists what is still owed.*
+# Part 14 — The screen gallery
+
+Ten rendered screens, supplied by the owner and read on 30 December 2026. Files `2803.png` through `2812.png`. These are the design as drawn. Where a written layout in Part 5 and a screen below disagree, **the screen wins** — it is the newer and more specific record.
+
+**These are the gallery the first page of this document referred to.** They were previously described as "supplied separately" and had not been found. They are now recorded here.
+
+## What each screen shows
+
+| File | Screen | What it establishes |
+|---|---|---|
+| 2809, 2808 | Home | Constellation panel, seven emblems joined by dotted gold lines: D&D Mode at the top, then New story, Open story, Story ideas, Account, Collaboration, Artist's Corner. Two larger centre buttons, Create a character and Create a party. Two variants — with (2808) and without (2809) the rune-carved side pillars. |
+| 2806 | Writing School | Progress chip reading Lesson 3 of 12, four lesson cards (Show don't tell / Where a scene begins / Dialogue that carries weight / The shape of a chapter), and the **owl** on its gold-framed disc with the toggle on. Bubble reads "Try it now — Draft your scene with these techniques!" and the label reads Writing Coach. |
+| 2805 | Character Forge | Portrait medallion with Roll a portrait, fields Name / Race / Class / Background, the d20 with five stat pips beside Roll the dice, and four chips reading Strengths, Flaws, Secret, Goal. |
+| 2804 | The Party | Four portrait medallions named Mira, Aldric, Vess, Thorn, and three stat rows — Vigour, Wits, Charm — each with five pips. |
+| 2803 | Campaign | Five-medallion chapter strip (Chapter one, two, three, four, Finale), six tick-boxes with three checked, progress reading 3 of 6 complete, two buttons reading Open the board and Invite a writer. |
+| 2807 | The Tavern | Channel column: tavern-general, looking-for-group, character-forge, dice-and-drama. Three tables: Friday Night Table (4 seats, Level 3–6), Dungeon of the Gilded Keep (6 seats, Beginners welcome), Weekly One-Shot (3 seats, Drop in any week). |
+| 2810, 2812 | Artist's Corner | Upload panel — Artwork title, What kind of art?, Choose an image, Add to my gallery — then the gallery grid as six framed paintings. Note below the panel: "Your art goes into the public gallery. Pictures up to 5 MB." |
+| 2811 | Campaign — collaborative board | The route-line board: medallions on a drawn map reading Storyteller, Writer, Editor, Artist, Cartographer, with four actions below (Start a campaign, Join a party, Open the tavern, Share an idea), a bio panel, and three cards (My Campaigns, Join a Party, The Tavern). |
+
+## What the gallery settles
+
+**The seven-tab navigation is drawn, not just written.** Every screen carries the same bar: Home · Library · Create · Artist · Collaborate · Account · Bots. The built app ships four. The design is the one that is right — Part 12, step 4 brings the app to it.
+
+**The pillars are drawn.** Two Home variants exist, one with the rune-carved columns and hanging lanterns and one without. Part 11, item 4 asked whether to keep them; both treatments now exist as reference.
+
+**One castle background, cropped differently per screen**, exactly as Part 4 requires. The Home and Character Forge screens show the castle lit from behind; The Tavern shows it under a full moon; Artist's Corner shows a seaward crop.
+
+**The owl is drawn.** Writing School is the only screen in the gallery where either assistant appears. It sits bottom-right on a gold disc, toggle switched on, speech bubble above it, label reading Writing Coach. This is the only visual reference that exists for either character.
+
+**The bear is not drawn anywhere.** No screen in the gallery shows the Bot Keeper or the boss bear. Its appearance is still undefined — Part 3 asks for the same gold-framed disc and toggle, and that is all that is settled.
+
+**The writing surfaces are absent.** No screen in the gallery shows the Writing Studio, the Library, the Account screen, Listen, or the Lore Codex. Eight of the fifteen screens in Part 2 have no drawing yet.
+
+## Files
+
+The ten renders are `2803.png` through `2812.png`. Two pairs are near-duplicates — 2809/2808 (Home, with and without pillars) and 2812/2810 (Artist's Corner, two runs of the same layout). Keep both; they are the record of the treated and untreated variants.
+
+---
+
+*Consolidated from the design images, the two framework documents supplied by the owner, the lore written for the Lore Codex, the live app at `curtisweal-cmd.github.io/storyvs/`, and the project's own locked specification records. Part 14 records the ten rendered screens supplied on 30 December 2026. Nothing in this pack has been built, tested or deployed unless stated. Part 12 added 30 December 2026 from the owner's direction; Part 13 lists what is still owed.*
