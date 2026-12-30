@@ -17,6 +17,7 @@ The Bots tab is drawn in the bottom bar, but only Curtis may see it.
 | Campaign chapters | [06-campaign-chapters.jpg](06-campaign-chapters.jpg) | Page works, old look |
 | Account | [04-account.jpg](04-account.jpg) | Page works, old look |
 | Lore Codex | [02-lore-codex.jpg](02-lore-codex.jpg) | Page works, old look. Adding entries is not built |
+| Background arch, empty, for any screen | [14-archway-background.jpg](14-archway-background.jpg) | Not used yet |
 | Listen | [01-listen.jpg](01-listen.jpg) | Reading aloud works. It has no page of its own |
 | The Tavern | [10-the-tavern.jpg](10-the-tavern.jpg) | Not built |
 
@@ -71,3 +72,7 @@ The Bots tab is drawn in the bottom bar, but only Curtis may see it.
 ## The Tavern
 
 <img src="10-the-tavern.jpg" width="600" alt="The Tavern">
+
+## Background arch
+
+<img src="14-archway-background.jpg" width="600" alt="Stone arch with lanterns and runes, empty in the middle">
