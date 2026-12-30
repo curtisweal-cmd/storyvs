@@ -81,6 +81,33 @@ function directorPrompt(body: Record<string, unknown>): string {
   return `${contextBlock(body)}Review this completed batch as creative director before it goes to readers.\n\nNOVEL: ${body.title}\nGENRE: ${body.genre}\nSTATED PLAN: ${JSON.stringify(body.plan || {})}\nCAST AND THEIR ARCS: ${JSON.stringify(body.cast || [])}\n\nTHE BATCH:\n${String(body.batch_text || "").slice(0, 260000)}\n\nLook for the failures that survive line editing:\n- PLOT HOLES: events that do not follow, setups with no payoff, payoffs with no setup, characters acting on knowledge they never gained.\n- REPETITION: images, sentence shapes, emotional beats, or scene structures that recur across the chapters.\n- CHARACTER DEVELOPMENT: who changes, who does not, and whether the change is earned.\n- CONSISTENCY: fact, tone, tense, point of view, and world rules against the stated plan.\n\nReturn ONLY this JSON:\n{\n  "score": <integer 0-100>,\n  "verdict": "approve" | "revise",\n  "plot_holes": [{"where": "<chapter and moment>", "problem": "<what does not hold>", "fix": "<the change to make>"}],\n  "repetition": [{"what_repeats": "<image, beat or phrasing>", "where": "<chapters>", "fix": "<the change to make>"}],\n  "character_development": [{"character": "<name>", "problem": "<what is missing or unearned>", "fix": "<the change to make>"}],\n  "consistency_issues": [{"where": "<chapter and moment>", "problem": "<what is inconsistent>", "fix": "<the change to make>"}],\n  "approved_improvements": [\n    {"chapter": <number>, "target": "<the passage or element to change>", "change": "<the specific improvement>", "priority": "high" | "medium"}\n  ],\n  "blocking": ["<issue serious enough that the batch must not publish as-is>"]\n}`;
 }
 
+/** The longest question every long-reading bot takes is 60,000 tokens, counted as 4 letters each. A little is kept free. */
+const LONGEST = 58000 * 4;
+const shorter = (text: string, most: number) => {
+  if (text.length <= most) return text;
+  const mark = "\n[part left out to save room]\n", half = Math.max(0, Math.floor((most - mark.length) / 2));
+  return text.slice(0, half) + mark + text.slice(text.length - half);
+};
+/**
+ * A long batch with its whole plan is more than any bot takes. When the paid writers wrote it they may not check it, so
+ * nobody was left and the batch could never finish. The notes give way first. The chapters are cut only when that is not
+ * enough, each by the same share, so the checker still sees how every one begins and ends.
+ */
+function fitted(body: Record<string, unknown>, promptFor: (from: Record<string, unknown>) => string, systemLength: number): string {
+  const fits = (text: string) => text.length + systemLength <= LONGEST;
+  let from = body, prompt = promptFor(from);
+  if (fits(prompt)) return prompt;
+  if (from.plan) from = { ...from, plan: shorter(JSON.stringify(from.plan), 8000) };
+  prompt = promptFor(from);
+  if (fits(prompt)) return prompt;
+  from = { ...from, story_context: shorter(String(from.story_context || ""), 12000) };
+  prompt = promptFor(from);
+  if (fits(prompt) || !from.batch_text) return prompt;
+  const text = String(from.batch_text).slice(0, 260000), room = Math.max(0, text.length - (prompt.length + systemLength - LONGEST) - 2000);
+  const chapters = text.split(/\n{2,}(?=chapter\b[^\n]{0,80} — )/i);
+  return promptFor({ ...from, batch_text: chapters.map((one) => shorter(one, Math.floor(one.length * room / text.length))).join("\n\n") });
+}
+
 Deno.serve(async (req) => {
   let rest: Rest = {};
   try {
@@ -118,16 +145,18 @@ Deno.serve(async (req) => {
     const kind: Kind =
       raw === "chapter" || raw === "continuity" || raw === "creative-director" ? raw : "plan";
 
-    const prompt =
-      kind === "plan" ? planPrompt(body)
-      : kind === "chapter" ? chapterPrompt(body)
-      : kind === "continuity" ? continuityPrompt(body)
-      : directorPrompt(body);
+    const promptFor = (from: Record<string, unknown>) =>
+      kind === "plan" ? planPrompt(from)
+      : kind === "chapter" ? chapterPrompt(from)
+      : kind === "continuity" ? continuityPrompt(from)
+      : directorPrompt(from);
 
     const system =
       kind === "continuity" ? READER_SYSTEM
       : kind === "creative-director" ? DIRECTOR_SYSTEM
       : REVIEW_SYSTEM;
+
+    const prompt = fitted(body, promptFor, system.length);
 
     const deadline = Date.now() + Math.min(105000, Math.max(15000, Number(body.budget_ms) || 105000), workerTimeLeftMs());
     // Live writing says whether paid AI may help, and its spending has a daily limit of its own.

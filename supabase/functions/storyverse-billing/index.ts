@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { CURRENCY, modeOf, PACKS, PLUS, storeOpen } from "../_shared/store.ts";
 
 // Read a secret no matter how its name is capitalized or spaced.
 function env(name: string) {
@@ -18,10 +19,10 @@ const reply = (body: unknown, status = 200) =>
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const stripeKey = (env("STRIPE_SECRET_KEY") || "").replace(/[^A-Za-z0-9_]/g, "");
-const priceId = env("STORYVERSE_PLUS_PRICE_ID");
+const mode = modeOf(stripeKey);
 const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
 // Where Stripe sends people back to (the full app address, including /storyvs).
-const APP_URL = (env("APP_URL") || "https://curtisweal-cmd.github.io/storyvs").replace(/\/+$/, "");
+const APP_URL = (env("APP_URL") || "https://storyvs.ca").replace(/\/+$/, "");
 
 async function stripe(path: string, params: URLSearchParams, idempotencyKey?: string) {
   if (!/^sk_(test|live)_[A-Za-z0-9]+$/.test(stripeKey)) throw new Error("Stripe secret key is missing or malformed. Update STRIPE_SECRET_KEY in Supabase Edge Function secrets using the full Stripe secret key (sk_test_… or sk_live_…). No payment was taken.");
@@ -52,19 +53,44 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const action = body?.action;
 
-    if (action === "checkout") {
-      if (!priceId || !stripeKey) return reply({ error: "Storyvs Plus is not configured yet. No payment was taken." }, 503);
-      // Keep paid checkout in Stripe TEST mode until Storyvs beta testing is complete.
-      if (!/^sk_test_[A-Za-z0-9]+$/.test(stripeKey)) {
-        return reply({ error: "Paid Plus checkout is paused until Stripe test mode is configured. No payment was taken." }, 503);
+    if (action === "checkout" || action === "buy_pack") {
+      if (!mode) return reply({ error: "Payments are not set up yet. No payment was taken." }, 503);
+      // Closed: the owner alone may check out, to test it.
+      if (!storeOpen(env("STORE_OPEN"))) {
+        const { data: owner } = await admin.from("admins").select("user_id").eq("user_id", user.id).maybeSingle();
+        if (!owner) return reply({ error: "Payments are not open yet. No payment was taken." }, 503);
       }
+    }
+
+    // The server picks the price from the pack's name, so nobody can send their own.
+    if (action === "buy_pack") {
+      const pack = PACKS.find((item) => item.id === body?.pack);
+      if (!pack) return reply({ error: "That credit pack does not exist." }, 400);
+      const p = new URLSearchParams();
+      p.set("mode", "payment");
+      p.set("line_items[0][price]", pack[mode!]);
+      p.set("line_items[0][quantity]", "1");
+      if (user.email) p.set("customer_email", user.email);
+      p.set("client_reference_id", user.id);
+      p.set("metadata[user_id]", user.id);
+      p.set("metadata[pack]", pack.id);
+      p.set("payment_intent_data[metadata][user_id]", user.id);
+      p.set("payment_intent_data[metadata][pack]", pack.id);
+      p.set("success_url", APP_URL + "/?credits=success");
+      p.set("cancel_url", APP_URL + "/?credits=cancelled");
+      const session = await stripe("checkout/sessions", p);
+      return reply({ url: session.url });
+    }
+
+    if (action === "checkout") {
+      const priceId = PLUS[mode!];
       // Verify the configured Stripe Price is exactly CAD $6.99 billed monthly.
       const priceResponse = await fetch("https://api.stripe.com/v1/prices/" + encodeURIComponent(priceId), {
         headers: { Authorization: "Bearer " + stripeKey },
       });
       const configuredPrice = await priceResponse.json().catch(() => ({}));
       if (!priceResponse.ok || !configuredPrice.active ||
-          configuredPrice.currency !== "cad" || configuredPrice.unit_amount !== 699 ||
+          configuredPrice.currency !== CURRENCY || configuredPrice.unit_amount !== PLUS.price ||
           configuredPrice.recurring?.interval !== "month" ||
           (configuredPrice.recurring?.interval_count ?? 1) !== 1) {
         return reply({ error: "Storyvs Plus test price is missing or does not match CAD $6.99/month. No payment was taken." }, 503);

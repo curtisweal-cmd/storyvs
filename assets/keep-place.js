@@ -28,7 +28,7 @@ async function back(){
  // The link in the "ready" text. The page opens once the owner is known, and for nobody else.
  if(/[?&]page=bots\b/.test(location.search)){if(await until(()=>isAdmin))go('bots');return}
  if(!p||!$(p.page)?.classList.contains('page')||Date.now()-p.when>HOURS*36e5)return;
- if(/[?&](page|story|move|membership)=|#./.test(location.search+location.hash))return; // A link asked for its own page.
+ if(/[?&](page|story|move|membership|credits)=|#./.test(location.search+location.hash))return; // A link asked for its own page.
  if(LATE.includes(p.page)&&!await until(()=>isAdmin))return;
  if(p.page==='read'){if(!await until(()=>findStory(p.story)))return;openStory(p.story)}
  else if(p.page!=='home'&&document.querySelector('.page.active')?.id!==p.page)go(p.page);

@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { freeTitle } from "../_shared/decide.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -107,6 +108,16 @@ Deno.serve(async (req) => {
     }
 
     if (action === "approve") {
+      // A bot can't have two books with one name, so a second "Ember" becomes "Ember (2)". See freeTitle in _shared/decide.ts.
+      if (state.story_id === null || state.story_id === undefined) {
+        const title = String(state.title || "Untitled novel"), name = await freeTitle(admin, batch.bot_id, title);
+        if (name !== title) {
+          const { data: named, error } = await admin.from("bot_batches").update({ working_state: { ...state, title: name } })
+            .eq("batch_id", batchId).eq("status", "reviewed").eq("review_state", "awaiting_approval").select("batch_id");
+          if (error) throw new Error("Could not name the book: " + error.message);
+          if (!named?.length) return json({ error: "This batch is no longer waiting for you." }, 409);
+        }
+      }
       const { data: storyId, error } = await admin.rpc("approve_story_bot_batch", {
         p_batch_id: batchId,
       });

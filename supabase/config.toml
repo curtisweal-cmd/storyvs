@@ -26,3 +26,5 @@ verify_jwt = true
 # Deletes the account of the person who asks. The function checks their password as well.
 [functions.delete-account]
 verify_jwt = true
+[functions.payments]
+verify_jwt = false

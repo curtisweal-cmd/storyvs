@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { CURRENCY, modeOf, PACKS, storeOpen } from "../_shared/store.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -12,15 +13,7 @@ const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE
   auth: { persistSession: false },
 });
 
-// Credit packs. Prices are in cents (CAD).
-// Each pack has a Stripe Payment Link (test mode for now).
-const PACKS = [
-  { id: "starter", name: "Starter", credits: 30, price: 299, link: "plink_1Uns7r2KtEohAknPL1RWmExd", url: "https://buy.stripe.com/test_6oU5kwaPu0w1eke4vW8Ra00" },
-  { id: "writer", name: "Writer", credits: 100, price: 799, best: true, link: "plink_1Uns7s2KtEohAknPWF9JBPW0", url: "https://buy.stripe.com/test_3cIcMY2iYceJ4JEfaA8Ra01" },
-  { id: "novelist", name: "Novelist", credits: 300, price: 1999, link: "plink_1Uns7s2KtEohAknP4UnO0AD1", url: "https://buy.stripe.com/test_3cI00cbTy5Ql1xs7I88Ra02" },
-];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const CURRENCY = "cad";
 // Read a secret no matter how its name is capitalized
 function env(name: string) {
   const all = Deno.env.toObject();
@@ -53,8 +46,9 @@ Deno.serve(async (req) => {
 
   // Pack list for the app
   if (path.endsWith("/packs")) {
-    const livePayments = !!env("STRIPE_WEBHOOK_SECRET") && PACKS.every((p) => !p.url.includes("/test_"));
-    return json({ payments: livePayments, currency: CURRENCY, packs: livePayments ? PACKS.map(({ link: _l, ...p }) => p) : [] });
+    // Checkout itself is made by storyverse-billing, which knows who is buying and refuses while the store is closed.
+    const ready = !!env("STRIPE_WEBHOOK_SECRET") && !!modeOf(env("STRIPE_SECRET_KEY") || "");
+    return json({ payments: ready, open: storeOpen(env("STORE_OPEN")), currency: CURRENCY, packs: PACKS.map(({ live: _l, test: _t, ...p }) => p) });
   }
 
   // Stripe tells us a payment went through
@@ -65,10 +59,12 @@ Deno.serve(async (req) => {
       return new Response("bad signature", { status: 400 });
     }
     const ev = JSON.parse(payload);
+    // A sandbox payment is not money. Once the live key is in, it must not add credits.
+    if (modeOf(env("STRIPE_SECRET_KEY") || "") === "live" && ev.livemode !== true) return json({ received: true, ignored: "test payment" });
     if (ev.type === "checkout.session.completed" || ev.type === "checkout.session.async_payment_succeeded") {
       const s = ev.data.object;
-      if (s.payment_status === "paid") {
-        const pack = PACKS.find((p) => p.link === s.payment_link) || PACKS.find((p) => p.id === s.metadata?.pack);
+      if (s.payment_status === "paid" && s.mode === "payment") {
+        const pack = PACKS.find((p) => p.id === s.metadata?.pack);
         const userId = s.metadata?.user_id || s.client_reference_id;
         const paidEnough = pack && (s.amount_total ?? 0) >= pack.price && (s.currency || CURRENCY) === CURRENCY;
         if (!userId || !UUID.test(userId)) console.error("payment with no StoryVerse account attached:", s.id);

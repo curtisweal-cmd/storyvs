@@ -99,11 +99,16 @@ jobs:
           # Signed-in people call this one, so Supabase keeps checking their sign-in.
           supabase functions deploy story-ai --project-ref "$PROJECT_REF" --use-api --yes
           supabase functions deploy story-cover --project-ref "$PROJECT_REF" --use-api --yes
+          # The Approve and Reject buttons for a whole batch.
+          supabase functions deploy story-bot-decision --project-ref "$PROJECT_REF" --use-api --yes
+          # The store. It stays closed to everyone but the owner until the secret STORE_OPEN is "yes".
+          supabase functions deploy storyverse-billing --project-ref "$PROJECT_REF" --use-api --yes
+          supabase functions deploy payments --no-verify-jwt --project-ref "$PROJECT_REF" --use-api --yes
       - name: Check it is up and still locked to strangers
         if: inputs.action == 'deploy'
         run: |
           sleep 5
-          for f in story-bot story-review story-ai story-cover story-bot-live; do
+          for f in story-bot story-review story-ai story-cover story-bot-live story-bot-decision; do
             code=$(curl -s -o /tmp/out -w '%{http_code}' -X POST "https://$PROJECT_REF.supabase.co/functions/v1/$f" -H 'content-type: application/json' -d '{"bot":"romance"}')
             cat /tmp/out; echo; echo "$f status $code"; test "$code" = 401
           done

@@ -127,5 +127,12 @@ id = await batch(); a = await say(id, "turn_down", [1]); a = await say(id, "appr
 id = await batch({ status: "running" }); a = await say(id, "approve", [1]); ok("refused while the bots work", a.status === 409 && /Pause/.test(a.body.error) && (await row(id)).status === "running");
 id = await batch(); await pg.query("update bot_batches set locked_until=now()+interval '1 minute' where batch_id=$1", [id]); a = await say(id, "approve", [1]); ok("refused while a step holds it, and the hold stays", a.status === 409 && (await row(id)).locked_until !== null);
 id = await batch(); a = await decideChapters(db, "22222222-2222-4222-8222-222222222222", { batch_id: (await batch({ status: "reviewed", review_state: "awaiting_approval" }, { stage: "awaiting_approval", user_id: ME, chapters: [{ number: 1, title: "A", body: "x" }] })), decision: "approve", chapters: [{ number: 1, was: "x" }] }); ok("someone else is refused", a.status === 403);
+console.log("two books with one name");
+{ const twin = { title: "Same Name" }, names = async () => (await pg.query("select title from novels where title like 'Same Name%' order by title")).rows.map((x: any) => x.title).join("|");
+const one = await batch({}, twin), two = await batch({}, twin), three = await batch({}, twin);
+await say(one, "approve", [1]); a = await say(two, "approve", [1]); ok("the second one goes in under its own name", a.status === 200 && await names() === "Same Name|Same Name (2)");
+a = await say(two, "approve", [2]); ok("its next chapter goes in the same book", a.status === 200 && await names() === "Same Name|Same Name (2)");
+a = await say(three, "approve", [1, 2]); ok("a third is numbered on", a.status === 200 && await names() === "Same Name|Same Name (2)|Same Name (3)");
+const made = (await stories()).filter((x) => String(x.title).startsWith("Same Name")); ok("three separate private stories, the first one untouched", made.length === 3 && made.every((x) => !x.published) && made.find((x) => x.title === "Same Name")?.body === want(1)); }
 ok("nothing was ever published", (await stories()).filter((x) => x.published).every((x) => Number(x.id) === old));
 console.log(failed ? `\n${failed} FAILED` : "\nall passed", `(schema parts skipped: ${skipped})`); process.exit(failed ? 1 : 0);

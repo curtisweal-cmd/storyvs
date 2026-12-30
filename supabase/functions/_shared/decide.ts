@@ -156,6 +156,15 @@ function markApproved(now: Open, numbers: number[]) {
   now.decided = [...now.decided.filter((d) => !numbers.includes(d.number)), ...all.map((c) => ({ number: c.number, title: chapterText(c).title, decision: "approved" as const, at }))];
 }
 
+/** A bot can't have two books with one name, so a second "Ember" becomes "Ember (2)", a third "Ember (3)". */
+export async function freeTitle(db: Db, bot: unknown, title: string): Promise<string> {
+  const rows = await read(db.from("novels").select("title").eq("bot_id", bot), "check the names of the bot's books") as Row[] | null;
+  const used = new Set((rows || []).map((r) => String(r.title)));
+  let name = title;
+  for (let n = 2; used.has(name); n++) name = `${title} (${n})`;
+  return name;
+}
+
 /** Adds the chapters to the story, in order, in one database step. */
 async function addToStory(db: Db, row: Row, now: Open, owner: string, adding: Chapter[]): Promise<{ id: number; body: string }> {
   const state = now.state, first = adding[0].number, last = adding[adding.length - 1].number;
@@ -183,6 +192,10 @@ async function addToStory(db: Db, row: Row, now: Open, owner: string, adding: Ch
       planned_chapters: Number(state.planned_chapters || BOOK_CHAPTERS), finished: last >= Number(state.planned_chapters || BOOK_CHAPTERS),
     },
   };
+  if (!story) {
+    record.working_state.title = await freeTitle(db, row.bot_id, title);
+    if (record.working_state.title !== title) record.working_state.versions = versionsOf(body, record.working_state.title, plan, adding);
+  }
   // A try that failed earlier left its record behind. It is used again.
   const old = await read(db.from("bot_batches").select("batch_id").eq("idempotency_key", record.idempotency_key).maybeSingle(), "read the approval record") as Row | null;
   const saved = await read(old ? db.from("bot_batches").update(record).eq("batch_id", old.batch_id).neq("status", "approved").select("batch_id").maybeSingle()
@@ -200,7 +213,7 @@ async function addToStory(db: Db, row: Row, now: Open, owner: string, adding: Ch
   }
   const after = await readStory(db, storyId, owner);
   // The story's own name from here on, so the next chapters use it.
-  now.state = { ...state, title, ...(changed ? { story_plan: object(story?.story_plan) } : {}) };
+  now.state = { ...state, title: record.working_state.title, ...(changed ? { story_plan: object(story?.story_plan) } : {}) };
   return { id: Number(storyId), body: String(after?.body || "") };
 }
 
