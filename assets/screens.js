@@ -11,6 +11,7 @@ const ago=t=>{const m=Math.max(0,Math.round((Date.now()-new Date(t))/6e4));retur
 /* ---- One page, several views (hub, forums, account panels). Phone Back steps out of a view. ---- */
 function showView(page,view,fromBack){
  const p=$(page);p.dataset.view=view;
+ if(page==='community')p.classList.toggle('night',view==='tavern'||view==='forum');
  p.querySelectorAll(':scope>[data-v]').forEach(e=>{e.hidden=!e.dataset.v.split(' ').includes(view)});
  if(page==='settings'&&view==='home')renderAccount();
  if(!fromBack)history.pushState({storyVersePage:page,view},'',location.href);
@@ -65,10 +66,12 @@ function streak(){
 /* ---- Collaboration Hub ---- */
 // The forum buttons sit on the hub itself. Join opens the co-writing forum, where people say what help they need.
 async function openForums(join){
- // Tapped before the forums arrived: wait for them, then open it if the hub is still showing.
- if(join&&!collaborationForums.length){await loadCollaboration();if(!$('community').classList.contains('active')||$('community').dataset.view!=='home')return}
+ if(!$('community').classList.contains('active'))go('community');
+ // Load the room list before opening the Tavern if it has not arrived yet.
+ if(!collaborationForums.length)await loadCollaboration();
  const f=join&&collaborationForums.find(x=>x.slug==='co-writing');if(f){openForum(f.id);return}
- if($('community').dataset.view!=='home')showView('community','home');$('forumButtons').scrollIntoView({block:'start'});
+ if(join){showToast('The co-writing room is not available right now.');return}
+ showView('community','tavern');
 }
 function openSuggestion(){
  const back=document.createElement('div');back.className='story-menu-backdrop';

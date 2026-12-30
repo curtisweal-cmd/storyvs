@@ -51,3 +51,64 @@ html body .night .nt-btns button{min-height:48px;margin:0;border-radius:7px;font
 html body .night .nt-gold{border:2px solid #f4cf7c;background:linear-gradient(#d99a35,#a7661a 55%,#c98427);box-shadow:inset 0 0 0 1.5px #6f420f,0 2px 6px #0005;color:#fff6da;font-weight:700;text-shadow:0 1px 3px #5b3000}
 html body .night .nt-pale{border:1.5px solid #a3824c;background:#fbf1d8;color:#3a2814;box-shadow:none}
 html body .night .nt-rm{display:block;margin:10px auto 0;min-height:44px;border:0;background:none;color:#7a2f1c;text-decoration:underline;font-size:16px;box-shadow:none}
+
+/* The Tavern reuses collaboration rooms, posts and comments. */
+html body #community.night.active{position:relative;z-index:0;max-width:640px!important;margin:0 auto!important;padding:0 0 120px!important;color:#f3e6c8;background:none!important}
+body:has(#community.night.active) .app{max-width:none;background:linear-gradient(180deg,#101725 0,#100b0a 100%)}
+body:has(#community.night.active) .nav{width:min(1040px,100%)!important}
+body:has(#community.night.active) .logo{display:none}
+#community.night.active::before{content:"";position:fixed;inset:0;z-index:-3;background:#0b111d radial-gradient(120% 50% at 50% 100%,#4a2114,#0b111d00);pointer-events:none}
+html:has(#community.night.active){background-color:#0b111d!important}
+#community.night .tavern-hero{min-height:clamp(230px,34vw,320px)}
+#community.night .tavern-hero::before{background-image:linear-gradient(180deg,#080f1b55 0%,#080f1b00 42%,#140d08a6 100%),url(./ui/motion/arch-phone.webp),url(./ui/home-night.webp);background-position:center,center,center 38%;background-size:cover,100% 100%,cover}
+#community.night .tavern-hero::after{content:"";position:absolute;inset:35% 0 0;z-index:-1;background:radial-gradient(ellipse at 50% 72%,#e5a84a22,transparent 67%);pointer-events:none}
+#community.night .tavern-hero h2{text-shadow:0 3px 12px #000,0 0 30px #f2c46a77}
+#community.night .tavern-hero .nt-tag{text-shadow:0 2px 7px #000,0 0 16px #000}
+#community.night .tavern-card{margin-top:-56px}
+#community.night.active .tavern-card{box-shadow:0 10px 36px #0008}
+html body:not(#zz):not(#zz):not(#zz):not(#zz) #community.night .tavern-card h3{margin:0 0 7px;text-align:center;color:#3a2814!important;-webkit-text-fill-color:#3a2814!important;text-shadow:none!important;filter:none!important;font:700 23px/1.2 'SV Merriweather',Merriweather,Gelasio,Georgia,serif}
+#community.night .tavern-card .nt-help{color:#3a2814!important;-webkit-text-fill-color:#3a2814}
+#community.night .tavern-rooms{display:grid;gap:9px}
+#community.night .tavern-rooms button{display:flex;align-items:center;gap:10px;width:100%;min-height:58px;margin:0;padding:10px 14px;border:1.5px solid #a3824c!important;border-radius:7px;background:#fbf1d8;color:#3a2814;box-shadow:0 1px 2px #5a3c1555!important;text-align:left;font-size:17px;font-weight:700}
+#community.night .tavern-rooms button:hover{background:#f3dfb5}
+#community.night .tavern-rooms button .ic{width:23px;height:23px;fill:currentColor;flex:0 0 23px}
+#community.night .tavern-room-copy{display:grid;gap:2px;min-width:0;margin-left:0!important}
+#community.night .tavern-room-copy b{overflow:hidden;color:#3a2814;font-size:17px;text-overflow:ellipsis}
+#community.night .tavern-room-copy small{color:#72552d;font-size:13px;font-weight:400;line-height:1.25}
+#community.night .tavern-room-action{margin-left:auto;color:#72552d;font-size:13px;font-weight:700;white-space:nowrap}
+#community.night #collaborationForums{max-width:1120px;margin:10px auto;padding:18px;border:34px solid;border-image:url(./ui/night/frame.png) 44 fill/34px;background:#f7ebcf;color:#3a2814}
+#community.night .tavern-room-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-3px 0 14px}
+#community.night .tavern-room-head .nt-back{min-height:44px}
+#community.night .tavern-room-label{color:#72552d;font-size:12px;font-weight:700;letter-spacing:.12em}
+#community.night #collaborationForums .pnl-h{margin:0;color:#3a2814}
+#community.night #collaborationForums .pnl-h h3,#community.night #collaborationForums .hint{color:#3a2814!important;-webkit-text-fill-color:#3a2814}
+#community.night .tavern-toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0;color:#72552d;font-size:14px;font-weight:700}
+#community.night .tavern-toolbar .nt-pale{min-height:44px;padding:6px 13px}
+#community.night #forumPosts{display:grid;gap:10px}
+#community.night .collab-post{padding:13px;border:1.5px solid #b79a63;border-radius:7px;background:#fff7e5;color:#3a2814}
+#community.night .collab-post h4,#community.night .collab-post p,#community.night .collab-post .small{color:#3a2814}
+#community.night .collab-post .pill{color:#3a2814}
+#community.night .collab-comments{border-top:1px solid #b79a63}
+#community.night .collab-comment{border-color:#c8b38b}
+#community.night #collaborationForums .field{background:#fffaf0;color:#2e1f0e}
+#community.night #collaborationForums .card{margin:12px 0 0;padding:12px;background:#f7ebcf;color:#3a2814}
+#community.night #collaborationForums .btn{min-height:44px}
+@keyframes tavern-arrive{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+#community.night.active .tavern-hero h2{animation:tavern-arrive .55s ease-out both}
+#community.night.active .tavern-card{animation:tavern-arrive .6s .08s ease-out both}
+#community.night.active .tavern-rooms button{animation:tavern-arrive .45s ease-out both}
+#community.night.active .tavern-rooms button:nth-child(2){animation-delay:.06s}
+#community.night.active .tavern-rooms button:nth-child(3){animation-delay:.12s}
+#community.night.active .tavern-rooms button:nth-child(4){animation-delay:.18s}
+#community.night.active .tavern-rooms button:nth-child(5){animation-delay:.24s}
+@media(max-width:380px){#community.night .tavern-room-label{font-size:10px}#community.night .tavern-rooms button{gap:7px;padding:9px 10px}#community.night .tavern-room-copy b{font-size:16px}#community.night .tavern-room-copy small,#community.night .tavern-room-action{font-size:11px}}
+@media(min-width:760px){
+ html body #community.night.active{max-width:none!important}
+ #community.night .tavern-hero{min-height:min(56vh,600px);padding:24px 5vw 86px}
+ #community.night .tavern-hero::before{background-image:linear-gradient(180deg,#080f1b66 0%,#080f1b00 48%,#140d08b8 100%),url(./ui/motion/arch.webp),url(./ui/home-night.webp);background-position:center,center,center top;background-size:cover,100% 100%,cover}
+ #community.night .tavern-card{max-width:1120px;margin-left:auto;margin-right:auto}
+ #community.night .tavern-card .nt-in{margin:-14px -16px}
+ #community.night .tavern-rooms{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #community.night #collaborationForums{margin:10px auto;padding:24px}
+}
+@media(prefers-reduced-motion:reduce){#community.night *{animation:none!important;scroll-behavior:auto!important}}
