@@ -60,12 +60,25 @@ function addCharacter(){
  list.push(c);
  // Keep what was typed if this phone refuses to save.
  try{localStorage.setItem('sv_party',JSON.stringify(list))}catch(e){toast('Could not save on this device.');return}
- forgeStats=null;forgeNotes={};forgeOpen=null;['forgeName','forgeRace','forgeClass','forgeBg'].forEach(i=>$(i).value='');renderForge();toast(name+' joined your party.');window.go('party');
+ forgeStats=null;forgeNotes={};forgeOpen=null;['forgeName','forgeRace','forgeClass','forgeBg'].forEach(i=>$(i).value='');renderForge();partyAt=c.id;toast(name+' joined your party.');window.go('party');
 }
+let partyAt=null,partySure=false;
 function renderParty(){
- const list=party();
- $('partyList').innerHTML=list.length?list.map(c=>'<article class="hv-card"><h3>'+esc(c.name)+'</h3><p class="small">'+esc([c.race,c.cls].filter(Boolean).join(' · ')||'No race or class yet')+'</p>'+(c.bg?'<p>'+esc(c.bg)+'</p>':'')+'<div class="hv-stats">'+STATS.map((n,i)=>'<div class="hv-stat"><b>'+(c.stats[i]||'–')+'</b><span>'+n+'</span></div>').join('')+'</div><button type="button" class="btn ghost" data-rm="'+c.id+'">Remove</button></article>').join(''):'<div class="empty">No one at the table yet.</div>';
- $('partyList').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{save('sv_party',party().filter(c=>String(c.id)!==b.dataset.rm));renderParty()});
+ const list=party();let c=list.find(x=>x.id===partyAt);
+ if(!c){c=list[0];partyAt=c?c.id:null;partySure=false}
+ $('partyFaces').innerHTML=list.map(x=>'<button type="button" data-id="'+esc(x.id)+'" aria-pressed="'+(x===c)+'"><span class="nt-por"><img class="nt-face" src="'+(FACES[x.face]||FACES[0])+'" alt=""><img class="nt-ring" src="./assets/ui/night/ring.webp" alt=""></span><b>'+esc(x.name)+'</b></button>').join('');
+ $('partyList').innerHTML=c?'<div class="nt-rule"></div><p class="nt-who">'+esc([c.race,c.cls].filter(Boolean).join(' · ')||'No race or class yet')+'</p><div class="nt-rows">'+STATS.map((n,i)=>{const v=+(c.stats||[])[i]||0;return '<div>'+n+'<span class="nt-pips">'+[0,1,2,3,4].map(k=>'<i'+(k<Math.ceil(v/4)?' class="on"':'')+'></i>').join('')+'<em>'+(v||'–')+'</em></span></div>'}).join('')+'</div>'+
+  '<div class="nt-info">'+[['bg','Background'],...NOTES].filter(n=>c[n[0]]).map(n=>'<p><b>'+n[1]+':</b> '+esc(c[n[0]])+'</p>').join('')+'</div><button type="button" class="nt-rm" id="partyRemove">'+(partySure?'Tap again to remove ':'Remove ')+esc(c.name)+'</button>':'<p class="nt-who">No one at the table yet. Tap Add a member to make your first character.</p>';
+}
+function openMember(e){
+ const b=e.target.closest('button');if(!b)return;
+ const x=$('partyFaces').scrollLeft,c=party().find(m=>String(m.id)===b.dataset.id);if(!c)return;
+ partyAt=c.id;partySure=false;renderParty();$('partyFaces').scrollLeft=x;$('partyFaces').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+}
+function removeMember(e){
+ if(!e.target.closest('#partyRemove'))return;
+ if(!partySure){partySure=true;renderParty();$('partyRemove').focus();return}
+ save('sv_party',party().filter(c=>c.id!==partyAt));partyAt=null;partySure=false;renderParty();
 }
 
 /* ---------- Campaign board ---------- */
@@ -178,11 +191,14 @@ function mount(){
   '<div class="nt-chips" id="forgeChips">'+NOTES.map(n=>'<button type="button" data-note="'+n[0]+'" aria-controls="forgeMore">'+n[1]+'</button>').join('')+'</div>'+
   '<div class="nt-more" id="forgeMore" hidden><label for="forgeNote" id="forgeNoteLabel"></label><textarea id="forgeNote" rows="3" maxlength="500"></textarea></div></div></div>'+
   '<button type="button" class="nt-big" id="forgeAdd">Forge my character</button></section>'+
-  sec('party','The Party','<div id="partyList"></div><div class="toolbar"><button type="button" class="btn" onclick="go(\'forge\')">Add a member</button><button type="button" class="btn secondary" onclick="go(\'campaign\')">Campaign board</button></div>')+
+  '<section id="party" class="page hv-page night"><div class="nt-pil l"></div><div class="nt-pil r"></div>'+
+  '<div class="nt-hero"><button type="button" class="nt-back" onclick="go(\'home\')">← Home</button><h2>The Party</h2><p class="nt-tag">Your table, gathered.</p></div>'+
+  '<div class="nt-card"><div class="nt-in"><p class="nt-help">The characters you make in Character Forge.</p><div class="nt-mem" id="partyFaces"></div><div id="partyList"></div>'+
+  '<div class="nt-btns"><button type="button" class="nt-gold" onclick="go(\'forge\')">Add a member</button><button type="button" class="nt-pale" onclick="go(\'campaign\')">Campaign board</button></div></div></div></section>'+
   sec('campaign','Campaign board','<div id="campaignBody"></div>')+
   sec('lore','Lore Codex','<div id="loreBody"></div>')+
   sec('templates','Story templates','<p class="small">Owner only. A story started from a template is a private copy and is not linked back.</p><div id="templatesBody"></div>'));
- $('forgePortrait').onclick=rollFace;$('forgeRoll').onclick=rollStats;
+ $('partyFaces').onclick=openMember;$('partyList').onclick=removeMember;$('forgePortrait').onclick=rollFace;$('forgeRoll').onclick=rollStats;
  $('forgeChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;forgeOpen=forgeOpen===b.dataset.note?null:b.dataset.note;showNotes();if(forgeOpen)$('forgeNote').focus()};
  $('forgeNote').oninput=e=>{forgeNotes[forgeOpen]=e.target.value;$('forgeChips').querySelector('[data-note="'+forgeOpen+'"]').classList.toggle('has',!!e.target.value.trim())};
  $('forgeAdd').onclick=addCharacter;
@@ -198,6 +214,7 @@ function wrapGo(){
   const r=orig.call(this,page,fromBack);
   if(page==='art')document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page==='art'));
   if(page==='forge')document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page==='write'));
+  if(page==='party')document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page==='community'));
   placeAssistants(page);
   if(page==='school')renderSchool();
   if(page==='forge')renderForge();
