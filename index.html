@@ -290,8 +290,8 @@ h1,h2,h3,h4{font-weight:600}
 <link rel="stylesheet" href="./assets/desktop.css?v=4">
 <link rel="stylesheet" href="./assets/tablet.css?v=2">
 <link rel="stylesheet" href="./assets/live-writing.css?v=1">
-<link rel="stylesheet" href="./assets/handover.css?v=1">
-<link rel="stylesheet" href="./assets/control-matrix.css?v=1">
+<link rel="stylesheet" href="./assets/handover.css?v=2">
+<link rel="stylesheet" href="./assets/control-matrix.css?v=2">
 <link rel="stylesheet" href="./assets/bots-look.css?v=5">
 <link rel="stylesheet" href="./assets/parchment.css?v=2">
 <link rel="stylesheet" href="./assets/writer-desk.css?v=1">
@@ -485,8 +485,9 @@ h1,h2,h3,h4{font-weight:600}
   <div id="botReadList"></div>
 </details>
 <details class="profilebox fold" id="botFinishBox" open hidden><summary>Unfinished stories <span class="small" id="botFinishCount"></span></summary><p class="small">These have no ending yet. Tap Finish this story and the bots write on to a proper ending.</p><div id="botFinishList"></div></details>
-<details class="profilebox fold" id="botRunBox" open><summary>Have a bot write</summary><p class="small">It writes on the server, so you can close the app and come back. Allow about 10 minutes a chapter. Finished chapters go into your private book. Nothing is published.</p><p class="small" id="botRunStatus" role="status"></p><button type="button" class="btn ghost" id="botRunStop" style="display:none" onclick="botRunStopped=true;this.textContent='Stopping…'">Pause</button><div id="botWheelHost"></div></details>
+<details class="profilebox fold" id="botRunBox" open><summary>Have a bot write</summary><p class="small">It writes on the server, so you can close the app and come back. Allow about 10 minutes a chapter. The bots write up to 8 chapters, then stop until you say yes. Nothing is published.</p><p class="small" id="botRunStatus" role="status"></p><button type="button" class="btn ghost" id="botRunStop" style="display:none" onclick="botRunStopped=true;this.textContent='Stopping…'">Pause</button><div id="botWheelHost"></div></details>
 <details class="profilebox fold" id="alertBox"><summary>Alerts on this phone</summary><p class="small" id="alertNote" role="status">Get an alert for ready chapters, stopped bots, sign-ins, new people, comments and new readers, plus your week every Monday morning.</p><button type="button" class="btn" id="alertBtn">Turn alerts on</button><button type="button" class="btn secondary" id="alertTest" hidden>Send a test</button></details>
+<details class="profilebox fold" id="matrixBox"><summary>Control Matrix</summary><div id="matrixBody"></div></details>
 <details class="profilebox fold" id="botTeamFold" hidden><summary>The writing bots</summary><div id="botTeamBox" hidden></div></details>
 <details class="profilebox fold" id="botApprovalsBox" style="display:none"><summary>Approve and edit <span class="small" id="botApprovalCount"></span></summary>
   <p class="small" id="botApprovalStatus" style="margin:8px 0">Loading your approval queue…</p>
@@ -1234,7 +1235,7 @@ let canMakeCover=()=>false,newCover=()=>{};
 function storyCard(s){
  // Tapping the cover does nothing on purpose. Write or Read opens the story; everything else is in Options, or press and hold.
  const sid=String(s.id).replace(/[^a-zA-Z0-9_-]/g,''),text=String(s.editedBody||s.body||'').trim(),words=text?text.split(/\s+/).length:0;
- const writing=String(editingId)===String(s.id)?'<span class="lib-now">Writing now</span>':'';
+ const writing=String(editingId)===String(s.id)?'<span class="lib-now">Open in Create</span>':'';
  return `<div class="story lib-card" data-sid="${sid}"><div class="book"><img src="${bookCover(s.genre,s.id)}" alt="" loading="lazy" width="360" height="360"><h3${String(s.title||'').length>34||/\S{13,}/.test(String(s.title||''))?' class="long"':''}>${escapeHtml(s.title||'Untitled')}</h3></div><div class="story-info"><span class="small"><b>${escapeHtml(s.genre||'Other')}</b>${escapeHtml(storyLabel(s))} · ${words.toLocaleString()} words</span>${writing}</div><div class="lib-go"><button type="button" class="btn" aria-label="${canEdit(s)?'Write':s.classic?'Write your own version of':'Read'} ${escapeHtml(s.title||'Untitled')}" onclick="${canEdit(s)?'editStory':s.classic?'writeClassic':'openStory'}('${sid}')">${canEdit(s)||s.classic?'Write':'Read'}</button><button type="button" class="btn secondary" aria-label="Options for ${escapeHtml(s.title||'Untitled')}" onclick="openStoryMenu('${sid}')">Options</button></div></div>`;
 }
 function toggleLibrarySaved(id){
@@ -2807,10 +2808,10 @@ function addSimpleAutosaveStatus(){
 <script src="./assets/recovery.js?v=4"></script>
 <script src="./assets/covers.js?v=3"></script>
 <script src="./assets/bot-approvals.js?v=16"></script>
-<script src="./assets/bot-wheel.js?v=18"></script>
+<script src="./assets/bot-wheel.js?v=19"></script>
 <script src="./assets/money-panel.js?v=1"></script>
 <script src="./assets/bot-actions.js?v=3"></script>
-<script src="./assets/bot-page.js?v=5"></script>
+<script src="./assets/bot-page.js?v=6"></script>
 <script src="./assets/hub.js?v=2"></script>
 <script src="./assets/swipe.js?v=8"></script>
 <script src="./assets/jump.js?v=6"></script>
@@ -2820,7 +2821,7 @@ function addSimpleAutosaveStatus(){
 <script src="./assets/writer-desk.js?v=1"></script>
 <script src="./assets/live-writing.js?v=2"></script>
 <script src="./assets/handover.js?v=4"></script>
-<script src="./assets/control-matrix.js?v=1"></script>
+<script src="./assets/control-matrix.js?v=2"></script>
 <script src="./assets/alerts.js?v=1"></script>
 <script src="./assets/keep-place.js?v=2"></script>
 <script>

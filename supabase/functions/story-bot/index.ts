@@ -35,6 +35,7 @@ import { FIRST_WRITER, LAST_WRITERS, botLabel, isWriter, team, WRITERS } from ".
 import { decideChapters, FINISHED_BOOK, isApprovalRecord, lastChapterIn } from "../_shared/decide.ts";
 import { readBook, saveBookChapter } from "../_shared/book.ts";
 import { seriesNote } from "../_shared/series.ts";
+import { namesIn, newBookNote, readRules, RELAY_CHAPTERS, rulesNote, saveRules, withQuotes } from "../_shared/bot-rules.ts";
 import { inWorld, isWorldGenre, markWorld, WORLD_NOTE, WORLD_PLAN } from "../_shared/world.ts";
 import { readyText, textOwner } from "../_shared/alert.ts";
 import { alertKey, alertOwner, cleanPhone, eventAlert } from "../_shared/push.ts";
@@ -92,7 +93,7 @@ const NO_GORE = "No gore for its own sake.";
 // of 25 December 2026 ("Switch the bots on"). Switching the two timers off in Supabase Cron switches that off.
 const AUTONOMOUS_WRITES_RELEASED = false;
 
-/** The owner picks how many chapters a batch has, up to 10 since 25 December 2026 ("I'd rather approve like 10 chapters at once"). */
+/** A new batch has at most RELAY_CHAPTERS. One that was started before that rule may have 10, and still finishes. */
 const MAX_CHAPTERS = 10;
 const DEFAULT_CHAPTERS = 3;
 const sizeOf = (pick: unknown) => {
@@ -343,10 +344,7 @@ type WrittenChapter = {
   lengthWarning?: string;
 };
 
-/**
- * Puts finished chapters in the owner's private book, so the bots can write on to its end before the owner edits it
- * (asked for on 26 December 2026). Nothing is published. When it can't be done, the chapters wait for a yes as before.
- */
+/** Puts a test's finished chapters in its private book without waiting. Nothing is published. When it can't be done, they wait for a yes. */
 async function fileInBook(batchId: string, owner: string, chapters: { number: number; body: string }[]): Promise<boolean> {
   const answer = await decideChapters(admin, owner, {
     batch_id: batchId, decision: "approve", chapters: chapters.map((chapter) => ({ number: chapter.number, was: chapter.body })),
@@ -628,6 +626,7 @@ async function runStep(req: Request): Promise<Response> {
       if (waitingError) throw new Error("Could not check for waiting batches: " + waitingError.message);
       if (waiting?.length) return json({ bot, skipped: "awaiting-approval", batch_id: waiting[0].batch_id });
       const chosen = cleanPick(request);
+      chosen.chapters = Math.min(chosen.chapters, RELAY_CHAPTERS);
       if (bot === "free-team" && isPaidWriter(chosen.lead)) chosen.lead = "";
       if (isPaidWriter(chosen.lead)) {
         // A batch forgets its pick once it is approved, so the pick is also kept here.
@@ -692,13 +691,14 @@ async function runStep(req: Request): Promise<Response> {
     let proseLead = team(await droppedBots()).some((w) => w.id === FIRST_WRITER && hasKey(w)) ? FIRST_WRITER : lead;
     for (const [id, until] of Object.entries((savedState.rest || {}) as Rest)) if (Number(until) > Date.now()) rest[id] = Number(until);
     let series = String(savedState.series_note || "");
+    const rules = await readRules(admin);
     const wheelText = wheelGuidanceBlock(pick.wheel);
     // Every prompt and every review built from the story context carries the author's
     // wheel instructions and a closing reminder of the 20 core rules.
     const buildPromptContext = (ctx: StoryContext) => {
       const audience = batchAudience(pick.audience, ctx.audience);
       const readers = { ...ctx, audience, description: forReaders(ctx.description, audience) };
-      return [baseBuildPromptContext(readers), series, inWorld(plan) ? WORLD_NOTE : "", wheelText, contentLimits(audience), NO_GORE, rulesReminder()].filter(Boolean).join("\n\n");
+      return [baseBuildPromptContext(readers), series, inWorld(plan) ? WORLD_NOTE : "", wheelText, contentLimits(audience), NO_GORE, rulesNote(rules), rulesReminder()].filter(Boolean).join("\n\n");
     };
     const hasCheckpoint = typeof savedState.stage === "string" && savedState.stage.length > 0;
     let workingState: Record<string, unknown> = hasCheckpoint ? savedState : {};
@@ -859,6 +859,13 @@ async function runStep(req: Request): Promise<Response> {
         if (pastError) throw new Error("Could not check existing bot titles: " + pastError.message);
         const usedTitles = (past || []).map((row) => row.title).filter(Boolean);
 
+        let takenNames: string[] = [];
+        if (rules.new_names) {
+          const { data: casts, error: castError } = await admin.from("stories").select("people:story_plan->characterList").eq("user_id", owner).order("updated_at", { ascending: false }).limit(40);
+          if (castError) console.warn("The names in other books could not be read:", castError.message);
+          takenNames = namesIn((casts || []).map((row: Record<string, unknown>) => row.people));
+        }
+
         const planPrompt = `${request.test_story === true ? "PRIVATE ACCEPTANCE TEST: prefix the title with [TEST]. This is a test manuscript and must remain unpublished.\n" : ""}Plan an original ${bookGenre} novel. Everything in it comes from this plan and the author's own choices below.
 
 The genre is ${bookGenre} and nothing else. The audience is ${pick.audience}: plan a story that suits those readers.
@@ -870,7 +877,8 @@ ${isWorldGenre(bookGenre) ? WORLD_PLAN : ""}
 ${wheelText}
 
 ${contentLimits(pick.audience)}
-${NO_GORE}`;
+${NO_GORE}
+${[newBookNote(rules, takenNames), rulesNote(rules)].filter(Boolean).join("\n")}`;
         // Each request does one AI job and saves it, so a new plan is never lost to the time limit.
         const savePlanStep = async (step: Record<string, unknown>) => {
           const { error } = await admin.from("bot_batches").update({ working_state: { ...step, owner_pick: pick, rest }, locked_until: null }).eq("batch_id", batchId);
@@ -1692,6 +1700,7 @@ ${EDIT_FORMAT}`;
 
     // The complete manuscript is persisted only after all writers and reviewers pass.
     // Each version is a cumulative full-manuscript snapshot, never a chapter-table row.
+    written = written.map((chapter) => ({ ...chapter, body: withQuotes(chapter.body, rules.quotes) }));
     const versions = buildVersions(existingBody, title, context, written);
     if (versions.length !== Math.min(3, CHAPTERS_PER_BATCH)) {
       throw new Error("The batch did not produce complete manuscript versions.");
@@ -1769,8 +1778,9 @@ ${EDIT_FORMAT}`;
       error: null,
     }).eq("batch_id", batch.batch_id);
     if (holdError) throw new Error("Could not hold the batch for approval: " + holdError.message);
-    const filed = await fileInBook(batch.batch_id, owner, written);
-    if (filed && pick.test) {
+    // The owner reads these and says yes before the bots write on. Only a test he asked for goes straight into its book.
+    const filed = pick.test && await fileInBook(batch.batch_id, owner, written);
+    if (filed) {
       // The timers pass over books marked like this, so only the owner can have a test book carried on.
       const { data: done } = await admin.from("bot_batches").select("working_state").eq("batch_id", batch.batch_id).maybeSingle();
       const book = Number((done?.working_state as Record<string, unknown> | undefined)?.story_id);
@@ -1876,13 +1886,8 @@ async function timerRun(bot: BotId): Promise<{ skip: string } | { run_id: string
     return { run_id: run[1], wait_ms: Math.max(1500, due - now + 2000) };
   }
   if (early) return { skip: "free-ai-used-up" };
-  // Chapters that could not go into the book right away get another try.
-  const waiting = rows.find((row) => row.status === "reviewed");
-  if (waiting) {
-    const state = (waiting.working_state || {}) as Record<string, unknown>;
-    const left = (Array.isArray(state.chapters) ? state.chapters : []) as { number: number; body: string }[];
-    if (!left.length || !await fileInBook(String(waiting.batch_id), await ownerAccount(), left)) return { skip: "awaiting-approval" };
-  }
+  // Eight chapters, then the owner decides which way the story goes. Nothing more is written until then.
+  if (rows.some((row) => row.status === "reviewed")) return { skip: "awaiting-approval" };
   if (rows[0]?.status === "blocked") return { skip: "waiting-for-owner" };
 
   // The bot's newest book without an ending, read from the story as it is now. A new book when there is none.
@@ -1902,11 +1907,10 @@ async function timerRun(bot: BotId): Promise<{ skip: string } | { run_id: string
     if (!story || story.published === true || !text.trim()) continue;
     const left = NOVEL_LENGTH_CHAPTERS - lastChapterIn(text);
     return left > 0
-      ? { run_id, wait_ms: 1500, story_id: Number(story.id), chapters: Math.min(MAX_CHAPTERS, left) }
+      ? { run_id, wait_ms: 1500, story_id: Number(story.id), chapters: Math.min(RELAY_CHAPTERS, left) }
       : { run_id, wait_ms: 1500, story_id: Number(story.id), chapters: DEFAULT_CHAPTERS, finish: true };
   }
-  // A new book starts with three, so a weak opening is seen before seven more chapters stand on it.
-  return { run_id, wait_ms: 1500, new_book: true, chapters: DEFAULT_CHAPTERS };
+  return { run_id, wait_ms: 1500, new_book: true, chapters: RELAY_CHAPTERS };
 }
 
 /** Do one step, then have a new request do the next. The owner's phone is not involved. */
@@ -1979,7 +1983,7 @@ Deno.serve(async (req) => {
         console.log(`story-bot timer ${name}: ${next.skip}`);
         return json({ bot: name, skipped: next.skip });
       }
-      Object.assign(body, next, { bot: name, background: true });
+      Object.assign(body, { words: (await readRules(admin)).words }, next, { bot: name, background: true });
     } catch (error) {
       console.error("story-bot timer failed:", (error as Error).message);
       return json({ error: (error as Error).message }, 500);
@@ -1992,13 +1996,15 @@ Deno.serve(async (req) => {
     for (const event of (Array.isArray(body.events) ? body.events : []).slice(0, 20)) { const alert = eventAlert(event); if (alert) sent += await alertOwner(admin, alert); }
     return json({ sent });
   }
-  const isRunAction = ["alert_key", "alert_on", "alert_off", "alert_test", "books", "book", "save_chapter", "money", "status", "pause", "set_aside", "bots", "drop_bot", "keep_bot", "try_bot", "delete_check", "decide"].includes(String(body.action)) || body.background === true;
+  const isRunAction = ["rules", "save_rules", "alert_key", "alert_on", "alert_off", "alert_test", "books", "book", "save_chapter", "money", "status", "pause", "set_aside", "bots", "drop_bot", "keep_bot", "try_bot", "delete_check", "decide"].includes(String(body.action)) || body.background === true;
   if (!isRunAction) return await runStep(req);
 
   // Starting, watching and pausing a run in the background: the signed-in owner only.
   try {
     const { data: signedIn } = byTimer ? { data: { user: { id: await ownerAccount() } } } : token ? await admin.auth.getUser(token) : { data: null };
     if (!signedIn?.user || signedIn.user.id !== await ownerAccount()) return json({ error: "Not authorised." }, 401);
+    if (body.action === "rules") return json({ rules: await readRules(admin), relay: RELAY_CHAPTERS });
+    if (body.action === "save_rules") return json({ rules: await saveRules(admin, body.rules), relay: RELAY_CHAPTERS });
     if (body.action === "alert_key") return json({ key: (await alertKey(admin)).public_key });
     if (body.action === "alert_on") {
       const phone = cleanPhone(body.phone);

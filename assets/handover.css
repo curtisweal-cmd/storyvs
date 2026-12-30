@@ -35,3 +35,5 @@ html body .nav button.active svg,html body .nav button.active svg .f{fill:var(--
 html body .nav button.active svg path:not(.f){stroke:var(--gold)}
 html body .nav button svg{margin-top:0!important}
 @media(max-width:374px){html body .nav button{font-size:9px!important}html body .nav button svg{width:26px;height:26px;padding:4px}}
+/* On a phone the owl sat on the "+ Chapter" button. It stands above the Assistant button instead. */
+@media (max-width:760px){#coachOwl{bottom:286px}}

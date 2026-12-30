@@ -45,7 +45,7 @@ window.botPage = (() => {
     if (!n?.chapter) return "";
     if (n.chapter.draft) return n.book.running ? "The bot is writing this chapter now." : "Draft. The bot has not finished this chapter.";
     if (n.chapter.turned_down) return "You turned this chapter down. Its words are kept.";
-    if (n.book.saved) return n.view.running ? "The bots are writing the next chapters." : n.view.ended ? "The bots finished this book. It is your turn." : "The bots will write more of this book.";
+    if (n.book.saved) return n.view.running ? "The bots are writing the next chapters." : n.view.ended ? "The bots finished this book. It is your turn." : "You approved this one. The bots write the next chapters at their next turn.";
     return can("approve", n) === true ? "Finished. Waiting for your yes or no." : n.book.state;
   }
   function render() {

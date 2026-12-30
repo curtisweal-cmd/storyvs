@@ -22,6 +22,8 @@ jobs:
         run: node --experimental-strip-types scripts/check-bot-boxes.mjs
       - name: Check the bots' world and the ready text
         run: node --experimental-strip-types scripts/check-world.mjs
+      - name: Check the owner's rules for the bots
+        run: node --experimental-strip-types scripts/check-bot-rules.mjs
       - name: Check the phone alerts
         run: node --experimental-strip-types scripts/check-alerts.mjs
       - name: Check the writing assistant reads the story and the author's request

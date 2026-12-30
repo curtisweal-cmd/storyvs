@@ -1,7 +1,7 @@
 /* Storyvs Bot Wheel
  * Lives on the Bot Writing screen, which only the owner has. The owner picks a bot and a story, writes an optional
- * direction, sets each writing bot's options, and starts a batch of 1, 3, 5 or 10 chapters.
- * The batch runs through the existing story-bot pipeline. Finished chapters go into the owner's private book:
+ * direction, sets each writing bot's options, and starts a batch of 1, 3, 5 or 8 chapters.
+ * The batch runs through the existing story-bot pipeline. Finished chapters wait for the owner's yes:
  * nothing is published until the owner publishes it.
  *
  * The wheel follows the book that is open on the page. Every list starts on "From the story", which sends nothing, so the
@@ -129,12 +129,12 @@
   }
 
   /* How much to write. A new book also gets a genre and a reading age; a story already begun keeps its own. */
-  const SIZES = [1, 3, 5, 10], LENGTHS = [3000, 3500, 4000], AGES = ["Young Adult", "Adult", "Middle Grade"], LEADS = [["deepseek", "DeepSeek"], ["glm", "GLM"]];
+  const SIZES = [1, 3, 5, 8], LENGTHS = [3000, 3500, 4000], AGES = ["Young Adult", "Adult", "Middle Grade"], LEADS = [["deepseek", "DeepSeek"], ["glm", "GLM"]];
   const plural = (n) => n + (n === 1 ? " chapter" : " chapters");
   // Curt set at least 3,000 words a chapter on 27 December 2026: the bots aim for 3,500 and stop at 4,000. A shorter length picked before that does not stay.
   function plan() {
     const saved = read("sv_wheel_plan_" + bot, {}) || {}, has = (list, v, d) => (list.includes(v) ? v : d);
-    return { chapters: has(SIZES, saved.chapters, 10), words: has(LENGTHS, saved.length, 3500), genre: has(genres(), saved.genre, ""), audience: has(AGES, saved.audience, AGES[0]), lead: has(LEADS.map(([id]) => id), saved.lead, "deepseek") };
+    return { chapters: has(SIZES, saved.chapters, 8), words: has(LENGTHS, saved.length, window.botRules?.words || 3500), genre: has(genres(), saved.genre, ""), audience: has(AGES, saved.audience, AGES[0]), lead: has(LEADS.map(([id]) => id), saved.lead, "deepseek") };
   }
   const setPlan = (change) => write("sv_wheel_plan_" + bot, { ...(read("sv_wheel_plan_" + bot, {}) || {}), ...change });
   const genres = () => [...($("storyGenre")?.options || [])].map((o) => o.value).filter((g) => g && g !== "Other");
@@ -205,14 +205,14 @@
       <p class="small bw-note">What you write here steers the chapters and comes first. If it is empty, the bots follow your story and the wheel.</p>
       ${wheel}
       ${asking && !running && server === "ready" ? `<div class="bw-summary" id="bwReady"><h4>Ready to write</h4>
-        <p class="small"><b>Bot:</b> ${nameOf(bot)} · ${plural(size)} of about ${p.words.toLocaleString()} words. Each one is written, checked by a different bot, then put in your private book.</p>
+        <p class="small"><b>Bot:</b> ${nameOf(bot)} · ${plural(size)} of about ${p.words.toLocaleString()} words. A different bot checks each one. Then they wait for your yes.</p>
         <p class="small"><b>Story:</b> ${now ? esc(now.title) + ", next " + plural(size) : "A new book" + (p.genre ? ", " + esc(p.genre) : "") + ", " + esc(p.audience)}</p>
         ${left ? `<p class="small"><b>Heads up:</b> this bot has an unfinished batch for ${esc(left.title)}, ${left.chapters_written} of ${plural(left.chapters || 3)} done. Starting this one leaves those chapters behind.${left.moved ? "" : ` To keep them, tap Back, then ${left.working ? "Watch it" : "Carry on"}.`}</p>` : ""}
         <p class="small"><b>Writer:</b> ${bot === "free-team" ? "The free bots, taking turns. The two paid bots check." : `${LEADS.find(([id]) => id === p.lead)[1]}. The other one checks and steps in if needed.`} Never more than $${dayCap()} a day and $${cap()} a month.</p>
         <p class="small"><b>Your direction:</b> ${direction.trim() ? esc(direction.trim()) : "None. The story and the wheel guide the bots."}</p>
         ${many ? `<details><summary class="small">What you picked on the wheel</summary><ul class="small">${summaryLines().map((l) => `<li>${esc(l)}</li>`).join("")}</ul></details>` : ""}
         <div class="toolbar"><button type="button" class="btn" data-go="start">${left ? "Leave it and start this" : "Start writing"}</button><button type="button" class="btn secondary" data-go="back">Back</button></div></div>` : ""}
-      <p class="small bw-note">Finished chapters go into your private book. Nothing is published. All bots follow the same 20 core writing rules.</p>`;
+      <p class="small bw-note">The bots stop when these are done and wait for your yes. Nothing is published. All bots follow the same 20 core writing rules.</p>`;
   }
 
   /* One circle's options, in a sheet of their own with big buttons. A tap picks, a second tap takes it back, Done closes. */
@@ -307,7 +307,7 @@
 
   /* Finish this story: every story with no ending yet, and one button that has the bots write on to a proper one. */
   const LONG_ENOUGH = 12; // The bots plan a book of about 12 chapters.
-  const toTheEnd = (b) => Math.min(10, Math.max(3, LONG_ENOUGH - (Number(b.chapters) || 1)));
+  const toTheEnd = (b) => Math.min(8, Math.max(3, LONG_ENOUGH - (Number(b.chapters) || 1)));
   // Chapters that wait for a yes or no would clash with new ones, because both follow the same last page.
   const inTheWay = (b) => (window.botBooksToRead?.() || []).find((x) => x.story_id === b.story_id && (x.running || (x.unfinished !== false && x.chapters.some((c) => !c.turned_down))));
   function renderUnfinished() {
@@ -338,7 +338,7 @@
     }
     const n = toTheEnd(b), p = plan(), left = leftOver().find((u) => u.bot === bot);
     const yes = await askYes("Finish " + b.title + "?",
-      `${LEADS.find(([x]) => x === p.lead)[1]} writes ${plural(n)}, and the last one ends the story. The chapters go into your private book, ready for you to edit. Nothing is published. It stays inside $${dayCap()} a day, so it may take a few days.`
+      `${LEADS.find(([x]) => x === p.lead)[1]} writes ${plural(n)}, and the last one ends the story. The chapters wait for your yes before they go into your book. Nothing is published. It stays inside $${dayCap()} a day, so it may take a few days.`
       + (left ? ` This bot also has a stopped batch for ${left.title}. That one stays here to read, but the bot stops working on it.` : ""), "Yes, finish it", "Not yet");
     if (!yes) return;
     asking = false;
