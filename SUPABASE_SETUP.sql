@@ -129,7 +129,7 @@ create table if not exists public.profiles (
 );
 
 create table if not exists public.stories (
-  id uuid primary key default gen_random_uuid(),
+  id bigint generated always as identity primary key,
   user_id uuid not null references auth.users(id) on delete cascade,
   author text not null default 'A creator' check (char_length(author) <= 60),
   title text not null check (char_length(title) between 1 and 200),
@@ -142,7 +142,7 @@ create table if not exists public.stories (
 );
 
 create table if not exists public.ideas (
-  id uuid primary key default gen_random_uuid(),
+  id bigint generated always as identity primary key,
   user_id uuid not null references auth.users(id) on delete cascade,
   author text not null default 'A creator' check (char_length(author) <= 60),
   text text not null check (char_length(text) between 1 and 2000),
@@ -150,7 +150,7 @@ create table if not exists public.ideas (
 );
 
 create table if not exists public.art (
-  id uuid primary key default gen_random_uuid(),
+  id bigint generated always as identity primary key,
   user_id uuid not null references auth.users(id) on delete cascade,
   author text not null default 'A creator' check (char_length(author) <= 60),
   title text not null check (char_length(title) between 1 and 120),
