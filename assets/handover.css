@@ -37,3 +37,6 @@ html body .nav button svg{margin-top:0!important}
 @media(max-width:374px){html body .nav button{font-size:9px!important}html body .nav button svg{width:26px;height:26px;padding:4px}}
 /* On a phone the owl sat on the "+ Chapter" button. It stands above the Assistant button instead. */
 @media (max-width:760px){#coachOwl{bottom:286px}}
+.hv-parch h3{color:#241a10!important;text-shadow:none!important}
+/* On the Character Forge the Assistant button sits at the top, so it never covers Forge my character. It scrolls with the page. */
+body:has(#forge.active) .writer-float{position:absolute!important;top:calc(70px + env(safe-area-inset-top))!important;bottom:auto!important;z-index:5!important}
