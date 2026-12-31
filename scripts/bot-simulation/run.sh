@@ -10,6 +10,9 @@ sed -i 's#if (!TIMERS_START_NEW_BOOKS)#if ((globalThis as any).NO_NEW_BOOKS)#' "
 # The Owl's approval is a switch too: off for the older tests, on for its own.
 grep -q '^const OWL_APPROVES = ' "$tmp/fn/story-bot/index.ts"
 sed -i '/^const OWL_APPROVES = /d; s#OWL_APPROVES#(globalThis as any).OWL#g' "$tmp/fn/story-bot/index.ts"
+# The tests were written for a $2.50 day, so they run with that one. The real number is checked here.
+grep -q '^const DAILY_MOST_CENTS = 80;' "$tmp/fn/_shared/ai.ts"
+sed -i 's#^const DAILY_MOST_CENTS = 80;#const DAILY_MOST_CENTS = 250;#' "$tmp/fn/_shared/ai.ts"
 # Every pretend worker shares this one process, so money held by a worker that "died" is dropped at each reset.
 sed -i 's#^let inFlightReserveCents = 0;##; s#inFlightReserveCents#(globalThis as any).HELD#g' "$tmp/fn/_shared/ai.ts"
 # Ajv is not installed offline: a stand-in that accepts the config. The schema itself is checked by
