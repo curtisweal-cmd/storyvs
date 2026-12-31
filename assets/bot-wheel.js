@@ -80,10 +80,10 @@
     // The wheel itself is also at the top of the Bots page, in plain sight. A tap there opens the same choices.
     const top = document.createElement("section");
     top.id = "botWheelTop"; top.setAttribute("aria-label", "Bot Wheel");
-    const pickBook = document.createElement("section");
-    pickBook.id = "botPick"; pickBook.hidden = true; pickBook.setAttribute("aria-label", "Pick a book to write"); pickShown = "";
-    $("bpPage").before(pickBook, top);
-    render();
+    const pickBox = document.createElement("section");
+    pickBox.id = "botPick"; pickBox.setAttribute("aria-label", "Pick a book to write"); pickShown = "";
+    $("bpPage").before(pickBox, top);
+    render(); renderPick();
   }
 
   /* Which story: the server says which ones a bot can add to, and which batches stopped part way. */
@@ -328,24 +328,34 @@
     const held = lists.find((x) => sameBot(id, x.bot) && x.unfinished === undefined && left(x));
     return held ? { say: `${theBot(id, "waits", "wait")} for your yes or no on ${held.title} first.`, open: held } : null;
   }
+  /** True when the story these chapters belong to is no longer a private story here, so they have nowhere to go. */
+  window.botStoryGone = (id) => server === "ready" && !!id && !books.some((b) => b.story_id === Number(id));
   let pickShown = "";
   function renderPick() {
     const host = $("botPick"); if (!host) return;
-    const open = books.filter((b) => !b.ended), now = story(), b = open.includes(now) ? now : null;
-    host.hidden = server !== "ready" || !canFinish || !books.length;
-    if (host.hidden) return;
-    const toEnd = read("sv_bot_pick_end", true) !== false, n = b ? (toEnd ? toTheEnd(b) : AT_A_TIME) : 0, block = b && inTheWay(b);
-    const html = `<h3>Pick a book to write</h3>${open.length ? `
-      <label for="botPickBook">Book</label>
-      <select id="botPickBook" class="field"><option value=""${b ? "" : " selected"} disabled>Choose a book</option>${open.map((x) => `<option value="${Number(x.story_id)}"${x === b ? " selected" : ""}>${esc(x.title)} (${x.chapters ? plural(Number(x.chapters)) : Number(x.words).toLocaleString() + " words"})</option>`).join("")}</select>
-      <div class="bw-seg" role="radiogroup" aria-label="How much to write">${[[true, "To the end"], [false, AT_A_TIME + " chapters"]].map(([v, name]) => `<button type="button" role="radio" aria-checked="${toEnd === v}" class="${toEnd === v ? "on" : ""}" data-pick-end="${v}">${name}</button>`).join("")}</div>
-      <p class="small" role="status">${!b ? "Choose a book, then tap Start writing." : block ? esc(block.say) : `${theBot(botFor(b), "writes", "write")} ${plural(n)}${toEnd ? ", and the last one ends the book" : ""}. The chapters then wait for your yes. Nothing is published.`}</p>
-      ${block?.open ? `<button type="button" class="btn" data-pick-open="${esc(block.open.id)}">Read the waiting chapters</button>` : block?.watch ? '<button type="button" class="btn secondary" data-pick-watch>See how far it is</button>'
-        : `<button type="button" class="btn" data-pick-start${b ? "" : " disabled"}>Start writing</button>`}` : '<p class="small">Every book here has an ending.</p>'}`;
-    // Built again only when something changed, so an open list does not close by itself.
+    const list = books.filter((b) => !b.ended), now = story(), b = list.includes(now) ? now : null, toEnd = read("sv_bot_pick_end", true) !== false;
+    const more = (x) => {
+      const n = toEnd ? toTheEnd(x) : AT_A_TIME, block = inTheWay(x);
+      if (block) return `<p class="small" role="status">${esc(block.say)}</p>${block.open ? `<button type="button" class="btn" data-pick-open="${esc(block.open.id)}">Read the waiting chapters</button>` : '<button type="button" class="btn secondary" data-pick-watch>See how far it is</button>'}`;
+      return `<div class="bw-seg" role="radiogroup" aria-label="How much to write">${[[true, "To the end"], [false, AT_A_TIME + " chapters"]].map(([v, name]) => `<button type="button" role="radio" aria-checked="${toEnd === v}" class="${toEnd === v ? "on" : ""}" data-pick-end="${v}">${name}</button>`).join("")}</div>
+        <p class="small" role="status">${theBot(botFor(x), "writes", "write")} ${plural(n)}${toEnd ? ", and the last one ends the book" : ""}. The chapters then wait for your yes. Nothing is published.</p>
+        <button type="button" class="btn" data-pick-start>Start writing</button>`;
+    };
+    const row = (x) => {
+      const wait = (window.botBooksToRead?.() || []).find((r) => r.story_id === x.story_id && (r.running || (r.unfinished !== false && left(r))));
+      const state = wait ? (wait.running ? "being written" : plural(left(wait)) + (left(wait) === 1 ? " waits" : " wait") + " for you") : "not finished";
+      return `<div class="bp-row${x === b ? " on" : ""}"><button type="button" class="bp-name" aria-pressed="${x === b}" data-pick-book="${Number(x.story_id)}"><b>${esc(x.title)}</b><span>${x.chapters ? plural(Number(x.chapters)) : Number(x.words).toLocaleString() + " words"} · ${state}</span></button>${x === b ? more(x) : ""}</div>`;
+    };
+    const bots = list.filter((x) => x.bot), own = list.filter((x) => !x.bot);
+    const why = { loading: "Loading your books…", signin: "Your sign-in has run out. Log out and back in.", old: "The bots on the server need their update first.", down: "Could not reach the bots. Check your signal." }[server];
+    const html = `<h3>Pick a book to write</h3>${server !== "ready" ? `<p class="small" role="status">${why}</p>${server === "loading" ? "" : '<button type="button" class="btn secondary" data-pick-again>Try again</button>'}`
+      : list.length ? `<p class="small">Tap a book.</p>${bots.map(row).join("")}${own.length ? `<details${own.includes(b) || host.querySelector("details")?.open ? " open" : ""}><summary>Your other stories (${own.length})</summary>${own.map(row).join("")}</details>` : ""}` : '<p class="small">Every book here has an ending.</p>'}`;
+    host.hidden = false;
+    // Built again only when something changed, so the page does not jump under your finger.
     if (html === pickShown && host.childElementCount) return;
-    const focus = document.activeElement?.closest?.("#botPick") ? document.activeElement : null, key = focus?.id ? "#" + focus.id : focus?.dataset.pickEnd ? `[data-pick-end="${focus.dataset.pickEnd}"]` : "";
-    pickShown = html; host.innerHTML = html; if (key) host.querySelector(key)?.focus({ preventScroll: true });
+    const had = document.activeElement?.closest?.("#botPick button")?.dataset;
+    pickShown = html; host.innerHTML = html;
+    if (had) [...host.querySelectorAll("button")].find((x) => x.dataset.pickBook === had.pickBook && x.dataset.pickEnd === had.pickEnd)?.focus({ preventScroll: true });
   }
   window.renderBotPick = renderPick;
   async function writeBook() {
@@ -368,17 +378,19 @@
     render(); renderPick(); window.botPage.tools("botRunBox");
     await started;
   }
-  document.addEventListener("change", (e) => {
-    if (e.target?.id !== "botPickBook") return;
-    const b = books.find((x) => String(x.story_id) === e.target.value); if (!b) return;
+  function pickBook(id) {
+    const b = books.find((x) => x.story_id === id); if (!b) return;
     // A bot's book also opens on the page. While a chapter is being edited nothing changes.
-    if (window.botPage?.editing || (b.bot && window.botPage?.open("s" + b.story_id) === false)) { pickShown = ""; renderPick(); showToast("Tap Done first, then try again."); return; }
+    if (window.botPage?.editing) { showToast("Tap Done first, then try again."); return; }
+    if (b.bot) window.botPage?.open("s" + b.story_id);
     keepDirection(); wanted = String(b.story_id); render(); renderPick();
-  });
+  }
   document.addEventListener("click", (e) => {
     const t = e.target.closest?.("#botPick button"); if (!t) return;
     if (t.dataset.pickEnd) { write("sv_bot_pick_end", t.dataset.pickEnd === "true"); return renderPick(); }
-    if (t.dataset.pickOpen) return window.botPage.open(t.dataset.pickOpen);
+    if (t.dataset.pickBook) return pickBook(Number(t.dataset.pickBook));
+    if (t.dataset.pickOpen) return window.botPage.openWaiting(t.dataset.pickOpen);
+    if (t.dataset.pickAgain !== undefined) { server = "loading"; renderPick(); return window.loadBotBooks(); }
     if (t.dataset.pickWatch !== undefined) return window.botPage.tools("botRunBox");
     if (t.dataset.pickStart !== undefined) writeBook();
   });

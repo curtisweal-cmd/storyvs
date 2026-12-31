@@ -5,7 +5,8 @@ window.botPage = (() => {
   const wordCount = (text) => (text.trim() ? text.trim().split(/\s+/).length : 0);
   // batches: what the bots are writing or stopped with. shelf: the bots' books in the Library. books: both together, one entry for each book.
   let batches = [], shelf = [], books = [], loaded = false, failed = false, editing = null, shown = "";
-  let at = load(KEEP, null) || {}, opened = new Set();
+  // Which book was open is remembered. The chapter is not: a book opens on the first chapter that waits for a yes.
+  let at = { book: load(KEEP, null)?.book }, landing = null, opened = new Set();
 
   const own = (book) => [...book.chapters, ...(book.draft ? [{ ...book.draft, draft: true }] : [])];
   const chaptersOf = (book) => book.view || own(book);
@@ -25,13 +26,18 @@ window.botPage = (() => {
   const viewOf = (id) => books.find((b) => b.id === id) || shelf.find((s) => batches.some((b) => b.id === id && b.story_id === s.story_id));
   const nameOf = (chapter) => { const { title } = botReadable(chapter); return title || "Chapter " + chapter.number; };
 
-  const ready = (book) => allOf(book).length > 0;
+  // A batch that was set aside waits for nobody.
+  const undecided = (batch) => batch.unfinished !== false && allOf(batch).length > 0;
+  const ready = (book) => (book.saved ? batches.some((b) => b.story_id === book.story_id && undecided(b)) : undecided(book));
+  const gone = (book) => !book.saved && !!window.botStoryGone?.(book.story_id);
+  /** The first chapter of a book that waits for a yes or no. */
+  const waiting = (list, view) => list.find((c) => (c.from || !view.saved) && !c.draft && !c.turned_down && undecided(c.from || view));
 
   /** The book on the page and the chapter the buttons work on: the one opened last, or the first. */
   function now() {
     const view = viewOf(at.book) || books.find(ready) || books[0];
     if (!view) return null;
-    const list = chaptersOf(view), row = list.find((c) => Number(c.number) === Number(at.number)) || list[0];
+    const list = chaptersOf(view), row = list.find((c) => Number(c.number) === Number(at.number)) || waiting(list, view) || list[0];
     if (!row) return { view, book: view, chapter: null, list, index: 0, title: "", body: "", el: $("bpBody") };
     const book = row.from || view, chapter = row.real || row, { title, body } = botReadable(chapter);
     return { view, book, chapter, list, index: list.indexOf(row), title, body, el: $("bpBody") };
@@ -43,6 +49,7 @@ window.botPage = (() => {
   function status(n) {
     if (editing) return editing.note || "You are editing this chapter.";
     if (!n?.chapter) return "";
+    if (gone(n.book)) return can("approve", n);
     if (n.chapter.draft) return n.book.running ? "The bot is writing this chapter now." : "Draft. The bot has not finished this chapter.";
     if (n.chapter.turned_down) return "You turned this chapter down. Its words are kept.";
     if (n.book.saved) return n.view.running ? "The bots are writing the next chapters." : n.view.ended ? "The bots finished this book. It is your turn." : "You approved this one. The bots write the next chapters at their next turn.";
@@ -149,6 +156,13 @@ window.botPage = (() => {
     if (number !== undefined) opened.add(Number(number));
     if (view?.saved) window.wheelFollows?.(view.story_id);
     render(); fetchBook(); if (number !== undefined) show(number); return true;
+  }
+  /** Opens a book at the first chapter that waits, unfolded and at the top. Its words may still be on their way, so render() finishes this. */
+  function openWaiting(id) { const view = viewOf(id); if (!view || !open(id)) return; landing = view.id; land(); }
+  function land() {
+    const n = now(); if (!landing || n?.view.id !== landing || !n.list.length || (n.view.saved && !n.view.loaded)) return;
+    landing = null; const c = waiting(n.list, n.view); if (!c) return;
+    at = { book: n.view.id, number: c.number }; store(KEEP, at); opened.add(c.number); render(); show(c.number);
   }
   function step(by) {
     const n = now(), next = n?.list[n.index + by];
@@ -301,12 +315,12 @@ window.botPage = (() => {
     if (!books.length && !finish().length) { if (failed || loaded) { showToast("Looking for chapters…"); refresh(); } return; }
     sheet("Your bot books", "Tap one to open it.", [...books.map((b) => {
       const size = b.saved && !b.view ? b.total : chaptersOf(b).length;
-      return [String(b.title || "Untitled novel"), botOf(b) + " · " + size + (size === 1 ? " chapter" : " chapters") + " · " + (b.running ? "being written" : ready(b) ? "waiting for you" : b.saved ? (b.ended ? "finished, your turn" : "not finished") : b.draft ? "not finished" : "turned down"),
-        () => { stopReading(); open(b.id); page.scrollTop = 0; const top = $("bpPage"); page.scrollTop = top.offsetTop - page.offsetTop; }];
+      return [String(b.title || "Untitled novel"), botOf(b) + " · " + size + (size === 1 ? " chapter" : " chapters") + " · " + (gone(b) ? "deleted story, only to read" : b.running ? "being written" : ready(b) ? "waiting for you" : b.saved ? (b.ended ? "finished, your turn" : "not finished") : b.draft ? "not finished" : "turned down"),
+        () => { stopReading(); open(b.id); page.scrollTop = 0; const top = $("bpPage"); page.scrollTop = top.offsetTop - page.offsetTop; openWaiting(b.id); }];
     }), ...finish()]);
   }
   /** The box where the owner picks a book for the bots to write. It shows itself once the server can do it. */
-  const finish = () => ($("botPick") && !$("botPick").hidden ? [["Pick a book to write", "To the end, or 8 chapters", () => { tools(); page.scrollTop += $("botPick").getBoundingClientRect().top - page.getBoundingClientRect().top - 8; $("botPick").querySelector("select")?.focus({ preventScroll: true }); }]] : []);
+  const finish = () => ($("botPick") && !$("botPick").hidden ? [["Pick a book to write", "To the end, or 8 chapters", () => { tools(); page.scrollTop += $("botPick").getBoundingClientRect().top - page.getBoundingClientRect().top - 8; }]] : []);
   function dots() {
     const n = now();
     sheet("Bot Writing", n ? String(n.book.title || "Untitled novel") : "Only you can see this page.", [
@@ -347,7 +361,7 @@ window.botPage = (() => {
       b.chapters = r.data.chapters; b.title = r.data.title || b.title; b.loaded = b.fresh = true; b.failed = false; gather();
       for (const each of shelf) if (!each.loaded) each.view = null;
     } else b.failed = !b.loaded;
-    if (!editing) render();
+    if (!editing) { render(); land(); }
     return b.fresh === true;
   }
 
@@ -382,5 +396,5 @@ window.botPage = (() => {
   $("bpWrite").addEventListener("click", () => tools("botRunBox")); $("bpOptions").addEventListener("click", () => tools("bpDrawer"));
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") tools(); }); addEventListener("resize", hearAbove);
   render();
-  return { refresh: () => { gather(); for (const b of shelf) if (!b.loaded) b.view = null; if (!editing) render(); }, library, open, list, tools, now, get editing() { return !!editing; } };
+  return { refresh: () => { gather(); for (const b of shelf) if (!b.loaded) b.view = null; if (!editing) render(); }, library, open, openWaiting, list, tools, now, get editing() { return !!editing; } };
 })();
