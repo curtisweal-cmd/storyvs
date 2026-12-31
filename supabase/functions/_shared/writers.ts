@@ -1,4 +1,4 @@
-// The seven writing bots (D-01) and who steps in when the owner drops one (D-05).
+// The eight writing bots (D-01) and who steps in when the owner drops one (D-05).
 //
 // Every service here says it does not train on what it is sent (D-02). Checked 24 December 2026:
 //   Groq         Services Agreement 4.2: inputs and outputs may not be used to train any model.
@@ -22,7 +22,7 @@ export type Writer = {
 
 const noThinking = { chat_template_kwargs: { enable_thinking: false } };
 
-/** The first seven that the owner has not dropped are the team. The rest are reserves, in order. */
+/** Everyone the owner has not dropped is on the team: "I want all the bots running", 30 December 2026. */
 export const WRITERS: readonly Writer[] = [
   { id: "quill", name: "Quill", service: "groq", model: "openai/gpt-oss-120b", maxPrompt: 6500, extra: { reasoning_effort: "low" } },
   { id: "wren", name: "Wren", service: "cloudflare", model: "@cf/google/gemma-4-26b-a4b-it", maxPrompt: 60000, extra: noThinking },
@@ -33,7 +33,7 @@ export const WRITERS: readonly Writer[] = [
   { id: "moss", name: "Moss", service: "cloudflare", model: "@cf/meta/llama-4-scout-17b-16e-instruct", maxPrompt: 60000 },
   { id: "pip", name: "Pip", service: "groq", model: "openai/gpt-oss-20b", maxPrompt: 6500, extra: { reasoning_effort: "low" } },
 ];
-export const TEAM_SIZE = 7;
+export const TEAM_SIZE = 8;
 /** Writes and repairs the chapters first of the free bots. It wrote the best free chapter in the test of 25 December 2026. */
 export const FIRST_WRITER = "wren";
 

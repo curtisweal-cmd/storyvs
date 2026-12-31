@@ -7,6 +7,9 @@ sed -i 's#Date.now() - WORKER_STARTED#Date.now() - (globalThis as any).WORKER#' 
 # Whether the timers may start a new book is the owner's switch in story-bot. Here each test sets it, so both ways are tried.
 grep -q 'if (!TIMERS_START_NEW_BOOKS)' "$tmp/fn/story-bot/index.ts"
 sed -i 's#if (!TIMERS_START_NEW_BOOKS)#if ((globalThis as any).NO_NEW_BOOKS)#' "$tmp/fn/story-bot/index.ts"
+# The Owl's approval is a switch too: off for the older tests, on for its own.
+grep -q '^const OWL_APPROVES = ' "$tmp/fn/story-bot/index.ts"
+sed -i '/^const OWL_APPROVES = /d; s#OWL_APPROVES#(globalThis as any).OWL#g' "$tmp/fn/story-bot/index.ts"
 # Every pretend worker shares this one process, so money held by a worker that "died" is dropped at each reset.
 sed -i 's#^let inFlightReserveCents = 0;##; s#inFlightReserveCents#(globalThis as any).HELD#g' "$tmp/fn/_shared/ai.ts"
 # Ajv is not installed offline: a stand-in that accepts the config. The schema itself is checked by

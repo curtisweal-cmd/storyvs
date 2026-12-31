@@ -186,9 +186,32 @@ const threePlan=plan,plain35=normal;console.log("\n35 the timers");{
  batch=null;await ring("romance");await done();await yes();ok("then a new book",stories.length===2);
  console.log("\n48 the free bots' own book");reset();filing=true;AI=sized;for(let i=0;i<2;i++){batch=null;await ring("free_team");await done();await yes();sizes.push(batch.working_state.decided.length)}
  const writers=new Set(checks.filter(c=>c.kind==="chapter").map(c=>c.writer)),paidIds=["deepseek","glm"];ok("goes into one book of its own",stories.length===1&&novels[0].bot_id==="free_team"&&(stories[0].body.match(/^Chapter \d+/gm)||[]).length===12);
- ok("seven different free bots write it: "+[...writers].join(", "),writers.size===7&&!paidIds.some(id=>writers.has(id)));ok("a paid bot checks every chapter",checks.filter(c=>c.kind==="chapter").every(c=>paidIds.includes(c.checker)));
+ ok("eight different free bots write it: "+[...writers].join(", "),writers.size===8&&!paidIds.some(id=>writers.has(id)));ok("a paid bot checks every chapter",checks.filter(c=>c.kind==="chapter").every(c=>paidIds.includes(c.checker)));
  ok("no question is too long for the smallest ones",asked.filter(a=>a.who==="groq").every(a=>(a.body.messages[0].content.length+a.body.messages[1].content.length)/4<=6500));
  reset();filing=true;AI=sized;spent=250;await ring("free_team");await done();ok("waits when the paid checkers have no money left",batch.status==="blocked"&&/^Paused/.test(batch.blocked_reason));ENV.CLOUDFLARE_PAID_PLAN="no";}
+// ---- the Owl approves, the Bear agrees on where the story goes
+{const ring=(bot="romance")=>inWorker(0,()=>H[0](new Request("http://x",{method:"POST",headers:{authorization:"Bearer tok"},body:JSON.stringify({bot})}))).then((x:Response)=>x.json());
+ const isOwl=(b:any)=>/You are the Owl/.test(b?.messages?.[0].content||""),isBear=(b:any)=>/You are the Bear/.test(b?.messages?.[0].content||"");
+ const chaptersIn=(p:string)=>[...p.matchAll(/<chapter number="(\d+)"/g)].map(m=>Number(m[1]));
+ let bad=0,no=0,owlAsked=0,bearAsked=0;const write=async(who:string,p:string)=>{const x:any=await normal(who,p),n=Number(["","one","two","three","four","five","six","seven","eight","nine","ten"].indexOf((p.match(/chapters \((?:array of )?(\w+) objects? with/)||[])[1]||""));if(x?.text===plan&&n>0)x.text=JSON.stringify({...JSON.parse(plan),chapters:Array.from({length:n},(_,i)=>({number:i+1,title:"T"+(i+1),goal:"g"+(i+1),beats:"b"+(i+1)}))});return x};
+ const owlAI=async(who:string,p:string,b:any)=>{if(isOwl(b)){owlAsked++;await sleep(5000);if(/THE BEAR DOES NOT AGREE/.test(p))return{text:'{"direction":"SECOND WAY","reason":"r"}'};return{text:JSON.stringify({chapters:chaptersIn(p).map(n=>({number:n,score:n===bad?60:88,approve:n!==bad,why:n===bad?"The ending has no hook.":"Good."})),summary:"s",direction:"FIRST WAY",reason:"r"})}}
+  if(isBear(b)){bearAsked++;await sleep(5000);return{text:JSON.stringify(no-->0?{agree:false,why:"Too soon.",direction:"BEAR WAY"}:{agree:true,why:"Yes."})}}return write(who,p)};
+ ENV.CLOUDFLARE_PAID_PLAN="yes";G.OWL=true;G.NO_NEW_BOOKS=true;
+ const start=(chapter:number,more:any={})=>{reset();filing=true;AI=owlAI;owlAsked=bearAsked=0;stories=[{id:7,title:"Mine",genre:"Mystery",description:"d",body:`Chapter ${chapter}\n\nSo far.`,story_plan:{},published:false,user_id:OWNER}];novels=[{novel_id:"n1",story_id:7,bot_id:"contemporary_romance",status:"approved",title:"Mine",status_detail:"Approved by owner",...more}]};
+ const wait=async(f:()=>any,n=600)=>{for(let i=0;i<n&&!f();i++)await sleep(10000);return !!f()};const last=()=>Number((stories[0].body.match(/^Chapter (\d+)/gm)||[]).at(-1)?.split(" ")[1]);
+ const decided=(n:number)=>()=>last()>=n;const dirs=()=>asked.map(a=>a.body.messages[1].content).filter((p:string)=>/plan the NEXT/.test(p));
+ console.log("\n51 the Owl approves");start(4);no=1;await ring();ok("eight chapters go in with nobody tapping",await wait(decided(12))&&stories[0].published===false);
+ ok("the Bear was asked, said no once, and agreed to the Owl's second way",owlAsked>=2&&bearAsked>=2);
+ ok("the next batch starts at once, goes the agreed way and ends the book",await wait(decided(15))&&/SECOND WAY/.test(dirs().at(-1)||"")&&/THIS IS THE END OF THE BOOK/.test(dirs().at(-1)||""));
+ const quiet=asked.length;await sleep(3600000);ok("a finished book is not carried on",asked.length===quiet&&last()===15&&novels[0].status_detail==="Finished");
+ start(4);no=9;await ring();ok("two rounds without agreeing: the Bear's own way is used",await wait(decided(15))&&dirs().some((p:string)=>/BEAR WAY/.test(p)));no=0;
+ start(4);bad=8;await ring();ok("a chapter that does not pass stays out, and so do those after it",await wait(decided(7))&&last()===7);
+ ok("they are written again with the Owl's reason",await wait(()=>dirs().some((p:string)=>/The ending has no hook/.test(p))));bad=0;ok("and go in when they pass",await wait(decided(12)));
+ start(4);bad=5;await ring();ok("after two more tries the book is left to the owner",await wait(()=>novels[0].status_detail==="Picked by owner")||false);const at51=asked.length;await sleep(3600000);ok("and nothing more is spent on it",asked.length===at51&&last()===4&&/leave this book to you/.test(batch.working_state.owl.note));bad=0;
+ start(4,{bot_id:"dark_fantasy"});novels.push({novel_id:"n0",story_id:8,bot_id:"dark_fantasy",status:"approved",title:"First",status_detail:"Approved by owner"});stories.unshift({id:8,title:"First",genre:"Mystery",description:"d",body:"Chapter 1\n\nx",story_plan:{},published:false,user_id:OWNER});novels.reverse();
+ await ring();await sleep(120000);ok("a bot with no book takes one, and leaves the other bot its next",novels.find(n=>n.story_id===7).bot_id==="contemporary_romance"&&novels.find(n=>n.story_id===8).bot_id==="dark_fantasy"&&batch?.working_state?.owner_pick?.story_id===7);
+ start(4);spent=250;await ring();await sleep(1800000);ok("the daily limit still stops the writing",last()===4&&batch.status==="blocked"&&/^Paused/.test(batch.blocked_reason));
+ G.OWL=false;G.NO_NEW_BOOKS=false;filing=false;ENV.CLOUDFLARE_PAID_PLAN="no";}
 // ---- Cloudflare's paid plan
 {const call2=(b:any)=>inWorker(0,()=>H[0](new Request("http://x",{method:"POST",headers:{authorization:"Bearer jwt"},body:JSON.stringify({bot:"romance",manual:true,run_id:"12345678-abcd",...b})})));const wait=async()=>{for(let i=0;i<400;i++){await sleep(20000);if(batch&&batch.status!=="running")break}return batch};
  const deep=()=>asked.filter(a=>a.model==="@cf/deepseek-ai/deepseek-v4.1-flash-1214");
