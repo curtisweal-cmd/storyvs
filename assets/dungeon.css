@@ -45,3 +45,7 @@ html body .night .dg-wide{display:block;width:100%;margin-top:6px}
 .night .dg-end{display:grid;gap:10px;margin-top:6px}
 html body .night .dg-wait{margin:14px 0;text-align:center;font:italic 18px/1.4 'SV Night Italic',Georgia,serif;color:#3a2814;animation:dg-w 1.8s ease-in-out infinite}@keyframes dg-w{50%{opacity:.6}}
 @media(max-width:380px){.night .dg-dial{grid-template-columns:1fr}}
+
+/* the picture at the top: Elihu Vedder, The Cup of Death. The front door gets a taller one, the game keeps the short one. */
+#dungeon.night .nt-hero::before{background:linear-gradient(180deg,#0b111d00 45%,#0b111db3 82%),url(./art/cup.webp) 50% 24%/cover}
+#dungeon.night .nt-hero:has([data-do="home"]){min-height:clamp(340px,46vw,440px)}
