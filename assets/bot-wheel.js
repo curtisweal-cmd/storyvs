@@ -80,7 +80,9 @@
     // The wheel itself is also at the top of the Bots page, in plain sight. A tap there opens the same choices.
     const top = document.createElement("section");
     top.id = "botWheelTop"; top.setAttribute("aria-label", "Bot Wheel");
-    $("bpPage").before(top);
+    const pickBook = document.createElement("section");
+    pickBook.id = "botPick"; pickBook.hidden = true; pickBook.setAttribute("aria-label", "Pick a book to write"); pickShown = "";
+    $("bpPage").before(pickBook, top);
     render();
   }
 
@@ -92,11 +94,11 @@
     if (turn !== asked) return;
     if (Array.isArray(r.data?.books)) { books = r.data.books; unfinished = r.data.unfinished || []; canFinish = r.data.can_finish === true; server = "ready"; }
     else server = r.status === 400 ? "old" : r.status === 401 ? "signin" : "down";
-    keepDirection(); render(); renderUnfinished();
+    keepDirection(); render(); renderPick();
     window.botPage?.library?.(server === "ready" ? books : null, unfinished);
     loadTeam();
   };
-  window.renderBotWheel = () => { keepDirection(); render(); renderUnfinished(); };
+  window.renderBotWheel = () => { keepDirection(); render(); renderPick(); };
   const mineToWrite = () => books.filter((b) => !b.bot || b.bot === bot);
   function story() {
     const list = mineToWrite(), saved = read("sv_wheel_story_" + bot, null);
@@ -107,7 +109,7 @@
   let wanted = null;
   window.pickBotStory = (id) => { wanted = String(id); useWanted(); };
   // The wheel follows the book that is open on the page.
-  window.wheelFollows = (id) => { if (String(story()?.story_id) === String(id)) return; keepDirection(); wanted = String(id); render(); };
+  window.wheelFollows = (id) => { if (String(story()?.story_id) === String(id)) return; keepDirection(); wanted = String(id); render(); renderPick(); };
   function useWanted() {
     const b = wanted && books.find((x) => String(x.story_id) === wanted);
     if (!b) return;
@@ -273,7 +275,7 @@
     if (t.dataset.aside) { setAside(t.dataset.carryBot, t.dataset.aside); return; }
     if (t.dataset.size) { keepDirection(); setPlan({ chapters: Number(t.dataset.size) }); return render(); }
     if (t.dataset.lead) { keepDirection(); setPlan({ lead: t.dataset.lead }); return render(); }
-    if (t.dataset.bot) { keepDirection(); bot = t.dataset.bot; write("sv_wheel_bot", bot); return render(); }
+    if (t.dataset.bot) { keepDirection(); bot = t.dataset.bot; write("sv_wheel_bot", bot); render(); return renderPick(); }
     if (t.dataset.go === "summary") { keepDirection(); asking = true; render(); return $("bwReady")?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
     if (t.dataset.go === "back") { keepDirection(); asking = false; return render(); }
     if (t.dataset.go === "start") return start();
@@ -282,7 +284,7 @@
     const field = { bwWords: "length", bwGenre: "genre", bwAge: "audience" }[e.target?.id];
     if (field) { keepDirection(); setPlan({ [field]: field === "length" ? Number(e.target.value) : e.target.value }); render(); }
   });
-  document.addEventListener("change", (e) => { if (e.target && e.target.id === "botStory") { keepDirection(); write("sv_wheel_story_" + bot, e.target.value); render(); } });
+  document.addEventListener("change", (e) => { if (e.target && e.target.id === "botStory") { keepDirection(); write("sv_wheel_story_" + bot, e.target.value); render(); renderPick(); } });
   document.addEventListener("input", (e) => { if (e.target && e.target.id === "botWheelDirection") keepDirection(); });
 
   function keepDirection() {
@@ -305,51 +307,81 @@
     await started;
   }
 
-  /* Finish this story: every story with no ending yet, and one button that has the bots write on to a proper one. */
-  const LONG_ENOUGH = 12; // The bots plan a book of about 12 chapters.
-  const toTheEnd = (b) => Math.min(8, Math.max(3, LONG_ENOUGH - (Number(b.chapters) || 1)));
-  // Chapters that wait for a yes or no would clash with new ones, because both follow the same last page.
-  const inTheWay = (b) => (window.botBooksToRead?.() || []).find((x) => x.story_id === b.story_id && (x.running || (x.unfinished !== false && x.chapters.some((c) => !c.turned_down))));
-  function renderUnfinished() {
-    const host = $("botFinishBox"), list = $("botFinishList");
-    if (!host || !list) return;
-    const open = books.filter((b) => !b.ended), ended = books.filter((b) => b.ended);
-    host.hidden = !canFinish || !books.length;
-    if (host.hidden) return;
-    $("botFinishCount").textContent = open.length ? "(" + open.length + ")" : "";
-    const size = (b) => (b.chapters ? plural(b.chapters) + " · " : "") + Number(b.words).toLocaleString() + " words";
-    list.innerHTML = (open.length ? open.map((b) => {
-      const block = inTheWay(b), n = block ? block.chapters.filter((c) => !c.turned_down).length : 0;
-      return `<div class="bot-finish"><b>${esc(b.title)}</b> <span class="bot-unfinished">Unfinished</span><p class="small">${size(b)}</p>
-        ${block ? `<p class="small">${block.running ? "The bots are writing on this now." : "First approve or turn down the " + plural(n) + " waiting on the page. Then the bots can finish it."}</p>`
-          : `<button type="button" class="btn" data-finish="${Number(b.story_id)}">Finish this story</button>`}</div>`;
-    }).join("") : '<p class="small">Every story here has an ending.</p>')
-      + (ended.length ? `<p class="small"><b>Finished:</b> ${ended.map((b) => esc(b.title)).join(", ")}</p>` : "");
+  /* Pick a book: the owner chooses a book with no ending yet, and has its bot write it to the end or 8 more chapters.
+     It is the same choice of book as the wheel's, so the page, the wheel and this box always show one book. */
+  const LONG_ENOUGH = 12, AT_A_TIME = 8; // The bots plan a book of about 12 chapters, and stop for a yes after 8.
+  const toTheEnd = (b) => Math.min(AT_A_TIME, Math.max(3, LONG_ENOUGH - (Number(b.chapters) || 1)));
+  const botFor = (b) => b.bot || (/romance/i.test(b.genre) ? "romance" : "dark-fantasy");
+  const sameBot = (id, other) => String(other || "").replace(/_/g, "-").replace(/^contemporary-/, "") === id;
+  const theBot = (id, does, do_) => id === "free-team" ? "The free bots " + do_ : `The ${nameOf(id)} bot ${does}`;
+  const left = (x) => x.chapters.filter((c) => !c.turned_down).length;
+  /** Why this book can't be written on now: { say, open } with the book to open for it, or null. */
+  function inTheWay(b) {
+    const id = botFor(b), lists = window.botBooksToRead?.() || [], going = unfinished.find((u) => u.bot === id && u.working);
+    if (typeof botRunning !== "undefined" && botRunning) return { say: "A bot is writing now. Let it finish, or pause it first.", watch: true };
+    // Chapters that wait for a yes or no would clash with new ones, because both follow the same last page.
+    const own = lists.find((x) => x.story_id === b.story_id && (x.running || (x.unfinished !== false && left(x))));
+    if (own?.running) return { say: "The bots are writing on this book now.", watch: true };
+    if (own) return { say: `First approve or turn down the ${plural(left(own))} waiting in this book.`, open: own };
+    if (going) return { say: `${theBot(id, "is", "are")} writing ${going.title} now.`, watch: true };
+    // The server starts nothing new for a bot whose finished batch waits for the owner, whichever book it is for.
+    const held = lists.find((x) => sameBot(id, x.bot) && x.unfinished === undefined && left(x));
+    return held ? { say: `${theBot(id, "waits", "wait")} for your yes or no on ${held.title} first.`, open: held } : null;
   }
-  async function finishStory(id) {
-    const b = books.find((x) => x.story_id === id);
-    if (!b) return;
-    if (typeof botRunning !== "undefined" && botRunning) { showToast("A bot is writing now. Let it finish, or pause it first."); return; }
-    if (inTheWay(b)) { renderUnfinished(); showToast("Decide on this story's waiting chapters first."); return; }
-    if (b.bot && b.bot !== bot || !b.bot) {
-      keepDirection();
-      bot = b.bot || (/romance/i.test(b.genre) ? "romance" : "dark-fantasy");
-      write("sv_wheel_bot", bot);
-    }
-    const n = toTheEnd(b), p = plan(), left = leftOver().find((u) => u.bot === bot);
-    const yes = await askYes("Finish " + b.title + "?",
-      `${LEADS.find(([x]) => x === p.lead)[1]} writes ${plural(n)}, and the last one ends the story. The chapters wait for your yes before they go into your book. Nothing is published. It stays inside $${dayCap()} a day, so it may take a few days.`
-      + (left ? ` This bot also has a stopped batch for ${left.title}. That one stays here to read, but the bot stops working on it.` : ""), "Yes, finish it", "Not yet");
+  let pickShown = "";
+  function renderPick() {
+    const host = $("botPick"); if (!host) return;
+    const open = books.filter((b) => !b.ended), now = story(), b = open.includes(now) ? now : null;
+    host.hidden = server !== "ready" || !canFinish || !books.length;
+    if (host.hidden) return;
+    const toEnd = read("sv_bot_pick_end", true) !== false, n = b ? (toEnd ? toTheEnd(b) : AT_A_TIME) : 0, block = b && inTheWay(b);
+    const html = `<h3>Pick a book to write</h3>${open.length ? `
+      <label for="botPickBook">Book</label>
+      <select id="botPickBook" class="field"><option value=""${b ? "" : " selected"} disabled>Choose a book</option>${open.map((x) => `<option value="${Number(x.story_id)}"${x === b ? " selected" : ""}>${esc(x.title)} (${x.chapters ? plural(Number(x.chapters)) : Number(x.words).toLocaleString() + " words"})</option>`).join("")}</select>
+      <div class="bw-seg" role="radiogroup" aria-label="How much to write">${[[true, "To the end"], [false, AT_A_TIME + " chapters"]].map(([v, name]) => `<button type="button" role="radio" aria-checked="${toEnd === v}" class="${toEnd === v ? "on" : ""}" data-pick-end="${v}">${name}</button>`).join("")}</div>
+      <p class="small" role="status">${!b ? "Choose a book, then tap Start writing." : block ? esc(block.say) : `${theBot(botFor(b), "writes", "write")} ${plural(n)}${toEnd ? ", and the last one ends the book" : ""}. The chapters then wait for your yes. Nothing is published.`}</p>
+      ${block?.open ? `<button type="button" class="btn" data-pick-open="${esc(block.open.id)}">Read the waiting chapters</button>` : block?.watch ? '<button type="button" class="btn secondary" data-pick-watch>See how far it is</button>'
+        : `<button type="button" class="btn" data-pick-start${b ? "" : " disabled"}>Start writing</button>`}` : '<p class="small">Every book here has an ending.</p>'}`;
+    // Built again only when something changed, so an open list does not close by itself.
+    if (html === pickShown && host.childElementCount) return;
+    const focus = document.activeElement?.closest?.("#botPick") ? document.activeElement : null, key = focus?.id ? "#" + focus.id : focus?.dataset.pickEnd ? `[data-pick-end="${focus.dataset.pickEnd}"]` : "";
+    pickShown = html; host.innerHTML = html; if (key) host.querySelector(key)?.focus({ preventScroll: true });
+  }
+  window.renderBotPick = renderPick;
+  async function writeBook() {
+    const b = story(), toEnd = read("sv_bot_pick_end", true) !== false;
+    if (!b || b.ended) return;
+    const block = inTheWay(b); if (block) { renderPick(); showToast(block.say); return; }
+    keepDirection();
+    if (bot !== botFor(b)) { bot = botFor(b); write("sv_wheel_bot", bot); }
+    write("sv_wheel_story_" + bot, String(b.story_id)); render();
+    const n = toEnd ? toTheEnd(b) : AT_A_TIME, p = plan(), stopped = leftOver().find((u) => u.bot === bot), direction = read("sv_wheel_direction_" + bot, "").trim();
+    const yes = await askYes((toEnd ? "Finish " : "Write more of ") + b.title + "?",
+      `${bot === "free-team" ? "The free bots write" : LEADS.find(([x]) => x === p.lead)[1] + " writes"} ${plural(n)}${toEnd ? ", and the last one ends the story" : ""}. The chapters wait for your yes before they go into your book. Nothing is published. It stays inside $${dayCap()} a day, so it may take a few days.`
+      + (direction ? ` Your direction goes with it: “${direction.length > 160 ? direction.slice(0, 160) + "…" : direction}”` : "")
+      + (stopped ? ` This bot also has a stopped batch for ${stopped.title}. That one stays here to read, but the bot stops working on it.` : ""), "Yes, write it", "Not yet");
     if (!yes) return;
     asking = false;
-    write("sv_wheel_story_" + bot, String(b.story_id));
-    const flat = flatChoices();
-    const started = runBotBatch(bot, { direction: "", choices: flat }, { ...p, chapters: n, story_id: b.story_id, finish: true }, left?.run_id);
-    render();
-    $("botRunBox").open = true; $("botRunStatus").scrollIntoView({ block: "center", behavior: "smooth" });
+    const started = runBotBatch(bot, { direction, choices: flatChoices() }, { ...p, chapters: n, story_id: b.story_id, finish: toEnd }, stopped?.run_id);
+    // The direction was for this batch, as with the wheel's own button.
+    write("sv_wheel_direction_" + bot, ""); if ($("botWheelDirection")) $("botWheelDirection").value = "";
+    render(); renderPick(); window.botPage.tools("botRunBox");
     await started;
   }
-  document.addEventListener("click", (e) => { const t = e.target.closest?.("[data-finish]"); if (t) finishStory(Number(t.dataset.finish)); });
+  document.addEventListener("change", (e) => {
+    if (e.target?.id !== "botPickBook") return;
+    const b = books.find((x) => String(x.story_id) === e.target.value); if (!b) return;
+    // A bot's book also opens on the page. While a chapter is being edited nothing changes.
+    if (window.botPage?.editing || (b.bot && window.botPage?.open("s" + b.story_id) === false)) { pickShown = ""; renderPick(); showToast("Tap Done first, then try again."); return; }
+    keepDirection(); wanted = String(b.story_id); render(); renderPick();
+  });
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest?.("#botPick button"); if (!t) return;
+    if (t.dataset.pickEnd) { write("sv_bot_pick_end", t.dataset.pickEnd === "true"); return renderPick(); }
+    if (t.dataset.pickOpen) return window.botPage.open(t.dataset.pickOpen);
+    if (t.dataset.pickWatch !== undefined) return window.botPage.tools("botRunBox");
+    if (t.dataset.pickStart !== undefined) writeBook();
+  });
 
   /* The writing bots: who is writing, trying one out, dropping one, and what the checkers said in the last 30 days. */
   // The box with the try-out buttons is off the page. Curt asked for that on 25 December 2026. Say true here to bring it back.
@@ -422,7 +454,7 @@
 
   function sync() {
     const admin = typeof isAdmin !== "undefined" && isAdmin === true;
-    if (admin) build(); else { $("botWheelPanel")?.remove(); $("botWheelTop")?.remove(); crew = null; if ($("botTeamBox")) { $("botTeamBox").hidden = true; $("botTeamBox").replaceChildren(); } }
+    if (admin) build(); else { $("botWheelPanel")?.remove(); $("botWheelTop")?.remove(); $("botPick")?.remove(); crew = null; if ($("botTeamBox")) { $("botTeamBox").hidden = true; $("botTeamBox").replaceChildren(); } }
     if ($("rowBots")) $("rowBots").hidden = !admin;
     $("navBots").hidden = !admin;
     if (!admin && $("bots").classList.contains("active")) go("settings");

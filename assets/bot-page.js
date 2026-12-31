@@ -305,8 +305,8 @@ window.botPage = (() => {
         () => { stopReading(); open(b.id); page.scrollTop = 0; const top = $("bpPage"); page.scrollTop = top.offsetTop - page.offsetTop; }];
     }), ...finish()]);
   }
-  /** Stories the bots can write on to an end. The box shows itself once the server can do it. */
-  const finish = () => ($("botFinishBox") && !$("botFinishBox").hidden ? [["Finish a story", "Unfinished stories", () => tools("botFinishBox")]] : []);
+  /** The box where the owner picks a book for the bots to write. It shows itself once the server can do it. */
+  const finish = () => ($("botPick") && !$("botPick").hidden ? [["Pick a book to write", "To the end, or 8 chapters", () => { tools(); page.scrollTop += $("botPick").getBoundingClientRect().top - page.getBoundingClientRect().top - 8; $("botPick").querySelector("select")?.focus({ preventScroll: true }); }]] : []);
   function dots() {
     const n = now();
     sheet("Bot Writing", n ? String(n.book.title || "Untitled novel") : "Only you can see this page.", [
@@ -355,7 +355,7 @@ window.botPage = (() => {
   const listBase = renderBotReading;
   renderBotReading = function (...lists) {
     listBase(...lists);
-    batches = botReadBooks(...lists).filter((b) => own(b).length); gather(); for (const b of shelf) if (!b.loaded) b.view = null; loaded = true; failed = false; render(); sendKept();
+    batches = botReadBooks(...lists).filter((b) => own(b).length); gather(); for (const b of shelf) if (!b.loaded) b.view = null; loaded = true; failed = false; render(); sendKept(); window.renderBotPick?.();
   };
   const loadBase = window.loadBotApprovals;
   window.loadBotApprovals = async function () {
