@@ -6,10 +6,9 @@ html body:has(:is(#stories,#community,#settings,#art).active)::before{content:""
 html body:has(:is(#community,#art).active)::before{background:linear-gradient(180deg,#160e2999,#160e2959 40%,#160e29b3),url(./ui/hub-dusk.webp) 50% 100%/cover no-repeat!important}
 html body:not(#zz):has(:is(#stories,#community,#settings,#art).active) .app{background:none!important;position:relative;z-index:1}
 /* 2 the opening's big scene and gold title plate */
-html body:not(#zz):not(#zz):not(#zz) .page.active :is(.hero2,.ac-hero){position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;min-height:0!important;margin:-62px -16px 16px!important;padding:236px 32px 32px!important;border:0!important;border-bottom:2px solid #c99a3f!important;border-radius:0!important;box-shadow:none!important;overflow:hidden;
-background:linear-gradient(180deg,#160e29d9 0,#160e2966 60px,#160e2900 110px,#160e2900 64%,#160e29),var(--gl-pic) 50% var(--pos,30%)/cover no-repeat!important}
-.hero2.lib{--pos:40%}.hero2.artc{--pos:20%}
-html body:not(#zz):not(#zz):not(#zz) .page.active :is(.hero2,.ac-hero)::before{content:""!important;display:block!important;position:absolute;inset:216px 16px 14px;z-index:0;border:2px solid #c99a3f;border-radius:12px;background:#21163ceb;box-shadow:inset 0 0 0 3px #24170a,inset 0 0 0 4.5px #e8c263,0 3px 0 #07031c}
+html body:not(#zz):not(#zz):not(#zz) .page.active :is(.hero2,.ac-hero){position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;min-height:0!important;margin:-62px -16px 16px!important;padding:calc(var(--sky,216px) + 20px) 32px 32px!important;border:0!important;border-bottom:2px solid #c99a3f!important;border-radius:0!important;box-shadow:none!important;overflow:hidden;
+background:linear-gradient(180deg,#160e29d9 0,#160e2966 60px,#160e2900 110px,#160e2900 64%,#160e29),var(--gl-pic) var(--posx,50%) var(--pos,30%)/var(--fill,cover) no-repeat #160e29!important}
+html body:not(#zz):not(#zz):not(#zz) .page.active :is(.hero2,.ac-hero)::before{content:""!important;display:block!important;position:absolute;inset:var(--sky,216px) 16px 14px;z-index:0;border:2px solid #c99a3f;border-radius:12px;background:#21163ceb;box-shadow:inset 0 0 0 3px #24170a,inset 0 0 0 4.5px #e8c263,0 3px 0 #07031c}
 .page.active :is(.hero2,.ac-hero)>*{position:relative;z-index:1}
 html body:not(#zz):not(#zz):not(#zz) .page.active :is(.hero2,.ac-hero) h2{font-size:31px!important;line-height:1.05!important;margin:0!important}
 html body:not(#zz):not(#zz):not(#zz) .page.active .hero2 p{font-size:16px!important;margin:6px 0 0!important}
@@ -43,6 +42,9 @@ html body:not(#zz) #acTrophies .tr i{border:3px solid #d9971b;background:radial-
 html body:not(#zz) #acTrophies .tr.won i{background:radial-gradient(circle at 35% 28%,#fff0b0,#f59a00);color:#3a1a00}
 /* small fix: the note's words ran over its frame */
 html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) #art>.notice{padding:16px!important}
-.page .hero2.lib{--gl-pic:url(./art/star-book.webp)}.page .hero2.hub{--gl-pic:url(./art/dusk-tree.webp);--pos:36%}.page .hero2.artc{--gl-pic:url(./art/night-keep.webp)}#settings#settings .ac-hero{--gl-pic:url(./art/ember-castle.webp);--pos:36%}
+.page .hero2.lib{--gl-pic:url(./art/banner-pegasus.webp);--pos:0%}.page .hero2.hub{--gl-pic:url(./art/dusk-tree.webp);--pos:36%}.page .hero2.artc{--gl-pic:url(./art/tiger.webp);--pos:22%}#settings#settings .ac-hero{--gl-pic:url(./ui/account.webp);--pos:38%}
+/* a phone shows the tree and the castle together; a wide screen gets a taller picture, so the paintings are not cut to a strip */
+@media(max-width:599px){#settings#settings .ac-hero{--posx:100%;--pos:0%;--fill:auto 262px}.page .hero2.artc{--sky:256px;--pos:0%}.page .hero2.lib{--sky:246px}}
+@media(min-width:700px){.page .hero2.lib{--sky:min(34vw,400px);--pos:32%}.page .hero2.artc{--sky:min(40vw,460px);--pos:20%}#settings#settings .ac-hero{--sky:min(30vw,340px)}}
 html body:not(#zz):not(#zz):not(#zz):not(#zz) #settings .ac-hero{border:0!important;border-bottom:2px solid #c99a3f!important;border-radius:0!important;box-shadow:none!important}
 html body:not(#zz):not(#zz):not(#zz):not(#zz) .page.active :is(.hero2,.ac-hero)::after{display:none!important}
