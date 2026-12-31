@@ -22,7 +22,8 @@ type State = any;
 type Past = { did: string | null; text: string };
 type Game = { id: string; title: string; turn: number; state: State; scene: Scene };
 type Result = { grade: string; events: string[] };
-type Money = { member: boolean; left: number };
+/** member: paid from the month's Plus uses. spent: a Plus member whose month is used up, so their own credits pay. */
+type Money = { member: boolean; left: number; spent?: boolean };
 // deno-lint-ignore no-explicit-any
 const E = (globalThis as any).DungeonEngine as {
   clean(s: unknown): State; act(s: State, c: unknown, d20: number): Result & { state: State };
@@ -99,19 +100,19 @@ async function isOwner(id: string): Promise<boolean> {
   return !!data?.length;
 }
 
-const wallet = (m: Money) => ({ credits: m.member ? null : m.left, plusMember: m.member, plusRemaining: m.member ? m.left : null });
-/** Takes one credit, as story-ai does: Plus members from their month, everyone else from their wallet. */
+const wallet = (m: Money) => ({ credits: m.member ? null : m.left, plusMember: m.member || !!m.spent, plusRemaining: m.member ? m.left : m.spent ? 0 : null });
+/** Takes one credit: Plus members from their month first and then, when the month is used up, from their wallet. Everyone else from their wallet. */
 async function spend(user: string): Promise<Money | Response> {
   const { data: plus, error: plusErr } = await admin.rpc("sv_spend_plus_credit", { p_user: user });
   if (plusErr) return json({ error: "Could not check your membership allowance. Try again." }, 500);
-  if (plus?.member) {
-    if (!plus.allowed) return json({ error: "You've used your 100 Plus AI generations for this billing month. Your allowance resets with your next renewal.", ...wallet({ member: true, left: 0 }) }, 402);
-    return { member: true, left: Number(plus.remaining) };
-  }
+  if (plus?.member && plus.allowed) return { member: true, left: Number(plus.remaining) };
+  const spent = !!plus?.member;
   const { data, error } = await admin.rpc("sv_spend_credit", { p_user: user });
   if (error) return json({ error: "Could not check your credits. Try again." }, 500);
-  if (data === null) return json({ error: "You're out of credits. Grab a pack in Profile to keep going.", ...wallet({ member: false, left: 0 }) }, 402);
-  return { member: false, left: Number(data) };
+  if (data === null) return json({
+    error: spent ? "This month's Plus AI uses and your credits are both used up. Your game is saved. It can go on when your month starts again, or when you have credits."
+      : "You're out of credits. Your game is saved, and it can go on when you have more.", ...wallet({ member: false, left: 0, spent }) }, 402);
+  return { member: false, left: Number(data), spent };
 }
 /** Gives the credit back. It says so only when it did. */
 async function refund(user: string, m: Money): Promise<{ money: Money; said: string }> {
@@ -121,7 +122,7 @@ async function refund(user: string, m: Money): Promise<{ money: Money; said: str
     return { money: m, said: "Your credit could not be given back just now. Tell us and we will put it right." };
   }
   const n = Number(data ?? 0);
-  return { money: { member: m.member, left: m.member ? Math.max(0, 100 - n) : n }, said: "Your credit was given back." };
+  return { money: { ...m, left: m.member ? Math.max(0, 100 - n) : n }, said: "Your credit was given back." };
 }
 
 /** Asks for the next scene. An answer that cannot be read is asked for once more; nothing unread is ever saved. */
