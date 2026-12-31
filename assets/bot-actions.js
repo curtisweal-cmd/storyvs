@@ -11,11 +11,13 @@
   const span = (list) => list.length === 1 ? "chapter " + list[0].number : "chapters " + list[0].number + " to " + list[list.length - 1].number;
   const cap = (text) => text[0].toUpperCase() + text.slice(1);
 
+  const gone = (book) => !book.saved && !!window.botStoryGone?.(book.story_id);
   /** Why a button cannot be used on this chapter, in plain words, or true when it can. */
   function can(name, { book, chapter }) {
     if (name === "play") return true;
     // A chapter that is in the owner's private book already.
     if (book.saved) return name === "approve" ? "This chapter is already in your private book. Nothing is published." : name === "turnDown" ? "This chapter is in your book. Tap Edit to change it." : true;
+    if (gone(book)) return "This story was deleted or published, so nothing can be added to it. The words stay here to read.";
     if (!window.botDecideReady) return "This is not ready yet. Close Storyvs, open it again and try once more.";
     if (chapter.draft) return book.running ? "The bot is still writing this chapter." : "This chapter is not finished, so it can't be " + (name === "approve" ? "approved" : name === "turnDown" ? "turned down" : "changed") + " yet. The bot stopped part way through it.";
     if (book.running) return "The bots are still working on this book. Tap Pause first, or wait until they finish.";
@@ -74,7 +76,7 @@
     if (upTo.length > 1 && !await askYes("Chapter " + upTo[0].number + " comes first", "Chapters go into the story in order. You can approve " + span(upTo) + " together, or go back and decide on the earlier ones first.", "Approve them together", "Go back")) return false;
     return approveThese(book, upTo);
   }
-  const allOf = (book) => (book.running ? [] : open(book).slice(0, MOST));
+  const allOf = (book) => (book.running || gone(book) ? [] : open(book).slice(0, MOST));
   function approveAll(book) {
     const list = allOf(book), ok = list.length ? can("approve", { book, chapter: list[0] }) : "There is nothing to approve in this book yet.";
     if (ok !== true) { showToast(ok); return Promise.resolve(false); }
