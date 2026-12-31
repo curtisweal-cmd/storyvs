@@ -306,6 +306,7 @@ h1,h2,h3,h4{font-weight:600}
 <link rel="stylesheet" href="./assets/campaign.css?v=1">
 <link rel="stylesheet" href="./assets/dungeon.css?v=3">
 <link rel="stylesheet" href="./assets/backgrounds.css?v=1">
+<link rel="stylesheet" href="./assets/phone-fixes.css?v=1">
 </head>
 <body>
 <div class="app">
@@ -330,7 +331,7 @@ h1,h2,h3,h4{font-weight:600}
 <div class="hm-quest" id="hmQuest"></div>
 <div class="hm-books" id="hmBooks" hidden><div class="hm-books-h"><h3 id="hmBooksT"></h3><button type="button" class="ws-link" onclick="go('stories')">See all in Library</button></div><div class="hm-row" id="hmRow"></div></div>
 </section>
-<section id="stories" class="page"><div class="hero2 lib"><h2>Library</h2><p>Every story you write, and every story you can read.</p></div><div class="lib-top"><input class="field" id="storySearch" type="search" aria-label="Search your library" placeholder="Search titles, genres or authors…" oninput="renderStories()"><button class="btn" onclick="newStory()">New story</button></div><div class="lib-tabs" id="libTabs" role="group" aria-label="Which stories to show"><button type="button" data-lib="all" data-ic="open" aria-pressed="true">All</button><button type="button" data-lib="mine" data-ic="feather" aria-pressed="false">Mine</button><button type="button" data-lib="others" data-ic="people" aria-pressed="false">Others</button><button type="button" data-lib="classics" data-ic="castle" aria-pressed="false">Classics</button></div><div id="storyList"></div><section id="libraryVersionPanel" class="card" style="display:none;padding:14px;margin-top:14px"><div class="row" style="justify-content:space-between;align-items:center"><h3 id="libraryVersionTitle" style="margin:0">Saved versions</h3><button class="btn ghost" onclick="closeLibraryVersions()">Close</button></div><p class="small">Choose a previous saved version to restore it in the editor. Your current draft is preserved first.</p><div id="libraryVersionList" class="toolbar"></div></section></section>
+<section id="stories" class="page"><div class="hero2 lib"><h2>Library</h2><p>Every story you write, and every story you can read.</p></div><div class="lib-top"><input class="field" id="storySearch" type="search" aria-label="Search your library" placeholder="Search titles, genres or authors…" oninput="renderStories()"><button class="btn" onclick="newStory()">New story</button></div><div class="lib-tabs" id="libTabs" role="group" aria-label="Which stories to show"><button type="button" data-lib="all" data-ic="open" aria-pressed="true">All</button><button type="button" data-lib="mine" data-ic="feather" aria-pressed="false">Mine</button><button type="button" data-lib="others" data-ic="people" aria-pressed="false">Others</button><button type="button" data-lib="classics" data-ic="castle" aria-pressed="false">Classics</button></div><div id="libBots" class="lib-bots" hidden><label for="libBotStory">For the bots. Only you see this.</label><select class="field" id="libBotStory"></select><div><button type="button" class="btn secondary" onclick="libBotGo()">Pick for the bots</button><button type="button" class="btn secondary" id="libBotCheck" onclick="libBotRefresh()">Get new chapters</button></div></div><div id="storyList"></div><section id="libraryVersionPanel" class="card" style="display:none;padding:14px;margin-top:14px"><div class="row" style="justify-content:space-between;align-items:center"><h3 id="libraryVersionTitle" style="margin:0">Saved versions</h3><button class="btn ghost" onclick="closeLibraryVersions()">Close</button></div><p class="small">Choose a previous saved version to restore it in the editor. Your current draft is preserved first.</p><div id="libraryVersionList" class="toolbar"></div></section></section>
 
 <section id="read" class="page">
 <button class="btn ghost" onclick="go('stories')">← Back to stories</button>
@@ -392,7 +393,7 @@ h1,h2,h3,h4{font-weight:600}
 <button type="button" class="btn ghost back" data-v="ideas" hidden onclick="showView('community','home')">← Campaign</button>
 <div class="pnl" id="suggestions" data-v="ideas" hidden>
  <div class="toolbar" style="justify-content:space-between;align-items:center;flex-wrap:wrap"><h3 style="margin:0">Story idea board</h3><div class="toolbar"><button class="btn secondary" type="button" onclick="refreshCommunity()">Refresh</button><button class="btn secondary" type="button" onclick="shareSuggestionsBoard()">Share board link</button></div></div>
- <p class="small">A public board for story twists, characters, creatures, settings, and ideas.</p>
+ <p class="small">A public board for story twists, characters, creatures, settings, and ideas. “Share board link” sends someone a link to this board. It does not publish your stories.</p>
  <textarea class="field" id="ideaText" placeholder="I have an idea for a story…"></textarea>
  <button class="btn" onclick="postIdea()">Share suggestion</button><div id="ideaList" style="margin-top:14px"></div>
 </div>
@@ -425,7 +426,7 @@ h1,h2,h3,h4{font-weight:600}
 <div class="pnl-h"><i data-ic="user"></i><h3>Log in and credits</h3></div>
 <p class="muted" style="margin:0">One account for publishing stories, art and ideas.</p>
 <p class="small" id="notConnected" style="display:none">Accounts aren't connected yet.</p>
-<p id="acctPending" class="small">Checking your account…</p>
+<p id="acctPending" class="small" role="status">Checking your account…</p>
 <form id="acctOut" style="display:none" onsubmit="event.preventDefault();acctSubmit()">
 <div class="tabs"><button type="button" class="tabbtn on" id="tabLogin" onclick="acctTab('login')">Log in</button><button type="button" class="tabbtn" id="tabSignup" onclick="acctTab('signup')">Create account</button></div>
 <div id="nameWrap" style="display:none"><label>Creator name</label><input class="field" id="acctName" placeholder="What should we call you?" autocomplete="nickname"></div>
@@ -447,7 +448,7 @@ h1,h2,h3,h4{font-weight:600}
 <div id="acctIn" style="display:none">
 <div class="balance"><div><div class="small">Signed in as</div><div id="acctWho" style="font-weight:700;word-break:break-all"></div></div><div style="text-align:right"><div class="small">AI credits</div><div class="bignum" id="creditCount">–</div></div></div>
 <button type="button" class="log-out" data-ic="exit" data-logout onclick="logout()">Log out</button>
-<p class="small" style="margin:12px 0 6px">Each AI action uses 1 credit. Free accounts start with 5.</p>
+<p class="small" style="margin:12px 0 6px">Each AI action uses 1 credit. Free accounts start with 5.</p><p class="small" id="membershipStatus"></p>
 <div class="packs" id="packList"><p class="small">Loading credit packs…</p></div>
 <details id="creditHistory" style="margin-top:10px" ontoggle="if(this.open)loadCreditHistory()"><summary style="cursor:pointer;font-weight:700">Credit history</summary><div id="creditHistoryList"></div></details>
 <p class="small" id="payNote" style="margin-top:8px">Checkout opens in a new tab. When you're done, come back here and your credits update on their own.</p>
@@ -460,8 +461,7 @@ h1,h2,h3,h4{font-weight:600}
 <button class="btn" id="deleteBtn" type="submit" style="width:100%;margin-top:10px;background:#8f2f22!important;color:#fff!important;border-color:#d98a7c!important;text-shadow:none!important">Delete my account for good</button><p class="small" id="deleteNote" role="status"></p></form></details>
 </div>
 
-<div class="plus" id="membershipBox"><div><b>Plus for beta testers</b><span class="small">$6.99 CAD a month for 100 AI generations. Opens on launch day.</span><span class="small" id="membershipStatus"></span></div>
-<button class="btn secondary" type="button" id="membershipBuy" onclick="startMembership()">Join Plus</button></div>
+
 </div>
 <div class="pnl" id="streakBox"><div class="pnl-h"><i data-ic="flame" data-icc="g"></i><h3>Writing Streak</h3></div><div class="strk" id="acStreak"></div></div>
 <div class="pnl" id="trophyBox"><div class="pnl-h"><i data-ic="trophy" data-icc="g"></i><h3>Trophies</h3><span class="tr-n" id="trCount"></span></div><div class="trs" id="acTrophies"></div></div>
@@ -544,9 +544,10 @@ h1,h2,h3,h4{font-weight:600}
 <div class="set"><button type="button" data-ic="play" id="setRow_voice" aria-expanded="false" aria-controls="setBox_voice" onclick="sideSetting('voice')">Voice &amp; read aloud</button></div>
 <div class="side-box" id="setBox_voice" hidden><label for="settingsVoice">Reading voice</label>
   <select id="settingsVoice" class="field" onchange="saveVoice(this.value)"><option value="">Automatic</option></select>
-  <div class="assistant-actions"><button class="btn secondary" type="button" onclick="loadElevenFavorites(true)">↻ Load my ElevenLabs favourites</button><button class="btn secondary" type="button" onclick="testVoice()">▶ Test selected voice</button></div>
+  <button class="btn secondary" type="button" style="width:100%;margin-top:10px" onclick="testVoice()">▶ Hear this voice</button>
   <audio id="narratorTestAudio" controls style="display:none;width:100%;margin-top:10px"></audio>
-  <p id="narratorVoiceStatus" class="small">Phone voices are free and stop when you leave the app. ElevenLabs voices use your own ElevenLabs credits, not Storyvs credits.</p>
+  <p class="small">Pick a voice and it says a line for you. Phone voices are free and stop when you leave the app.</p>
+  <details><summary class="small">I have an ElevenLabs account</summary><button class="btn secondary" type="button" style="width:100%" onclick="loadElevenFavorites(true)">Load my ElevenLabs voices</button><p id="narratorVoiceStatus" class="small" role="status"></p></details>
   </div>
 <div class="set"><button type="button" data-ic="pencil" id="setRow_page" aria-expanded="false" aria-controls="setBox_page" onclick="sideSetting('page')">Font &amp; text size</button></div>
 <div class="side-box" id="setBox_page" hidden><div class="ws-two"><div><label for="formatFont">Font</label><select class="field" id="formatFont"><option>Serif</option><option>Sans serif</option><option>Classic book</option><option>Paperback</option><option>Novel</option><option>Baskerville</option><option>E-reader</option><option>Storybook</option><option>Typewriter</option><option>Handwriting</option><option>Notebook</option><option>Easy reading</option><option>Rounded</option></select></div><div><label for="formatScreenSize">Text size</label><select class="field" id="formatScreenSize"><option value="14">14</option><option value="16">16</option><option value="18" selected>18</option><option value="20">20</option><option value="22">22</option><option value="24">24</option><option value="26">26</option></select></div></div><label for="formatLayout">Page style</label><select class="field" id="formatLayout"><option>Printed book</option><option>Plain page</option></select><p class="font-sample" id="fontSample">The gate had been shut for a hundred years, and still the ivy would not touch it.</p><p class="hint">Changes how this story looks when you write and read. Your words stay the same.</p></div>
@@ -1036,6 +1037,23 @@ function readManuscriptFormat(){return {layout:$('formatLayout')?.value||'Printe
    Empty boxes are left out, and plan details this screen has no box for are kept. */
 const EXTRA_PLAN={planHistories:'characterHistories',planAntagonist:'antagonist',planStakes:'stakes',planContinuity:'continuityNotes',planHook:'structure01_opening_hook',planEnding:'endingPlan',novelDialogue:'dialogue',novelEnding:'ending',novelBookFormat:'bookFormat',novelGenre2:'genre2'};
 /* Boxes and writing rules taken off this screen on 24 December 2026. What was set there stays saved with its story, and is never sent to the assistant. */
+/* The bots keep a list of the people in their book. It fills the character boxes for reading. It is only saved as the author's own once the author changes it. */
+function planPeople(p){
+ for(const key of ['characterList','characters']){
+  let v=p?.[key];
+  if(typeof v==='string'){const parse=x=>{try{return JSON.parse(x)}catch(_){return null}};v=parse(v)||v.split('\n').filter(l=>l.trim()).map(parse)}
+  if(Array.isArray(v)&&v.length&&v.every(x=>x&&typeof x==='object'&&x.name))return v;
+ }
+ return [];
+}
+const clip=v=>planText(v).trim().replace(/[.\s]+$/,'');
+let planDerived={};
+function showPeople(p){
+ planDerived={};const people=planPeople(p);if(!people.length)return;
+ const put=(id,text)=>{const el=$(id);if(!el||el.value.trim()||!text)return;el.value=text;planDerived[id]=el.value};
+ put('planHistories',people.map(x=>{const more=[x.wants||x.want?'wants '+clip(x.wants||x.want):'',x.fears||x.fear?'fears '+clip(x.fears||x.fear):''].filter(Boolean).join('; ');return more?clip(x.name)+': '+more+'.':''}).filter(Boolean).join('\n'));
+ put('planAntagonist',people.filter(x=>/antagonist|villain|enemy|rival/i.test(planText(x.role))).map(x=>clip(x.name)+(x.role?' ('+clip(x.role)+')':'')).join(', '));
+}
 const RETIRED_PLAN=['turn','settingDetails','objects','secrets','threads','voiceNotes','timeline','povCharacters','themes','constraints','keyPoints','tone','pov','tense','dialogue','ending'];
 const isRetiredPlan=k=>RETIRED_PLAN.includes(k)||/^(?:pool|structure(?!01_)\d\d_|myOwn_)/.test(k);
 const NEW_STORY_PLAN={tone:'Dark',pov:'Third person omniscient',tense:'Past tense',pacing:'Steady',audience:'Adult',contentLevel:'Mild',dialogue:'Balanced',ending:'Open',bookFormat:'Chapter novel'};
@@ -1058,14 +1076,18 @@ function planText(v){
  }).filter(Boolean).join('\n');
  if(typeof v==='object')return Object.values(v).map(planText).filter(Boolean).join('\n');
  const text=String(v);
- if(/^\s*[\[{]/.test(text)){try{return planText(JSON.parse(text))}catch(_){}}
+ if(/^\s*[\[{]/.test(text)){
+  try{return planText(JSON.parse(text))}catch(_){}
+  // The bots write one person on each line, which is not one piece of JSON.
+  try{return planText(text.split('\n').filter(l=>l.trim()).map(l=>JSON.parse(l)))}catch(_){}
+ }
  return text;
 }
 function loadPlanBoxes(p){
- planLoaded={};
+ planLoaded={};const people=planPeople(p);
  for(const [id,key,names,joined={}] of PLAN_BOXES){
-  const from=[key,...names].find(n=>planText(p?.[n]).trim()&&!isStockBlurb(planText(p[n])))||key,found=planText(p?.[from]),own=isStockBlurb(found)?'':found;
-  const text=[...(joined.before||[]).map(n=>planText(p?.[n])),own,...(joined.after||[]).map(n=>planText(p?.[n]))].reduce((all,t)=>!t.trim()||all.includes(t.trim())?all:all?all.trimEnd()+'\n'+t.trim():t,'');
+  const from=[key,...names].find(n=>planText(p?.[n]).trim()&&!isStockBlurb(planText(p[n])))||key,found=planText(p?.[from]),listed=key==='cast'&&from!==key&&people.length,own=isStockBlurb(found)?'':listed?people.map(x=>clip(x.name)+(x.role?' ('+clip(x.role)+')':'')).join(', '):found;
+  const text=[...(listed?[]:joined.before||[]).map(n=>planText(p?.[n])),own,...(joined.after||[]).map(n=>planText(p?.[n]))].reduce((all,t)=>!t.trim()||all.includes(t.trim())?all:t.includes(all.trim())?t:all?all.trimEnd()+'\n'+t.trim():t,'');
   const el=$(id);if(!el)continue;el.value=text;planLoaded[key]={from,shown:el.value,raw:p?.[key]};
  }
 }
@@ -1092,17 +1114,19 @@ function setSelectValue(id,value){
  }
  el.value=v;
 }
-function readExtraPlan(){const out={};for(const [id,key] of Object.entries(EXTRA_PLAN)){const v=$(id)?.value||'';if(v.trim())out[key]=v}return out}
+function readExtraPlan(){const out={};for(const [id,key] of Object.entries(EXTRA_PLAN)){const v=$(id)?.value||'';if(v.trim()&&planDerived[id]!==v)out[key]=v}return out}
 function writeExtraPlan(p){
  const known=new Set([...BASE_PLAN_KEYS,...Object.values(EXTRA_PLAN)]);planPassthrough={};
  for(const [k,v] of Object.entries(p||{}))if(!known.has(k))planPassthrough[k]=v;
  for(const [id,key] of Object.entries(EXTRA_PLAN)){const v=p?.[key];setSelectValue(id,planText(v))}
+ showPeople(p);
 }
 function syncPlanMirrors(){document.querySelectorAll('[data-mirror]').forEach(m=>{const src=$(m.dataset.mirror);if(src)m.value=src.value});if(typeof refreshWriteStrip==='function')refreshWriteStrip()}
 /* The assistant gets each box as the author sees it, once, and nothing from boxes that are no longer on the screen. */
 function planForAI(plan){
  const out={...plan};
  for(const [id,key,names,joined={}] of PLAN_BOXES){for(const n of [...names,...(joined.before||[]),...(joined.after||[])])delete out[n];out[key]=$(id)?.value||''}
+ for(const [id,text] of Object.entries(planDerived))if($(id)?.value===text)out[EXTRA_PLAN[id]]=text;
  if(out.cast.trim())out.hero='The first person under IMPORTANT CHARACTERS';
  for(const k of Object.keys(out))if(isRetiredPlan(k)||isStockBlurb(out[k]))delete out[k];
  return out;
@@ -1182,7 +1206,7 @@ function offerStoryTextCopy(story){
  const panel=document.createElement('div');
  panel.style.cssText='width:min(100%,440px);max-height:85vh;overflow:auto;background:var(--card,#fff);color:var(--text,#111);border-radius:16px;padding:20px;box-shadow:0 12px 40px rgba(0,0,0,.35)';
  const heading=document.createElement('h2');heading.textContent='Keep a text backup';heading.style.marginTop='0';
- const note=document.createElement('p');note.textContent='Your story is still saved in Storyvs. Open your text messages to send yourself a copy, or copy the full story.';
+ const note=document.createElement('p');note.textContent='Your story is still saved in Storyvs. Open your text messages to send yourself a copy, or copy the full story. This does not publish it.';
  const link=document.createElement('a');link.href=smsUrl;link.textContent='Open text messages';link.style.cssText='display:block;text-align:center;padding:13px 16px;margin:14px 0;border-radius:10px;background:var(--accent,#246b45);color:white;font-weight:700;text-decoration:none';
  const copy=document.createElement('button');copy.type='button';copy.textContent='Copy full story';copy.style.cssText='display:block;width:100%;padding:12px;margin:8px 0;border-radius:10px;font:inherit;font-weight:700';
  copy.addEventListener('click',async()=>{
@@ -1248,10 +1272,10 @@ const bookCover=(genre,id)=>coverArt(genre,id);
 // Filled in by assets/covers.js, which makes a picture for each story.
 let canMakeCover=()=>false,newCover=()=>{};
 function storyCard(s){
- // Tapping the cover does nothing on purpose. Write or Read opens the story; everything else is in Options, or press and hold.
+ // A tap never opens the story by accident. It opens Options, and Write or Read is the first choice there.
  const sid=String(s.id).replace(/[^a-zA-Z0-9_-]/g,''),text=String(s.editedBody||s.body||'').trim(),words=text?text.split(/\s+/).length:0;
  const writing=String(editingId)===String(s.id)?'<span class="lib-now">Open in Create</span>':'';
- return `<div class="story lib-card" data-sid="${sid}"><div class="book"><img src="${bookCover(s.genre,s.id)}" alt="" loading="lazy" width="360" height="360"><h3${String(s.title||'').length>34||/\S{13,}/.test(String(s.title||''))?' class="long"':''}>${escapeHtml(s.title||'Untitled')}</h3></div><div class="story-info"><span class="small"><b>${escapeHtml(s.genre||'Other')}</b>${escapeHtml(storyLabel(s))} · ${words.toLocaleString()} words</span>${writing}</div><div class="lib-go"><button type="button" class="btn" aria-label="${canEdit(s)?'Write':s.classic?'Write your own version of':'Read'} ${escapeHtml(s.title||'Untitled')}" onclick="${canEdit(s)?'editStory':s.classic?'writeClassic':'openStory'}('${sid}')">${canEdit(s)||s.classic?'Write':'Read'}</button><button type="button" class="btn secondary" aria-label="Options for ${escapeHtml(s.title||'Untitled')}" onclick="openStoryMenu('${sid}')">Options</button></div></div>`;
+ return `<div class="story lib-card" data-sid="${sid}" onclick="openStoryMenu('${sid}')"><div class="book"><img src="${bookCover(s.genre,s.id)}" alt="" loading="lazy" width="360" height="360"><h3${String(s.title||'').length>34||/\S{13,}/.test(String(s.title||''))?' class="long"':''}>${escapeHtml(s.title||'Untitled')}</h3></div><div class="story-info"><span class="small"><b>${escapeHtml(s.genre||'Other')}</b>${escapeHtml(storyLabel(s))} · ${words.toLocaleString()} words</span>${writing}</div><div class="lib-go"><button type="button" class="btn secondary" aria-label="Options for ${escapeHtml(s.title||'Untitled')}">Options</button></div></div>`;
 }
 function toggleLibrarySaved(id){
  const key=String(id),items=selectedLibraryIds(),next=items.includes(key)?items.filter(x=>x!==key):[...items,key];
@@ -1276,6 +1300,7 @@ function draftCard(s){let sid=String(s.id).replace(/[^a-zA-Z0-9_-]/g,'');return 
 function selectedLibraryIds(){return load('sv_library_selected',[]).map(String)}
 let libShelf='all';
 function renderStories(){
+ renderLibBots();
  const q=($('storySearch')?.value||'').toLowerCase();
  const match=s=>(String(s.title||'')+' '+String(s.genre||'')+' '+String(s.desc||'')+' '+String(s.author||'')).toLowerCase().includes(q);
  // Include every public story and every private story owned by the signed-in user.
@@ -1289,6 +1314,22 @@ function renderStories(){
   ['classics','Classic tales','Old fairy tales and fables, free for everyone. Tap Write to make your own version. The first one stays as it is.',CLASSICS.filter(match),'']];
  const shown=shelves.filter(([key,,,list])=>libShelf==='all'?list.length||key==='mine'&&!q:libShelf===key);
  $('storyList').innerHTML=shown.map(([,title,note,list,none])=>'<div class="lib-shelf"><h3>'+title+'</h3>'+(note?'<p class="small">'+note+'</p>':'')+'</div>'+(list.length?list.map(storyCard).join(''):'<div class="empty">'+(q?'Nothing here matches your search.':none)+'</div>')).join('')||'<div class="empty">Nothing matches your search.</div>';
+}
+// Picking a story for the bots, and fetching what they wrote. Only the owner has this row.
+function renderLibBots(){
+ const box=$('libBots'),pick=$('libBotStory');box.hidden=!isAdmin||!me;if(box.hidden){pick.innerHTML='';return}
+ const was=pick.value,list=cloud.filter(s=>me&&s.user_id===me.id);
+ if(document.activeElement===pick)return; // Not while the list is open.
+ pick.innerHTML='<option value="">Choose a story…</option>'+list.map(s=>'<option value="'+Number(s.dbId)+'">'+escapeHtml(s.title||'Untitled')+'</option>').join('');
+ if(list.some(s=>String(s.dbId)===was))pick.value=was;
+}
+function libBotGo(){const id=Number($('libBotStory').value);if(!id){showToast('Choose a story first.');return}openBots(id)}
+async function libBotRefresh(){
+ const btn=$('libBotCheck'),count=()=>new Map(cloud.map(s=>[s.id,String(s.editedBody||'').length])),before=count();btn.disabled=true;btn.textContent='Looking…';
+ try{
+  const ok=await refreshLibrary();window.loadBotApprovals?.();window.loadBotBooks?.();
+  if(ok){const grew=cloud.filter(s=>s.user_id===me?.id&&String(s.editedBody||'').length>(before.get(s.id)??0)).length;showToast(grew?grew+(grew===1?' story has':' stories have')+' new words.':'No new chapters yet.')}
+ }finally{btn.disabled=false;btn.textContent='Get new chapters'}
 }
 function renderHome(){ return; }
 /* ---------- Reader + read aloud ---------- */
@@ -1517,7 +1558,7 @@ function updateAssistantReadControls(){
  function saveAIProvider(value){store('sv_ai_provider',value);showToast('AI model preference saved.')}
 function getAIProvider(){return $('aiProviderSelect')?.value||load('sv_ai_provider','auto')}
 function initAIProvider(){const el=$('aiProviderSelect');if(el){el.value=load('sv_ai_provider','auto');if(!el.value)el.value='auto'}initReadSettings()}
-function saveVoice(v){store('sv_voice',v);freeVoiceMode=false;initReadSettings();showToast('Reading voice saved.')}
+function saveVoice(v){store('sv_voice',v);freeVoiceMode=false;initReadSettings();testVoice()}
 let narratorFavoritesLoaded=false;
 async function loadElevenFavorites(force=false){
  const sel=$('settingsVoice'),status=$('narratorVoiceStatus');if(!sel)return;
@@ -1527,8 +1568,8 @@ async function loadElevenFavorites(force=false){
   const {data,error}=await sb.functions.invoke('story-narration',{body:{action:'list_favorites'}});
   if(error)throw error;if(!data?.voices)throw new Error(data?.error||'Could not load favourites.');
   elevenVoices=data.voices;narratorFavoritesLoaded=true;initReadSettings();
-  if(status)status.textContent=data.voices.length?data.voices.length+' favourite ElevenLabs voice(s) loaded. Select one and tap Test selected voice.':'No favourites found. Add voices to Favourites in ElevenLabs, then reload.';
- }catch(e){if(status)status.textContent='Could not load favourites. Check the ElevenLabs API key in Supabase Secrets. Free phone narration still works.'}
+  if(status)status.textContent=data.voices.length?data.voices.length+' favourite ElevenLabs voice(s) loaded. Pick one in the list above.':'No favourites found. Add voices to Favourites in ElevenLabs, then reload.';
+ }catch(e){if(status)status.textContent='ElevenLabs is not connected to Storyvs, so its voices can’t load. The voices in the list above still work.'}
 }
 let elevenVoices=[];
 function voiceLabel(v){
@@ -1549,7 +1590,7 @@ function initReadSettings(){
  sel.innerHTML+=(elevenVoices.length?'<optgroup label="Your ElevenLabs favourites">'+elevenVoices.map(v=>option('elevenlabs:'+v.voice_id,v.name||'Voice')).join('')+'</optgroup>':'');
  sel.value=[...sel.options].some(o=>o.value===saved)?saved:'';
  askGoogleVoices();
- if(sb&&me&&!narratorFavoritesLoaded){narratorFavoritesLoaded=true;loadElevenFavorites()}
+ if(sb&&me&&!narratorFavoritesLoaded&&saved.startsWith('elevenlabs:')){narratorFavoritesLoaded=true;loadElevenFavorites()}
 }
 const TEST_LINES={fr:'Voici comment Storyvs lira votre histoire.',de:'So liest Storyvs deine Geschichte vor.',es:'Así leerá Storyvs tu historia.',uk:'Так Storyvs читатиме вашу історію.'};
 async function testVoice(){
@@ -1684,10 +1725,11 @@ async function logout(){
  if(loggingOut)return;loggingOut=true;
  const buttons=[...document.querySelectorAll('[data-logout]')];buttons.forEach(b=>b.disabled=true);
  try{
+  // Only this device is logged out. Logging out here used to end the sign-in on the person's other phones and computers too.
   // Send the last words to the account first. This phone keeps a copy either way, so a slow connection can't hold the log out up.
   if(me)await Promise.race([Promise.resolve(flushWriting()).then(()=>autosavePromise),new Promise(done=>setTimeout(done,4000))]);
   let error=null;
-  if(sb)try{({error}=await sb.auth.signOut())}catch(e){error=e}
+  if(sb)try{({error}=await sb.auth.signOut({scope:'local'}))}catch(e){error=e}
   // With no connection the sign-in stays on the phone and comes back on the next open, so take it off here.
   if(error)try{Object.keys(localStorage).filter(k=>/^sb-.+-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}
   me=null;saveQueue.clear();cloud=[];cloudIdeas=[];cloudArts=[];renderAcct();renderHome();renderStories();renderIdeas();renderArts();
@@ -1728,18 +1770,28 @@ if(sb){
   renderAcct();
  });
 }
+// The sign-in is kept on this phone. If it is still there, a failed check only means the internet did not answer.
+function signInKept(){try{return Object.keys(localStorage).some(k=>/^sb-.+-auth-token$/.test(k)&&/refresh_token/.test(localStorage.getItem(k)||''))}catch(e){return false}}
+let signInRetry=null,signInTries=0;
+function trySignInLater(){
+ clearTimeout(signInRetry);const wait=Math.min(60000,4000*2**signInTries++);
+ $('acctPending').textContent='You are still logged in. Waiting for the internet to come back…';
+ signInRetry=setTimeout(restoreStoryVerseSession,wait);
+}
+window.addEventListener('online',()=>{if(signInRetry&&!me){signInTries=0;clearTimeout(signInRetry);restoreStoryVerseSession()}});
 async function restoreStoryVerseSession(){
  if(!sb){renderAcct();return}
  try{
   const {data,error}=await sb.auth.getSession();
   if(error)throw error;
-  me=data.session?.user||null;authChecked=true;
+  me=data.session?.user||null;authChecked=true;clearTimeout(signInRetry);signInRetry=null;signInTries=0;$('acctPending').textContent='Checking your account…';
   renderAcct();
   if(!me)waitForStory(false);
   if(me){await loadCloud();waitForStory(false);reconcileRestoredDraft();if(isCloudStoryId(editingId)&&!editorUnchanged())scheduleStoryAutosave();sendWaitingDrafts()}
   else if(newDraftKey)autosaveWorkingText();
   storiesReady=true;if($('write').classList.contains('active'))openLastStory(true);
  }catch(e){
+  if(!me&&signInKept()){waitForStory(false);renderAcct();renderStories();trySignInLater();return}
   authChecked=true;waitForStory(false);renderAcct();
   console.warn('Could not restore Storyvs login session:',e);
   showToast('Could not restore your login session. Please log in again.');
@@ -1761,17 +1813,16 @@ async function loadMembership(){
   if(error)throw error;
   membershipActive=!!data&&['active','trialing'].includes(data.status);
   const beta=data?.status==='beta'&&(!data.current_period_end||new Date(data.current_period_end)>new Date());
-  const status=$('membershipStatus'),buy=$('membershipBuy'),manage=$('membershipManage');
+  const status=$('membershipStatus'),manage=$('membershipManage');
   if(!status)return;
-  if(beta){status.textContent='Free beta Plus is on. You get 100 AI generations each calendar month.';buy.style.display='none';manage.style.display='none';return}
+  if(beta){status.textContent='Free beta Plus is on. You get 100 AI generations each calendar month.';manage.style.display='none';return}
   if(membershipActive){
    const end=data.current_period_end?new Date(data.current_period_end).toLocaleDateString():'';
    status.textContent='Plus is active'+(end?' until '+end:'')+(data.cancel_at_period_end?' · set to end after this period':'')+'.';
-   buy.style.display='none';manage.style.display='block';
+   manage.style.display='block';
   }else{
    const seen=load('sv_plus_seen',null),plusSeen=seen?.user===me.id&&Date.now()-seen.at<7*864e5;
    status.textContent=!data&&plusSeen?'Plus is working on this account. '+seen.text.replace(/^(?:StoryVerse|Storyvs) Plus: /,''):data?.status==='past_due'?'Your last membership payment needs attention. Manage billing to update it.':'';
-   buy.style.display=!data&&plusSeen?'none':'block';buy.textContent=data?.status==='past_due'?'Update payment':'Join Plus';
    manage.style.display=data?.stripe_customer_id?'block':'none';
   }
  }catch(e){const s=$('membershipStatus');if(s)s.textContent='Membership status could not load. Refresh and try again.';console.warn('Membership lookup:',e.message)}
@@ -1844,7 +1895,7 @@ async function storiesWithNovelChapterFallback(rows){
  return source.map(r=>{const fallback=byStory.get(String(r.id));if(!fallback||String(r.edited_body||r.body||'').trim())return r;return {...r,body:fallback,edited_body:fallback,original_body:String(r.original_body||'').trim()?r.original_body:fallback}});
 }
 function mapCloudStories(rows){
- return (rows||[]).map(r=>({id:'db'+r.id,dbId:r.id,cloud:true,ai:!!r.ai_generated,user_id:r.user_id,author:r.author_id,title:r.title,genre:r.genre||'Other',desc:isStockBlurb(r.description)?r.description.replace(/StoryVerse/g,'Storyvs'):r.description||'',body:r.edited_body||r.body||'',editedBody:r.edited_body||r.body||'',originalBody:r.original_body??r.body??'',plan:r.story_plan||{},published:!!r.published,updatedAt:r.updated_at,cloudText:r.edited_body||r.body||''}));
+ return (rows||[]).map(r=>({id:'db'+r.id,dbId:r.id,cloud:true,ai:!!r.ai_generated,user_id:r.user_id,author:r.author_id,title:r.title,genre:r.genre||'Other',desc:isStockBlurb(r.description)?planText(r.story_plan?.blurb||r.story_plan?.description)||r.description.replace(/StoryVerse/g,'Storyvs'):r.description||'',body:r.edited_body||r.body||'',editedBody:r.edited_body||r.body||'',originalBody:r.original_body??r.body??'',plan:r.story_plan||{},published:!!r.published,updatedAt:r.updated_at,cloudText:r.edited_body||r.body||''}));
 }
 // Your own stories come whole. Other people's published ones come without the plan and the first draft, which are private.
 async function readStories(){
@@ -2288,9 +2339,9 @@ async function saveArt(){let file=$('artFile').files[0],title=$('artTitle').valu
  let reader=new FileReader();reader.onload=()=>{arts.unshift({title,type,data:reader.result});store('sv_arts',arts);$('artTitle').value='';$('artFile').value='';renderArts();showToast('Artwork added to this phone.')};reader.readAsDataURL(file)}
 function renderArts(){let all=[...cloudArts.map(a=>({title:a.title,type:(a.type||'Art')+' · by '+(a.author||'a creator'),src:/^https:\/\//i.test(a.image_url||'')?a.image_url:''})),...arts.map(a=>({title:a.title,type:a.type+' · on this phone',src:a.data}))].filter(a=>a.src);
  $('artGallery').innerHTML=all.length?'<h3>Gallery</h3><div class="grid">'+all.map(a=>`<div class="tile"><img src="${escapeHtml(a.src)}" alt="" loading="lazy" style="width:100%;height:130px;object-fit:cover"><div class="tile-body"><h3>${escapeHtml(a.title)}</h3><p>${escapeHtml(a.type)}</p></div></div>`).join('')+'</div>':'<div class="empty">The gallery is waiting for its first creation.</div>'}
-// Creator rewards are out of sight for now. Set this to true to bring back the Rewards tab on the Admin page.
+// The Rewards tab sits beside People on the Admin page, where Curt asked for it on 29 December 2026. False hides it.
 // This only hides them: rewards already recorded are kept, and the server still records new ones.
-const REWARDS_SHOWN=false;
+const REWARDS_SHOWN=true;
 document.querySelector('#adminTabs [data-at=rewards]').hidden=!REWARDS_SHOWN;
 async function loadCreatorEarnings(){
  if(!REWARDS_SHOWN)return;
@@ -2353,7 +2404,7 @@ async function saveProfile(){store('sv_name',$('displayName').value);store('sv_a
 let isAdmin=false,adminAt='overview',adminData=null;
 async function checkAdmin(){if(!sb||!me){isAdmin=false;$('adminBtn').style.display='none';if($('botApprovalsBox'))$('botApprovalsBox').style.display='none';return}
  try{const {data,error}=await sb.rpc('is_admin');isAdmin=!error&&data===true}catch(e){isAdmin=false}
- $('adminBtn').style.display=isAdmin?'block':'none';
+ $('adminBtn').style.display=isAdmin?'block':'none';renderLibBots();
  if($('botApprovalsBox')){$('botApprovalsBox').style.display=isAdmin?'block':'none';if(isAdmin)setTimeout(()=>window.loadBotApprovals?.(),0);else window.clearBotApprovals?.()}
  setTimeout(async()=>{if(isAdmin)await window.loadBotApprovals?.();showBotStatus();if(isAdmin){loadMembership();loadPacks()}},50)}
 let botRunning=false,botRunStopped=false;
@@ -2456,7 +2507,7 @@ function adminRender(){const rewards=adminAt==='rewards';$('adminRewards').hidde
   b.innerHTML=`<div class="admin-tiles">${tile(d.profiles.length,'People','people')}${tile(d.stories.length,'Stories','stories')}${tile(cr,'Credits people hold','people')}${tile(salesTotal(real),'Sales, real money','sales')}${tile(tests,'Test purchases','sales')}${tile(recoveryCopies().length,'Recovery copies','recovery')}</div>${aBtn('↻ Refresh','adminLoad()')}`;return}
  if(adminAt==='activity'){const rows=activityItems();b.innerHTML=rows.length?rows.slice(0,80).map(x=>aRow(x.what,x.who+' · '+new Date(x.at).toLocaleString(),x.btn)).join(''):'<div class="empty">Nothing has happened yet.</div>';return}
  if(adminAt==='people'){b.innerHTML=(d.profiles.length?d.profiles.map(p=>{const w=d.wallets.find(x=>x.user_id===p.id);const bal=w?w.balance:0,plus=plusKind(p.id);
-   return aRow(escapeHtml(p.name||'(no name)'),`${plus==='free'?'<b>Free Plus</b> · ':plus==='paid'?'<b>Paid Plus</b> · ':plus==='unknown'?'Plus could not load · ':''}${bal} credits · joined ${aDate(p.created_at)} · ${d.stories.filter(s=>s.user_id===p.id).length} stories`,aBtn('Give credits',`adminGiveCredits('${p.id}')`)+aBtn('Set credits',`adminCredits('${p.id}',${bal})`)+(plus==='free'?aBtn('Remove Plus',`adminPlus('${p.id}',false)`,1):plus==='none'?aBtn('Give Plus',`adminPlus('${p.id}',true)`):'')+aBtn('Credit history',`adminHistory('${p.id}')`))+`<div class="card" id="hist-${p.id}" hidden style="padding:4px 11px 8px"></div>`}).join(''):'<div class="empty">No profiles yet.</div>');return}
+   return '<div class="adm-person">'+aRow(escapeHtml(p.name||'(no name)'),`${plus==='free'?'<b>Free Plus</b> · ':plus==='paid'?'<b>Paid Plus</b> · ':plus==='unknown'?'Plus could not load · ':''}${bal} credits · joined ${aDate(p.created_at)} · ${d.stories.filter(s=>s.user_id===p.id).length} stories`,aBtn('Give credits',`adminGiveCredits('${p.id}')`)+aBtn('Set credits',`adminCredits('${p.id}',${bal})`)+(plus==='free'?aBtn('Remove Plus',`adminPlus('${p.id}',false)`,1):plus==='none'?aBtn('Give Plus',`adminPlus('${p.id}',true)`):'')+aBtn('Credit history',`adminHistory('${p.id}')`))+'</div>'+`<div class="card" id="hist-${p.id}" hidden style="padding:4px 11px 8px"></div>`}).join(''):'<div class="empty">No profiles yet.</div>');return}
  if(adminAt==='stories'){b.innerHTML=d.stories.length?d.stories.map(s=>aRow(escapeHtml(s.title||'Untitled'),`${s.ai_generated?'✦ AI · ':''}${escapeHtml(s.author||aName(s.user_id))} · ${escapeHtml(s.genre||'')} · ${s.published?'Published':'Draft'} · ${aDate(s.updated_at)}${d.views[s.id]?` · 👁 ${d.views[s.id].n} reads, last ${new Date(d.views[s.id].last).toLocaleString()}`:' · 👁 0 reads'}`,
    s.user_id===me.id?aBtn(s.published?'Unpublish':'Publish',`adminPublish(${s.id},${!s.published})`)+aBtn('Delete',`adminDelete('stories',${s.id})`,1):s.published?aBtn('Hide',`adminHide(${s.id})`):'')).join(''):'<div class="empty">No stories yet.</div>';return}
  if(adminAt==='sales'){const real=d.purchases.filter(x=>!isTestSale(x));b.innerHTML=`<p class="small">Real money: <b>${salesTotal(real)}</b> from ${real.length} purchase${real.length===1?'':'s'}. Test purchases are marked and not counted.</p>`+(d.purchases.length?d.purchases.map(x=>aRow(`${escapeHtml(x.pack||'Credit pack')} · ${x.credits} credits`,`${isTestSale(x)?'<b>TEST</b> · ':''}${escapeHtml(aName(x.user_id))} · $${((x.amount||0)/100).toFixed(2)} ${escapeHtml((x.currency||'').toUpperCase())} · ${aDate(x.created_at)}`)).join(''):'<div class="empty">No purchases yet.</div>')}}
@@ -2488,14 +2539,24 @@ function restoreRecovery(i){
  $('storyTitle').value=(c.title||'Untitled')+' (recovered)';setSelectValue('storyGenre',c.genre||'Fantasy');$('storyDesc').value=c.desc||'';$('storyBody').value=c.body||'';writeStoryPlan(c.plan||{});
  $('storyBody').dispatchEvent(new Event('input',{bubbles:true}));showToast('Restored as a new story.');
 }
+// Asks for a number on the app's own sheet. A phone can block the browser's pop-up question, and then nothing happened on a tap.
+function askCredits(title,note,yes,start,quick,after){
+ return new Promise(done=>{
+  const back=document.createElement('div');back.className='story-menu-backdrop';
+  back.innerHTML='<div class="story-menu" role="dialog" aria-modal="true" aria-labelledby="crT"><h3 id="crT">'+escapeHtml(title)+'</h3><p>'+escapeHtml(note)+'</p><div class="cr-quick">'+quick.map(n=>'<button type="button" data-n="'+n+'">'+n+'</button>').join('')+'</div><input class="field" id="crN" type="text" inputmode="numeric" autocomplete="off" aria-label="How many credits" value="'+start+'"><p id="crAfter" role="status"></p><div class="story-menu-grid"><button type="button" data-no>Cancel</button><button type="button" class="main" data-yes>'+escapeHtml(yes)+'</button></div></div>';
+  document.body.append(back);const box=back.querySelector('#crN'),end=v=>{back.remove();done(v)};
+  const value=()=>/^\d{1,7}$/.test(box.value.trim())?Number(box.value.trim()):null,show=()=>{const n=value();back.querySelector('#crAfter').textContent=n===null?'Type a whole number.':after(n);back.querySelector('[data-yes]').disabled=n===null};
+  box.addEventListener('input',show);box.addEventListener('keydown',e=>{if(e.key==='Enter'&&value()!==null)end(value())});show();
+  back.addEventListener('click',e=>{const d=e.target.dataset;if(e.target===back||d.no!==undefined)end(null);else if(d.n){box.value=d.n;show()}else if(d.yes!==undefined&&value()!==null)end(value())});
+ });
+}
 async function adminGiveCredits(uid){
- const v=prompt('How many credits to give '+aName(uid)+'? Use a minus sign to take credits away.','10');if(v===null)return;
- const n=Number(v.trim());if(!Number.isInteger(n)||!n){showToast('Enter a whole number, like 10 or -5.');return}
- await adjustCredits(uid,n,'Given from the admin panel');
+ const has=adminData?.wallets.find(x=>x.user_id===uid)?.balance||0;
+ const n=await askCredits('Give credits to '+aName(uid),'They have '+has+' now. To take credits away, use Set credits.','Give credits',10,[10,50,100],n=>'They will have '+(has+n)+'.');
+ if(n)await adjustCredits(uid,n,'Given from the admin panel');
 }
 async function adminCredits(uid,cur){
- const v=prompt('New credit balance for '+aName(uid)+':',cur);if(v===null)return;
- const n=Number(v.trim());if(!v.trim()||!Number.isInteger(n)||n<0){showToast('Enter a whole number, 0 or higher.');return}
+ const n=await askCredits('Set credits for '+aName(uid),'They have '+cur+' now.','Set credits',cur,[0,50,100],n=>'They will have '+n+'.');if(n===null)return;
  // Work from the balance right now, not the one on screen, in case they spent some since.
  const {data,error}=await sb.from('wallets').select('balance').eq('user_id',uid).maybeSingle();
  if(error){showToast('Could not read their balance. Nothing was changed.');return}
@@ -2504,12 +2565,14 @@ async function adminCredits(uid,cur){
 }
 let creditsBusy=false;
 async function adjustCredits(uid,amount,reason){
- if(creditsBusy)return;creditsBusy=true;
+ if(creditsBusy){showToast('Still working on the last change…');return}creditsBusy=true;showToast('Saving…');
  try{
-  const {data,error}=await sb.rpc('admin_adjust_credits',{p_user_id:uid,p_amount:amount,p_reason:reason});
+  const {data,error}=await Promise.race([sb.rpc('admin_adjust_credits',{p_user_id:uid,p_amount:amount,p_reason:reason}),new Promise(done=>setTimeout(()=>done({error:{message:'No answer came back. Tap Refresh on Overview and look at the balance before you try again.'}}),20000))]);
   if(error)throw error;
   const row=Array.isArray(data)?data[0]:data;if(!Number.isInteger(row?.new_balance))throw new Error('The database did not confirm the change.');
-  showToast(aName(uid)+' now has '+row.new_balance+' credits.');if(uid===me.id){walletAt=0;loadWallet(true)}await adminLoad();
+  showToast(aName(uid)+' now has '+row.new_balance+' credits.');if(uid===me.id){walletAt=0;loadWallet(true)}
+  // Show the new number where the person is, without jumping back to the top of the page.
+  const w=adminData?.wallets.find(x=>x.user_id===uid);if(w)w.balance=row.new_balance;else adminData?.wallets.push({user_id:uid,balance:row.new_balance});adminRender();
  }catch(e){console.warn('Credits:',e);showToast('Credits were not changed: '+(e?.message||'please try again.'))}
  finally{creditsBusy=false}
 }
@@ -2575,7 +2638,7 @@ function openStoryMenu(id){
  const s=findStory(id);if(!s)return;closeStoryMenu();storyMenuId=String(id);const mine=canEdit(s),kept=selectedLibraryIds().includes(String(id)),item=(act,label,cls)=>'<button type="button"'+(cls?' class="'+cls+'"':'')+' onclick="storyMenuAction(\''+act+'\')">'+label+'</button>';
  const back=document.createElement('div');back.id='storyMenuBackdrop';back.className='story-menu-backdrop';
  const words=String(s.editedBody||s.body||'').trim().split(/\s+/).filter(Boolean).length;
- back.innerHTML='<div class="story-menu" role="dialog" aria-modal="true" aria-label="Story options"><div class="story-menu-top"><img src="'+bookCover(s.genre,id)+'" alt=""><div><h3>'+escapeHtml(s.title||'Untitled story')+'</h3><p>'+words.toLocaleString()+' words</p></div></div><div class="story-menu-grid">'+(mine?item('edit','Write','main')+item('read','Read'):item('read','Read','main'))+(s.classic?item('classic','Write my version'):'')+item('speak','Read aloud',mine||s.classic?'':'wide')+(mine?item('sample','Text a sample','wide')+item('versions','Saved versions','wide')+(canMakeCover(s)?item('cover','New cover picture','wide'):'')+item('continue','AI continue writing · 1 credit','wide'):'')+(s.published&&!mine?item('keep',kept?'Remove from my Library':'Keep in my Library'):'')+(isAdmin&&mine&&s.dbId&&!s.published?item('bot','Have a bot write the next 3 chapters','wide'):'')+'<button type="button" class="wide" onclick="closeStoryMenu()">Cancel</button>'+(mine?item('delete','Delete story','danger last'):'')+'</div></div>';
+ back.innerHTML='<div class="story-menu" role="dialog" aria-modal="true" aria-label="Story options"><div class="story-menu-top"><img src="'+bookCover(s.genre,id)+'" alt=""><div><h3>'+escapeHtml(s.title||'Untitled story')+'</h3><p>'+words.toLocaleString()+' words</p></div></div><div class="story-menu-grid">'+(mine?item('edit','Write','main')+item('read','Read'):item('read','Read','main'))+(s.classic?item('classic','Write my version'):'')+item('speak','Read aloud',mine||s.classic?'':'wide')+(mine?item('sample','Text a sample','wide')+item('versions','Saved versions','wide')+(canMakeCover(s)?item('cover','New cover picture','wide'):'')+item('continue','AI continue writing · 1 credit','wide'):'')+(s.published&&!mine?item('keep',kept?'Remove from my Library':'Keep in my Library'):'')+(isAdmin&&mine&&s.dbId&&!s.published?item('bot','Have the bots write more','wide'):'')+'<button type="button" class="wide" onclick="closeStoryMenu()">Cancel</button>'+(mine?item('delete','Delete story','danger last'):'')+'</div></div>';
  back.addEventListener('click',e=>{if(e.target===back)closeStoryMenu()});document.body.appendChild(back);
 }
 // A yes or no question on the app's own sheet. Resolves true only when the yes button is tapped.
@@ -2597,7 +2660,7 @@ function sampleOf(s){
 function textSample(s){
  const sample=sampleOf(s);if(!sample){showToast('This story has no words yet.');return}
  const back=document.createElement('div');back.className='story-menu-backdrop';
- back.innerHTML='<div class="story-menu" role="dialog" aria-modal="true" aria-labelledby="smpT"><h3 id="smpT">Text a sample</h3><p>Change it if you like. Then pick who gets it in your messages app.</p><textarea class="field" id="smpBox" rows="9" aria-label="Sample to send"></textarea><div class="story-menu-grid"><button type="button" class="main wide" data-send>Open text messages</button><button type="button" data-copy>Copy it</button><button type="button" data-no>Cancel</button></div></div>';
+ back.innerHTML='<div class="story-menu" role="dialog" aria-modal="true" aria-labelledby="smpT"><h3 id="smpT">Text a sample</h3><p>Change it if you like. Then pick who gets it in your messages app. This only sends a text. It does not publish your story.</p><textarea class="field" id="smpBox" rows="9" aria-label="Sample to send"></textarea><div class="story-menu-grid"><button type="button" class="main wide" data-send>Open text messages</button><button type="button" data-copy>Copy it</button><button type="button" data-no>Cancel</button></div></div>';
  document.body.append(back);const box=back.querySelector('#smpBox');box.value=(s.title||'Untitled story')+'\n\n'+sample+'\n\nWritten on Storyvs';
  back.addEventListener('click',async e=>{
   if(e.target===back||e.target.dataset.no!==undefined){back.remove();return}
@@ -2859,7 +2922,7 @@ function addSimpleAutosaveStatus(){
 </script>
 
 <script src="./assets/screens.js?v=19"></script>
-<script src="./assets/writing-tools.js?v=24"></script>
+<script src="./assets/writing-tools.js?v=25"></script>
 <script src="./assets/chapters.js?v=7"></script>
 <script src="./assets/look.js?v=12"></script>
 <script src="./assets/recovery.js?v=4"></script>
