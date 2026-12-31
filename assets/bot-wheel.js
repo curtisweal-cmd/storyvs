@@ -131,12 +131,12 @@
   }
 
   /* How much to write. A new book also gets a genre and a reading age; a story already begun keeps its own. */
-  const SIZES = [1, 3, 5, 8], LENGTHS = [3000, 3500, 4000], AGES = ["Young Adult", "Adult", "Middle Grade"], LEADS = [["deepseek", "DeepSeek"], ["glm", "GLM"]];
+  const SIZES = [1, 3, 5, 8], LENGTHS = [3000, 3500, 4000], AGES = ["Young Adult", "Adult", "Middle Grade"], LEADS = [["glm", "Boss Bear"], ["deepseek", "The Owl"]];
   const plural = (n) => n + (n === 1 ? " chapter" : " chapters");
   // Curt set at least 3,000 words a chapter on 27 December 2026: the bots aim for 3,500 and stop at 4,000. A shorter length picked before that does not stay.
   function plan() {
     const saved = read("sv_wheel_plan_" + bot, {}) || {}, has = (list, v, d) => (list.includes(v) ? v : d);
-    return { chapters: has(SIZES, saved.chapters, 8), words: has(LENGTHS, saved.length, window.botRules?.words || 3500), genre: has(genres(), saved.genre, ""), audience: has(AGES, saved.audience, AGES[0]), lead: has(LEADS.map(([id]) => id), saved.lead, "deepseek") };
+    return { chapters: has(SIZES, saved.chapters, 8), words: has(LENGTHS, saved.length, window.botRules?.words || 3500), genre: has(genres(), saved.genre, ""), audience: has(AGES, saved.audience, AGES[0]), lead: has(LEADS.map(([id]) => id), saved.lead, "glm") };
   }
   const setPlan = (change) => write("sv_wheel_plan_" + bot, { ...(read("sv_wheel_plan_" + bot, {}) || {}), ...change });
   const genres = () => [...($("storyGenre")?.options || [])].map((o) => o.value).filter((g) => g && g !== "Other");
@@ -363,6 +363,12 @@
     if (had) [...host.querySelectorAll("button")].find((x) => x.dataset.pickBook === had.pickBook && x.dataset.pickEnd === had.pickEnd)?.focus({ preventScroll: true });
   }
   window.renderBotPick = renderPick;
+  /** Boss Bear was asked to write in a bot's book: the Bear leads, what was said is the direction, and the list of books opens. */
+  window.bearWritesBook = (said) => {
+    keepDirection(); setPlan({ lead: "glm" });
+    if (said) { write("sv_wheel_direction_" + bot, said); if ($("botWheelDirection")) $("botWheelDirection").value = said; }
+    render(); renderPick(); window.botPage?.tools("bpDrawer"); $("botPick")?.scrollIntoView({ block: "start" });
+  };
   async function writeBook() {
     const b = story(), toEnd = read("sv_bot_pick_end", true) !== false;
     if (!b || b.ended) return;

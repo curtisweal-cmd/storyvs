@@ -189,7 +189,7 @@
     const undo = button("↶ Undo last change", "secondary", () => { const last = me.undo.pop(); if (last !== undefined) put(last, true); }); undo.disabled = true;
     const undoRow = el("div", "ws-undo"); undoRow.append(undo); top.append(head, undoRow);
     const log = el("div", "chat-log"); log.hidden = true; log.setAttribute("role", "log");
-    const ask = el("div", "chat-ask"), box = el("textarea", "field"); box.rows = 2; box.maxLength = 1000; box.setAttribute("aria-label", "Talk to the assistant"); box.placeholder = "Ask about this chapter, or ask for a change";
+    const ask = el("div", "chat-ask"), box = el("textarea", "field"); box.rows = 2; box.maxLength = 1000; box.setAttribute("aria-label", "Talk to the Owl"); box.placeholder = "Ask about this chapter, or ask for a change";
     const go = button("Send", "", chatAbout); go.append(el("small", "", "1 credit")); ask.append(box, go);
     const chatBox = el("div", "assistant-chat"); chatBox.append(log, ask);
     const page = el("div", "assistant-page active");

@@ -238,29 +238,13 @@ function renderLore(){
  $('loreBody').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{loreAt=+b.dataset.e;renderLore()});
 }
 
-/* ---------- The Bear, for the owner only. The Owl is the assistant itself: the round button on the Writing and Bot pages. ---------- */
+/* ---------- The Owl is the assistant itself, the round button (writer-desk.js). Boss Bear is in bear.js. ---------- */
 const OWL=[["Show, don't tell","Swap one named feeling in this passage for something the reader can see."],["Cut the filler","Look for 'just', 'very' and 'really'. Most can go."],["End on a question","Stop the chapter one beat early, on the open question."]];
 /** The tips the old coach gave, inside the Owl's menu. They cost nothing. */
 function owlTips(){
  const page=document.querySelector('#writerFloatMenu .assistant-page');if(!page)return;let n=0;
  page.insertAdjacentHTML('beforeend','<button class="assistant-action" type="button"><span>A writing tip</span><small>Free. Tap again for another</small></button>');
- const b=page.lastElementChild;b.onclick=()=>{const t=OWL[n++%OWL.length];b.children[0].textContent=t[0];b.children[1].textContent=t[1]};
-}
-function bearHelp(){
- const key='sv_assistant_bear',on=localStorage.getItem(key)!=='0';
- const el=document.createElement('aside');el.className='hv-assist bear';el.id='botKeeper';
- el.innerHTML='<button type="button" class="hv-disc" aria-label="Boss Bear">🐻</button><label class="hv-tog"><input type="checkbox"'+(on?' checked':'')+'> <span>Bear</span></label><div class="hv-bubble" hidden></div>';
- const bubble=el.querySelector('.hv-bubble'),cb=el.querySelector('input');
- const sync=()=>{bubble.hidden=true;el.classList.toggle('off',!cb.checked);localStorage.setItem(key,cb.checked?'1':'0')};
- cb.onchange=sync;sync();
- el.querySelector('.hv-disc').onclick=()=>{if(!cb.checked)return;
-  bubble.innerHTML='<b>Boss Bear</b><br>The Owl picks where each story goes, and I have to agree before the bots write it. The Owl\'s notes are on each book.';
-  bubble.hidden=!bubble.hidden};
- document.body.appendChild(el);return el;
-}
-function placeAssistants(page){
- const bear=$('botKeeper');
- if(bear)bear.style.display=(page==='bots'&&admin())?'':'none';
+ page.lastElementChild.onclick=()=>{const t=OWL[n++%OWL.length];chatLine('theirs',t[0]+': '+t[1])};
 }
 
 /* ---------- Admin-only story templates ---------- */
@@ -317,7 +301,7 @@ function mount(){
  const places=document.querySelector('#sideMenu .set.places');
  if(places){const add=(ic,id,label,extra)=>places.insertAdjacentHTML('beforeend','<button type="button" data-ic="'+ic+'" '+(extra||'')+' onclick="go(\''+id+'\')">'+label+'</button>');
   add('open','school','Writing School');add('people','forge','Character Forge');add('people','party','The Party');add('open','campaign','Campaign board');add('open','lore','Lore Codex');add('shield','templates','Story templates','id="sideTemplates" hidden')}
- bearHelp();owlTips();
+ owlTips();
 }
 function wrapGo(){
  const orig=window.go;if(!orig||orig.hv)return;
@@ -327,7 +311,6 @@ function wrapGo(){
   if(page==='art')document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page==='art'));
   if(page==='forge')document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page==='write'));
   if(page==='party')document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page==='community'));
-  placeAssistants(page);
   if(page==='school')renderSchool();
   if(page==='forge')renderForge();
   if(page==='party'){renderParty();syncParty()}
@@ -340,7 +323,7 @@ function wrapGo(){
  wrapped.hv=true;window.go=wrapped;
 }
 function init(){
- mount();wrapGo();placeAssistants(document.querySelector('.page.active')?.id);
+ mount();wrapGo();
  // The wait lets index.html note who is logged in first.
  client()?.auth.onAuthStateChange(()=>setTimeout(()=>{partyAt=null;partyState='';if($('party').classList.contains('active'))renderParty();syncParty()},0));
  window.addEventListener('online',()=>syncParty());
