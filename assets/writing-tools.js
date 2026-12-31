@@ -49,7 +49,7 @@ async function askAI({ask,about,...body}){
   const e=new Error(j?.error||(status===402?'You are out of AI credits.':status===401?'Please log in to use AI writing.':'Could not reach the AI. Check your connection and try again.'));
   e.signIn=status===402||status===401;throw e;
  }
- note(data);const text=String(data?.text||'').trim();if(!text)throw new Error(data?.error||'The AI returned an empty answer.');
+ note(data);askAI.by=data?.provider||'';const text=String(data?.text||'').trim();if(!text)throw new Error(data?.error||'The AI returned an empty answer.');
  return text;
 }
 function aiFailed(e,kept='Your story is unchanged.'){showToast((e.message||'AI writing failed.')+' '+kept);if(e.signIn)openCredits()}
@@ -260,7 +260,7 @@ function findOnce(body,words){
 function chatChange(c){
  const card=chatLine('change',''),open=storyOpens,id=editingId,part=(name,text)=>{const b=document.createElement('b'),p=document.createElement('p');b.textContent=name;p.textContent=text;card.append(b,p)};
  if(c.add)part('New text for the end of your story',c.add);else{part('Now',c.was);part('Change it to',c.now||'(taken out)')}
- if(!c.add&&!findOnce($('storyBody').value,c.was)){part('','The assistant’s copy of these words does not match one place in your story, so change it by hand or ask again.');card.lastElementChild.previousElementSibling.remove();return}
+ if(!c.add&&!findOnce($('storyBody').value,c.was)){part('','The Owl’s copy of these words does not match one place in your story, so change it by hand or ask again.');card.lastElementChild.previousElementSibling.remove();return}
  const btn=document.createElement('button');btn.type='button';btn.className='btn';btn.textContent=c.add?'Add to my story':'Use this change';card.append(btn);
  btn.onclick=()=>{
   const ta=$('storyBody');
@@ -278,11 +278,11 @@ async function chatSend(){
  const box=$('chatText'),said=box.value.trim();if(!said){showToast('Type your question or what you want changed.');box.focus();return}
  if(!aiReady())return;if(!toWritingPage())return;
  chatFresh();const open=storyOpens,before=chat.slice(-6).map(m=>(m.me?'AUTHOR: ':'YOU: ')+m.text.slice(0,700)).join('\n\n');
- const mine=chatLine('mine',said);box.value='';box.blur();const wait=chatLine('theirs','Thinking…');aiBusy('The assistant is thinking…');
+ const mine=chatLine('mine',said);box.value='';box.blur();const wait=chatLine('theirs','Thinking…');aiBusy('The Owl is thinking…');
  try{
   const text=await askAI({mode:'assist',action:'reply to the author',section:'Your chat reply',words:700,content:before?'The talk so far:\n\n'+before:'(The talk starts now.)',ask:CHAT_RULES+'\n\nTHE AUTHOR SAYS:\n'+said});
   const r=chatParts(text);if(!r.say&&!r.changes.length)r.say=r.cut?'':'I have nothing to add to that.';
-  if(open!==storyOpens){wait.remove();showResult('The assistant’s answer',[['You opened another story. This was about the last one.',r.say||text]]);return}
+  if(open!==storyOpens){wait.remove();showResult('The Owl’s answer',[['You opened another story. This was about the last one.',r.say||text]]);return}
   chat.push({me:true,text:said},{text});
   aiBusy('');if(r.say)wait.textContent=r.say;else wait.remove();
   r.changes.slice(0,3).forEach(chatChange);

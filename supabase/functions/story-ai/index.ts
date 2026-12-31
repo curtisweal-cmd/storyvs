@@ -134,14 +134,16 @@ Deno.serve(async (req) => {
   if (await isOwner(user.id)) {
     try {
       const whole = buildAssistantPrompt(b, Infinity, LONG_MANUSCRIPT_LIMIT);
+      // Boss Bear is GLM and the Owl is DeepSeek (_shared/owl.ts). The owner can ask either one.
+      const lead = b.writer === "bear" ? "glm" : "deepseek";
       const result = await generate({
-        system: systemPrompt, prompt: whole.ok ? whole.prompt : prompt, maxTokens, temperature: 0.7, paid: "first", paidLead: "deepseek",
-        avoid: ["glm", ...WRITERS.map((writer) => writer.id)], budgetMs: 60000, attemptMs: 55000,
+        system: systemPrompt, prompt: whole.ok ? whole.prompt : prompt, maxTokens, temperature: 0.7, paid: "first", paidLead: lead,
+        avoid: [lead === "glm" ? "deepseek" : "glm", ...WRITERS.map((writer) => writer.id)], budgetMs: 60000, attemptMs: 55000,
       }, "story-ai", 1);
       console.log("story-ai ok via", result.bot);
       return json({ text: result.text, credits: memberUse ? null : bal, plusMember: memberUse, plusRemaining: memberUse ? bal : null, provider: result.bot });
     } catch (e) {
-      console.warn("story-ai: DeepSeek did not answer:", (e as Error).message);
+      console.warn("story-ai: the paid AI did not answer:", (e as Error).message);
     }
   }
   // The free AI is often only busy for a few seconds. Go back to it twice, when it said to, before giving up.

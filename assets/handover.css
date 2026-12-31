@@ -12,12 +12,6 @@
 .hv-stat{text-align:center;border:1px solid var(--line-gold,#a8873f);border-radius:10px;padding:6px 2px}
 .hv-stat b{display:block;font-size:20px;color:#f1c66d}.hv-stat span{font-size:10px;color:var(--muted,#b9b1ca)}
 .hv-task{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line,#39334b)}
-.hv-assist{position:fixed;right:12px;bottom:96px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
-.hv-disc{width:54px;height:54px;border-radius:50%;border:2px solid #f1c66d;background:#171326;font-size:28px;box-shadow:0 0 12px #f1c66d55;padding:0}
-.hv-tog{font-size:11px;color:#f1c66d;display:flex;gap:4px;align-items:center}
-.hv-assist.off .hv-disc{opacity:.35;filter:grayscale(1)}
-.hv-bubble{max-width:230px;background:#efe0bd;color:#241a10;border:1px solid #a8873f;border-radius:12px;padding:10px;font-size:13px}
-.hv-bubble[hidden]{display:none}
 
 /* Design tokens from the handover. */
 :root{--ink:#0d0c14;--night:#171326;--rule:#514366;--gold-dim:#a8873f;--gold-glow:#ffdd9a;--cream:#f3ead8;--parchment:#efe0bd;--parchment-2:#e3d0a5;--teal:#1d4a47;--purple:#6b4fa8}
@@ -44,6 +38,3 @@ body:has(#forge.active) .writer-float{position:absolute!important;top:calc(70px 
 /* The owner's lore: one card a piece, closed until it is tapped. */
 .lr summary{display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:44px;cursor:pointer}.lr summary small{color:var(--muted,#b9b1ca)}
 .lr label{display:block;margin-top:10px;font-size:13px}.lr textarea{resize:vertical}.lr-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.lr-b .btn{width:auto;flex:1 1 130px}
-/* Boss Bear sits above the Owl's round button, clear of the row of tools. */
-.hv-assist.bear{flex-direction:column-reverse;right:calc(var(--edge,0px) + 16px);bottom:calc(var(--nav-h,64px) + 222px + env(safe-area-inset-bottom))}
-.hv-assist.bear .hv-tog{background:#171326;border-radius:99px;padding:2px 8px}
