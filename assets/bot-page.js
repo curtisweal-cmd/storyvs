@@ -50,9 +50,10 @@ window.botPage = (() => {
     if (editing) return editing.note || "You are editing this chapter.";
     if (!n?.chapter) return "";
     if (gone(n.book)) return can("approve", n);
+    if (window.botOwl && !n.book.saved && !n.chapter.draft && !n.book.running && n.book.unfinished === undefined) return n.book.owl ? "The Owl says: " + n.book.owl : "The Owl is checking this chapter.";
     if (n.chapter.draft) return n.book.running ? "The bot is writing this chapter now." : "Draft. The bot has not finished this chapter.";
     if (n.chapter.turned_down) return "You turned this chapter down. Its words are kept.";
-    if (n.book.saved) return n.view.running ? "The bots are writing the next chapters." : n.view.ended ? "The bots finished this book. It is your turn." : "You approved this one. The bots write the next chapters at their next turn.";
+    if (n.book.saved) return n.view.running ? "The bots are writing the next chapters." : n.view.ended ? "The bots finished this book. It is your turn." : (window.botOwl ? "This one is in your book." : "You approved this one.") + " The bots write the next chapters at their next turn.";
     return can("approve", n) === true ? "Finished. Waiting for your yes or no." : n.book.state;
   }
   function render() {
@@ -315,7 +316,7 @@ window.botPage = (() => {
     if (!books.length && !finish().length) { if (failed || loaded) { showToast("Looking for chapters…"); refresh(); } return; }
     sheet("Your bot books", "Tap one to open it.", [...books.map((b) => {
       const size = b.saved && !b.view ? b.total : chaptersOf(b).length;
-      return [String(b.title || "Untitled novel"), botOf(b) + " · " + size + (size === 1 ? " chapter" : " chapters") + " · " + (gone(b) ? "deleted story, only to read" : b.running ? "being written" : ready(b) ? "waiting for you" : b.saved ? (b.ended ? "finished, your turn" : "not finished") : b.draft ? "not finished" : "turned down"),
+      return [String(b.title || "Untitled novel"), botOf(b) + " · " + size + (size === 1 ? " chapter" : " chapters") + " · " + (gone(b) ? "deleted story, only to read" : b.running ? "being written" : ready(b) ? (window.botOwl && !b.unfinished ? "the Owl is checking" : "waiting for you") : b.saved ? (b.ended ? "finished, your turn" : "not finished") : b.draft ? "not finished" : "turned down"),
         () => { stopReading(); open(b.id); page.scrollTop = 0; const top = $("bpPage"); page.scrollTop = top.offsetTop - page.offsetTop; openWaiting(b.id); }];
     }), ...finish()]);
   }

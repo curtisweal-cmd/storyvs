@@ -63,3 +63,5 @@ body:has(#settings.active) #settings .set button{border-color:#ffc43d;background
 .ws-status #bpStatus[data-state=busy]{color:#f3d9a0}.ws-status #bpStatus[data-state=warn]{color:#ffb27a;font-weight:600}
 .ws-status #bpStatus[data-state=busy]::before,.ws-status #bpStatus[data-state=warn]::before{background:none;border:2px solid currentColor;border-radius:50%;width:22px;font:700 14px/18px sans-serif;text-align:center}
 .ws-status #bpStatus[data-state=busy]::before{content:"…"}.ws-status #bpStatus[data-state=warn]::before{content:"!"}
+/* With the Owl approving there is no Approve button, so the row has four. */
+#bpApprove[hidden]{display:none!important}html body #bots.owl-on .ai-row{grid-template-columns:repeat(4,minmax(0,1fr))!important}

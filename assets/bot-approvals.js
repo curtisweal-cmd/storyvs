@@ -245,7 +245,8 @@ function renderBotApprovalCard(batch) {
       details.open = false;
       showToast("Left in your approval queue.");
     });
-    actions.append(approve, reject, later);
+    if (window.botOwl) { meaning.textContent = "The Owl checks these and adds the good ones to the story in your Library. Nothing is published. Reject keeps them out."; actions.append(reject, later); }
+    else actions.append(approve, reject, later);
     article.append(actions);
   } else {
     const rejected = document.createElement("p");
@@ -297,14 +298,15 @@ function botReadBooks(held, reading, decided) {
       chapters: inOrder([...left.map((c) => (rejected ? { ...c, turned_down: true } : c)), ...turnedDown(state.decided)]),
       draft: state.unfinished_draft?.body ? state.unfinished_draft : null,
       notes: (Array.isArray(state.review_summary?.needs_attention) ? state.review_summary.needs_attention : []).map(String),
-      state: rejected ? "You turned this down. It is not in your story, and the words are kept." : left.length === 1 ? "One chapter is waiting for you." : left.length + " chapters are waiting for you.",
+      state: rejected ? "You turned this down. It is not in your story, and the words are kept." : window.botOwl ? "The Owl is checking this." : left.length === 1 ? "One chapter is waiting for you." : left.length + " chapters are waiting for you.",
+      owl: String(state.owl?.note || ""),
     };
   });
   const rest = (reading || []).map((batch) => ({
     id: batch.batch_id, bot: batch.bot_id, at: batch.started_at, title: batch.title, chapters: batch.chapters, draft: batch.draft, story_id: batch.story_id || null,
     running: batch.status === "running", unfinished: batch.status !== "skipped",
     state: batch.status === "running" ? "The bot is still working on this, so the words may change."
-      : batch.status === "skipped" ? "Set aside. It is not in your story." : "The bot stopped before the end. You can still approve the finished chapters.",
+      : batch.status === "skipped" ? "Set aside. It is not in your story." : window.botOwl ? "The bot stopped before the end of this batch." : "The bot stopped before the end. You can still approve the finished chapters.",
   }));
   const done = (decided || []).map((batch) => ({
     id: batch.batch_id, bot: batch.bot_id, at: batch.started_at, title: String(batch.title || "Untitled novel"), chapters: turnedDown(batch.decided), draft: null, story_id: Number(batch.story_id) || null,
@@ -319,8 +321,8 @@ function renderBotReading(held, reading, decided) {
   if (!box) return;
   const books = botBooksShown = botReadBooks(held, reading, decided);
   box.hidden = false;
-  status.textContent = !Array.isArray(reading) ? "Unfinished chapters could not load. They are safe. Tap Refresh under Approve and edit to try again."
-    : books.length ? BOT_READ_HINT : "The bots have not written anything to read yet.";
+  status.textContent = !Array.isArray(reading) ? "Unfinished chapters could not load. They are safe. Tap Refresh under Read and edit to try again."
+    : books.length ? window.botOwl ? "Tap a book, then tap a chapter to read it. The Owl checks and approves the chapters." : BOT_READ_HINT : "The bots have not written anything to read yet.";
   // Coming back to the app loads this again. An unchanged list is left alone, so the page does not jump while you read.
   const now = JSON.stringify(books);
   if (now === botReadShown) return;
@@ -400,9 +402,12 @@ async function loadBotLists() {
   if (!me || !isAdmin) { clearBotApprovals(); return; } // Logged out while it loaded.
   // Each chapter has its own buttons now. The older box is only shown when the server can't take those yet, or the list didn't load.
   box.hidden = !heldError && held?.decide === true;
+  // The server says so once the Owl approves the chapters. The page then takes its Approve buttons away by itself.
+  if (!heldError) window.botOwl = held?.owl === true;
+  $("bpApprove").hidden = window.botOwl === true; $("bots").classList.toggle("owl-on", window.botOwl === true);
   window.botDecideReady = !heldError && held?.decide === true;
   if (!error) renderBotReading(data, heldError ? null : held?.reading, held?.decided);
-  else if ($("botReadBox")) { $("botReadBox").hidden = false; $("botReadStatus").textContent = "The chapters could not load. They are safe. Tap Refresh under Approve and edit to try again."; }
+  else if ($("botReadBox")) { $("botReadBox").hidden = false; $("botReadStatus").textContent = "The chapters could not load. They are safe. Tap Refresh under Read and edit to try again."; }
   if (error) {
     status.textContent = error.code === "42501"
       ? "Your account does not have permission to read the bot batches yet. Finished chapters are safe and will show here once it does."
@@ -413,8 +418,8 @@ async function loadBotLists() {
   const when = (row) => Date.parse(row.started_at || row.scheduled_for || row.created_at || "") || 0;
   const rows = (data || []).sort((a, b) => when(b) - when(a)).slice(0, 30);
   const waiting = rows.filter((row) => row.status === "reviewed" && row.review_state === "awaiting_approval").length;
-  count.textContent = waiting ? "(" + waiting + ")" : "";
-  status.textContent = waiting ? waiting + " batch" + (waiting === 1 ? "" : "es") + " waiting for your decision." : "Nothing to approve yet. The Approve and Reject buttons show up here when a bot has finished all its chapters. To read what is written so far, look under Read what the bots wrote.";
+  count.textContent = waiting && !window.botOwl ? "(" + waiting + ")" : "";
+  status.textContent = window.botOwl ? "The Owl checks and approves the chapters." : waiting ? waiting + " batch" + (waiting === 1 ? "" : "es") + " waiting for your decision." : "Nothing to approve yet. The Approve and Reject buttons show up here when a bot has finished all its chapters. To read what is written so far, look under Read what the bots wrote.";
   list.replaceChildren(...rows.map(renderBotApprovalCard));
 }
 
