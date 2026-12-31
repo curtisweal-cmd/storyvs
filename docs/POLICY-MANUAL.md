@@ -78,7 +78,7 @@ The live engine is built and parked. It wakes on its own the first time anything
 
 ## Policy 6 — Bot budget and credits
 
-**The rule.** Monthly ceiling $30.00 (BOT_MONTHLY_BUDGET_CENTS = 3000), daily limit $2.50. Failed or blocked operations cost zero credits. Batches spend the server's AI keys, never a writer's credits.
+**The rule.** Monthly ceiling $30.00 (BOT_MONTHLY_BUDGET_CENTS = 3000), daily limit 80 cents, so the money lasts all month (lowered from $2.50 on 30 December 2026). Failed or blocked operations cost zero credits. Batches spend the server's AI keys, never a writer's credits.
 
 **Live defect.** The PRICING table multiplies tokens by 0.0003, which computes correctly only because the constant is dollars-per-thousand rather than the cents it is labelled as. It works; it is mislabelled by 100x.
 

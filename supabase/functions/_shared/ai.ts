@@ -180,7 +180,9 @@ export const MONTHLY_BUDGET_CENTS = Math.max(
   Number(env("BOT_MONTHLY_BUDGET_CENTS") || 3000) - (cloudflareOn() ? CLOUDFLARE_PLAN_CENTS : 0),
 );
 /** Most paid AI in one UTC day, so bots that start by themselves cannot use up the month at once. */
-const DAILY_BUDGET_CENTS = Number(env("BOT_DAILY_BUDGET_CENTS") || 250); // The owner set $2.50 on 26 December 2026.
+// "Slow", 30 December 2026: $30 a month less Cloudflare's $5 is $25, and 31 days of 80 cents is $24.80. The setting can only lower it.
+const DAILY_MOST_CENTS = 80;
+const DAILY_BUDGET_CENTS = Math.min(DAILY_MOST_CENTS, Number(env("BOT_DAILY_BUDGET_CENTS") || DAILY_MOST_CENTS));
 /**
  * Days the owner gave a higher limit for a test, by UTC date. It counts everything spent that day, and the month's limit
  * still holds. Only the owner's test and the Writing page's assistant may use the extra; the timed bots stop where they always do.

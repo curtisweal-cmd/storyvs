@@ -412,7 +412,7 @@
   const SHOW_TEAM = false;
   let crew = null, tried = {}, busyBot = "";
   const cap = () => Math.round((crew?.cap_cents ?? 3000) / 100);
-  const dayCap = () => (Number(crew?.day_cap_cents || 250) / 100).toFixed(2);
+  const dayCap = () => (Number(crew?.day_cap_cents || 80) / 100).toFixed(2);
   const KEYS = { cloudflare: "Needs the two Cloudflare keys", groq: "Needs the Groq key" };
   const KINDS = { plan: "Plan", chapter: "Chapter", continuity: "Fit between chapters", "creative-director": "Final read" };
   async function loadTeam() {
