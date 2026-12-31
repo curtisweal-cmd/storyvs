@@ -120,7 +120,7 @@ The live engine is built and parked. It wakes on its own the first time anything
 
 **Standing instruction.** Read the StoryVerse handover first. Check the live app and code before changing anything. Then tell Curtis the next step.
 
-**Contact.** curtisweal@gmail.com and cweal666@hotmail.com. Do not post GitHub messages addressed to Curtis.
+**Contact.** Reach Curtis by private chat or email. His personal addresses stay out of this public file. Do not post GitHub messages addressed to Curtis.
 
 ---
 
