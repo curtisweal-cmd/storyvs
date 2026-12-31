@@ -1,4 +1,4 @@
-/* D&D Mode: parchment pages in the Night look (night.css). */
+/* Emberquest: parchment pages in the Night look (night.css). */
 .night .dg-h{margin:14px 0 8px;text-align:center;font:700 20px/1.25 'SV Merriweather',Merriweather,Gelasio,Georgia,serif;color:#3a2814}
 #dungeon .nt-in>.dg-h:first-child{margin-top:4px}
 #dungeon h2:focus,#dungeon .dg-scene:focus{outline:0}
