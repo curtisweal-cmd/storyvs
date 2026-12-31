@@ -1209,7 +1209,11 @@ Do not change the established title, genre, premise, characters, point of view, 
       }, { writers: [String(workingState.plan_writer || "")] });
       const score = Number(review.score || 0);
       const planBlocking = Array.isArray(review.blocking) ? review.blocking : [];
-      if (String(review.verdict || "") === "approve" && score >= 70 && planBlocking.length === 0) {
+      const attempts = Number(workingState.continuation_attempt || 0);
+      // The checker nearly always asks for one more change, often to a chapter that is already in the book. After the last
+      // try a plan with a passing score and nothing blocking is good enough: the Owl still reads every chapter.
+      const goodEnough = String(review.verdict || "") === "approve" || (OWL_APPROVES && attempts >= 2);
+      if (goodEnough && score >= 70 && planBlocking.length === 0) {
         return await saveCheckpoint({
           ...workingState,
           stage: "write",
@@ -1221,7 +1225,6 @@ Do not change the established title, genre, premise, characters, point of view, 
           continuation_review: review,
         }, { stage: "write", continuation_plan_approved: true, score });
       }
-      const attempts = Number(workingState.continuation_attempt || 0);
       if (attempts >= 2) {
         throw new Error(`Continuation plan review rejected the next batch after 3 reviews (score ${score}).`);
       }
@@ -1853,6 +1856,12 @@ ${EDIT_FORMAT}`;
     }
     if (batchId) await parkBatch(batchId, isAiBusy(message) ? "The AI stayed busy for a long time, so the bot stopped to wait for you. Everything finished so far is saved." : message, message);
     console.error("story-bot failed:", message);
+    // That book waits, but its bot does not: the timer gives it another book that is already begun.
+    if (OWL_APPROVES && batchId && /^Continuation plan review rejected/.test(message)) {
+      const { data: stopped } = await admin.from("bot_batches").select("bot_id").eq("batch_id", batchId).maybeSingle();
+      const idle = (Object.keys(DB_BOT) as BotId[]).find((id) => DB_BOT[id] === stopped?.bot_id);
+      if (idle) await ringBot(idle);
+    }
     return json({ error: message, batch_id: batchId }, 500);
   }
 }
