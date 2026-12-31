@@ -1,4 +1,4 @@
-// Whole D&D Mode games: the real server code and the real database functions, with a stand-in AI.
+// Whole Emberquest games: the real server code and the real database functions, with a stand-in AI.
 //   sh scripts/dungeon-test/run.sh
 import pg from "pg";
 import { DB, pool } from "./supabase-stand-in.mjs";
@@ -49,7 +49,7 @@ ok("it answers with the game and its opening", r.http === 200 && g.title === "Be
 ok("what the scene changes is in the game, and nothing extra from the app", g.state.place === "The Salt Cellar" && g.state.items[0] === "a key" && !("cheat" in g.state) && r.events.includes("gained") && r.grade === null);
 ok("one credit", r.credits === 9 && r.plusMember === false && r.plusRemaining === null && await coins(ANN) === 9);
 let saved = await row(g.id); ok("it is saved as answered, and nobody holds it", same(saved.state, g.state) && same(saved.scene, g.scene) && saved.turn === 1 && saved.busy_until === null && (await turns(g.id)).length === 1);
-ok("the Dungeon Master was asked for an opening", /Open the story/.test(calls[0].prompt) && calls[0].system === E.SYSTEM);
+ok("the Game Master was asked for an opening", /Open the story/.test(calls[0].prompt) && calls[0].system === E.SYSTEM);
 ok("without a title the hero gives it one", (await begin(BEN)).title === "Anvil’s tale");
 
 title("2 a turn");
@@ -122,7 +122,7 @@ const log = Array.from({ length: 9 }, (_, i) => ({ did: i ? "Step " + i : "", te
 r = await call(ANN, { action: "start", title: "The Drowned Lantern", state: mine, scene: { text: last, choices: [] }, past: [...log, { did: "Walk out", text: last }] }); g = r.game; let list = await turns(g.id);
 ok("the hero comes along as they are", r.http === 200 && g.state.items[0] === "a wet map" && g.state.marks === 1 && /Oda lied/.test(calls[0].prompt));
 ok("the last six scenes are its history, the current one once", list.length === 7 && g.turn === 7 && list[0].text.startsWith("Tale scene 4") && list[5].text === last && list[5].did === "Walk out" && /stair/.test(list[6].text));
-ok("the Dungeon Master goes on instead of opening", !/Open the story/.test(calls[0].prompt) && calls[0].prompt.includes(last) && !/scene \d, with <\/player>/.test(calls[0].prompt));
+ok("the Game Master goes on instead of opening", !/Open the story/.test(calls[0].prompt) && calls[0].prompt.includes(last) && !/scene \d, with <\/player>/.test(calls[0].prompt));
 calls.length = 0; r = await call(ANN, { action: "act", game: g.id, turn: 7, choice: 0 }); ok("and remembers it a turn later", r.game.turn === 8 && calls[0].prompt.includes(last));
 r = await call(ANN, { action: "start", state: mine, scene: { text: last }, past: log.slice(0, 2) }); ok("a current scene that is not in the past is added", (await turns(r.game.id)).map((t: any) => t.text)[2] === last && r.game.turn === 4);
 r = await call(ANN, { action: "start", state: { ...mine, over: "lost" }, scene: { text: last } }); ok("a tale that ended cannot go on", r.http === 400);
@@ -134,7 +134,7 @@ r = await call(ANN, { action: "act", game: g.id, turn: 2, say: "I go on" }); ok(
 title("10 which AI, and whose money");
 await fresh(); await begin(); AI = (c) => /gpt-oss/.test(c.model) ? { status: 429, msg: "daily limit" } : scene(); r = await call(ANN, { action: "start", state: hero }); await call(ANN, { action: "act", game: r.game.id, turn: 1, choice: 0 }); AI = () => ({ status: 503 }); await call(ANN, { action: "start", state: hero });
 ok("a player's words go to Groq only, also when it is down", calls.length > 3 && calls.every((c) => c.url.startsWith("https://api.groq.com/"))); ok("and cost the owner nothing", (await sql("select coalesce(sum(cents),0)::float s from ai_spend"))[0].s === 0);
-await fresh(); r = await call(OWNER, { action: "start", state: hero }); let paid = await sql("select * from ai_spend where cents>0"); ok("the owner gets DeepSeek, counted under the Dungeon Master's own name", r.http === 200 && calls.length === 1 && /deepseek/.test(calls[0].model) && paid.length === 1 && paid[0].function_name === "dungeon-master" && (await sql("select count(*)::int n from ai_reservations"))[0].n === 0);
+await fresh(); r = await call(OWNER, { action: "start", state: hero }); let paid = await sql("select * from ai_spend where cents>0"); ok("the owner gets DeepSeek, counted under the Game Master's own name", r.http === 200 && calls.length === 1 && /deepseek/.test(calls[0].model) && paid.length === 1 && paid[0].function_name === "dungeon-master" && (await sql("select count(*)::int n from ai_reservations"))[0].n === 0);
 AI = (c) => /deepseek/.test(c.model) ? { status: 400, msg: "gone" } : scene(); calls.length = 0; r = await call(OWNER, { action: "act", game: r.game.id, turn: 1, choice: 0 }); ok("when it is down, Groq answers, not GLM or a Cloudflare bot", r.http === 200 && calls.length === 2 && calls[1].url.startsWith("https://api.groq.com/"));
 AI = () => scene(); calls.length = 0; await sql("insert into ai_spend(provider,model,function_name,cents) values ('cloudflare','x','story-bot',245)"); r = await call(OWNER, { action: "act", game: r.game.id, turn: 2, choice: 0 }); ok("the day's last 10 cents are left for the writing page", r.http === 200 && calls.length === 1 && calls[0].url.startsWith("https://api.groq.com/"));
 
