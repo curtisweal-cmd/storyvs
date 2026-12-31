@@ -40,3 +40,9 @@ html body .nav button svg{margin-top:0!important}
 .hv-parch h3{color:#241a10!important;text-shadow:none!important}
 /* On the Character Forge the Assistant button sits at the top, so it never covers Forge my character. It scrolls with the page. */
 body:has(#forge.active) .writer-float{position:absolute!important;top:calc(70px + env(safe-area-inset-top))!important;bottom:auto!important;z-index:5!important}
+
+/* The owner's lore: one card a piece, closed until it is tapped. */
+.lr summary{display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:44px;cursor:pointer}.lr summary small{color:var(--muted,#b9b1ca)}
+.lr label{display:block;margin-top:10px;font-size:13px}.lr textarea{resize:vertical}.lr-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.lr-b .btn{width:auto;flex:1 1 130px}
+/* Boss Bear sits above the Owl's round button, clear of the row of tools. */
+.hv-assist.bear{flex-direction:column-reverse;right:calc(var(--edge,0px) + 16px);bottom:calc(var(--nav-h,64px) + 222px + env(safe-area-inset-bottom))}

@@ -16,7 +16,7 @@ html body.ws-kb .writer-float-menu{max-height:calc(var(--seen,100dvh)/var(--big,
 
 /* Put away, it stays on the page as a round button. The same on Writing and Bot Writing. */
 .as-bubble{position:fixed;z-index:10020;right:calc(var(--edge) + 16px);bottom:calc(var(--nav-h,64px) + 158px + env(safe-area-inset-bottom));display:none;place-items:center;width:54px;height:54px;padding:0;border:2px solid #ffd060;border-radius:50%;background:linear-gradient(180deg,#7a2df0,#4f0db7);color:#fff;box-shadow:0 6px 18px #000a;zoom:var(--big,1)}
-.as-bubble svg{width:28px;height:28px;fill:currentColor}
+.as-bubble{font-size:30px;line-height:1}.owl-ic{font-size:20px;line-height:1.1}
 body:has(:is(#write,#bots).active):not(.ws-kb,.ws-ask,.find-on) .as-bubble{display:grid}
 body:has(.writer-float-menu:not([style*="none"])) .as-bubble,body:has(.story-menu-backdrop,.ws-drawer.on:not([role=complementary]),.side.on) .as-bubble{display:none!important}
 body.ws-focus .as-bubble{bottom:calc(74px + env(safe-area-inset-bottom))}

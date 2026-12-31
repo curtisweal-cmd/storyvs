@@ -178,7 +178,7 @@ export async function owlStep(db: Db, owner: string, id: string, ask: AskOwl): P
       if (missing.length) throw new Error("The Owl left out chapter " + missing.map((c) => c.number).join(", ") + ".");
       const direction = text(said.direction, 1400);
       if (!direction && state.ends_book !== true) throw new Error("The Owl did not say where the story goes.");
-      await save({ marks, direction, reason: text(said.reason, 400), summary: text(said.summary, 1500), bear: [], agreed: false, note: "The Owl has read these chapters and is checking the next step with the Bear." });
+      await save({ marks, direction, reason: text(said.reason, 400), summary: text(said.summary, 1500), bear: [], agreed: false, note: "The Owl has read these chapters and is checking the next step with Boss Bear." });
       return { next: "again" };
     }
     const owl = { ...kept } as unknown as Owl, { good, bad, first } = sortOut(state, owl);
@@ -212,7 +212,8 @@ export async function owlStep(db: Db, owner: string, id: string, ask: AskOwl): P
     const stuck = bad.length > 0 && (tries > OWL_TRIES || (!good.length && !state.story_id));
     const note = [good.length ? `The Owl approved ${say(numbers(good))}.` : "",
       bad.length ? `The Owl turned down ${say(numbers(bad))}. Chapter ${first?.number}: ${first?.why || "it is not good enough yet."} ${stuck ? "The bots leave this book to you now." : "The bots write that part again."}` : "",
-      good.length && !bad.length && owl.direction ? `The Bear agreed on where the story goes next: ${owl.direction}` : ""].filter(Boolean).join(" ");
+      good.length && !bad.length && state.ends_book === true ? "This book is finished."
+        : good.length && !bad.length && owl.direction ? `Boss Bear agreed on where the story goes next: ${owl.direction}` : ""].filter(Boolean).join(" ");
     const final: Owl = { ...owl, approved: numbers(good), refused: numbers(bad), tries, note, at: new Date().toISOString() };
     await save(final);
     await free();
