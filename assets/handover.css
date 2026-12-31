@@ -46,3 +46,4 @@ body:has(#forge.active) .writer-float{position:absolute!important;top:calc(70px 
 .lr label{display:block;margin-top:10px;font-size:13px}.lr textarea{resize:vertical}.lr-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.lr-b .btn{width:auto;flex:1 1 130px}
 /* Boss Bear sits above the Owl's round button, clear of the row of tools. */
 .hv-assist.bear{flex-direction:column-reverse;right:calc(var(--edge,0px) + 16px);bottom:calc(var(--nav-h,64px) + 222px + env(safe-area-inset-bottom))}
+.hv-assist.bear .hv-tog{background:#171326;border-radius:99px;padding:2px 8px}
