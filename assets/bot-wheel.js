@@ -207,14 +207,14 @@
       <p class="small bw-note">What you write here steers the chapters and comes first. If it is empty, the bots follow your story and the wheel.</p>
       ${wheel}
       ${asking && !running && server === "ready" ? `<div class="bw-summary" id="bwReady"><h4>Ready to write</h4>
-        <p class="small"><b>Bot:</b> ${nameOf(bot)} · ${plural(size)} of about ${p.words.toLocaleString()} words. A different bot checks each one. Then they wait for your yes.</p>
+        <p class="small"><b>Bot:</b> ${nameOf(bot)} · ${plural(size)} of about ${p.words.toLocaleString()} words. A different bot checks each one. ${after()}</p>
         <p class="small"><b>Story:</b> ${now ? esc(now.title) + ", next " + plural(size) : "A new book" + (p.genre ? ", " + esc(p.genre) : "") + ", " + esc(p.audience)}</p>
         ${left ? `<p class="small"><b>Heads up:</b> this bot has an unfinished batch for ${esc(left.title)}, ${left.chapters_written} of ${plural(left.chapters || 3)} done. Starting this one leaves those chapters behind.${left.moved ? "" : ` To keep them, tap Back, then ${left.working ? "Watch it" : "Carry on"}.`}</p>` : ""}
         <p class="small"><b>Writer:</b> ${bot === "free-team" ? "The free bots, taking turns. The two paid bots check." : `${LEADS.find(([id]) => id === p.lead)[1]}. The other one checks and steps in if needed.`} Never more than $${dayCap()} a day and $${cap()} a month.</p>
         <p class="small"><b>Your direction:</b> ${direction.trim() ? esc(direction.trim()) : "None. The story and the wheel guide the bots."}</p>
         ${many ? `<details><summary class="small">What you picked on the wheel</summary><ul class="small">${summaryLines().map((l) => `<li>${esc(l)}</li>`).join("")}</ul></details>` : ""}
         <div class="toolbar"><button type="button" class="btn" data-go="start">${left ? "Leave it and start this" : "Start writing"}</button><button type="button" class="btn secondary" data-go="back">Back</button></div></div>` : ""}
-      <p class="small bw-note">The bots stop when these are done and wait for your yes. Nothing is published. All bots follow the same 20 core writing rules.</p>`;
+      <p class="small bw-note">${window.botOwl ? "The Owl checks what the bots write before it goes into your book." : "The bots stop when these are done and wait for your yes."} Nothing is published. All bots follow the same 20 core writing rules.</p>`;
   }
 
   /* One circle's options, in a sheet of their own with big buttons. A tap picks, a second tap takes it back, Done closes. */
@@ -314,6 +314,7 @@
   const botFor = (b) => b.bot || (/romance/i.test(b.genre) ? "romance" : "dark-fantasy");
   const sameBot = (id, other) => String(other || "").replace(/_/g, "-").replace(/^contemporary-/, "") === id;
   const theBot = (id, does, do_) => id === "free-team" ? "The free bots " + do_ : `The ${nameOf(id)} bot ${does}`;
+  const after = () => (window.botOwl ? "The Owl then checks them and adds the good ones to your book." : "The chapters then wait for your yes.");
   const left = (x) => x.chapters.filter((c) => !c.turned_down).length;
   /** Why this book can't be written on now: { say, open } with the book to open for it, or null. */
   function inTheWay(b) {
@@ -322,11 +323,15 @@
     // Chapters that wait for a yes or no would clash with new ones, because both follow the same last page.
     const own = lists.find((x) => x.story_id === b.story_id && (x.running || (x.unfinished !== false && left(x))));
     if (own?.running) return { say: "The bots are writing on this book now.", watch: true };
-    if (own) return { say: `First approve or turn down the ${plural(left(own))} waiting in this book.`, open: own };
+    if (window.botOwl && own) {
+      if (own.unfinished === undefined) return { say: `The Owl is checking the ${plural(left(own))} the bots just wrote for this book.`, open: own };
+      const u = unfinished.find((x) => x.bot === id && x.title === b.title && !x.moved);
+      if (u) return { say: `The bots stopped after ${u.chapters_written} of ${plural(u.chapters || 3)}.`, carry: u };
+    } else if (own) return { say: `First approve or turn down the ${plural(left(own))} waiting in this book.`, open: own };
     if (going) return { say: `${theBot(id, "is", "are")} writing ${going.title} now.`, watch: true };
     // The server starts nothing new for a bot whose finished batch waits for the owner, whichever book it is for.
     const held = lists.find((x) => sameBot(id, x.bot) && x.unfinished === undefined && left(x));
-    return held ? { say: `${theBot(id, "waits", "wait")} for your yes or no on ${held.title} first.`, open: held } : null;
+    return held ? { say: window.botOwl ? `The Owl is checking ${held.title} first. ${theBot(id, "is", "are")} free again after that.` : `${theBot(id, "waits", "wait")} for your yes or no on ${held.title} first.`, open: held } : null;
   }
   /** True when the story these chapters belong to is no longer a private story here, so they have nowhere to go. */
   window.botStoryGone = (id) => server === "ready" && !!id && !books.some((b) => b.story_id === Number(id));
@@ -336,14 +341,14 @@
     const list = books.filter((b) => !b.ended), now = story(), b = list.includes(now) ? now : null, toEnd = read("sv_bot_pick_end", true) !== false;
     const more = (x) => {
       const n = toEnd ? toTheEnd(x) : AT_A_TIME, block = inTheWay(x);
-      if (block) return `<p class="small" role="status">${esc(block.say)}</p>${block.open ? `<button type="button" class="btn" data-pick-open="${esc(block.open.id)}">Read the waiting chapters</button>` : '<button type="button" class="btn secondary" data-pick-watch>See how far it is</button>'}`;
+      if (block) return `<p class="small" role="status">${esc(block.say)}</p>${block.open ? `<button type="button" class="btn" data-pick-open="${esc(block.open.id)}">Read ${window.botOwl ? "them" : "the waiting chapters"}</button>` : block.carry ? '<button type="button" class="btn" data-pick-carry>Carry on writing</button>' : '<button type="button" class="btn secondary" data-pick-watch>See how far it is</button>'}`;
       return `<div class="bw-seg" role="radiogroup" aria-label="How much to write">${[[true, "To the end"], [false, AT_A_TIME + " chapters"]].map(([v, name]) => `<button type="button" role="radio" aria-checked="${toEnd === v}" class="${toEnd === v ? "on" : ""}" data-pick-end="${v}">${name}</button>`).join("")}</div>
-        <p class="small" role="status">${theBot(botFor(x), "writes", "write")} ${plural(n)}${toEnd ? ", and the last one ends the book" : ""}. The chapters then wait for your yes. Nothing is published.</p>
+        <p class="small" role="status">${theBot(botFor(x), "writes", "write")} ${plural(n)}${toEnd ? ", and the last one ends the book" : ""}. ${after()} Nothing is published.</p>
         <button type="button" class="btn" data-pick-start>Start writing</button>`;
     };
     const row = (x) => {
       const wait = (window.botBooksToRead?.() || []).find((r) => r.story_id === x.story_id && (r.running || (r.unfinished !== false && left(r))));
-      const state = wait ? (wait.running ? "being written" : plural(left(wait)) + (left(wait) === 1 ? " waits" : " wait") + " for you") : "not finished";
+      const state = wait ? (wait.running ? "being written" : plural(left(wait)) + (window.botOwl ? (wait.unfinished ? " started" : " with the Owl") : (left(wait) === 1 ? " waits" : " wait") + " for you")) : "not finished";
       return `<div class="bp-row${x === b ? " on" : ""}"><button type="button" class="bp-name" aria-pressed="${x === b}" data-pick-book="${Number(x.story_id)}"><b>${esc(x.title)}</b><span>${x.chapters ? plural(Number(x.chapters)) : Number(x.words).toLocaleString() + " words"} · ${state}</span></button>${x === b ? more(x) : ""}</div>`;
     };
     const bots = list.filter((x) => x.bot), own = list.filter((x) => !x.bot);
@@ -367,7 +372,7 @@
     write("sv_wheel_story_" + bot, String(b.story_id)); render();
     const n = toEnd ? toTheEnd(b) : AT_A_TIME, p = plan(), stopped = leftOver().find((u) => u.bot === bot), direction = read("sv_wheel_direction_" + bot, "").trim();
     const yes = await askYes((toEnd ? "Finish " : "Write more of ") + b.title + "?",
-      `${bot === "free-team" ? "The free bots write" : LEADS.find(([x]) => x === p.lead)[1] + " writes"} ${plural(n)}${toEnd ? ", and the last one ends the story" : ""}. The chapters wait for your yes before they go into your book. Nothing is published. It stays inside $${dayCap()} a day, so it may take a few days.`
+      `${bot === "free-team" ? "The free bots write" : LEADS.find(([x]) => x === p.lead)[1] + " writes"} ${plural(n)}${toEnd ? ", and the last one ends the story" : ""}. ${after()} Nothing is published. It stays inside $${dayCap()} a day, so it may take a few days.`
       + (direction ? ` Your direction goes with it: “${direction.length > 160 ? direction.slice(0, 160) + "…" : direction}”` : "")
       + (stopped ? ` This bot also has a stopped batch for ${stopped.title}. That one stays here to read, but the bot stops working on it.` : ""), "Yes, write it", "Not yet");
     if (!yes) return;
@@ -391,6 +396,7 @@
     if (t.dataset.pickBook) return pickBook(Number(t.dataset.pickBook));
     if (t.dataset.pickOpen) return window.botPage.openWaiting(t.dataset.pickOpen);
     if (t.dataset.pickAgain !== undefined) { server = "loading"; renderPick(); return window.loadBotBooks(); }
+    if (t.dataset.pickCarry !== undefined) { const u = story() && inTheWay(story())?.carry; if (u) { window.botPage.tools("botRunBox"); carryOnBot(u.bot, u.run_id); } return; }
     if (t.dataset.pickWatch !== undefined) return window.botPage.tools("botRunBox");
     if (t.dataset.pickStart !== undefined) writeBook();
   });

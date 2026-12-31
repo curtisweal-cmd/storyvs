@@ -11,6 +11,8 @@
   const span = (list) => list.length === 1 ? "chapter " + list[0].number : "chapters " + list[0].number + " to " + list[list.length - 1].number;
   const cap = (text) => text[0].toUpperCase() + text.slice(1);
 
+  /** True once the server says the Owl approves the chapters. The Approve buttons are gone then. */
+  const owl = () => window.botOwl === true;
   const gone = (book) => !book.saved && !!window.botStoryGone?.(book.story_id);
   /** Why a button cannot be used on this chapter, in plain words, or true when it can. */
   function can(name, { book, chapter }) {
@@ -18,10 +20,11 @@
     // A chapter that is in the owner's private book already.
     if (book.saved) return name === "approve" ? "This chapter is already in your private book. Nothing is published." : name === "turnDown" ? "This chapter is in your book. Tap Edit to change it." : true;
     if (gone(book)) return "This story was deleted or published, so nothing can be added to it. The words stay here to read.";
+    if (name === "approve" && owl()) return "The Owl checks and approves the chapters. You do not have to do anything.";
     if (!window.botDecideReady) return "This is not ready yet. Close Storyvs, open it again and try once more.";
     if (chapter.draft) return book.running ? "The bot is still writing this chapter." : "This chapter is not finished, so it can't be " + (name === "approve" ? "approved" : name === "turnDown" ? "turned down" : "changed") + " yet. The bot stopped part way through it.";
     if (book.running) return "The bots are still working on this book. Tap Pause first, or wait until they finish.";
-    if (name === "turnDown" && chapter.turned_down) return "You already turned this chapter down. Approve still adds it.";
+    if (name === "turnDown" && chapter.turned_down) return "You already turned this chapter down." + (owl() ? "" : " Approve still adds it.");
     return true;
   }
 
@@ -86,7 +89,7 @@
     const ok = can("turnDown", now); if (ok !== true) { showToast(ok); return false; }
     const { book, chapter } = now, later = open(book).filter((c) => c.number > chapter.number);
     const follow = later.length ? " " + cap(span(later)) + (later.length === 1 ? " was" : " were") + " written to follow it, so " + (later.length === 1 ? "it" : "they") + " may not fit any more." : "";
-    if (!await askYes("Turn down chapter " + chapter.number + "?", "It is not added to your story. Its words are kept here, and you can still approve it later." + follow + ends(book), "Yes, turn it down", "Not now")) return false;
+    if (!await askYes("Turn down chapter " + chapter.number + "?", "It is not added to your story. Its words are kept here" + (owl() ? "." : ", and you can still approve it later.") + follow + ends(book), "Yes, turn it down", "Not now")) return false;
     const r = await send(book, "turn_down", words([chapter]));
     showToast(r.error ? r.error : r.message);
     await reload(false);
@@ -278,13 +281,13 @@
     const row = el("div", "toolbar bot-acts"), why = el("p", "small"); why.hidden = true;
     const add = (name, label, style, run) => { const ok = can(name, now), b = button(label, style, async () => { if (ok !== true) { why.textContent = ok; why.hidden = false; return; } b.disabled = true; try { await run(now); } finally { b.disabled = false; } }); if (ok !== true) b.setAttribute("aria-disabled", "true"); row.append(b); };
     add("play", "Read aloud", "", play);
-    add("approve", "Approve chapter " + now.chapter.number, "", approve);
+    if (!owl()) add("approve", "Approve chapter " + now.chapter.number, "", approve);
     add("assistant", "Assistant", "secondary", assistant);
     if (!now.chapter.turned_down) add("turnDown", "Turn down", "ghost", turnDown);
     const box = el("div"); box.append(row, why); return box;
   }
   function allButton(book) {
-    const list = allOf(book); if (list.length < 2) return null;
+    const list = allOf(book); if (owl() || list.length < 2) return null;
     return button("Approve all " + list.length + (open(book).length > list.length ? " (" + span(list) + ")" : " chapters"), "", () => approveAll(book));
   }
 
