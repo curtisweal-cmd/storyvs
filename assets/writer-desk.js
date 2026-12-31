@@ -3,8 +3,8 @@
 const ta=$('storyBody'),onPage=()=>$('write').classList.contains('active');
 
 /* ---- The assistant, put away as a round button ---- */
-const bubble=document.createElement('button');bubble.type='button';bubble.id='asBubble';bubble.className='as-bubble';bubble.setAttribute('aria-label','Open the Storyvs Assistant');
-bubble.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3l1.900 5.600L17.500 10.500l-5.600 1.900L10 18l-1.900-5.600L2.500 10.500l5.600-1.900zM18.500 13.500l1 2.500 2.500 1-2.500 1-1 2.500-1-2.500-2.500-1 2.500-1z"/></svg>';
+const bubble=document.createElement('button');bubble.type='button';bubble.id='asBubble';bubble.className='as-bubble';bubble.setAttribute('aria-label','Open the Owl');
+bubble.textContent='🦉';
 // Bot Writing has an assistant of its own, for the chapter that is open.
 bubble.addEventListener('click',()=>{if($('bots').classList.contains('active'))$('bpAssistant').click();else toggleWriterMenu(true)});document.body.append(bubble);
 const menuBase=toggleWriterMenu;toggleWriterMenu=function(show){

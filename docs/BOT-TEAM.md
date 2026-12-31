@@ -4,6 +4,11 @@
 
 This document records the ten-role team proposed for the Ninefold Expanse, with the two questions it left open now answered. The roles are the plan of record. The ten roles are not ten running agents — see Part 2.
 
+> **Curtis's newer decision, 30 December 2026 (evening). Where it differs from the text below, it wins.**
+> Ten bots run, and there are no others: Writing Bot 1 (dark fantasy), Writing Bot 2 (romance), Quill, Wren and Sable (writers), Ember, Rowan and Flint (writers now, later also lore and missions), **the Owl** and **Boss Bear**.
+> The Owl is the app's assistant. It checks and approves the bots' chapters and picks where each story goes, and Boss Bear has to agree. Curtis picks which books are written, and only Curtis publishes.
+> New lore waits in the Lore Codex. Curtis reads it, can change it, and taps "Add to lore". Nothing else puts it in the lore.
+
 ---
 
 ## Part 1 — The ten roles

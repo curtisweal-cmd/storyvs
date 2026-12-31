@@ -1,7 +1,7 @@
 /* Storyvs owner-only bot approval queue.
    Shown on the Bot Writing screen. Database RLS and the decision
    Edge Function independently enforce ownership; this UI check is not security. */
-const botNameOf = (id) => ({ contemporary_romance: "Romance bot", free_team: "Free bots" })[id] || "Dark Fantasy bot";
+const botNameOf = (id) => ({ contemporary_romance: "Writing Bot 2", free_team: "Free bots" })[id] || "Writing Bot 1";
 function botApprovalChapterList(batch) {
   const state = batch.working_state && typeof batch.working_state === "object" ? batch.working_state : {};
   const made = (number) => (Array.isArray(state.review_summary?.chapters) ? state.review_summary.chapters : []).find((c) => Number(c?.number) === number);

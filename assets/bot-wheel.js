@@ -164,7 +164,7 @@
     showToast("Set aside."); window.loadBotBooks();
   }
   const leftOver = () => typeof botRunning !== "undefined" && botRunning ? [] : unfinished;
-  const WHO = [["dark-fantasy", "Dark Fantasy"], ["romance", "Romance"], ["free-team", "Free bots"]];
+  const WHO = [["dark-fantasy", "Writing Bot 1"], ["romance", "Writing Bot 2"], ["free-team", "Free bots"]];
   const nameOf = (id) => (WHO.find(([x]) => x === id) || WHO[0])[1];
 
   function summaryLines() {
@@ -313,7 +313,7 @@
   const toTheEnd = (b) => Math.min(AT_A_TIME, Math.max(3, LONG_ENOUGH - (Number(b.chapters) || 1)));
   const botFor = (b) => b.bot || (/romance/i.test(b.genre) ? "romance" : "dark-fantasy");
   const sameBot = (id, other) => String(other || "").replace(/_/g, "-").replace(/^contemporary-/, "") === id;
-  const theBot = (id, does, do_) => id === "free-team" ? "The free bots " + do_ : `The ${nameOf(id)} bot ${does}`;
+  const theBot = (id, does, do_) => id === "free-team" ? "The free bots " + do_ : `${nameOf(id)} ${does}`;
   const after = () => (window.botOwl ? "The Owl then checks them and adds the good ones to your book." : "The chapters then wait for your yes.");
   const left = (x) => x.chapters.filter((c) => !c.turned_down).length;
   /** Why this book can't be written on now: { say, open } with the book to open for it, or null. */

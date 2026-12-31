@@ -181,10 +181,10 @@
     if (help && help.now.book.id === now.book.id && help.now.chapter === now.chapter) { help.menu.style.display = help.menu.style.display === "none" ? "block" : "none"; return; }
     help?.menu.remove();
     if (typeof toggleWriterMenu === "function") toggleWriterMenu(false);
-    const menu = el("div", "writer-float-menu bot-help"); menu.setAttribute("role", "dialog"); menu.setAttribute("aria-label", "Storyvs assistant");
+    const menu = el("div", "writer-float-menu bot-help"); menu.setAttribute("role", "dialog"); menu.setAttribute("aria-label", "The Owl");
     const me = help = { now, menu, text: now.body, talk: [], undo: [], working: false };
     const top = el("div", "assistant-top"), head = el("div", "assistant-head"), names = el("div");
-    names.append(el("strong", "", "✦ Storyvs Assistant"), el("div", "small", "Chapter " + now.chapter.number + " of " + now.book.title));
+    names.append(el("strong", "", "🦉 The Owl"), el("div", "small", "Chapter " + now.chapter.number + " of " + now.book.title));
     const shut = button("Minimize", "", () => { menu.style.display = "none"; }); shut.className = "assistant-close"; head.append(names, shut);
     const undo = button("↶ Undo last change", "secondary", () => { const last = me.undo.pop(); if (last !== undefined) put(last, true); }); undo.disabled = true;
     const undoRow = el("div", "ws-undo"); undoRow.append(undo); top.append(head, undoRow);
@@ -282,7 +282,7 @@
     const add = (name, label, style, run) => { const ok = can(name, now), b = button(label, style, async () => { if (ok !== true) { why.textContent = ok; why.hidden = false; return; } b.disabled = true; try { await run(now); } finally { b.disabled = false; } }); if (ok !== true) b.setAttribute("aria-disabled", "true"); row.append(b); };
     add("play", "Read aloud", "", play);
     if (!owl()) add("approve", "Approve chapter " + now.chapter.number, "", approve);
-    add("assistant", "Assistant", "secondary", assistant);
+    add("assistant", "Owl", "secondary", assistant);
     if (!now.chapter.turned_down) add("turnDown", "Turn down", "ghost", turnDown);
     const box = el("div"); box.append(row, why); return box;
   }

@@ -33,6 +33,7 @@ import { CLOUDFLARE_PLAN_CENTS, isPaidWriter, PAID_WRITERS } from "../_shared/cl
 import { applyEdits, CHAPTER_TARGET, CRAFT_GUIDE, EDIT_FORMAT, PLAN_GUIDE, withoutEditMarks, withoutTitle } from "../_shared/craft.ts";
 import { FIRST_WRITER, LAST_WRITERS, botLabel, isWriter, team, WRITERS } from "../_shared/writers.ts";
 import { decideChapters, FINISHED_BOOK, isApprovalRecord, lastChapterIn } from "../_shared/decide.ts";
+import { nextDirection, type Owl, owlStep } from "../_shared/owl.ts";
 import { readBook, saveBookChapter } from "../_shared/book.ts";
 import { seriesNote } from "../_shared/series.ts";
 import { namesIn, newBookNote, readRules, RELAY_CHAPTERS, rulesNote, saveRules, withQuotes } from "../_shared/bot-rules.ts";
@@ -66,7 +67,7 @@ const json = (body: unknown, status = 200): Response => {
   return response;
 };
 
-/** "free-team" is the seven free bots together. They take turns writing the chapters of one book, and the paid writers check each one. */
+/** "free-team" is all the free bots together. They take turns writing the chapters of one book, and the paid writers check each one. */
 type BotId = "dark-fantasy" | "romance" | "free-team";
 /** The planner may send beats as text or as a list. */
 type ChapterOutline = { number?: number; title?: string; goal?: string; beats?: unknown };
@@ -97,6 +98,8 @@ const AUTONOMOUS_WRITES_RELEASED = false;
 const TIMERS_START_NEW_BOOKS = false;
 /** The owner, the same day: the new lore stays off until those books are done and the owner turns it on. */
 const LORE_ON = false;
+/** The owner, the same day: no Approve button. The Owl approves, and picks where a story goes once the Bear agrees. */
+const OWL_APPROVES = true;
 
 /** A new batch has at most RELAY_CHAPTERS. One that was started before that rule may have 10, and still finishes. */
 const MAX_CHAPTERS = 10;
@@ -575,7 +578,7 @@ async function runStep(req: Request): Promise<Response> {
           .eq("status", "approved").not("working_state->decided", "is", null).order("started_at", { ascending: false }).limit(20);
         if (decidedError) console.warn("The decided chapters could not be read:", decidedError.message);
         // `decide` tells the app that this server takes a decision on one chapter.
-        return json({ batches: data, reading, decided: decidedRows || [], decide: true });
+        return json({ batches: data, reading, decided: decidedRows || [], decide: true, owl: OWL_APPROVES });
       }
       manualRun = String(asked.run_id || "").replace(/[^a-zA-Z0-9-]/g, "").slice(0, 40);
       if (asked.manual !== true || manualRun.length < 8) return json({ error: "Start a batch from the Approvals tab." }, 400);
@@ -630,6 +633,11 @@ async function runStep(req: Request): Promise<Response> {
         .select("batch_id").eq("bot_id", botDbId).eq("status", "reviewed").limit(1);
       if (waitingError) throw new Error("Could not check for waiting batches: " + waitingError.message);
       if (waiting?.length) return json({ bot, skipped: "awaiting-approval", batch_id: waiting[0].batch_id });
+      if (/^timer-/.test(manualRun)) {
+        // The Owl and the clock can ring the same bot in the same moment. The second one leaves it to the first.
+        const { data: going } = await admin.from("bot_batches").select("batch_id").eq("bot_id", botDbId).eq("status", "running").limit(1);
+        if (going?.length) return json({ bot, skipped: "already-going", batch_id: going[0].batch_id });
+      }
       const chosen = cleanPick(request);
       chosen.chapters = Math.min(chosen.chapters, RELAY_CHAPTERS);
       if (bot === "free-team" && isPaidWriter(chosen.lead)) chosen.lead = "";
@@ -1795,7 +1803,8 @@ ${EDIT_FORMAT}`;
       if (error) console.warn("The test book was not marked:", error.message);
     }
 
-    if (!pick.test && request.test_story !== true) {
+    if (OWL_APPROVES && !filed) await ringBot(bot);
+    else if (!pick.test && request.test_story !== true) {
       const last = startNumber - 1 + written.length;
       await Promise.all([
         textOwner(readyText(title, startNumber, last, filed)),
@@ -1873,7 +1882,7 @@ const CAN_CARRY_ON = /^(?:Paused: (?:the free AI|today's paid AI|this month's pa
  * What a timer should do for this bot: carry on the oldest batch that only ran out of AI, or else start one.
  * Nothing new is started while a finished batch waits for the owner, or after one that stopped for another reason.
  */
-async function timerRun(bot: BotId): Promise<{ skip: string } | { run_id: string; wait_ms: number; story_id?: number; new_book?: boolean; chapters?: number; finish?: boolean }> {
+async function timerRun(bot: BotId): Promise<{ skip: string } | { owl: string } | { run_id: string; wait_ms: number; story_id?: number; new_book?: boolean; chapters?: number; finish?: boolean; wheel?: { direction: string } }> {
   const botDbId = DB_BOT[bot];
   const { data, error } = await admin.from("bot_batches")
     .select("batch_id,status,idempotency_key,blocked_reason,locked_until,working_state,started_at")
@@ -1894,32 +1903,96 @@ async function timerRun(bot: BotId): Promise<{ skip: string } | { run_id: string
   }
   if (early) return { skip: "free-ai-used-up" };
   // Eight chapters, then the owner decides which way the story goes. Nothing more is written until then.
-  if (rows.some((row) => row.status === "reviewed")) return { skip: "awaiting-approval" };
-  if (rows[0]?.status === "blocked") return { skip: "waiting-for-owner" };
+  const finished = rows.find((row) => row.status === "reviewed");
+  if (finished) return OWL_APPROVES && !isApprovalRecord(finished.idempotency_key) ? { owl: String(finished.batch_id) } : { skip: "awaiting-approval" };
+  // A pause is the owner's. Any other stop used to keep the bot from every book; now only its own book waits.
+  if (rows[0]?.status === "blocked" && !(OWL_APPROVES && !/^Paused by you/.test(String(rows[0].blocked_reason || "")))) return { skip: "waiting-for-owner" };
 
   // The bot's newest book without an ending, read from the story as it is now. A new book when there is none.
   // A book that got to its length without an ending is marked as abandoned, but it only needs its last chapters.
   const owner = await ownerAccount();
-  const { data: books, error: booksError } = await admin.from("novels").select("story_id,abandoned,status_detail")
-    .eq("bot_id", botDbId).eq("user_id", owner).in("status", ["approved", "active"]).is("deleted_at", null)
-    .order("updated_at", { ascending: false }).limit(20);
+  // With the Owl approving, no bot stands idle: one with no book of its own takes one that another bot is not on.
+  const query = admin.from("novels").select("story_id,bot_id,abandoned,status_detail").eq("user_id", owner).in("status", ["approved", "active"]).is("deleted_at", null);
+  const { data: books, error: booksError } = await (OWL_APPROVES ? query : query.eq("bot_id", botDbId)).order("updated_at", { ascending: false }).limit(60);
   if (booksError) throw new Error("Could not read the bot's books: " + booksError.message);
-  const run_id = "timer-" + new Date(Math.floor(now / 10800000) * 10800000).toISOString().slice(0, 13).replace("T", "-");
-  for (const book of (books || []) as Record<string, unknown>[]) {
+  const taken = OWL_APPROVES ? await booksInUse() : new Set<number>();
+  // One batch in three hours has the timer's name. The Owl may finish sooner than that, and then the next one starts at once.
+  const run_id = "timer-" + (OWL_APPROVES ? new Date(now).toISOString().slice(0, 16).replace(/[T:]/g, "-") : new Date(Math.floor(now / 10800000) * 10800000).toISOString().slice(0, 13).replace("T", "-"));
+  const open = ((books || []) as Record<string, unknown>[])
     // A story of the owner's own gets chapters only when the owner starts them.
-    if (!book.story_id || book.status_detail === "Picked by owner" || (book.abandoned === true && book.status_detail !== APPROVED_BOOK)) continue;
+    .filter((book) => book.story_id && book.status_detail !== "Picked by owner" && !(book.abandoned === true && book.status_detail !== APPROVED_BOOK) && !taken.has(Number(book.story_id)));
+  const mine = open.filter((book) => String(book.bot_id ?? botDbId) === botDbId), others = open.filter((book) => !mine.includes(book));
+  // Each other bot keeps the book it would carry on next, unless it is busy with one already.
+  const next = new Set<unknown>(), spare = others.filter((book) => next.has(book.bot_id) || !next.add(book.bot_id));
+  for (const book of [...mine, ...spare]) {
     const { data: story, error: storyError } = await admin.from("stories").select("id,body,published").eq("id", Number(book.story_id)).eq("user_id", owner).maybeSingle();
     if (storyError) throw new Error("Could not read the story: " + storyError.message);
     const text = String(story?.body || "");
     if (!story || story.published === true || !text.trim()) continue;
+    if (!mine.includes(book)) {
+      // Only the bot a book belongs to may add to it. A bot can't have two books with one name, and then the next book is tried.
+      const { error: moveError } = await admin.from("novels").update({ bot_id: botDbId }).eq("story_id", Number(book.story_id)).eq("bot_id", String(book.bot_id));
+      if (moveError) { console.warn("The book was not handed over:", moveError.message); continue; }
+    }
     const left = NOVEL_LENGTH_CHAPTERS - lastChapterIn(text);
-    return left > 0
-      ? { run_id, wait_ms: 1500, story_id: Number(story.id), chapters: Math.min(RELAY_CHAPTERS, left) }
-      : { run_id, wait_ms: 1500, story_id: Number(story.id), chapters: DEFAULT_CHAPTERS, finish: true };
+    const told = OWL_APPROVES ? await toldNext(Number(story.id)) : null, size = told?.chapters;
+    return {
+      run_id, wait_ms: 1500, story_id: Number(story.id), ...(told ? { wheel: { direction: told.direction } } : {}),
+      ...(size ? { chapters: Math.min(RELAY_CHAPTERS, size), finish: told?.finish === true && size <= RELAY_CHAPTERS }
+        : left > 0 ? { chapters: Math.min(RELAY_CHAPTERS, left) } : { chapters: DEFAULT_CHAPTERS, finish: true }),
+    };
   }
   if (!TIMERS_START_NEW_BOOKS) return { skip: "no-unfinished-book" };
   return { run_id, wait_ms: 1500, new_book: true, chapters: RELAY_CHAPTERS };
 }
+
+/** The stories with a batch that is going, stopped or waiting. No second batch is started on one of them. */
+async function booksInUse(): Promise<Set<number>> {
+  const { data, error } = await admin.from("bot_batches").select("status,review_state,idempotency_key,story_id:working_state->>story_id,owl:working_state->owl->>at")
+    .in("status", ["running", "blocked", "reviewed"]).order("started_at", { ascending: false }).limit(200);
+  if (error) throw new Error("Could not read the open batches: " + error.message);
+  return new Set(((data || []) as Record<string, unknown>[])
+    // Chapters the Owl turned down are written again, so that batch does not hold its book.
+    .filter((row) => !isApprovalRecord(row.idempotency_key) && !(row.review_state === "owner_rejected" && row.owl)).map((row) => Number(row.story_id)).filter(Boolean));
+}
+
+/** Where the Owl and the Bear want this book to go, with the owner's own directions first. */
+async function toldNext(storyId: number) {
+  const { data, error } = await admin.from("bot_batches").select("batch_id,status,started_at,working_state").eq("working_state->>story_id", String(storyId))
+    .not("idempotency_key", "like", "approve:%").order("started_at", { ascending: false }).limit(30);
+  if (error) throw new Error("Could not read where the story goes next: " + error.message);
+  return nextDirection((data || []) as Record<string, unknown>[]);
+}
+
+/** Rings the bot's own timer, with the schedule's secret, so the next thing starts now and not in three hours. */
+async function ringBot(bot: BotId, more: Record<string, unknown> = {}): Promise<void> {
+  const token = env("BOT_SCHEDULE_TOKEN");
+  if (!token) return;
+  await fetch(`${env("SUPABASE_URL")}/functions/v1/story-bot`, {
+    method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify({ bot, ...more }), signal: AbortSignal.timeout(10000),
+  }).then((response) => { if (!response.ok) console.warn("The bot was not rung:", response.status); }).catch((error) => console.warn("The bot was not rung:", (error as Error).message));
+}
+
+/** One step of the Owl's reading, then a fresh worker for the next. When it fails, the next timer tries again. */
+async function runOwl(bot: BotId, batchId: string, step: number): Promise<void> {
+  try {
+    const { next, owl, title } = await owlStep(admin, await ownerAccount(), batchId, async (who, system, prompt) =>
+      // The two are different paid writers, so the Bear never just agrees with itself. A free bot steps in when both are down.
+      (await askAI({ system, prompt, maxTokens: 3000, temperature: 0.2, paid: "first", paidLead: who === "owl" ? "deepseek" : "glm", budgetMs: 120000, attemptMs: 100000 }, `story-bot:${bot}:${who}`, 20)).text);
+    console.log(`story-bot owl ${bot}: ${next}`);
+    if (next === "again") return step < MAX_OWL_STEPS ? await ringBot(bot, { owl_step: step + 1 }) : undefined;
+    if (next !== "done" && next !== "stuck") return;
+    await alertOwner(admin, {
+      title: next === "stuck" ? "The Owl needs you" : "The Owl has decided", tag: "owl-" + batchId, url: "./?page=bots",
+      body: `${String(title || "A book").slice(0, 60)}: ${String((owl as Owl).note || "").slice(0, 160)} Nothing is published.`,
+    }).catch((error) => console.warn("The Owl's news was not sent:", (error as Error).message));
+    await ringBot(bot);
+  } catch (error) {
+    console.error(`story-bot owl ${bot}:`, (error as Error).message);
+  }
+}
+/** Reading, two rounds with the Bear, one change of mind and the decision take five. */
+const MAX_OWL_STEPS = 8;
 
 /** Do one step, then have a new request do the next. The owner's phone is not involved. */
 async function runAndContinue(url: string, authorization: string, body: Record<string, unknown>) {
@@ -1990,6 +2063,11 @@ Deno.serve(async (req) => {
       if ("skip" in next) {
         console.log(`story-bot timer ${name}: ${next.skip}`);
         return json({ bot: name, skipped: next.skip });
+      }
+      if ("owl" in next) {
+        const work = runOwl(name, next.owl, Number(body.owl_step) || 0);
+        (globalThis as unknown as { EdgeRuntime?: { waitUntil(task: Promise<unknown>): void } }).EdgeRuntime?.waitUntil(work);
+        return json({ bot: name, owl: true }, 202);
       }
       Object.assign(body, { words: (await readRules(admin)).words }, next, { bot: name, background: true });
     } catch (error) {

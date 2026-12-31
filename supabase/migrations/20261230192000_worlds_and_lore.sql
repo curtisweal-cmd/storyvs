@@ -56,8 +56,9 @@ insert into public.worlds (owner_id, name, description)
 select a.user_id, 'The Ninefold Expanse', 'One being existed, whole and alone. It broke itself into nine so the world could be many.'
 from public.admins a on conflict (owner_id, name) do nothing;
 
+-- They wait in the app's Lore Codex: the owner reads and edits each one there, then taps "Add to lore".
 insert into public.world_lore (world_id, category, name, body, tags, approved)
-select w.id, 'location', l.name, l.body, array[l.element], true
+select w.id, 'location', l.name, l.body, array[l.element], false
 from public.worlds w join public.admins a on a.user_id = w.owner_id
 cross join (values
   ('The Ashline', 'Fire', 'The Ashborn live on the cooled side and mine the warm. Their law: what burns ends. Nothing that burned is gone, it is only changed.'),

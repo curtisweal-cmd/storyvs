@@ -1,4 +1,4 @@
-// The seven writing bots (D-01) and who steps in when the owner drops one (D-05).
+// The eight writing bots (D-01) and who steps in when the owner drops one (D-05).
 //
 // Every service here says it does not train on what it is sent (D-02). Checked 24 December 2026:
 //   Groq         Services Agreement 4.2: inputs and outputs may not be used to train any model.
@@ -22,7 +22,9 @@ export type Writer = {
 
 const noThinking = { chat_template_kwargs: { enable_thinking: false } };
 
-/** The first seven that the owner has not dropped are the team. The rest are reserves, in order. */
+/** Everyone the owner has not dropped is on the team: "I want all the bots running", 30 December 2026.
+ * The owner's ten: Writing Bot 1 and 2, these six, and the Owl and Boss Bear (_shared/owl.ts), who took the places of
+ * Moss and Pip. */
 export const WRITERS: readonly Writer[] = [
   { id: "quill", name: "Quill", service: "groq", model: "openai/gpt-oss-120b", maxPrompt: 6500, extra: { reasoning_effort: "low" } },
   { id: "wren", name: "Wren", service: "cloudflare", model: "@cf/google/gemma-4-26b-a4b-it", maxPrompt: 60000, extra: noThinking },
@@ -30,10 +32,8 @@ export const WRITERS: readonly Writer[] = [
   { id: "ember", name: "Ember", service: "groq", model: "qwen/qwen3.8-27b", maxPrompt: 6500, extra: { reasoning_effort: "none" } },
   { id: "rowan", name: "Rowan", service: "cloudflare", model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", maxPrompt: 14000 },
   { id: "flint", name: "Flint", service: "cloudflare", model: "@cf/zai-org/glm-4.7-flash", maxPrompt: 60000, extra: noThinking },
-  { id: "moss", name: "Moss", service: "cloudflare", model: "@cf/meta/llama-4-scout-17b-16e-instruct", maxPrompt: 60000 },
-  { id: "pip", name: "Pip", service: "groq", model: "openai/gpt-oss-20b", maxPrompt: 6500, extra: { reasoning_effort: "low" } },
 ];
-export const TEAM_SIZE = 7;
+export const TEAM_SIZE = 6;
 /** Writes and repairs the chapters first of the free bots. It wrote the best free chapter in the test of 25 December 2026. */
 export const FIRST_WRITER = "wren";
 
@@ -42,7 +42,7 @@ export const FIRST_WRITER = "wren";
  * by Wren takes about 110 and one by Rowan about 1,000, and on 25 December 2026 Sable and Rowan used nearly all of them.
  * They also flatten a chapter when they rewrite one, and mark too kindly.
  */
-export const LAST_WRITERS: readonly string[] = ["sable", "rowan", "moss", "pip"];
+export const LAST_WRITERS: readonly string[] = ["sable", "rowan"];
 
 export function team(dropped: readonly string[] = []): Writer[] {
   return WRITERS.filter((writer) => !dropped.includes(writer.id)).slice(0, TEAM_SIZE);
@@ -56,5 +56,6 @@ export function botLabel(id: unknown): string {
   const paid = PAID_WRITERS.find((item) => item.id === id);
   if (paid) return `${paid.name} (paid)`;
   if (id === "onyx") return "Onyx (removed)";
+  if (id === "moss" || id === "pip") return id === "moss" ? "Moss (removed)" : "Pip (removed)";
   return /^gemini/.test(String(id || "")) ? "Gemini (removed)" : String(id || "unknown");
 }

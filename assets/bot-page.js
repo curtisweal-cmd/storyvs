@@ -43,8 +43,8 @@ window.botPage = (() => {
     return { view, book, chapter, list, index: list.indexOf(row), title, body, el: $("bpBody") };
   }
   const can = (name, n) => n?.chapter ? allowed(name, n) : loaded ? n ? "This book is still loading." : "The bots have not written anything yet. Tap Write to start one." : "The chapters are still loading.";
-  const BOT = { contemporary_romance: "Romance bot", romance: "Romance bot", free_team: "Free bots", "free-team": "Free bots" };
-  const botOf = (book) => BOT[book.bot] || "Dark Fantasy bot";
+  const BOT = { contemporary_romance: "Writing Bot 2", romance: "Writing Bot 2", free_team: "Free bots", "free-team": "Free bots" };
+  const botOf = (book) => BOT[book.bot] || "Writing Bot 1";
 
   function status(n) {
     if (editing) return editing.note || "You are editing this chapter.";
@@ -52,7 +52,7 @@ window.botPage = (() => {
     if (gone(n.book)) return can("approve", n);
     if (window.botOwl && !n.book.saved && !n.chapter.draft && !n.book.running && n.book.unfinished === undefined) return n.book.owl ? "The Owl says: " + n.book.owl : "The Owl is checking this chapter.";
     if (n.chapter.draft) return n.book.running ? "The bot is writing this chapter now." : "Draft. The bot has not finished this chapter.";
-    if (n.chapter.turned_down) return "You turned this chapter down. Its words are kept.";
+    if (n.chapter.turned_down) return n.chapter.owl_said || "You turned this chapter down. Its words are kept.";
     if (n.book.saved) return n.view.running ? "The bots are writing the next chapters." : n.view.ended ? "The bots finished this book. It is your turn." : (window.botOwl ? "This one is in your book." : "You approved this one.") + " The bots write the next chapters at their next turn.";
     return can("approve", n) === true ? "Finished. Waiting for your yes or no." : n.book.state;
   }
@@ -60,7 +60,7 @@ window.botPage = (() => {
     const n = now(), view = n?.view;
     $("bpTitle").value = view ? String(view.title || "Untitled novel") : "Bot stories";
     $("bpAbout").textContent = view ? botOf(view) : "Only you can see this page";
-    const art = coverArt(view && botOf(view) === "Romance bot" ? "Romance" : "Fantasy", view?.story_id ?? view?.id ?? "bots");
+    const art = coverArt(view && botOf(view) === "Writing Bot 2" ? "Romance" : "Fantasy", view?.story_id ?? view?.id ?? "bots");
     if ($("bpArt").getAttribute("src") !== art) $("bpArt").src = art;
     const many = view ? view.view || !view.saved ? n.list.length : view.total : 0;
     $("bpNumber").textContent = many; $("bpNumberWord").textContent = many === 1 ? "chapter" : "chapters";

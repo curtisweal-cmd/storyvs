@@ -148,6 +148,64 @@ function renderCampaign(){
  $('cmpAddTask').onclick=()=>{const v=$('cmpTask').value.trim();if(!v)return;const d=campaign();d.chapters[chap].tasks.push({text:v,done:false});save('sv_campaign',d);renderCampaign()};
 }
 
+/* ---------- The owner's own lore: read it, change it, add it. The bots only ever read what was added. ---------- */
+const LORE_WORLD='The Ninefold Expanse',KINDS={location:'Place',character:'Character',faction:'People',religion:'God or belief',magic:'Magic',item:'Thing',event:'History',language:'Language'};
+let loreWorld=null,loreAsk=0;
+function loreCard(r){
+ const d=document.createElement('details');d.className='hv-card lr';
+ const draw=()=>{
+  d.innerHTML='<summary><b></b><small></small></summary><label>Name<input class="field" data-f="name" maxlength="120"></label><label>Kind<select class="field" data-f="category">'+
+  Object.entries(KINDS).map(k=>'<option value="'+k[0]+'">'+k[1]+'</option>').join('')+'</select></label><label>What it says<textarea class="field" data-f="body" rows="7" maxlength="2000"></textarea></label>'+
+  '<div class="lr-b">'+(r.approved?'<button type="button" class="btn" data-do="save">Save changes</button><button type="button" class="btn secondary" data-do="out">Take out of the lore</button>'
+   :'<button type="button" class="btn" data-do="add">Add to lore</button>'+(r.id?'<button type="button" class="btn secondary" data-do="save">Save, add later</button>':''))+
+  '<button type="button" class="btn secondary" data-do="gone">'+(r.id?'Delete':'Never mind')+'</button></div><p class="small" role="status"></p>';
+  for(const k of ['name','category','body'])d.querySelector('[data-f='+k+']').value=r[k];
+  d.querySelector('b').textContent=r.name||'New piece';d.querySelector('small').textContent=KINDS[r.category]||'';
+ };
+ const act=async(what,b)=>{
+  const say=t=>{d.querySelector('[role=status]').textContent=t};
+  if(what==='gone'){
+   if(!r.id){d.remove();return}
+   if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to delete';return}
+  }
+  const v={};d.querySelectorAll('[data-f]').forEach(f=>{v[f.dataset.f]=f.value.trim()});
+  if(what!=='gone'&&!v.name){say('Give it a name first.');return}
+  if(what==='add')v.approved=true;if(what==='out')v.approved=false;
+  d.querySelectorAll('button').forEach(x=>{x.disabled=true});say('Saving…');
+  const t=client().from('world_lore');let res;
+  try{res=await(what==='gone'?t.delete().eq('id',r.id).select('id'):r.id?t.update(v).eq('id',r.id).select():t.insert({...v,world_id:loreWorld}).select())}catch(e){res={error:e}}
+  if(res.error||!res.data?.length){
+   d.querySelectorAll('button').forEach(x=>{x.disabled=false});
+   say(res.error?.code==='23505'?'You already have a piece with that name and kind.':'That did not save. Your words are still here. Try again.');return}
+  if(what==='gone'){d.remove();loreCount();return}
+  const moved=res.data[0].approved!==r.approved||!r.id;Object.assign(r,res.data[0]);draw();
+  if(moved){d.open=false;$(r.approved?'lrIn':'lrNew').prepend(d)}
+  loreCount();toast(what==='add'?'Added to your lore.':what==='out'?'Taken out. It waits under New lore.':'Saved.');
+ };
+ d.onclick=e=>{const b=e.target.closest('[data-do]');if(b)act(b.dataset.do,b)};
+ draw();return d;
+}
+function loreCount(){for(const [id,none] of [['lrNew','Nothing new right now.'],['lrIn','Nothing added yet.']]){const n=$(id).children.length;$(id+'N').textContent=n?'('+n+')':'';$(id+'0').textContent=n?'':none}}
+async function myLore(){
+ const box=$('myLore');box.hidden=!admin();if(!admin()||!client()){box.replaceChildren();return}
+ if(box.querySelector('details[open]'))return; // Something is being changed. Leave it alone.
+ const ask=++loreAsk;if(!box.children.length)box.innerHTML='<p class="small" role="status">Opening your lore…</p>';
+ let w,l;
+ try{w=await client().from('worlds').select('id').eq('name',LORE_WORLD).maybeSingle();
+  if(!w.error&&w.data)l=await client().from('world_lore').select('*').eq('world_id',w.data.id).order('id',{ascending:false}).limit(500)}catch(e){w={error:e}}
+ if(ask!==loreAsk||box.querySelector('details[open]'))return;
+ if(w.error||!w.data||l.error){
+  const off=['PGRST205','42P01'].includes(w.error?.code)||(!w.error&&!w.data);
+  box.innerHTML='<div class="hv-card"><h3>'+LORE_WORLD+'</h3><p>'+(off?'Your lore is not switched on yet. When it is, every new piece waits here for you to read, change and add.':'Your lore could not load. Nothing is lost.')+'</p>'+(off?'':'<button type="button" class="btn" id="lrAgain">Try again</button>')+'</div>';
+  if(!off)$('lrAgain').onclick=myLore;return}
+ loreWorld=w.data.id;
+ box.innerHTML='<h3>'+LORE_WORLD+'</h3><p class="small">Only you can see this. The bots use a piece only after you tap Add to lore.</p><button type="button" class="btn secondary" id="lrMake">Write a new piece</button>'+
+ '<h3>New lore <span id="lrNewN"></span></h3><p class="small" id="lrNew0"></p><div id="lrNew"></div><h3>In your lore <span id="lrInN"></span></h3><p class="small" id="lrIn0"></p><div id="lrIn"></div><h3>Sample lore already in the app</h3>';
+ for(const r of l.data||[])$(r.approved?'lrIn':'lrNew').append(loreCard(r));
+ $('lrMake').onclick=()=>{const d=loreCard({name:'',category:'location',body:'',approved:false});d.open=true;$('lrNew').prepend(d);d.querySelector('input').focus()};
+ loreCount();
+}
+
 /* ---------- Lore Codex ---------- */
 const LORE=[
  ['The Gilded Keep','Places','The last dry cliff, now the capital. Gold outside, salt rot underneath. The Nine Houses rule from it; none will say which one brokered the bargain.','Founded: year 112 of the Salt','Ruled by: the Nine Houses'],
@@ -180,24 +238,28 @@ function renderLore(){
  $('loreBody').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{loreAt=+b.dataset.e;renderLore()});
 }
 
-/* ---------- Assistants: the owl for everyone, the bear for admins only ---------- */
+/* ---------- The Bear, for the owner only. The Owl is the assistant itself: the round button on the Writing and Bot pages. ---------- */
 const OWL=[["Show, don't tell","Swap one named feeling in this passage for something the reader can see."],["Cut the filler","Look for 'just', 'very' and 'really'. Most can go."],["End on a question","Stop the chapter one beat early, on the open question."]];
-function assistant(kind){
- const key='sv_assistant_'+kind,on=localStorage.getItem(key)!=='0';
- const el=document.createElement('aside');el.className='hv-assist '+kind;el.id=kind==='owl'?'coachOwl':'botKeeper';
- el.innerHTML='<button type="button" class="hv-disc" aria-label="'+(kind==='owl'?'Writing Coach':'Bot Keeper')+'">'+(kind==='owl'?'🦉':'🐻')+'</button><label class="hv-tog"><input type="checkbox"'+(on?' checked':'')+'> <span>'+(kind==='owl'?'Coach':'Keeper')+'</span></label><div class="hv-bubble" hidden></div>';
- const bubble=el.querySelector('.hv-bubble'),cb=el.querySelector('input');let n=0;
+/** The tips the old coach gave, inside the Owl's menu. They cost nothing. */
+function owlTips(){
+ const page=document.querySelector('#writerFloatMenu .assistant-page');if(!page)return;let n=0;
+ page.insertAdjacentHTML('beforeend','<button class="assistant-action" type="button"><span>A writing tip</span><small>Free. Tap again for another</small></button>');
+ const b=page.lastElementChild;b.onclick=()=>{const t=OWL[n++%OWL.length];b.children[0].textContent=t[0];b.children[1].textContent=t[1]};
+}
+function bearHelp(){
+ const key='sv_assistant_bear',on=localStorage.getItem(key)!=='0';
+ const el=document.createElement('aside');el.className='hv-assist bear';el.id='botKeeper';
+ el.innerHTML='<button type="button" class="hv-disc" aria-label="Boss Bear">🐻</button><label class="hv-tog"><input type="checkbox"'+(on?' checked':'')+'> <span>Bear</span></label><div class="hv-bubble" hidden></div>';
+ const bubble=el.querySelector('.hv-bubble'),cb=el.querySelector('input');
  const sync=()=>{bubble.hidden=true;el.classList.toggle('off',!cb.checked);localStorage.setItem(key,cb.checked?'1':'0')};
  cb.onchange=sync;sync();
  el.querySelector('.hv-disc').onclick=()=>{if(!cb.checked)return;
-  if(kind==='owl'){const t=OWL[n++%OWL.length];bubble.innerHTML='<b>'+esc(t[0])+'</b><br>'+esc(t[1])}
-  else{bubble.innerHTML='<b>Bot Keeper</b><br>Open Bot Writing to see which bots wrote, what is held for approval and what budget remains.'}
+  bubble.innerHTML='<b>Boss Bear</b><br>The Owl picks where each story goes, and I have to agree before the bots write it. The Owl\'s notes are on each book.';
   bubble.hidden=!bubble.hidden};
  document.body.appendChild(el);return el;
 }
 function placeAssistants(page){
- const owl=$('coachOwl'),bear=$('botKeeper');
- if(owl)owl.style.display=(page==='write'||page==='school')?'':'none';
+ const bear=$('botKeeper');
  if(bear)bear.style.display=(page==='bots'&&admin())?'':'none';
 }
 
@@ -246,7 +308,7 @@ function mount(){
   '<div class="nt-card"><div class="nt-in"><p class="nt-help">The characters you make in Character Forge.<br><small id="partyWhere" role="status"></small></p><div class="nt-mem" id="partyFaces"></div><div id="partyList"></div>'+
   '<div class="nt-btns"><button type="button" class="nt-gold" onclick="go(\'forge\')">Add a member</button><button type="button" class="nt-pale" onclick="go(\'campaign\')">Campaign board</button></div></div></div></section>'+
   sec('campaign','Campaign board','<div id="campaignBody"></div>')+
-  sec('lore','Lore Codex','<div id="loreBody"></div>')+
+  sec('lore','Lore Codex','<div id="myLore" hidden></div><div id="loreBody"></div>')+
   sec('templates','Story templates','<p class="small">Owner only. A story started from a template is a private copy and is not linked back.</p><div id="templatesBody"></div>'));
  $('partyFaces').onclick=openMember;$('partyList').onclick=removeMember;$('forgePortrait').onclick=rollFace;$('forgeRoll').onclick=rollStats;
  $('forgeChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;forgeOpen=forgeOpen===b.dataset.note?null:b.dataset.note;showNotes();if(forgeOpen)$('forgeNote').focus()};
@@ -255,7 +317,7 @@ function mount(){
  const places=document.querySelector('#sideMenu .set.places');
  if(places){const add=(ic,id,label,extra)=>places.insertAdjacentHTML('beforeend','<button type="button" data-ic="'+ic+'" '+(extra||'')+' onclick="go(\''+id+'\')">'+label+'</button>');
   add('open','school','Writing School');add('people','forge','Character Forge');add('people','party','The Party');add('open','campaign','Campaign board');add('open','lore','Lore Codex');add('shield','templates','Story templates','id="sideTemplates" hidden')}
- assistant('owl');assistant('bear');
+ bearHelp();owlTips();
 }
 function wrapGo(){
  const orig=window.go;if(!orig||orig.hv)return;
@@ -270,7 +332,7 @@ function wrapGo(){
   if(page==='forge')renderForge();
   if(page==='party'){renderParty();syncParty()}
   if(page==='campaign')renderCampaign();
-  if(page==='lore')renderLore();
+  if(page==='lore'){renderLore();myLore()}
   if(page==='templates')loadTemplates();
   const side=$('sideTemplates');if(side)side.hidden=!admin();
   return r;
