@@ -33,7 +33,7 @@ import { CLOUDFLARE_PLAN_CENTS, isPaidWriter, PAID_WRITERS } from "../_shared/cl
 import { applyEdits, CHAPTER_TARGET, CRAFT_GUIDE, EDIT_FORMAT, PLAN_GUIDE, withoutEditMarks, withoutTitle } from "../_shared/craft.ts";
 import { FIRST_WRITER, LAST_WRITERS, botLabel, isWriter, team, WRITERS } from "../_shared/writers.ts";
 import { decideChapters, FINISHED_BOOK, isApprovalRecord, lastChapterIn } from "../_shared/decide.ts";
-import { nextDirection, type Owl, owlStep } from "../_shared/owl.ts";
+import { nextDirection, type Owl, owlStep, type PlanFix, planFixAnswer, planFixQuestion, withFixedNotes } from "../_shared/owl.ts";
 import { readBook, saveBookChapter } from "../_shared/book.ts";
 import { seriesNote } from "../_shared/series.ts";
 import { namesIn, newBookNote, readRules, RELAY_CHAPTERS, rulesNote, saveRules, withQuotes } from "../_shared/bot-rules.ts";
@@ -1226,6 +1226,10 @@ Do not change the established title, genre, premise, characters, point of view, 
         }, { stage: "write", continuation_plan_approved: true, score });
       }
       if (attempts >= 2) {
+        // The Owl puts the book's notes right once, the Bear okays them, and the bots plan again. After that the owner is told.
+        if (OWL_APPROVES && !workingState.plan_fix) {
+          return await saveCheckpoint({ ...workingState, stage: "continuation_plan_owl", continuation_review: review }, { stage: "continuation_plan_owl", score });
+        }
         throw new Error(`Continuation plan review rejected the next batch after 3 reviews (score ${score}).`);
       }
       return await saveCheckpoint({
@@ -1236,6 +1240,29 @@ Do not change the established title, genre, premise, characters, point of view, 
         continuation_review: review,
         continuation_attempt: attempts + 1,
       }, { stage: "continuation_plan_revision", score });
+    }
+
+    if (stage === "continuation_plan_owl") {
+      const review = (workingState.continuation_review || {}) as ReviewResult;
+      const fix = (workingState.plan_fix || null) as PlanFix | null;
+      const question = (memory: number) => planFixQuestion(fix, {
+        book: contextText, story: existingBody.slice(-memory), notes: [continuity, plainText(plan.chapterIdeas)].filter(Boolean).join("\n\n"),
+        next: startNumber, problems: review.findings || review.blocking,
+      });
+      const { who, system, prompt } = question(12000);
+      // Two different paid writers, as when they approve chapters, so the Bear never just agrees with itself.
+      const said = await generate(
+        { system, prompt, longPrompt: question(LONG_MEMORY).prompt, maxTokens: 3000, temperature: 0.2, paid: "first", paidLead: who === "owl" ? "deepseek" : "glm", rest, waitForPaid: true, ...PROSE_TIME },
+        `story-bot:${bot}:${who}-plan-fix`,
+        20,
+      );
+      const next = planFixAnswer(fix, who, await parseJsonWithRepair(said.text, `story-bot:${bot}:${who}-plan-fix`, rest));
+      if (!next.done) return await saveCheckpoint({ ...workingState, plan_fix: next }, { stage: "continuation_plan_owl", asked: who });
+      const fixed = withFixedNotes(plan, context as unknown as Record<string, unknown>, next.notes);
+      return await saveCheckpoint({
+        ...workingState, plan_fix: next, plan: fixed.plan, context: fixed.context, continuity: next.notes, stage: "continuation_plan_generate",
+        continuation_plan: null, continuation_candidate_plan: null, continuation_candidate_context: null, continuation_review: null, continuation_attempt: 0, short_plans: 0,
+      }, { stage: "continuation_plan_generate", notes_fixed: true });
     }
 
     if (stage === "continuation_plan_revision") {
@@ -1857,8 +1884,13 @@ ${EDIT_FORMAT}`;
     if (batchId) await parkBatch(batchId, isAiBusy(message) ? "The AI stayed busy for a long time, so the bot stopped to wait for you. Everything finished so far is saved." : message, message);
     console.error("story-bot failed:", message);
     // That book waits, but its bot does not: the timer gives it another book that is already begun.
-    if (OWL_APPROVES && batchId && /^Continuation plan review rejected/.test(message)) {
-      const { data: stopped } = await admin.from("bot_batches").select("bot_id").eq("batch_id", batchId).maybeSingle();
+    if (OWL_APPROVES && batchId && PLAN_STOPPED.test(message)) {
+      const { data: stopped } = await admin.from("bot_batches").select("bot_id,working_state").eq("batch_id", batchId).maybeSingle();
+      const book = String((stopped?.working_state as Record<string, unknown> | undefined)?.title || "A book").slice(0, 60);
+      await alertOwner(admin, {
+        title: "The Owl needs you", tag: "plan-" + batchId, url: "./?page=bots",
+        body: `${book}: the Owl and Boss Bear put its notes right, but the next chapters still could not be planned. Every finished chapter is saved.`,
+      }).catch((error) => console.warn("The Owl's news was not sent:", (error as Error).message));
       const idle = (Object.keys(DB_BOT) as BotId[]).find((id) => DB_BOT[id] === stopped?.bot_id);
       if (idle) await ringBot(idle);
     }
@@ -1884,6 +1916,7 @@ async function parkSlowRun(body: Record<string, unknown>) {
 
 /** A timer that rings this long before the free AI is back waits for it instead of missing its turn. */
 const TIMER_EARLY_MS = 10 * 60000;
+const PLAN_STOPPED = /^Continuation plan review rejected/;
 /** Stops that only needed time. Anything else, such as "Paused by you.", waits for the owner. */
 const CAN_CARRY_ON = /^(?:Paused: (?:the free AI|today's paid AI|this month's paid AI)|The AI stayed busy|The AI was too slow)/;
 
@@ -1902,8 +1935,10 @@ async function timerRun(bot: BotId): Promise<{ skip: string } | { owl: string } 
   let early = false;
   for (const row of [...rows].reverse()) {
     const run = String(row.idempotency_key || "").match(/^[a-z-]+:manual:([a-zA-Z0-9-]{8,40})$/);
-    if (!run || !(row.status === "running" || (row.status === "blocked" && CAN_CARRY_ON.test(String(row.blocked_reason || ""))))) continue;
     const state = (row.working_state || {}) as Record<string, unknown>;
+    // A book that stopped on its plan before the Owl could put the notes right gets that chance once.
+    const owlCanFix = OWL_APPROVES && !state.plan_fix && PLAN_STOPPED.test(String(row.blocked_reason || ""));
+    if (!run || !(row.status === "running" || (row.status === "blocked" && (owlCanFix || CAN_CARRY_ON.test(String(row.blocked_reason || "")))))) continue;
     if (row.status === "running" && (Date.parse(String(row.locked_until || "")) > now || Number(state.wait_until) > now)) return { skip: "already-going" };
     const due = Number(state.resume_at) || 0;
     if (due - now > TIMER_EARLY_MS) { early = true; continue; }
