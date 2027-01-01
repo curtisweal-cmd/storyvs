@@ -751,6 +751,8 @@ The ten renders are `2803.png` through `2812.png`. Two pairs are near-duplicates
 
 # Part 15 — The Ninefold Expanse is an MMO
 
+> The only master record is Curtis's Bible in Google Drive, the file called "Curtis Weal Claude file". Where this file disagrees with it, the Bible wins. "Emberquest" and "Talebound" are retired names and are not to be used.
+
 **Decided by Curtis, 1 January 2027.** The game is an MMO: a big, massive one, running on servers, with many players in the same world at the same time. It is not a story you read to the end. This has been his plan from the start.
 
 ## Why it changed
@@ -761,10 +763,10 @@ The first two testers said: there is no clear direction, the buttons work but do
 
 | Piece | State |
 |---|---|
-| Emberquest: the Salted Hart, and the AI Game Master | In the app |
+| The Salted Hart, and the AI Game Master | In the app |
 | Curtis and Demi in the Ninefold Expanse (change #237) | In the app since 1 January 2027. Two heroes, one phone, four endings |
-| **Walk the Ashline**, the first shared land | Built 1 January 2027. In Emberquest, top of the adventures |
-| The Theme button | Built 1 January 2027. Midnight, Ember, Forest, Plum |
+| **Walk the Ashline**, the first shared land | Live since 1 January 2027. In the game, above the adventures |
+| The Theme button | Live since 1 January 2027. Midnight, Ember, Forest, Plum |
 | Mail records for storyvs.ca | Corrected in Cloudflare 1 January 2027. Google Workspace was opened as stryvs.ca by mistake; only Google can put that right |
 
 **Walk the Ashline, exactly as it is:**
@@ -798,8 +800,7 @@ Payments stay closed (`docs/MONEY.md`). Nothing in the game is for sale.
 
 - **G1. Names of the lands.** Keep the nine in the app, or take the nine in the proposed quests?
 - **G2. The world's name.** Keep the Ninefold Expanse, or rename it?
-- **G3. Nine classes or twelve?** The game uses nine.
-- **G4. The server's monthly cost.** To be priced, then approved.
+- **G3. The server's monthly cost.** To be priced, then approved.
 
 ---
 
