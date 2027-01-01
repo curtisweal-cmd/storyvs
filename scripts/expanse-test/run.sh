@@ -11,5 +11,5 @@ as "$bin/pg_ctl" -D "$tmp/pg/data" -w -l "$tmp/pg/log" -o "-k $tmp/pg -c listen_
 export PGHOST="$tmp/pg" PGUSER=postgres PGDATABASE=storyvs_test; unset PGPORT PGPASSWORD PGOPTIONS PGSERVICE
 createdb storyvs_test
 psql -X -q -v ON_ERROR_STOP=1 -c "create role anon; create role authenticated; create schema auth; grant usage on schema auth, public to anon, authenticated; create table auth.users(id uuid primary key); create function auth.uid() returns uuid language sql stable as \$\$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid \$\$;"
-for f in server parties; do for _ in 1 2; do psql -X -q -v ON_ERROR_STOP=1 -f "$root"/supabase/migrations/*_expanse_$f.sql 2>&1 | grep -vE 'already exists, skipping|does not exist, skipping' || true; done; done
+for f in server parties deepshelf; do for _ in 1 2; do psql -X -q -v ON_ERROR_STOP=1 -f "$root"/supabase/migrations/*_expanse_$f.sql 2>&1 | grep -vE 'already exists, skipping|does not exist, skipping' || true; done; done
 psql -X -q -f "$here/tests.sql" 2>&1 | grep -oE 'ok  .*|(ERROR|FAILED).*' | tee "$tmp/out"; if grep -qE 'ERROR|FAILED' "$tmp/out"; then exit 1; fi; grep -q 'takes its hero' "$tmp/out"

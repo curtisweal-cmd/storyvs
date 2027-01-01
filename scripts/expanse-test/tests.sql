@@ -27,19 +27,19 @@ select pg_temp.be('aaaaaaaa-0000-0000-0000-000000000001');
 select pg_temp.ok((public.expanse_do('load')->>'n')::int = 1, 'Curtis gets the kill too');
 do $$ begin perform public.expanse_hit(99, array[0]); raise exception 'FAILED a land that is not there'; exception when invalid_parameter_value then raise notice 'ok  a land that is not there is refused'; end $$;
 select pg_sleep(0.4); select pg_temp.ok((public.expanse_hit(64000999, array[1])->'foes'->0->>1)::numeric > 0, 'a party has a land of its own');
-do $$ begin perform public.expanse_hit(1, array(select generate_series(0, 23))); raise exception 'FAILED hit everything'; exception when invalid_parameter_value then raise notice 'ok  nobody hits the whole land at once'; end $$;
+do $$ begin perform public.expanse_hit(1, array(select generate_series(0, 51))); raise exception 'FAILED hit everything'; exception when invalid_parameter_value then raise notice 'ok  nobody hits the whole land at once'; end $$;
 reset role;
 -- All nine jobs and the board after them, from start to end.
 do $$ declare j record; h jsonb; i int := 0; lo int; hi int; x int; begin
  perform set_config('request.jwt.claim.sub', 'aaaaaaaa-0000-0000-0000-000000000001', false); h := public.expanse_do('load');
- while (h->>'job')::int < 20 and i < 6000 loop i := i + 1;
+ while (h->>'job')::int < 29 and i < 9000 loop i := i + 1;
   update public.expanse_heroes set swung_at = '-infinity', did_at = '-infinity'; update public.expanse_foes set down_until = '-infinity' where down_until is not null;
   if (h->>'learn')::int >= 7 + (h->>'level')::int * 8 and (h->>'level')::int < 9 then
    select u.o - 1 into x from public.expanse_heroes e, unnest(e.stats) with ordinality u(v, o) where e.user_id = 'aaaaaaaa-0000-0000-0000-000000000001' and u.v < 3 order by u.o limit 1;
    h := public.expanse_do('grow', x); continue; end if;
   select * into j from public.expanse_job((h->>'job')::int);
-  if j.what = 'fell' then lo := case j.kind when 'rat' then 1 when 'hound' then 7 when 'red' then 13 when 'clinker' then 18 else 23 end; h := public.expanse_hit(2, array[lo])->'hero';
+  if j.what = 'fell' then lo := case j.kind when 'rat' then 1 when 'hound' then 7 when 'red' then 13 when 'clinker' then 18 when 'wyrm' then 23 when 'crab' then 24 when 'eel' then 32 when 'ringer' then 39 when 'claim' then 45 else 51 end; h := public.expanse_hit(2, array[lo])->'hero';
   elsif j.what = 'pick' then h := public.expanse_do('pick', (h->>'n')::int); else h := public.expanse_do(j.what); end if; end loop;
- if (h->>'job')::int < 20 then raise exception 'FAILED stuck at %', h; end if;
+ if (h->>'job')::int < 29 then raise exception 'FAILED stuck at %', h; end if;
  raise notice 'ok  every job can be done, and the board goes on: %', h; end $$;
 delete from auth.users; select pg_temp.ok((select count(*) from public.expanse_heroes) = 0, 'deleting an account takes its hero with it');
