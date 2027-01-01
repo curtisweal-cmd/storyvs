@@ -16,13 +16,23 @@ const HEROES=[
 const num=(v,a,b,d=0)=>Number.isFinite(v)?Math.min(b,Math.max(a,v)):d,dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
+/* ---------- Parties. A code is a letter for the kind (A: on the account, E: guests) and six more. The six make the land's number. ---------- */
+const ABC='BCDFGHJKLMNPQRSTVWXZ';
+const Party={
+ make:account=>(account?'A':'E')+Array.from(crypto.getRandomValues(new Uint32Array(6)),n=>ABC[n%20]).join(''),
+ clean:v=>{const c=String(v||'').toUpperCase().replace(/[^A-Z]/g,'');return new RegExp('^[AE]['+ABC+']{6}$').test(c)?c:''},
+ show:c=>c.slice(0,1)+'-'+c.slice(1,4)+'-'+c.slice(4),
+ land:c=>1000+[...c.slice(1)].reduce((n,x)=>n*20+ABC.indexOf(x),0),
+ link:c=>'https://storyvs.ca/?party='+c};
+
 /* ---------- Other players. A link has: id, send(state), onPeer(fn(id,state)), onLeave(fn(id)), close(). ---------- */
-function supabaseLink(client,land='ashline'){ // One channel holds nine. A tenth player opens the next one.
- const id=Math.random().toString(36).slice(2,12);let room=1,ch,got=()=>{},left=()=>{},shut=false;const at=Date.now();
+function supabaseLink(client,land='ashline',party=''){ // One channel holds nine. A tenth player opens the next one.
+ const id=Math.random().toString(36).slice(2,12);let room=party?Party.land(party):1,ch,got=()=>{},left=()=>{},shut=false;const at=Date.now();
  const join=()=>{const c=ch=client.channel('expanse:'+land+':'+room,{config:{broadcast:{self:false},presence:{key:id}}});
   c.on('broadcast',{event:'s'},m=>{const p=m.payload;if(c===ch&&p&&typeof p.id==='string'&&p.id.length<20)got(p.id,p.s)});
   c.on('presence',{event:'sync'},()=>{if(c!==ch||shut)return;const all=Object.entries(c.presenceState()).map(([k,v])=>[k,num(v[0]?.at,0,1e15)]).sort((a,b)=>a[1]-b[1]||(a[0]<b[0]?-1:1));link.others=all.length-1;
-   if(all.findIndex(x=>x[0]===id)>=FULL&&room<50){client.removeChannel(c);room++;join()}});
+   if(party&&all.findIndex(x=>x[0]===id)>=FULL){shut=true;client.removeChannel(c);link.others=0;link.full?.();return}
+   if(!party&&all.findIndex(x=>x[0]===id)>=FULL&&room<50){client.removeChannel(c);room++;join()}});
   c.on('presence',{event:'leave'},({key})=>{if(c===ch)left(key)});
   c.subscribe(s=>{if(s==='SUBSCRIBED')c.track({at})})};
  const link={id,others:0,get room(){return room},send:s=>{if(link.others>0)ch.send({type:'broadcast',event:'s',payload:{id,s}})},onPeer:f=>got=f,onLeave:f=>left=f,close:()=>{shut=true;client.removeChannel(ch)}};join();return link}
@@ -51,9 +61,9 @@ const tall=(()=>{const r=W.rng(11),o=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++)
 
 /* ---------- The game ---------- */
 let on=null;
-function open({link,server,key='sv_expanse',leave}={}){
+function open({link,server,key='sv_expanse',leave,party='',move,enter}={}){
  if(on)on.close();
- const root=document.createElement('div');root.className='xp';root.innerHTML='<canvas aria-label="The Ashline"></canvas><div class="xp-top"><div class="xp-me"><img alt=""><div><b></b><small></small><div class="xp-bar"><i></i></div><div class="xp-bar l"><i></i></div></div></div><div class="xp-side"><button type="button" class="xp-sq" data-a="call">Call</button><button type="button" class="xp-sq" data-a="bag">Bag</button></div><div class="xp-job" role="status"></div></div><div class="xp-say" role="status" hidden></div><div class="xp-hint">Put your thumb here to walk</div><div class="xp-stick" hidden><i></i></div><div class="xp-acts"><button type="button" class="mend">Mend</button><button type="button" class="roll">Roll</button><button type="button" class="hit">Hit</button></div><div class="xp-page" hidden><div></div></div>';
+ const root=document.createElement('div');root.className='xp';root.innerHTML='<canvas aria-label="The Ashline"></canvas><div class="xp-top"><div class="xp-me"><img alt=""><div><b></b><small></small><div class="xp-bar"><i></i></div><div class="xp-bar l"><i></i></div></div></div><div class="xp-side"><button type="button" class="xp-sq" data-a="party">Party</button><button type="button" class="xp-sq" data-a="call">Call</button><button type="button" class="xp-sq" data-a="bag">Bag</button></div><div class="xp-job" role="status"></div><div class="xp-pals" hidden></div></div><div class="xp-say" role="status" hidden></div><div class="xp-hint">Put your thumb here to walk</div><div class="xp-stick" hidden><i></i></div><div class="xp-acts"><button type="button" class="mend">Mend</button><button type="button" class="roll">Roll</button><button type="button" class="hit">Hit</button></div><div class="xp-page" hidden><div></div></div>';
  document.body.append(root);const q=s=>root.querySelector(s),cv=q('canvas'),g=cv.getContext('2d'),land=paintLand();
  const faces=[0,1,2,3,4].map(n=>(globalThis.EXPANSE_FACES||[])[n]||'./assets/ui/night/p'+n+'.webp');
  let me=null,foes=W.spawn(),peers=new Map(),seq=0,hits=[],downs=[],mend=null,call=null,seen={},hostWas=true,bits=[],texts=[],embers=[],shake=0,cam={x:0,y:0},dead=false,last=0,lastSend=0,saveAt=0,sayTill=0,sayQ=[],page='',swing=0,frame=0;
@@ -64,6 +74,7 @@ function open({link,server,key='sv_expanse',leave}={}){
   const h=HEROES[i];me={hero:i,x:W.FIRE[0]*T+(Math.random()-.5)*90,y:(W.FIRE[1]+1.6)*T,dx:0,dy:1,walk:0,hurt:0,cd:0,roll:0,rollCd:0,mendCd:0,safe:0,stats:[...h.stats],level:1,learn:0,wep:0,coat:0,rock:0,job:0,n:0,got:[],moved:false,
    ...(s?{stats:h.stats.map((v,k)=>num(s.stats?.[k],1,3,v)),level:num(s.level,1,9,1),learn:num(s.learn,0,999),wep:num(s.wep,0,8)|0,coat:num(s.coat,0,8)|0,rock:num(s.rock,0,99)|0,job:num(s.job,0,1e6)|0,n:num(s.n,0,99)|0,got:Array.isArray(s.got)?s.got.filter(x=>x>=0&&x<9):[]}:{})};
   me.life=maxLife();q('.xp-me img').src=faces[h.face]||faces[0];cam.x=me.x;cam.y=me.y;closePage();hud();store();
+  if(party)say('You’re in party '+Party.show(party)+'. Blue arrows point to your friends.',5);
   if(!s)say('Cinderwell hasn’t had rain in eleven weeks, and the well is dry. Follow the gold arrow to the Reader.',7);else say('Welcome back, '+h.name+'.',3)}
  const job=()=>W.jobAt(me.job);
  /* Logged in: ask the server, then show what it says. */
@@ -147,7 +158,7 @@ function open({link,server,key='sv_expanse',leave}={}){
    const ds=!server&&Array.isArray(s.downs)?s.downs.slice(-8):[],t=ds.reduce((m,d)=>Math.max(m,num(d?.n,0,1e9)),0);
    if(p.down===null)p.down=t;else{for(const d of ds)if(d.n>p.down&&KINDS[d.kind]&&Array.isArray(d.by))fell({...d,x:num(d.x,0,SIZE),y:num(d.y,0,SIZE)});p.down=Math.max(p.down,t)}}}
  const bite=f=>{const k=KINDS[f.kind];if(me&&dist(f,me)<k.reach+8)wound(k.hurt,f)};
- if(link){link.onPeer(heard);link.onLeave(id=>peers.delete(id))}
+ if(link){link.full=()=>{if(!dead)show('full',(leave?'<button type="button" class="xp-sq" data-a="leave">← Leave</button>':'')+'<h2>That party is full</h2><p>Nine is the most. Ask somebody to make room, or play in the open land.</p><button type="button" class="xp-go" data-a="unparty">Play in the open land</button>')};link.onPeer(heard);link.onLeave(id=>peers.delete(id))}
 
  /* The picture */
  const shade=(x,y,a,b)=>{g.fillStyle='#0006';g.beginPath();g.ellipse(x,y,a,b,0,0,7);g.fill()};
@@ -170,6 +181,7 @@ function open({link,server,key='sv_expanse',leave}={}){
   else if(o.k===is.HOUSE){shade(x+6,y+2,58,12);g.fillStyle='#a58c6b';g.fillRect(x-46,y-48,92,48);g.fillStyle='#0002';g.fillRect(x-46,y-48,30,48);g.fillStyle=['#6e3324','#4d4a5c','#55603f','#6a4a2c'][o.i];g.beginPath();g.moveTo(x-56,y-44);g.lineTo(x-34,y-92);g.lineTo(x+34,y-92);g.lineTo(x+56,y-44);g.fill();g.fillStyle='#fff1';for(let i=0;i<4;i++)g.fillRect(x-52+i*3,y-54-i*11,104-i*6,2);g.fillStyle='#3b2618';g.fillRect(x-9,y-31,18,31);g.fillStyle='#ffc45a';g.fillRect(x-35,y-31,15,14);g.fillRect(x+20,y-31,15,14)}
   else if(o.k===is.WELL){shade(x,y,24,9);g.fillStyle='#8d8378';g.beginPath();g.ellipse(x,y-8,21,13,0,0,7);g.fill();g.fillStyle=me?.job>8?'#4f9fae':'#16110f';g.beginPath();g.ellipse(x,y-12,15,8,0,0,7);g.fill();g.fillStyle='#5c3d25';g.fillRect(x-20,y-46,4,38);g.fillRect(x+16,y-46,4,38);g.fillRect(x-24,y-49,48,6)}
   else if(o.k==='fire'){g.fillStyle='#5b504a';for(let i=0;i<8;i++){g.beginPath();g.arc(x+Math.cos(i*.785)*16,y+Math.sin(i*.785)*9,5,0,7);g.fill()}for(const [s,c] of [[13,'#e2501c'],[9,'#ff9c2e'],[5,'#ffe487']]){const w=Math.sin(t*9+s)*3;g.fillStyle=c;g.beginPath();g.moveTo(x-s,y);g.quadraticCurveTo(x-s*.8,y-s*1.4,x+w,y-s*2.8);g.quadraticCurveTo(x+s,y-s*1.2,x+s,y);g.fill()}}}
+ const seeIn=(p,L,U,w,h)=>p.x>L+10&&p.x<L+w-10&&p.y>U+10&&p.y<U+h-10;
  const tag=(x,y,t,c='#f6e6c4')=>{g.font='700 12.5px Georgia,serif';g.textAlign='center';g.lineWidth=3.5;g.strokeStyle='#14100fdd';g.strokeText(t,x,y);g.fillStyle=c;g.fillText(t,x,y);g.lineWidth=1};
  function bubble(x,y,t){g.font='700 14px Georgia,serif';const w=g.measureText(t).width+18;g.fillStyle='#f0deb6';g.beginPath();g.roundRect(x-w/2,y-24,w,25,9);g.fill();g.fillStyle='#2e1f0f';g.textAlign='center';g.fillText(t,x,y-7)}
  function goal(){const j=job();if(j.who){const p=W.PEOPLE.find(p=>p.id===j.who);return {x:p.at[0]*T,y:p.at[1]*T}}
@@ -195,6 +207,7 @@ function open({link,server,key='sv_expanse',leave}={}){
   g.fillStyle='#ffab4a';for(const e of embers){const x=L+((e.x*vw+t*e.s)%vw+vw)%vw,y=U+((e.y*vh-t*e.s*1.6)%vh+vh)%vh;g.globalAlpha=.25+.35*Math.sin(t*3+e.x*9)**2;g.fillRect(x,y,2,2)}g.globalAlpha=1;
   // Which way to go.
   if(me){const q=goal(),d=Math.hypot(q.x-me.x,q.y-me.y),a=Math.atan2(q.y-me.y,q.x-me.x);if(d>70){const r=52+Math.sin(t*5)*3;g.save();g.translate(me.x+Math.cos(a)*r,me.y-14+Math.sin(a)*r);g.rotate(a);g.fillStyle='#ffc93f';g.strokeStyle='#3b2410';g.lineWidth=2.5;g.beginPath();g.moveTo(14,0);g.lineTo(-7,-10);g.lineTo(-2,0);g.lineTo(-7,10);g.closePath();g.stroke();g.fill();g.restore()}else{g.fillStyle='#ffc93f';g.strokeStyle='#3b2410';g.lineWidth=2;const y=q.y-(job().who?74:58)+Math.sin(t*5)*4;g.beginPath();g.moveTo(q.x,y+12);g.lineTo(q.x-9,y);g.lineTo(q.x+9,y);g.closePath();g.stroke();g.fill()}}
+  if(me&&party)peers.forEach(p=>{if(!p.s||p.s.away||seeIn(p,L,U,vw,vh))return;const a=Math.atan2(p.y-me.y,p.x-me.x),x=me.x+Math.cos(a)*84,y=me.y-14+Math.sin(a)*84;g.save();g.translate(x,y);g.rotate(a);g.fillStyle='#7cc4ff';g.strokeStyle='#10202e';g.lineWidth=2.5;g.beginPath();g.moveTo(11,0);g.lineTo(-6,-8);g.lineTo(-6,8);g.closePath();g.stroke();g.fill();g.restore();tag(x,y+(Math.sin(a)<0?-14:24),HEROES[p.s.hero].name,'#a9dcff')});
   g.setTransform(dpr,0,0,dpr,0,0);const v=g.createRadialGradient(w/2,h/2,Math.min(w,h)*.38,w/2,h/2,Math.max(w,h)*.72);v.addColorStop(0,'#0000');v.addColorStop(1,'#140806b0');g.fillStyle=v;g.fillRect(0,0,w,h);
   if(me?.hurt>0){g.fillStyle='rgba(190,30,15,'+me.hurt+')';g.fillRect(0,0,w,h)}}
  for(let i=0;i<34;i++)embers.push({x:Math.random(),y:Math.random(),s:8+Math.random()*22});
@@ -215,6 +228,7 @@ function open({link,server,key='sv_expanse',leave}={}){
   bits=bits.filter(b=>{b.x+=b.vx*dt;b.y+=b.vy*dt;b.vy+=420*dt;return(b.a-=dt)>0});texts=texts.filter(o=>{o.y-=22*dt;return(o.a-=dt)>0});
   if(link&&me&&now-lastSend>SEND+Math.max(0,(link.others||1)-1)*85){const quiet=!me.moved&&!host&&now-lastSend<1000;if(!quiet){lastSend=now;link.send(state())}}
   if(me&&now>saveAt){saveAt=now+4000;store()}
+  if(frame%30===0&&me&&party){const el=q('.xp-pals'),h=[...peers.values()].filter(p=>p.s&&!p.s.away).map(p=>{const k=HEROES[p.s.hero];return '<span><img alt="" src="'+(faces[k.face]||faces[0])+'"><i style="width:'+Math.round(num(p.s.life,0,1,1)*100)+'%"></i><b>'+esc(k.name)+'</b></span>'}).join('');if(el.innerHTML!==h){el.innerHTML=h;el.hidden=!h}}
   if(frame%8===0){const el=q('.xp-say');if(t>sayTill){const n=sayQ.shift();if(n){el.textContent=n[0];el.hidden=false;sayTill=t+n[1]}else el.hidden=true}
    if(me){q('.roll').toggleAttribute('data-wait',me.rollCd>0);q('.mend').toggleAttribute('data-wait',me.mendCd>0);if(me.learn>=need()&&me.level<9&&!page&&!asking.grow)grow()}}
   draw(t)}
@@ -224,26 +238,33 @@ function open({link,server,key='sv_expanse',leave}={}){
  function show(name,html){page=name;holding=false;stick=null;q('.xp-stick').hidden=true;q('.xp-page>div').innerHTML=html;q('.xp-page').hidden=false;q('.xp-page').scrollTop=0;['.xp-top','.xp-acts','.xp-hint'].forEach(s=>q(s).style.visibility=me?'':'hidden')}
  function closePage(){page='';q('.xp-page').hidden=true;q('.xp-page>div').textContent='';['.xp-top','.xp-acts'].forEach(s=>q(s).style.visibility='');if(me?.walked)q('.xp-hint').hidden=true;else q('.xp-hint').style.visibility=''}
  const back='<button type="button" class="xp-sq" data-a="back">← Back to the land</button>';
- function pick(){const s=load();show('pick',(leave?'<button type="button" class="xp-sq" data-a="leave">← Leave</button>':'')+'<h2>The Ninefold Expanse</h2><p>The Ashline. Walk it with whoever else is here.</p>'+(s?'<div class="xp-who"><button type="button" class="xp-pick" data-a="on"><img alt="" src="'+faces[HEROES[s.hero].face]+'"><span><b>Go on as '+esc(HEROES[s.hero].name)+'</b><small>'+esc(E.nameWords({level:num(s.level,1,9,1)}))+'</small></span></button></div><h3>Or start again as somebody else</h3>':'<h3>Who are you?</h3>')+'<div class="xp-who">'+HEROES.map((h,i)=>'<button type="button" class="xp-pick" data-hero="'+i+'"><img alt="" src="'+(faces[h.face]||faces[0])+'"><span><b>'+esc(h.name)+'</b><small>'+esc(h.cls+', '+h.land)+'</small><small>'+esc(h.about)+'</small></span></button>').join('')+'</div>')}
+ function pick(){const s=load();show('pick',(leave?'<button type="button" class="xp-sq" data-a="leave">← Leave</button>':'')+'<h2>The Ninefold Expanse</h2>'+(party?'<p>You’re in party '+Party.show(party)+'. Pick who you are.</p>':'<p>The Ashline. Walk it with whoever else is here.</p>')+(move?'<button type="button" class="xp-go" data-a="party">'+(party?'Your party':'Play with friends')+'</button>':'')+(s?'<div class="xp-who"><button type="button" class="xp-pick" data-a="on"><img alt="" src="'+faces[HEROES[s.hero].face]+'"><span><b>Go on as '+esc(HEROES[s.hero].name)+'</b><small>'+esc(E.nameWords({level:num(s.level,1,9,1)}))+'</small></span></button></div><h3>Or start again as somebody else</h3>':'<h3>Who are you?</h3>')+'<div class="xp-who">'+HEROES.map((h,i)=>'<button type="button" class="xp-pick" data-hero="'+i+'"><img alt="" src="'+(faces[h.face]||faces[0])+'"><span><b>'+esc(h.name)+'</b><small>'+esc(h.cls+', '+h.land)+'</small><small>'+esc(h.about)+'</small></span></button>').join('')+'</div>')}
  function bag(){const list=[...peers.values()].filter(p=>p.s&&!p.s.away);show('bag',back+'<h2>'+esc(HEROES[me.hero].name)+'</h2><p>'+esc(E.nameWords({level:me.level}))+'</p><h3>In your hand</h3><p>'+esc(W.WEAPONS[me.wep])+'</p><h3>On your back</h3><p>'+esc(W.COATS[me.coat])+'</p><h3>In your pockets</h3><p>'+(me.rock?'Warm rock '+'●'.repeat(Math.min(12,me.rock))+'. The smith will trade you something better for it.':'Nothing but ash.')+'</p><h3>In the land with you</h3><p>'+(list.length?list.map(p=>esc(HEROES[p.s.hero].name)).join(', '):link?'Nobody else just now.':'You’re playing alone.')+'</p><h3>How to play</h3><p>Walk with your left thumb. Hit, and get out of the red circle before it lands. Roll to slip away. Mend helps everyone near you. The fire in town mends you too.</p><p>'+(server?'Your hero is saved on your account.':'Your hero is saved on this phone. Log in to keep one on your account.')+'</p><button type="button" class="xp-sq" data-a="pick">Change hero or leave</button>')}
+ /* A party: the code, who is here, and the way in and out. move(code) opens the game again in that party's land, or in the open one. */
+ function partyPage(note=''){const list=[...peers.values()].filter(p=>p.s&&!p.s.away);show('party',(me?back:'<button type="button" class="xp-sq" data-a="pick">← Back</button>')+'<h2>'+(party?'Your party':'Play with friends')+'</h2>'+(note?'<p class="xp-note" role="alert">'+esc(note)+'</p>':'')+(party?
+  '<p>Send this link. Whoever opens it lands beside you. Up to nine can play.</p><p class="xp-code">'+Party.show(party)+'</p><div class="xp-two"><button type="button" class="xp-go" data-a="send">Send the link</button><button type="button" class="xp-sq" data-a="unparty">Leave the party</button></div>'+(party[0]==='A'?'<p>Everyone needs to be logged in.</p>':'<p>This is a guest party. Heroes stay on each phone.</p>')+(me?'<h3>Here now</h3><p>'+(list.length?list.map(p=>esc(HEROES[p.s.hero].name)).join(', '):'Just you so far.')+'</p>':'')
+  :'<p>A party gets a land of its own. Nobody else can walk in without the link or the code.</p><button type="button" class="xp-go" data-a="mkparty">Make a party</button><form class="xp-join"><label for="xpCode">Or type a friend’s code</label><div class="xp-two"><input id="xpCode" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="A-BCD-FGH"><button type="submit" class="xp-sq">Join</button></div></form>'))}
+ async function sendLink(){const url=Party.link(party);try{if(navigator.share){await navigator.share({title:'The Ninefold Expanse',text:'Come and play with me in the Ninefold Expanse.',url});return}await navigator.clipboard.writeText(url);partyPage('The link is copied. Paste it to your friend.')}catch(e){if(e?.name!=='AbortError')partyPage('Copy this: '+url)}}
+ function goParty(c){if(!move){partyPage('Parties need the live app.');return}store();const hero=me?1:0;close();move(c,hero)}
  const calls=()=>show('call',back+'<h2>Call out</h2><p>Everybody near can hear you.</p><div class="xp-calls">'+CALLS.map((c,i)=>'<button type="button" data-call="'+i+'">'+c+'</button>').join('')+'</div>');
 
  /* Hands */
  let holding=false,holdId=null;
  root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.hero){if(load()&&!b.dataset.sure){b.dataset.sure=1;b.querySelector('b').textContent='Sure? '+HEROES[load().hero].name+' will be gone. Tap again.'}else be(+d.hero)}else if(d.grow){const s=+d.grow;closePage();levelUp(s)}else if(d.call){call=[++seq,+d.call,performance.now()/1000];closePage();sendSoon()}
-  else if(d.a==='on'){if(me)closePage();else be(load().hero,load())}else if(d.a==='bag')bag();else if(d.a==='call')calls();else if(d.a==='back')closePage();else if(d.a==='pick'){store();pick()}else if(d.a==='leave'){close();leave()}
+  else if(d.a==='on'){if(me)closePage();else be(load().hero,load())}else if(d.a==='bag')bag();else if(d.a==='party')partyPage();else if(d.a==='send')sendLink();else if(d.a==='mkparty')goParty(Party.make(!!server));else if(d.a==='unparty')goParty('');else if(d.a==='call')calls();else if(d.a==='back')closePage();else if(d.a==='pick'){store();pick()}else if(d.a==='leave'){close();leave()}
   else if(e.detail===0){if(b.matches('.hit'))strike();else if(b.matches('.roll'))roll();else if(b.matches('.mend'))mendAll()}});
+ root.addEventListener('submit',e=>{e.preventDefault();const c=Party.clean(q('#xpCode')?.value);if(!c){partyPage('That code doesn’t look right. It has seven letters.');return}goParty(c)});
  q('.xp-acts').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();if(b.matches('.hit')){holding=true;holdId=e.pointerId;strike()}else if(b.matches('.roll'))roll();else mendAll()});
  const up=e=>{if(stick?.id===e.pointerId){stick=null;q('.xp-stick').hidden=true}if(e.pointerId===holdId){holding=false;holdId=null}};
  cv.addEventListener('pointerdown',e=>{if(!me||page||stick)return;cv.setPointerCapture(e.pointerId);stick={id:e.pointerId,ox:e.clientX,oy:e.clientY,x:0,y:0};const s=q('.xp-stick');s.hidden=false;s.style.left=e.clientX+'px';s.style.top=e.clientY+'px';s.firstChild.style.transform='';me.walked=true;q('.xp-hint').hidden=true});
  cv.addEventListener('pointermove',e=>{if(stick?.id!==e.pointerId)return;let x=(e.clientX-stick.ox)/46,y=(e.clientY-stick.oy)/46,l=Math.hypot(x,y);if(l>1){x/=l;y/=l}stick.x=x;stick.y=y;q('.xp-stick i').style.transform='translate('+x*34+'px,'+y*34+'px)'});
  root.addEventListener('pointerup',up);root.addEventListener('pointercancel',up);
- const down=e=>{const k=e.key.toLowerCase();if(!me||page){if(k==='escape'&&me&&page!=='grow')closePage();return}if(k===' '||k==='j'){holding=true;strike();e.preventDefault()}else if(k==='shift'||k==='k')roll();else if(k==='e'||k==='l')mendAll();else if(/^(arrow|[wasd]$)/.test(k)){keys.add(k);e.preventDefault()}},rise=e=>{const k=e.key.toLowerCase();keys.delete(k);if(k===' '||k==='j')holding=false};
+ const down=e=>{const k=e.key.toLowerCase();if(!me||page){if(k==='escape'&&me&&page!=='grow'&&page!=='full')closePage();return}if(k===' '||k==='j'){holding=true;strike();e.preventDefault()}else if(k==='shift'||k==='k')roll();else if(k==='e'||k==='l')mendAll();else if(/^(arrow|[wasd]$)/.test(k)){keys.add(k);e.preventDefault()}},rise=e=>{const k=e.key.toLowerCase();keys.delete(k);if(k===' '||k==='j')holding=false};
  const hide=()=>{keys.clear();holding=false;stick=null;if(me){store();if(link)link.send(state(document.hidden))}};
  addEventListener('keydown',down);addEventListener('keyup',rise);document.addEventListener('visibilitychange',hide);addEventListener('pagehide',hide);
  function close(){if(dead)return;dead=true;if(me)store();link?.close?.();removeEventListener('keydown',down);removeEventListener('keyup',rise);document.removeEventListener('visibilitychange',hide);removeEventListener('pagehide',hide);root.remove();on=null}
- if(server){show('wait','<h2>The Ninefold Expanse</h2><p>Finding your hero…</p>');server('expanse_do',{p_what:'load',p_arg:0}).then(h=>{if(dead)return;kept=h;pick()},e=>{if(dead)return;console.warn(e.message);show('wait',(leave?'<button type="button" class="xp-sq" data-a="leave">← Leave</button>':'')+'<h2>The server didn’t answer</h2><p>Check your signal, then leave and come back in.</p>')})}else pick();
+ if(server){show('wait','<h2>The Ninefold Expanse</h2><p>Finding your hero…</p>');server('expanse_do',{p_what:'load',p_arg:0}).then(h=>{if(dead)return;kept=h;enter&&h?be(h.hero,h):pick()},e=>{if(dead)return;console.warn(e.message);show('wait',(leave?'<button type="button" class="xp-sq" data-a="leave">← Leave</button>':'')+'<h2>The server didn’t answer</h2><p>Check your signal, then leave and come back in.</p>')})}else if(enter&&load())be(load().hero,load());else pick();
  return on={close,peek:()=>({me,foes,peers,hosting:hosting(),page,job:me&&job()}),step}}
-globalThis.Expanse={open,supabaseLink,supabaseServer,HEROES,__on:()=>on};
+globalThis.Expanse={open,Party,supabaseLink,supabaseServer,HEROES,__on:()=>on};
 })();

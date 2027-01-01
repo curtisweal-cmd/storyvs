@@ -195,7 +195,21 @@ function show(v,scene){
  if(scene){const s=$('dgScene');s.focus({preventScroll:true});s.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
  else{scrollTo(0,0);$('dgBody').querySelector('h2')?.focus({preventScroll:true})}
  if(v==='doors')loadMine()}
-const DO={home:()=>window.go?.('home'),expanse:()=>Expanse.open({link:client()?Expanse.supabaseLink(client(),uid()?'ashline-in':'ashline'):null,server:uid()&&client()?Expanse.supabaseServer(client()):null,key:'sv_expanse'+(uid()?'_'+uid():''),leave:()=>show('doors')}),doors:()=>show('doors'),quick:()=>show('quick'),own:()=>show('own'),tale:()=>begin(hero),ninefold:()=>NINE&&begin({...NINE.hero,stats:[...NINE.hero.stats]},NINE),fresh:()=>freshTale(hero),carry:carryOn,listen,credits:()=>window.go?.('settings')};
+/* The shared world. A party's code is kept on this device until the player leaves the party. */
+const party=()=>globalThis.Expanse?.Party.clean(read('sv_expanse_party',''))||'';
+function walk(code='',enter=0){
+ if(code[0]==='A'&&!uid()){toast('Log in first. Then open the game again and you’ll be in the party.');window.go?.('settings');return}
+ const c=client(),inside=!!uid()&&!!c&&code[0]!=='E'; // A guest party is played with the hero on the phone, logged in or not.
+ Expanse.open({party:code,enter,link:c?Expanse.supabaseLink(c,(inside?'ashline-in':'ashline')+(code?'-party':''),code):null,server:inside?Expanse.supabaseServer(c):null,key:'sv_expanse'+(uid()?'_'+uid():''),leave:()=>show('doors'),
+  move:c?(next,again)=>{write('sv_expanse_party',next);walk(next,again)}:null})}
+/** Somebody opened a friend's link: storyvs.ca/?party=CODE. Who is logged in is known only once Supabase has looked. */
+async function invited(){
+ const raw=new URLSearchParams(location.search).get('party');if(raw===null||!globalThis.Expanse)return;
+ const u=new URL(location.href);u.searchParams.delete('party');history.replaceState(history.state,'',u);
+ const code=Expanse.Party.clean(raw);if(!code){toast('That invitation doesn’t work. Ask for a new one.');return}
+ write('sv_expanse_party',code);try{await client()?.auth.getSession()}catch(e){}
+ setTimeout(()=>{window.go?.('dungeon');walk(code)},400)}
+const DO={home:()=>window.go?.('home'),expanse:()=>walk(party()),doors:()=>show('doors'),quick:()=>show('quick'),own:()=>show('own'),tale:()=>begin(hero),ninefold:()=>NINE&&begin({...NINE.hero,stats:[...NINE.hero.stats]},NINE),fresh:()=>freshTale(hero),carry:carryOn,listen,credits:()=>window.go?.('settings')};
 function click(e){
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.do)DO[d.do]?.();else if(d.open)open(d.open);else if(d.forget)forget(d.forget);else if(d.pick)choose(+d.pick);
@@ -215,6 +229,6 @@ function init(){
  // Another person on the same phone must not land in this one's game. The wait lets index.html note who is logged in first.
  let who=uid();
  client()?.auth.onAuthStateChange(()=>setTimeout(()=>{if(uid()===who)return;who=uid();if(game&&game.owner!==who){game=null;ask++;busy=false;if(view==='play')view='doors'}make=blank();mine=[];mineFor=null;draw();loadMine()},0));
- addEventListener('pagehide',hush);draw()}
+ addEventListener('pagehide',hush);draw();invited()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
