@@ -13,7 +13,7 @@ for(let i=0;i<80;i++){const j=W.jobAt(i),H=L[j.land];assert(H&&j.t&&j.done&&j.n>
 const foes=W.spawn(),f=foes[0],p=[{id:'a',x:f.x+60,y:f.y}];let states=new Set();for(let t=0;t<400;t++){W.stepFoes(foes,p,.05,t*50);states.add(f.st)}
 assert.deepEqual([...states].sort(),[0,1,2]);f.life=0;f.by={a:1,b:1};assert.deepEqual(W.stepFoes(foes,p,.05,0)[0].by,['a','b']);assert(f.gone);W.stepFoes(foes,[],.05,1e9);assert(!f.gone&&f.life===W.KINDS.rat.life);
 // The server has its own copy of the numbers. They must be the same ones.
-const sql=readFileSync(new URL('../supabase/migrations/20270101160000_expanse_deepshelf.sql',import.meta.url),'utf8'),F=[...L.ashline.spawn(),...L.deepshelf.spawn().map(f=>({...f,id:f.id+24}))],kits=readFileSync(new URL('../supabase/migrations/20270101132051_expanse_server.sql',import.meta.url),'utf8');
+const sql=readFileSync(new URL('../supabase/migrations/20270101134200_expanse_deepshelf.sql',import.meta.url),'utf8'),F=[...L.ashline.spawn(),...L.deepshelf.spawn().map(f=>({...f,id:f.id+24}))],kits=readFileSync(new URL('../supabase/migrations/20270101132051_expanse_server.sql',import.meta.url),'utf8');
 for(const [k,life,worth,gear,lo,hi] of [...sql.matchAll(/\('(\w+)', (\d+), (\d+), (\d+), (\d+), (\d+)\)/g)].map(m=>[m[1],...m.slice(2).map(Number)])){const K=W.KINDS[k];
  assert.deepEqual([K.life,K.worth,K.gear],[life,worth,gear],k);assert.deepEqual(F.filter(f=>f.kind===k).map(f=>f.id),Array.from({length:hi-lo+1},(_,i)=>lo+i),k+' numbers')}
 const lists=[...sql.matchAll(/\(array(\[[^\]]*\])\)\[/g)].map(m=>JSON.parse(m[1].replaceAll("'",'"')));
