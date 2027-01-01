@@ -549,7 +549,7 @@ h1,h2,h3,h4{font-weight:600}
   <button class="btn secondary" type="button" style="width:100%;margin-top:10px" onclick="testVoice()">▶ Hear this voice</button>
   <audio id="narratorTestAudio" controls style="display:none;width:100%;margin-top:10px"></audio>
   <p class="small">Pick a voice and it says a line for you. Phone voices are free and stop when you leave the app.</p>
-  <details><summary class="small">I have an ElevenLabs account</summary><button class="btn secondary" type="button" style="width:100%" onclick="loadElevenFavorites(true)">Load my ElevenLabs voices</button><p id="narratorVoiceStatus" class="small" role="status"></p></details>
+  <details id="elevenVoicesBox" hidden><summary class="small">ElevenLabs voices</summary><button class="btn secondary" type="button" style="width:100%" onclick="loadElevenFavorites(true)">Load the ElevenLabs voices</button><p id="narratorVoiceStatus" class="small" role="status"></p></details>
   </div>
 <div class="set"><button type="button" data-ic="pencil" id="setRow_page" aria-expanded="false" aria-controls="setBox_page" onclick="sideSetting('page')">Font &amp; text size</button></div>
 <div class="side-box" id="setBox_page" hidden><div class="ws-two"><div><label for="formatFont">Font</label><select class="field" id="formatFont"><option>Serif</option><option>Sans serif</option><option>Classic book</option><option>Paperback</option><option>Novel</option><option>Baskerville</option><option>E-reader</option><option>Storybook</option><option>Typewriter</option><option>Handwriting</option><option>Notebook</option><option>Easy reading</option><option>Rounded</option><option>Old book</option><option>Elegant</option><option>Modern novel</option><option>Newspaper</option><option>Strong</option><option>Old typewriter</option><option>Comic</option><option>Medieval</option></select></div><div><label for="formatScreenSize">Text size</label><select class="field" id="formatScreenSize"><option value="14">14</option><option value="16">16</option><option value="18" selected>18</option><option value="20">20</option><option value="22">22</option><option value="24">24</option><option value="26">26</option></select></div></div><label for="formatLayout">Page style</label><select class="field" id="formatLayout"><option>Printed book</option><option>Plain page</option></select><p class="font-sample" id="fontSample">The gate had been shut for a hundred years, and still the ivy would not touch it.</p><p class="hint">Changes how this story looks when you write and read. Your words stay the same.</p></div>
@@ -1344,13 +1344,13 @@ let voiceBegan=false; // True once a sound has really come out, so a second tap 
 const VOICE_LANGUAGES={en:'English',fr:'French',de:'German',es:'Spanish',uk:'Ukrainian'},voiceLanguage=v=>String(v.lang).slice(0,2).toLowerCase();
 // Google voices are real audio, so they keep playing with the app closed or the screen off.
 const GOOGLE_VOICES=[['en-US-Chirp3-HD-Charon','English, deep man'],['en-US-Chirp3-HD-Puck','English, lively man'],['en-US-Chirp3-HD-Kore','English, clear woman'],['en-US-Chirp3-HD-Aoede','English, warm woman'],['en-GB-Chirp3-HD-Charon','British man'],['en-GB-Chirp3-HD-Kore','British woman'],['fr-FR-Chirp3-HD-Kore','French woman'],['de-DE-Chirp3-HD-Kore','German woman'],['es-ES-Chirp3-HD-Kore','Spanish woman'],['uk-UA-Chirp3-HD-Kore','Ukrainian woman']];
-let googleReady=false,googleAsked=false;
+let googleReady=false,voicesAskedFor='',elevenFor=''; // The account the server was asked about, and the account it said may use ElevenLabs.
 let narrationAudio=null,narrationSegments=[],narrationSegmentIndex=0,narrationRequestId=0;
 function savedVoice(){return String(load('sv_voice','')||'')}
 function useAppVoice(){return !!(sb&&me)&&/^(elevenlabs|google):/.test(savedVoice())}
 async function askGoogleVoices(){
- if(googleAsked||!sb||!me)return;googleAsked=true;
- try{const {data,error}=await sb.functions.invoke('story-narration',{body:{action:'google_status'}});if(error)throw error;googleReady=!!data?.ready;if(googleReady)initReadSettings()}catch(_){googleAsked=false}
+ if(!sb||!me||voicesAskedFor===me.id)return;const who=voicesAskedFor=me.id;
+ try{const {data,error}=await sb.functions.invoke('story-narration',{body:{action:'google_status'}});if(error)throw error;if(voicesAskedFor!==who)return;googleReady=!!data?.ready;elevenFor=data?.elevenlabs?who:'';if(googleReady||elevenFor)initReadSettings()}catch(_){if(voicesAskedFor===who)voicesAskedFor=''}
 }
 // Who reads each part. One narrator for now; chunkInfo already knows who is speaking, for a voice per character later.
 function voiceParts(segment){return [{voice:savedVoice().slice(7),text:segment.text}]}
@@ -1566,14 +1566,14 @@ function saveVoice(v){store('sv_voice',v);freeVoiceMode=false;initReadSettings()
 let narratorFavoritesLoaded=false;
 async function loadElevenFavorites(force=false){
  const sel=$('settingsVoice'),status=$('narratorVoiceStatus');if(!sel)return;
- if(!sb||!me){if(status)status.textContent='Log in to connect your ElevenLabs favourites. Free phone voice is ready.';return}
- if(status)status.textContent='Loading your ElevenLabs favourites…';
+ if(!sb||!me){if(status)status.textContent='Log in to load the ElevenLabs voices. Free phone voice is ready.';return}
+ if(status)status.textContent='Loading the ElevenLabs voices…';
  try{
   const {data,error}=await sb.functions.invoke('story-narration',{body:{action:'list_favorites'}});
   if(error)throw error;if(!data?.voices)throw new Error(data?.error||'Could not load favourites.');
   elevenVoices=data.voices;narratorFavoritesLoaded=true;initReadSettings();
   if(status)status.textContent=data.voices.length?data.voices.length+' favourite ElevenLabs voice(s) loaded. Pick one in the list above.':'No favourites found. Add voices to Favourites in ElevenLabs, then reload.';
- }catch(e){if(status)status.textContent='ElevenLabs is not connected to Storyvs, so its voices can’t load. The voices in the list above still work.'}
+ }catch(e){if(status)status.textContent='The ElevenLabs voices can’t load right now. The voices in the list above still work.'}
 }
 let elevenVoices=[];
 function voiceLabel(v){
@@ -1588,13 +1588,14 @@ function shortVoices(code,saved){
 }
 function initReadSettings(){
  const sel=$('settingsVoice');if(!sel)return;
+ const eleven=!!me&&elevenFor===me.id;$('elevenVoicesBox').hidden=!eleven;
  const saved=load('sv_voice',''),option=(value,label)=>'<option value="'+escapeHtml(value)+'">'+escapeHtml(label)+'</option>';
  const google=googleReady||saved.startsWith('google:')?'<optgroup label="Keeps playing with the app closed">'+GOOGLE_VOICES.map(([v,label])=>option('google:'+v,label)).join('')+'</optgroup>':'';
  sel.innerHTML=option('','Automatic')+google+Object.entries(VOICE_LANGUAGES).map(([code,name])=>{const list=shortVoices(code,saved);return list.length?'<optgroup label="'+name+'">'+list.map(v=>option(v.name,voiceLabel(v))).join('')+'</optgroup>':''}).join('');
- sel.innerHTML+=(elevenVoices.length?'<optgroup label="Your ElevenLabs favourites">'+elevenVoices.map(v=>option('elevenlabs:'+v.voice_id,v.name||'Voice')).join('')+'</optgroup>':'');
+ sel.innerHTML+=(eleven&&elevenVoices.length?'<optgroup label="ElevenLabs voices">'+elevenVoices.map(v=>option('elevenlabs:'+v.voice_id,v.name||'Voice')).join('')+'</optgroup>':'');
  sel.value=[...sel.options].some(o=>o.value===saved)?saved:'';
  askGoogleVoices();
- if(sb&&me&&!narratorFavoritesLoaded&&saved.startsWith('elevenlabs:')){narratorFavoritesLoaded=true;loadElevenFavorites()}
+ if(eleven&&!narratorFavoritesLoaded&&saved.startsWith('elevenlabs:')){narratorFavoritesLoaded=true;loadElevenFavorites()}
 }
 const TEST_LINES={fr:'Voici comment Storyvs lira votre histoire.',de:'So liest Storyvs deine Geschichte vor.',es:'Así leerá Storyvs tu historia.',uk:'Так Storyvs читатиме вашу історію.'};
 async function testVoice(){

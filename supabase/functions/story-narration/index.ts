@@ -33,10 +33,14 @@ async function sayWithGoogle(key:string,part:Part){
  const audio=(await r.json()).audioContent;
  return audio?Uint8Array.from(atob(audio),c=>c.charCodeAt(0)):null;
 }
-async function clearOldAudio(){
- const {data}=await supabase.storage.from("narrations").list("google",{limit:100,sortBy:{column:"created_at",order:"asc"}});
- const before=Date.now()-KEEP_AUDIO_DAYS*86400000,old=(data||[]).filter(f=>f.created_at&&Date.parse(f.created_at)<before).map(f=>"google/"+f.name);
+async function clearOldAudio(folder:string){
+ const {data}=await supabase.storage.from("narrations").list(folder,{limit:100,sortBy:{column:"created_at",order:"asc"}});
+ const before=Date.now()-KEEP_AUDIO_DAYS*86400000,old=(data||[]).filter(f=>f.created_at&&Date.parse(f.created_at)<before).map(f=>folder+"/"+f.name);
  if(old.length)await supabase.storage.from("narrations").remove(old);
+}
+async function fingerprint(value:unknown){
+ const print=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(value))));
+ return [...print].map(b=>b.toString(16).padStart(2,"0")).join("");
 }
 async function googleNarration(userId:string,raw:unknown){
  const key=Deno.env.get("GOOGLE_TTS_API_KEY");
@@ -45,8 +49,7 @@ async function googleNarration(userId:string,raw:unknown){
  const characters=parts.reduce((n,p)=>n+p.text.length,0);
  if(!parts.length||parts.length>40||characters>5000||parts.some(p=>new TextEncoder().encode(p.text).length>5000))return json({error:"That passage is too long to read in one go."},400);
  if(parts.some(p=>!GOOGLE_VOICE.test(p.voice)))return json({error:"Choose a voice from the list."},400);
- const print=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(parts.map(p=>[p.voice,p.text])))));
- const path="google/"+[...print].map(b=>b.toString(16).padStart(2,"0")).join("")+".mp3",files=supabase.storage.from("narrations");
+ const path="google/"+await fingerprint(parts.map(p=>[p.voice,p.text]))+".mp3",files=supabase.storage.from("narrations");
  const saved=await files.createSignedUrl(path,3600);
  if(saved.data?.signedUrl)return json({audioUrl:saved.data.signedUrl,provider:"google",saved:true});
  // Count first and call Google second, so readings started together cannot slip past the cap.
@@ -69,9 +72,16 @@ async function googleNarration(userId:string,raw:unknown){
  }
  const bytes=new Uint8Array(sounds.reduce((n,s)=>n+s.length,0));let at=0;for(const s of sounds){bytes.set(s,at);at+=s.length}
  const {error:uploadError}=await files.upload(path,bytes,{contentType:"audio/mpeg",upsert:true});if(uploadError)throw uploadError;
- if(Math.random()<0.05)await clearOldAudio().catch(error=>console.error("Old narration was not cleared:",(error as Error).message));
+ if(Math.random()<0.05)await clearOldAudio("google").catch(error=>console.error("Old narration was not cleared:",(error as Error).message));
  const fresh=await files.createSignedUrl(path,3600);if(!fresh.data?.signedUrl)throw fresh.error||new Error("Could not create private audio link.");
  return json({audioUrl:fresh.data.signedUrl,provider:"google",saved:false});
+}
+// ElevenLabs is paid, so only the owner and the accounts named in the ELEVENLABS_USER_IDS secret may use it.
+// The secret holds account ids with commas between them. With no secret, only the owner can.
+async function mayUseElevenLabs(userId:string){
+ if((Deno.env.get("ELEVENLABS_USER_IDS")||"").split(/[\s,]+/).includes(userId))return true;
+ const {data}=await supabase.from("admins").select("user_id").eq("user_id",userId).maybeSingle();
+ return !!data;
 }
 Deno.serve(async(req)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
@@ -80,11 +90,12 @@ Deno.serve(async(req)=>{
  const {data:authData}=await supabase.auth.getUser(token);
  const user=authData?.user;if(!user)return json({error:"Log in to use optional narration."},401);
  let body:Record<string,unknown>;try{body=await req.json()}catch{return json({error:"Invalid request body."},400)}
- if(body.action==="google_status")return json({ready:!!Deno.env.get("GOOGLE_TTS_API_KEY")});
+ if(body.action==="google_status")return json({ready:!!Deno.env.get("GOOGLE_TTS_API_KEY"),elevenlabs:!!Deno.env.get("ELEVENLABS_API_KEY")&&await mayUseElevenLabs(user.id)});
  if(body.parts!==undefined){
   try{return await googleNarration(user.id,body.parts)}
   catch(error){console.error("story-narration:",(error as Error).message);return json({error:"The Google voice is not available right now."},502)}
  }
+ if(!await mayUseElevenLabs(user.id))return json({error:"ElevenLabs voices are not open on this account.",code:"ELEVENLABS_NOT_ALLOWED"},403);
  const key=Deno.env.get("ELEVENLABS_API_KEY");
  if(!key)return json({error:"Add your ElevenLabs API key in Supabase Secrets. Free phone Read Aloud remains available.",code:"ELEVENLABS_NOT_CONFIGURED"},503);
  try{
@@ -96,13 +107,18 @@ Deno.serve(async(req)=>{
   if(!text||text.length>5000)return json({error:"Narration text must be between 1 and 5,000 characters."},400);
   const voiceId=String(body.voiceId||Deno.env.get("ELEVENLABS_VOICE_ID")||"");
   if(!voiceId)return json({error:"Choose an ElevenLabs favourite voice first."},400);
+  // The same passage in the same voice is only ever paid for once, for everybody on the list.
+  const model="eleven_multilingual_v2",path="elevenlabs/"+await fingerprint([model,voiceId,text])+".mp3",files=supabase.storage.from("narrations");
+  const saved=await files.createSignedUrl(path,3600);
+  if(saved.data?.signedUrl)return json({audioUrl:saved.data.signedUrl,expiresIn:3600,provider:"elevenlabs",saved:true});
   const favorites=await getFavorites(key);
   if(!favorites.some((v:any)=>v.voice_id===voiceId))return json({error:"Choose a voice from your ElevenLabs favourites."},403);
-  const response=await fetch("https://api.elevenlabs.io/v1/text-to-speech/"+encodeURIComponent(voiceId)+"?output_format=mp3_44100_128",{method:"POST",headers:{"xi-api-key":key,"Content-Type":"application/json"},body:JSON.stringify({text,model_id:"eleven_multilingual_v2",voice_settings:{stability:0.5,similarity_boost:0.75}}),signal:AbortSignal.timeout(60000)});
+  const response=await fetch("https://api.elevenlabs.io/v1/text-to-speech/"+encodeURIComponent(voiceId)+"?output_format=mp3_44100_128",{method:"POST",headers:{"xi-api-key":key,"Content-Type":"application/json"},body:JSON.stringify({text,model_id:model,voice_settings:{stability:0.5,similarity_boost:0.75}}),signal:AbortSignal.timeout(60000)});
   if(!response.ok){console.error("ElevenLabs narration failed:",response.status,(await response.text()).slice(0,240));return json({error:"ElevenLabs could not create narration. Free phone Read Aloud is still available."},502)}
-  const bytes=new Uint8Array(await response.arrayBuffer()),path=user.id+"/"+crypto.randomUUID()+".mp3";
-  const {error:uploadError}=await supabase.storage.from("narrations").upload(path,bytes,{contentType:"audio/mpeg",upsert:false});if(uploadError)throw uploadError;
-  const {data:signed,error:signedError}=await supabase.storage.from("narrations").createSignedUrl(path,3600);if(signedError||!signed?.signedUrl)throw signedError||new Error("Could not create private audio link.");
-  return json({audioUrl:signed.signedUrl,expiresIn:3600,provider:"elevenlabs"});
+  const bytes=new Uint8Array(await response.arrayBuffer());
+  const {error:uploadError}=await files.upload(path,bytes,{contentType:"audio/mpeg",upsert:true});if(uploadError)throw uploadError;
+  if(Math.random()<0.05)await clearOldAudio("elevenlabs").catch(error=>console.error("Old narration was not cleared:",(error as Error).message));
+  const {data:signed,error:signedError}=await files.createSignedUrl(path,3600);if(signedError||!signed?.signedUrl)throw signedError||new Error("Could not create private audio link.");
+  return json({audioUrl:signed.signedUrl,expiresIn:3600,provider:"elevenlabs",saved:false});
  }catch(error){console.error("story-narration:",(error as Error).message);return json({error:"Narration could not be prepared. Free phone Read Aloud is still available."},502)}
 });
