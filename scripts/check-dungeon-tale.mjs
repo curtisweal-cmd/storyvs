@@ -1,4 +1,4 @@
-// Checks the built-in D&D Mode adventures (assets/dungeon-tale.js and assets/ninefold-tale.js) against the real rules
+// Checks the built-in Emberquest adventures (assets/dungeon-tale.js and assets/ninefold-tale.js) against the real rules
 // (assets/dungeon-engine.js): the words, the shape of each story, and thousands of random games from the first scene to an ending.
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';

@@ -1,0 +1,78 @@
+/* Curt's stone arch on every page, from docs/pictures 01 to 10 and 14. Loaded last.
+   The Home page already had it. Here it stands behind the Library, Account, Writing School, Lore Codex, Character Forge, The Party, Campaign Board and templates.
+   Artist's Corner shows Curt's painting with nothing on top of it, and the writing boxes there have no box. */
+:root{--mid-box:#1a1836;--mid-head:linear-gradient(180deg,#352a63,#1f1b41);--ar-serif:'SV Serif',Georgia,serif}
+
+/* 1 The arch stands still, the page moves in front of it */
+html:has(:is(#stories,#settings,#school,#lore,#forge,#party,#campaign,#templates,#community.night,#art).active){background:#0b1020!important}
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz):has(:is(#stories,#settings,#school,#lore,#forge,#party,#campaign,#templates,#community.night).active)::before{content:""!important;display:block!important;position:fixed!important;inset:0!important;z-index:0;opacity:1!important;pointer-events:none;background:url(./ui/motion/arch-phone.webp) 50% 0/100% auto no-repeat,linear-gradient(180deg,#0b102000 0,#0b102000 300px,#0b1020 560px),url(./ui/home-night-phone.webp) 62% 0/max(118%,460px) auto no-repeat #0b1020!important}
+html body:not(#zz):not(#zz):has(:is(#stories,#settings,#school,#lore,#forge,#party,#campaign,#templates,#community.night,#art).active) :is(.app,main){background:none!important;position:relative;z-index:1}
+html body .page:is(#school,#lore,#forge,#party,#community.night).night.active::before,html body .page:is(#school,#lore,#forge,#party,#community.night) .nt-pil{display:none}
+
+/* 2 The logo, the page's name and its line, in the middle of the arch */
+html body:has(:is(#stories,#settings,#school,#lore,#forge,#party,#community.night).active) .brand .logo{display:none!important}
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) .page.active :is(.hero2.lib,.ac-hero){display:block;margin:0 0 20px!important;padding:0 20px!important;border:0!important;background:none!important;text-align:center;overflow:visible}
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) .page.active :is(.hero2.lib,.ac-hero)::before,html body .page:is(#school,#lore,#forge,#party,#community.night) .nt-hero::before{content:""!important;display:block!important;position:static;inset:auto;width:132px;height:71px;margin:0 auto 10px;border:0;border-radius:0;box-shadow:none;-webkit-mask:none;mask:none;background:url(./ui/home-logo.webp) 50%/contain no-repeat!important}
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) .page.active :is(.hero2.lib,.ac-hero) h2,html body .page:is(#school,#lore,#forge,#party,#community.night) .nt-hero h2{margin:0!important;font:700 36px/1.1 var(--ar-serif)!important;letter-spacing:0;text-transform:none;font-variant:normal;text-align:center;color:#fbeed3!important;-webkit-text-fill-color:#fbeed3!important;text-shadow:0 2px 3px #0b0a1c,0 0 14px #0b0a1c!important}
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) .page.active :is(.hero2.lib,.ac-hero) p,html body .page:is(#school,#lore,#forge,#party,#community.night) .nt-hero .nt-tag{max-width:270px;margin:6px auto 0!important;font:italic 400 18px/1.35 var(--ar-serif)!important;text-align:center;color:#e6cb94!important;text-shadow:0 1px 4px #0b0a1c,0 0 10px #0b0a1c!important}
+html body .ac-hero img{display:none!important}
+html body .page:is(#school,#lore,#forge,#party,#community.night) .nt-hero{min-height:0;padding:0 16px 20px;display:block;text-align:center}
+html body .page:is(#school,#lore,#forge,#party,#community.night) .nt-hero .nt-back{position:absolute;left:34px;top:0;padding:8px 11px;font-size:14px}
+html body .page:is(#school,#lore,#forge,#party,#community.night) :is(.nt-card,#loreBody){margin-top:0}
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) :is(#stories,#settings,#art,#campaign,#templates) :is(.pnl-h,.section-head,.lib-shelf) :is(h2,h3){text-transform:none!important;font-family:var(--ar-serif)!important;font-variant:normal!important;letter-spacing:0!important}
+
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) :is(#campaign,#templates)>.section-head h2{font-size:30px!important;color:#fbeed3!important;-webkit-text-fill-color:#fbeed3!important;text-shadow:0 2px 3px #0b0a1c,0 0 14px #0b0a1c!important}
+
+/* 3 The tab you are on is a raised purple disc in a gold ring */
+@media(max-width:999px){
+ html body .nav{overflow:visible!important;border-top:2px solid #b98a3c!important;background:linear-gradient(#1a1733,#100e22)!important}
+ html body:not(#zz) .nav button.active{overflow:visible;box-shadow:none!important}
+ html body:not(#zz):not(#zz) .nav button.active svg{width:44px!important;height:44px!important;margin:-7px 0!important;transform:translateY(-9px);padding:10px!important;border:2px solid #e5b95c;border-radius:50%;background:radial-gradient(circle at 50% 35%,#8a4bd0,#43207c);box-shadow:0 0 0 2px #2a1747,0 0 14px #a45cf0aa}
+}
+
+/* 4 Artist's Corner: the painting, whole. No plate over it, and no boxes: only the words and a thin line to write on. */
+html body:not(#zz):not(#zz):not(#zz):has(#art.active)::before{content:""!important;display:block!important;position:fixed!important;inset:0!important;z-index:0;background:linear-gradient(180deg,#0e130f,#0b1020)!important}
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) #art.active>.btn.back{position:relative;z-index:3;min-height:44px;margin:0!important;padding:0 2px!important;border:0!important;background:none!important;box-shadow:none!important;color:#f0d798!important;font-size:15px}
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) #art.page.active>.hero2.artc{display:block;margin:0 -16px 10px!important;padding:0 16px calc(133.33vw + 12px)!important;border:0!important;text-align:center;background:linear-gradient(#0e130f,#0e130f00) 0 calc(100% - 133.33vw + 40px)/100% 40px no-repeat,linear-gradient(#0c111800,#0c1118) 0 100%/100% 90px no-repeat,url(./art/tiger.webp) 50% 100%/100% auto no-repeat!important}
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) #art.page.active>.hero2.artc::before{display:none!important}
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) #art.page.active>.hero2.artc h2{margin:0!important;font:700 32px/1.1 var(--ar-serif)!important;text-align:center;letter-spacing:0;text-transform:none;font-variant:normal;color:#fbeed3!important;-webkit-text-fill-color:#fbeed3!important}
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) #art.page.active>.hero2.artc p{margin:4px 0 0!important;font:italic 400 17px/1.35 var(--ar-serif)!important;text-align:center;color:#e6cb94!important}
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) #art.active>:is(.pnl,.notice),html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) #art.active>.pnl>.pnl-h{border:0!important;border-radius:0!important;outline:0!important;background:none!important;box-shadow:none!important}
+html body:not(#zz) #art>.pnl{padding:0 6px!important}html body:not(#zz) #art>.pnl::before,html body:not(#zz) #art>.pnl::after{display:none!important}
+html body:not(#zz) #art>.pnl>.pnl-h{justify-content:center;margin:0 0 6px!important;padding:0!important}
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) #art.active .field{min-height:48px;padding:8px 2px!important;border:0!important;border-bottom:1px solid #d9b76c80!important;border-radius:0!important;outline:0!important;background:none!important;box-shadow:none!important;font-size:18px;color:#fff6e0!important}
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) #art.active .field:focus{border-bottom:2px solid #ffd970!important}
+html body #art .field option{background:#1a1836;color:#fff6e0}
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) #art.active .field::file-selector-button{padding:9px 14px;border:1.5px solid #d9b76c;border-radius:7px;background:none!important;color:#f0d798!important;font:inherit;font-size:15px}
+html body:not(#zz) #art .notice{text-align:center;color:#e6cb94}
+
+/* 5 Computer: the whole arch with its lanterns, and the page inside the opening */
+@media(min-width:1000px){
+ html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz):has(:is(#stories,#settings,#school,#lore,#forge,#party,#campaign,#templates,#community.night).active)::before{inset:76px 0 0!important;background:url(./ui/motion/arch.webp) 50% 0/100% auto no-repeat,linear-gradient(180deg,#0b102000 0,#0b102000 55%,#0b1020),url(./ui/home-night.webp) 50% 0/76% auto no-repeat #0b1020!important}
+ html body .page.active:is(#stories,#settings,#school,#lore,#forge,#party,#campaign,#templates,#community.night){max-width:min(56vw,1000px)!important;padding:28px 0 64px!important}
+ html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) .page.active :is(.hero2.lib,.ac-hero)::before,html body .page:is(#school,#lore,#forge,#party,#community.night) .nt-hero::before{width:190px;height:101px}
+ html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) .page.active :is(.hero2.lib,.ac-hero) h2,html body .page:is(#school,#lore,#forge,#party,#community.night) .nt-hero h2{font-size:48px!important}
+ html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) .page.active :is(.hero2.lib,.ac-hero) p,html body .page:is(#school,#lore,#forge,#party,#community.night) .nt-hero .nt-tag{max-width:none;font-size:21px!important}
+ html body #libTabs{max-width:none!important}
+
+ /* The painting on the left, where you write on the right */
+ html body:not(#zz) #art.page.active{--aw:min(44vw,600px);display:grid!important;grid-template-columns:var(--aw) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;column-gap:48px;max-width:1240px!important;padding:24px 36px 64px!important}
+ html body:not(#zz) #art>.back{grid-area:1/2;justify-self:start}
+ html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) #art.page.active>.hero2.artc{display:contents}
+ html body:not(#zz) #art.page.active::before{content:"";grid-area:1/1/5/2;align-self:start;aspect-ratio:3/4;border:2px solid #b98a3c;border-radius:6px;background:url(./art/tiger.webp) 50%/cover;box-shadow:0 12px 40px #000a}
+ html body:not(#zz) #art .hero2.artc h2{grid-area:2/2}html body:not(#zz) #art .hero2.artc p{grid-area:3/2;padding-bottom:22px}
+ html body:not(#zz) #art>.pnl{grid-area:4/2;align-self:start}
+ html body:not(#zz) #art>:is(#artGallery,.notice){grid-column:1/-1}
+ html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) #art.page.active>.hero2.artc :is(h2,p){text-align:left}html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) #art.page.active>.hero2.artc h2{font-size:46px!important}
+ html body:not(#zz) #art>.pnl>.pnl-h{justify-content:flex-start}
+}
+
+/* The small print under Log in is dark on the parchment, so it can be read */
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) #acctOut :is(p,.small,.hint,small):not(button *){color:#3a2814!important;-webkit-text-fill-color:#3a2814}
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) #acctOut :is(p,.small,.hint,small) a{color:#4a17a0!important;-webkit-text-fill-color:#4a17a0}
+
+/* The Tavern is part of Collaborate, which is teal. Inside the Tavern it is night. */
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz):has(#community.night.active),html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz).scrolled:has(#community.night.active) header{background:#0b1020!important}
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) #community.night .tavern-hero h2{color:#fbeed3!important;-webkit-text-fill-color:#fbeed3!important;background:none!important}
+html body #community.night .tavern-hero::after{display:none}
+@media(max-width:359px){html body .page.night .nt-hero .nt-back{left:8px!important}}

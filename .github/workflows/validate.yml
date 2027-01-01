@@ -36,6 +36,8 @@ jobs:
         run: node scripts/check-dungeon-tale.mjs
       - name: Check that the store is closed until it is opened, and gives the right credits
         run: node --experimental-strip-types scripts/check-store.mjs
+      - name: Check that only the accounts on the list can use the paid voices
+        run: node --experimental-strip-types scripts/check-voices.mjs
       - name: Check that a long batch always fits a bot that may check it
         run: node --experimental-strip-types scripts/check-review-size.mjs
       - name: Run whole bot batches against a stand-in AI

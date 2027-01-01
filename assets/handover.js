@@ -1,4 +1,4 @@
-/* Writing School, Character Forge, Party, Campaign board, Lore Codex, the two assistants and the admin-only story templates. */
+/* Character Forge, Party, Campaign board, the owner's lore, the two assistants and the admin-only story templates. */
 (function(){
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -8,21 +8,6 @@ const toast=m=>window.showToast?.(m);
 // isAdmin and sb are top-level let/const in index.html, so they are not window properties.
 const admin=()=>typeof isAdmin!=='undefined'&&isAdmin===true;
 const client=()=>typeof sb!=='undefined'?sb:null;
-
-/* ---------- Writing School ---------- */
-const LESSONS=[
- {id:'show',t:"Show, don't tell",b:'Let the reader see it. Instead of "She was angry", write what her hands did.',tip:'Pick one feeling in your passage and replace its name with an action or a detail.'},
- {id:'pov',t:'Point of view',b:'Decide whose eyes the reader borrows, and stay there until a clear break.',tip:'Read one scene and check that every thought belongs to the same person.'},
- {id:'dialogue',t:'Dialogue that moves',b:'Each line should want something, reveal something, or push the scene on.',tip:'Cut any line of dialogue that only says hello.'},
- {id:'pacing',t:'Pacing and hooks',b:'Slow down for moments that matter, and end chapters on a question.',tip:'End your chapter one beat earlier, on the open question.'}
-];
-const lessonDone=()=>load('sv_lessons',[]);
-function renderSchool(){
- const done=lessonDone(),pct=Math.round(done.length/LESSONS.length*100);
- $('schoolBody').innerHTML='<div class="hv-prog"><span class="pill">'+done.length+' of '+LESSONS.length+' lessons</span><div class="hv-bar"><i style="width:'+pct+'%"></i></div></div>'+
- LESSONS.map(l=>'<article class="hv-card"><h3>'+esc(l.t)+'</h3><p>'+esc(l.b)+'</p><p class="small">Try it now: '+esc(l.tip)+'</p><button type="button" class="btn '+(done.includes(l.id)?'secondary':'')+'" data-lesson="'+l.id+'">'+(done.includes(l.id)?'Done ✓ (undo)':'Mark as done')+'</button></article>').join('');
- $('schoolBody').querySelectorAll('[data-lesson]').forEach(b=>b.onclick=()=>{let d=lessonDone();const id=b.dataset.lesson;d=d.includes(id)?d.filter(x=>x!==id):[...d,id];save('sv_lessons',d);renderSchool()});
-}
 
 /* ---------- Character Forge and Party ---------- */
 const STATS=['Might','Agility','Wits','Will','Charm'];
@@ -123,6 +108,12 @@ function openMember(e){
  const x=$('partyFaces').scrollLeft,c=party().find(m=>String(m.id)===b.dataset.id);if(!c)return;
  partyAt=c.id;partySure=false;renderParty();$('partyFaces').scrollLeft=x;$('partyFaces').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
 }
+// Sends a link by the phone's own share screen. Nobody is added to anything: they open Storyvs and make a character of their own.
+async function inviteToTable(){
+ const names=party().slice(0,6).map(c=>c.name),text='Come and join my table on Storyvs.'+(names.length?' At the table so far: '+names.join(', ')+'.':'')+' Make a character of your own and say hello in the Tavern.',url=location.origin+'/';
+ if(navigator.share){try{await navigator.share({title:'Storyvs',text,url})}catch(e){if(e.name!=='AbortError')toast('The invite could not be opened. Try again.')}return}
+ try{await navigator.clipboard.writeText(text+' '+url);toast('Invite copied. Paste it into a message.')}catch(e){toast('Your phone did not let me copy the invite.')}
+}
 function removeMember(e){
  if(!e.target.closest('#partyRemove'))return;
  if(!partySure){partySure=true;renderParty();$('partyRemove').focus();return}
@@ -150,7 +141,7 @@ function renderCampaign(){
 
 /* ---------- The owner's own lore: read it, change it, add it. The bots only ever read what was added. ---------- */
 const LORE_WORLD='The Ninefold Expanse',KINDS={location:'Place',character:'Character',faction:'People',religion:'God or belief',magic:'Magic',item:'Thing',event:'History',language:'Language'};
-let loreWorld=null,loreAsk=0;
+let loreWorld=null,loreAsk=0,loreRows=[];
 function loreCard(r){
  const d=document.createElement('details');d.className='hv-card lr';
  const draw=()=>{
@@ -177,8 +168,8 @@ function loreCard(r){
   if(res.error||!res.data?.length){
    d.querySelectorAll('button').forEach(x=>{x.disabled=false});
    say(res.error?.code==='23505'?'You already have a piece with that name and kind.':'That did not save. Your words are still here. Try again.');return}
-  if(what==='gone'){d.remove();loreCount();return}
-  const moved=res.data[0].approved!==r.approved||!r.id;Object.assign(r,res.data[0]);draw();
+  if(what==='gone'){loreRows=loreRows.filter(x=>x!==r);d.remove();loreCount();return}
+  const moved=res.data[0].approved!==r.approved||!r.id;Object.assign(r,res.data[0]);if(!loreRows.includes(r))loreRows.push(r);draw();
   if(moved){d.open=false;$(r.approved?'lrIn':'lrNew').prepend(d)}
   loreCount();toast(what==='add'?'Added to your lore.':what==='out'?'Taken out. It waits under New lore.':'Saved.');
  };
@@ -200,11 +191,13 @@ async function myLore(){
   if(!off)$('lrAgain').onclick=myLore;return}
  loreWorld=w.data.id;
  box.innerHTML='<h3>'+LORE_WORLD+'</h3><p class="small">Only you can see this. The bots use a piece only after you tap Add to lore.</p><button type="button" class="btn secondary" id="lrMake">Write a new piece</button>'+
- '<h3>New lore <span id="lrNewN"></span></h3><p class="small" id="lrNew0"></p><div id="lrNew"></div><h3>In your lore <span id="lrInN"></span></h3><p class="small" id="lrIn0"></p><div id="lrIn"></div><h3>Sample lore already in the app</h3>';
+ '<h3>New lore <span id="lrNewN"></span></h3><p class="small" id="lrNew0"></p><div id="lrNew"></div><h3>In your lore <span id="lrInN"></span></h3><p class="small" id="lrIn0"></p><div id="lrIn"></div>';
  for(const r of l.data||[])$(r.approved?'lrIn':'lrNew').append(loreCard(r));
  $('lrMake').onclick=()=>{const d=loreCard({name:'',category:'location',body:'',approved:false});d.open=true;$('lrNew').prepend(d);d.querySelector('input').focus()};
- loreCount();
+ loreCount();loreRows=l.data||[];
 }
+/** For the codex: start a new piece, and what the owner has added. */
+window.svMyLore={make(){const b=$('lrMake');if(!b)return false;b.click();$('lrNew').scrollIntoView({block:'start'});return true},added:()=>admin()?loreRows.filter(r=>r.approved).map(r=>({name:r.name,kind:KINDS[r.category]||'',body:r.body})):[]};
 
 /* ---------- Lore Codex ---------- */
 const LORE=[
@@ -225,19 +218,6 @@ const LORE=[
  ['The Debt','Magic','To draw something new, a cartographer gives up something already mapped. You buy a mile of new coast by surrendering a mile you knew.','Cost: one mile for one mile','Recorded in: the ledger-stone'],
  ['The Predrawn Page','History','A place drawn before it was discovered. Either the map predicts, or someone is selling the future.','Written: before the survey','Read by: one apprentice']
 ];
-let loreAt=0,loreCat='All';
-function renderLore(){
- const cats=['All',...new Set(LORE.map(e=>e[1]))];
- const shown=LORE.map((e,i)=>[e,i]).filter(([e])=>loreCat==='All'||e[1]===loreCat);
- if(!shown.some(([,i])=>i===loreAt))loreAt=shown[0][1];
- const e=LORE[loreAt];
- $('loreBody').innerHTML='<div class="hv-chips">'+cats.map(c=>'<button type="button" class="pill'+(c===loreCat?' on':'')+'" data-cat="'+esc(c)+'">'+esc(c)+'</button>').join('')+'</div>'+
- '<div class="hv-chips">'+shown.map(([x,i])=>'<button type="button" class="pill'+(i===loreAt?' on':'')+'" data-e="'+i+'">'+esc(x[0])+'</button>').join('')+'</div>'+
- '<article class="hv-parch"><h3>'+esc(e[0])+'</h3><p class="small">'+esc(e[1])+'</p><p>'+esc(e[2])+'</p><p><b>'+esc(e[3])+'</b></p><p><b>'+esc(e[4])+'</b></p></article>';
- $('loreBody').querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{loreCat=b.dataset.cat;renderLore()});
- $('loreBody').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{loreAt=+b.dataset.e;renderLore()});
-}
-
 /* ---------- The Owl is the assistant itself, the round button (writer-desk.js). Boss Bear is in bear.js. ---------- */
 const OWL=[["Show, don't tell","Swap one named feeling in this passage for something the reader can see."],["Cut the filler","Look for 'just', 'very' and 'really'. Most can go."],["End on a question","Stop the chapter one beat early, on the open question."]];
 /** The tips the old coach gave, inside the Owl's menu. They cost nothing. */
@@ -260,7 +240,7 @@ function renderTemplates(){
  const t=templates[tplAt];
  $('templatesBody').innerHTML='<div class="toolbar"><button type="button" class="btn secondary" id="tplNext">Next template ↻</button><span class="small">'+(tplAt+1)+' of '+templates.length+'</span></div>'+
  '<article class="hv-card"><h3>'+esc(t.title)+'</h3><p class="small">'+esc(t.subtitle)+' · '+esc(t.genre)+'</p>'+
- '<ol>'+t.arcs.map(a=>'<li><b>'+esc(a.title)+'</b>'+(a.hours?' ('+esc(a.hours)+' h)':'')+'<br><span class="small">'+esc(a.what)+'</span></li>').join('')+'</ol>'+
+ '<ol>'+t.arcs.map(a=>'<li><b>'+esc(a.title)+'</b>'+(a.hours?' ('+esc(a.hours)+' h)':'')+'<br><span class="small">'+esc(a.what)+'</span>'+(a.hook?'<br><span class="small"><b>Ends on:</b> '+esc(a.hook)+'</span>':'')+'</li>').join('')+'</ol>'+
  '<h4>Must stay consistent</h4><ul>'+t.world_rules.map(r=>'<li class="small">'+esc(r)+'</li>').join('')+'</ul>'+
  '<button type="button" class="btn" id="tplSeed">Start a story from this</button></article>';
  $('tplNext').onclick=()=>{tplAt=(tplAt+1)%templates.length;renderTemplates()};
@@ -278,7 +258,7 @@ function mount(){
  const main=document.querySelector('main');if(!main||$('school'))return;
  const sec=(id,title,inner)=>'<section id="'+id+'" class="page hv-page"><div class="section-head"><h2>'+title+'</h2><button type="button" class="btn ghost" onclick="go(\'home\')">← Home</button></div>'+inner+'</section>';
  main.insertAdjacentHTML('beforeend',
-  sec('school','Writing School','<div id="schoolBody"></div>')+
+  window.svSchool.html+
   '<section id="forge" class="page hv-page night"><div class="nt-pil l"></div><div class="nt-pil r"></div>'+
   '<div class="nt-hero"><button type="button" class="nt-back" onclick="go(\'home\')">← Home</button><h2>Character Forge</h2><p class="nt-tag">Build someone worth writing about.</p></div>'+
   '<div class="nt-card"><div class="nt-in"><div class="nt-two"><div><div class="nt-por"><img class="nt-face" id="forgeFace" src="'+FACES[0]+'" alt="Character portrait"><img class="nt-ring" src="./assets/ui/night/ring.webp" alt=""></div><button type="button" class="nt-sbtn" id="forgePortrait">Roll a portrait</button></div>'+
@@ -290,18 +270,18 @@ function mount(){
   '<section id="party" class="page hv-page night"><div class="nt-pil l"></div><div class="nt-pil r"></div>'+
   '<div class="nt-hero"><button type="button" class="nt-back" onclick="go(\'home\')">← Home</button><h2>The Party</h2><p class="nt-tag">Your table, gathered.</p></div>'+
   '<div class="nt-card"><div class="nt-in"><p class="nt-help">The characters you make in Character Forge.<br><small id="partyWhere" role="status"></small></p><div class="nt-mem" id="partyFaces"></div><div id="partyList"></div>'+
-  '<div class="nt-btns"><button type="button" class="nt-gold" onclick="go(\'forge\')">Add a member</button><button type="button" class="nt-pale" onclick="go(\'campaign\')">Campaign board</button></div></div></div></section>'+
+  '<div class="nt-btns"><button type="button" class="nt-gold" onclick="go(\'forge\')">Add a member</button><button type="button" class="nt-pale" id="partyInvite">Invite to the table</button></div></div></div></section>'+
   sec('campaign','Campaign board','<div id="campaignBody"></div>')+
-  sec('lore','Lore Codex','<div id="myLore" hidden></div><div id="loreBody"></div>')+
+  window.svCodex.html+
   sec('templates','Story templates','<p class="small">Owner only. A story started from a template is a private copy and is not linked back.</p><div id="templatesBody"></div>'));
- $('partyFaces').onclick=openMember;$('partyList').onclick=removeMember;$('forgePortrait').onclick=rollFace;$('forgeRoll').onclick=rollStats;
+ $('partyFaces').onclick=openMember;$('partyList').onclick=removeMember;$('partyInvite').onclick=inviteToTable;$('forgePortrait').onclick=rollFace;$('forgeRoll').onclick=rollStats;
  $('forgeChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;forgeOpen=forgeOpen===b.dataset.note?null:b.dataset.note;showNotes();if(forgeOpen)$('forgeNote').focus()};
  $('forgeNote').oninput=e=>{forgeNotes[forgeOpen]=e.target.value;$('forgeChips').querySelector('[data-note="'+forgeOpen+'"]').classList.toggle('has',!!e.target.value.trim())};
  $('forgeAdd').onclick=addCharacter;
  const places=document.querySelector('#sideMenu .set.places');
  if(places){const add=(ic,id,label,extra)=>places.insertAdjacentHTML('beforeend','<button type="button" data-ic="'+ic+'" '+(extra||'')+' onclick="go(\''+id+'\')">'+label+'</button>');
   add('open','school','Writing School');add('people','forge','Character Forge');add('people','party','The Party');add('open','campaign','Campaign board');add('open','lore','Lore Codex');add('shield','templates','Story templates','id="sideTemplates" hidden')}
- owlTips();
+ owlTips();window.svSchool.start();window.svCodex.start(LORE,admin);
 }
 function wrapGo(){
  const orig=window.go;if(!orig||orig.hv)return;
@@ -309,13 +289,13 @@ function wrapGo(){
   if(page==='templates'&&!admin()){window.showToast?.('Admins only.');page='settings'}
   const r=orig.call(this,page,fromBack);
   if(page==='art')document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page==='art'));
-  if(page==='forge')document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page==='write'));
+  if(['forge','school','lore'].includes(page))document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page==='write'));
   if(page==='party')document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page==='community'));
-  if(page==='school')renderSchool();
+  if(page==='school')window.svSchool.draw();
   if(page==='forge')renderForge();
   if(page==='party'){renderParty();syncParty()}
   if(page==='campaign')renderCampaign();
-  if(page==='lore'){renderLore();myLore()}
+  if(page==='lore'){window.svCodex.draw();myLore()}
   if(page==='templates')loadTemplates();
   const side=$('sideTemplates');if(side)side.hidden=!admin();
   return r;
@@ -325,7 +305,7 @@ function wrapGo(){
 function init(){
  mount();wrapGo();
  // The wait lets index.html note who is logged in first.
- client()?.auth.onAuthStateChange(()=>setTimeout(()=>{partyAt=null;partyState='';if($('party').classList.contains('active'))renderParty();syncParty()},0));
+ client()?.auth.onAuthStateChange(()=>setTimeout(()=>{partyAt=null;partyState='';window.svCodex.reset();if($('lore').classList.contains('active'))window.svCodex.draw();if($('party').classList.contains('active'))renderParty();syncParty()},0));
  window.addEventListener('online',()=>syncParty());
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();

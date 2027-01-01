@@ -3,7 +3,7 @@ import { admin, env, generate, workerTimeLeftMs } from "../_shared/ai.ts";
 import { estimateTokens } from "../_shared/assistant-prompt.ts";
 import { WRITERS } from "../_shared/writers.ts";
 
-// D&D Mode (Talebound): the Dungeon Master. The rules are in dungeon-engine.js. This file rolls the die, looks after the
+// Emberquest: the Game Master. The rules are in dungeon-engine.js. This file rolls the die, looks after the
 // credit, asks the AI for the next scene and saves it. The app sends what the player picked, never how it went.
 // One scene is one credit, and every scene that does not reach the player gives it back.
 
@@ -22,7 +22,8 @@ type State = any;
 type Past = { did: string | null; text: string };
 type Game = { id: string; title: string; turn: number; state: State; scene: Scene };
 type Result = { grade: string; events: string[] };
-type Money = { member: boolean; left: number };
+/** member: paid from the month's Plus uses. spent: a Plus member whose month is used up, so their own credits pay. */
+type Money = { member: boolean; left: number; spent?: boolean };
 // deno-lint-ignore no-explicit-any
 const E = (globalThis as any).DungeonEngine as {
   clean(s: unknown): State; act(s: State, c: unknown, d20: number): Result & { state: State };
@@ -31,7 +32,7 @@ const E = (globalThis as any).DungeonEngine as {
   parse(raw: string, s: State): { state: State; events: string[]; scene: Scene };
 };
 
-/** The last scenes the Dungeon Master is shown. The facts in the game carry everything older. */
+/** The last scenes the Game Master is shown. The facts in the game carry everything older. */
 const LAST_SCENES = 6;
 const MOST_BYTES = 80000;
 const REPLY_TOKENS = 900;
@@ -42,7 +43,7 @@ const SCENE_MS = 115000;
 /** Everybody but the owner is answered by Groq alone, as in story-ai. The other free bots run on Cloudflare, which charges the owner. */
 const NOT_GROQ = WRITERS.filter((w) => w.service !== "groq").map((w) => w.id);
 
-/** Words from the app. Without < and > nobody can close the <player> mark and talk to the Dungeon Master as if they were the game. */
+/** Words from the app. Without < and > nobody can close the <player> mark and talk to the Game Master as if they were the game. */
 function plain<T>(v: T): T {
   if (typeof v === "string") return v.replace(/[<>]/g, "") as T;
   if (Array.isArray(v)) return v.map(plain) as T;
@@ -68,7 +69,7 @@ function d20(): number {
 
 const ATTACK = /\b(attack|strike|hit|punch|kick|stab|slash|shoot|swing at|cut down|kill|fight|smash|bash|lunge at|headbutt|behead)\b/i;
 const NOT_ATTACK = /\b(don['’]?t|do not|not|never|no|without|stop|avoid|refuse|instead of|rather than)\b/i;
-/** What the player typed, as a choice. The Dungeon Master still sees every word of it. */
+/** What the player typed, as a choice. The Game Master still sees every word of it. */
 function spoken(t: string, state: State): unknown {
   if (state.foes.length && ATTACK.test(t) && !NOT_ATTACK.test(t)) return { t, act: "strike", stat: /\bshoot\b/i.test(t) ? "Agility" : "Might", risk: 1 };
   return { t, act: "do", stat: "Wits", risk: 1 };
@@ -99,19 +100,19 @@ async function isOwner(id: string): Promise<boolean> {
   return !!data?.length;
 }
 
-const wallet = (m: Money) => ({ credits: m.member ? null : m.left, plusMember: m.member, plusRemaining: m.member ? m.left : null });
-/** Takes one credit, as story-ai does: Plus members from their month, everyone else from their wallet. */
+const wallet = (m: Money) => ({ credits: m.member ? null : m.left, plusMember: m.member || !!m.spent, plusRemaining: m.member ? m.left : m.spent ? 0 : null });
+/** Takes one credit: Plus members from their month first and then, when the month is used up, from their wallet. Everyone else from their wallet. */
 async function spend(user: string): Promise<Money | Response> {
   const { data: plus, error: plusErr } = await admin.rpc("sv_spend_plus_credit", { p_user: user });
   if (plusErr) return json({ error: "Could not check your membership allowance. Try again." }, 500);
-  if (plus?.member) {
-    if (!plus.allowed) return json({ error: "You've used your 100 Plus AI generations for this billing month. Your allowance resets with your next renewal.", ...wallet({ member: true, left: 0 }) }, 402);
-    return { member: true, left: Number(plus.remaining) };
-  }
+  if (plus?.member && plus.allowed) return { member: true, left: Number(plus.remaining) };
+  const spent = !!plus?.member;
   const { data, error } = await admin.rpc("sv_spend_credit", { p_user: user });
   if (error) return json({ error: "Could not check your credits. Try again." }, 500);
-  if (data === null) return json({ error: "You're out of credits. Grab a pack in Profile to keep going.", ...wallet({ member: false, left: 0 }) }, 402);
-  return { member: false, left: Number(data) };
+  if (data === null) return json({
+    error: spent ? "This month's Plus AI uses and your credits are both used up. Your game is saved. It can go on when your month starts again, or when you have credits."
+      : "You're out of credits. Your game is saved, and it can go on when you have more.", ...wallet({ member: false, left: 0, spent }) }, 402);
+  return { member: false, left: Number(data), spent };
 }
 /** Gives the credit back. It says so only when it did. */
 async function refund(user: string, m: Money): Promise<{ money: Money; said: string }> {
@@ -121,7 +122,7 @@ async function refund(user: string, m: Money): Promise<{ money: Money; said: str
     return { money: m, said: "Your credit could not be given back just now. Tell us and we will put it right." };
   }
   const n = Number(data ?? 0);
-  return { money: { member: m.member, left: m.member ? Math.max(0, 100 - n) : n }, said: "Your credit was given back." };
+  return { money: { ...m, left: m.member ? Math.max(0, 100 - n) : n }, said: "Your credit was given back." };
 }
 
 /** Asks for the next scene. An answer that cannot be read is asked for once more; nothing unread is ever saved. */
@@ -181,7 +182,7 @@ async function play(user: string, held: Game, state: State, past: Past[], did: s
     if (now && now.turn !== held.turn) return movedOn(now, wallet(back.money));
     if (!now && held.turn) return json({ error: "That game was removed. " + back.said, ...wallet(back.money) }, 404);
   }
-  return json({ error: `The Dungeon Master lost the thread. ${back.said} Try again in a minute.`, ...wallet(back.money) }, 502);
+  return json({ error: `The Game Master lost the thread. ${back.said} Try again in a minute.`, ...wallet(back.money) }, 502);
 }
 
 async function start(user: string, b: Record<string, unknown>): Promise<Response> {
@@ -213,7 +214,7 @@ async function claim(user: string, id: string, turn: number): Promise<Game | Res
   if (held) return held;
   const now = await current(id, user);
   if (!now) return json({ error: "That game isn’t here any more." }, 404);
-  return now.turn !== turn ? movedOn(now) : json({ error: "The Dungeon Master is still writing this turn. Give it a moment." }, 409);
+  return now.turn !== turn ? movedOn(now) : json({ error: "The Game Master is still writing this turn. Give it a moment." }, 409);
 }
 
 async function takeTurn(user: string, b: Record<string, unknown>): Promise<Response> {
@@ -260,7 +261,7 @@ Deno.serve(async (req) => {
   try {
     const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     const { data: u } = await admin.auth.getUser(token);
-    if (!u?.user) return json({ error: "Log in to play with the Dungeon Master." }, 401);
+    if (!u?.user) return json({ error: "Log in to play with the Game Master." }, 401);
     const user = u.user.id;
 
     const raw = await req.text();
@@ -270,9 +271,9 @@ Deno.serve(async (req) => {
     if (!b || typeof b !== "object" || !["start", "act", "grow"].includes(String(b.action))) return json({ error: "Bad request." }, 400);
 
     if (b.action !== "grow") {
-      if (!env("GROQ_API_KEY")) return json({ error: "The Dungeon Master isn’t awake yet. Check back soon." }, 503);
+      if (!env("GROQ_API_KEY")) return json({ error: "The Game Master isn’t awake yet. Check back soon." }, 503);
       // A server this close to its end would be stopped before it could save or give the credit back. The next one is fresh.
-      if (workerTimeLeftMs() < 15000) return json({ error: "The Dungeon Master is catching their breath. Try again in a few seconds." }, 503);
+      if (workerTimeLeftMs() < 15000) return json({ error: "The Game Master is catching their breath. Try again in a few seconds." }, 503);
     }
     return b.action === "start" ? await start(user, b) : await takeTurn(user, b);
   } catch (e) {

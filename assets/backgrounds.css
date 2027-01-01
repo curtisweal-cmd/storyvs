@@ -1,0 +1,13 @@
+/* A picture behind the seven pages that had none, from the pictures Curt sent on December 31, 2026. Loaded last.
+   The picture stays still while the page scrolls, and is dark enough that the words on it stay easy to read. */
+html body:has(:is(#read,#live,#school,#lore,#campaign,#templates,#admin).active)::before{content:""!important;display:block!important;position:fixed!important;inset:0!important;z-index:0;opacity:1!important;pointer-events:none;
+background:linear-gradient(180deg,#0f0a26bf 0,var(--bg-dark,#0f0a2699) 30%,#0f0a26c7),var(--bg-pic) var(--bg-at,50% 50%)/cover no-repeat!important}
+html body:not(#zz):has(:is(#read,#live,#school,#lore,#campaign,#templates,#admin).active) .app{background:none!important;position:relative;z-index:1}
+body:has(#read.active){--bg-pic:url(./ui/home-night-phone.webp);--bg-at:62% 0;--bg-dark:#0f0a26cc}
+body:has(#live.active){--bg-pic:url(./ui/home-night.webp);--bg-at:85% 50%}
+body:has(#school.active){--bg-pic:url(./ui/home-wide.webp);--bg-at:62% 50%}
+body:has(#lore.active){--bg-pic:url(./ui/keep.webp);--bg-at:52% 50%;--bg-dark:#0f0a26bf}
+body:has(#campaign.active){--bg-pic:url(./ui/hub.webp);--bg-at:42% 50%;--bg-dark:#0f0a26b3}
+body:has(#templates.active){--bg-pic:url(./ui/home-wide.webp);--bg-at:88% 50%;--bg-dark:#0f0a26b3}
+body:has(#admin.active){--bg-pic:url(./art/violet-castle.webp);--bg-at:36% 50%;--bg-dark:#0f0a26b3}
+@media(min-width:700px){body:has(#read.active){--bg-pic:url(./ui/home-night.webp);--bg-at:50% 30%}}

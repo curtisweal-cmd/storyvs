@@ -104,7 +104,13 @@ begin
   insert into public.stories (user_id, title, genre, description, published, story_plan)
   values (
     auth.uid(), t.title, t.genre, t.subtitle, false,
-    jsonb_build_object('template', t.title, 'genre', t.genre, 'arcs', t.arcs, 'world_rules', t.world_rules)
+    jsonb_build_object('template', t.title, 'genre', t.genre, 'arcs', t.arcs, 'world_rules', t.world_rules,
+      -- The same words in the boxes the Writing page shows: Plot, and what must stay true.
+      'plot', (select string_agg(
+          (a.n) || '. ' || (a.arc->>'title') || case when coalesce(a.arc->>'hours', '') <> '' then ' (hours ' || (a.arc->>'hours') || ')' else '' end
+          || E'\n' || (a.arc->>'what') || E'\nEnds on: ' || (a.arc->>'hook'), E'\n\n' order by a.n)
+        from jsonb_array_elements(t.arcs) with ordinality as a(arc, n)),
+      'points', (select string_agg('- ' || r.rule, E'\n' order by r.n) from jsonb_array_elements_text(t.world_rules) with ordinality as r(rule, n)))
   )
   returning id::text into new_id;
   return new_id;

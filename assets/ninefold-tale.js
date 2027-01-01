@@ -1,4 +1,4 @@
-// Curt's own adventure for D&D Mode (Talebound): Curtis and Demi in the Ninefold Expanse. Two heroes, one phone, turns taken.
+// Curt's own adventure for Emberquest: Curtis and Demi in the Ninefold Expanse. Two heroes, one phone, turns taken.
 // Curtis is Ashborn, the Heir of the Lowfire, measured with nothing. Demi is Blood and Dark, the Demon King's daughter.
 // It borrows from Curt's own stories: the woodcutter who lifts what won't lift, the mage who charged one coin, one loaf, the wyrm.
 // Same shape and rules as dungeon-tale.js. scripts/check-dungeon-tale.mjs walks every path of both.

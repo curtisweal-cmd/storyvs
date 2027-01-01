@@ -10,6 +10,14 @@
 @font-face{font-family:'SV Easy';font-display:swap;src:url(./fonts/atkinson-hyperlegible.woff2) format('woff2')}
 @font-face{font-family:'SV Rounded';font-display:swap;src:url(./fonts/nunito.woff2) format('woff2')}
 @font-face{font-family:'SV Storybook';font-display:swap;src:url(./fonts/almendra.woff2) format('woff2')}
+@font-face{font-family:'SV Oldbook';font-display:swap;src:url(./fonts/im-fell-english.woff2) format('woff2')}
+@font-face{font-family:'SV Elegant';font-display:swap;src:url(./fonts/cormorant-garamond.woff2) format('woff2')}
+@font-face{font-family:'SV Modern';font-display:swap;src:url(./fonts/crimson-pro.woff2) format('woff2')}
+@font-face{font-family:'SV Newspaper';font-display:swap;src:url(./fonts/playfair-display.woff2) format('woff2')}
+@font-face{font-family:'SV Strong';font-display:swap;src:url(./fonts/bitter.woff2) format('woff2')}
+@font-face{font-family:'SV Oldtype';font-display:swap;src:url(./fonts/special-elite.woff2) format('woff2')}
+@font-face{font-family:'SV Comic';font-display:swap;src:url(./fonts/comic-neue.woff2) format('woff2')}
+@font-face{font-family:'SV Medieval';font-display:swap;src:url(./fonts/medievalsharp.woff2) format('woff2')}
 .font-sample{margin:12px 0 0;padding:14px 16px;border:1px solid var(--gold);border-radius:10px;background:#fff6e0;color:#120b03;line-height:1.6}
 
 /* Title, chapter and word count sit at the top of the page itself. */

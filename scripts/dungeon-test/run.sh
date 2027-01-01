@@ -13,8 +13,9 @@ as "$bin/initdb" -D "$tmp/pg/data" -U postgres -A trust -E UTF8 --no-sync >/dev/
 as "$bin/pg_ctl" -D "$tmp/pg/data" -w -l "$tmp/pg/log" -o "-k $tmp/pg -c listen_addresses='' -c fsync=off" start >/dev/null
 export PGHOST="$tmp/pg" PGUSER=postgres PGDATABASE=storyvs_test; unset PGPORT PGPASSWORD PGOPTIONS PGSERVICE
 sh "$here/db.sh"
-cp -r "$root/supabase/functions" "$tmp/fn"; cp "$here/run.ts" "$root/scripts/live-writing-test/supabase-stand-in.mjs" "$tmp/"; echo '{"type":"module"}' > "$tmp/package.json"
+cp -r "$root/supabase/functions" "$tmp/fn"; cp "$here/run.ts" "$here/writing.ts" "$root/scripts/live-writing-test/supabase-stand-in.mjs" "$tmp/"; echo '{"type":"module"}' > "$tmp/package.json"
 if [ -n "$PG_MODULE" ]; then ln -s "$PG_MODULE" "$tmp/node_modules"; else (cd "$tmp" && npm install --silent --no-audit --no-fund pg@8.16.3); fi
-sed -i 's#^import { createClient } from "npm:.*#const createClient = (..._a: any[]): any => (globalThis as any).DB;#; s#Date.now() - WORKER_STARTED#((globalThis as any).WORKER_AGE || 0)#' "$tmp/fn/_shared/ai.ts"
+sed -i 's#^import { createClient } from "npm:.*#const createClient = (..._a: any[]): any => (globalThis as any).DB;#; s#Date.now() - WORKER_STARTED#((globalThis as any).WORKER_AGE || 0)#' "$tmp/fn/_shared/ai.ts" "$tmp/fn/story-ai/index.ts"
 # The server code signs in as service_role, so a right it does not have shows up here.
 cd "$tmp" && PGOPTIONS="-c role=service_role" node --experimental-strip-types --no-warnings run.ts
+PGOPTIONS="-c role=service_role" node --experimental-strip-types --no-warnings writing.ts
