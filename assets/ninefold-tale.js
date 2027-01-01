@@ -417,7 +417,7 @@ globalThis.NinefoldTale={id:'ninefold',title:'Curtis and Demi in the Ninefold Ex
  // Two players share the one hero: Curtis (Ashborn, fire, strong and stubborn) and Demi (Blood and Dark, quick and persuasive).
  hero:{name:'Curtis and Demi',kind:'Ashborn and Demon-blooded',cls:'Heir of the Lowfire · Daughter of the Demon King',
   about:'Two heroes played together. Curtis is Ashborn, measured as a Lowfire, whose fire only wakes when Demi holds his hand. Demi is Blood and Dark, the runaway daughter of the Demon King, hunted by the Red Ledger for her father’s debt.',
-  stats:[14,13,13,15,14],face:0},
+  stats:[2,2,2,2,2,1,1,1,1],face:0},
  // Shown when the engine says 'lost'.
  lost:`The cold comes in, and the warmth goes out of two joined hands.
 
