@@ -139,6 +139,76 @@ export function nextDirection(rows: Row[]): { direction: string; chapters?: numb
   };
 }
 
+/** What the Owl and the Bear have said about a book whose next chapters could not be planned. Kept with the batch. */
+export type PlanFix = { notes: string; why: string; bear: { agree: boolean; why: string }[]; done: boolean };
+/** Times the Bear may send the Owl's notes back before its own are used. The Bear is over the Owl. */
+const FIX_ROUNDS = 2;
+
+/**
+ * One question for the Owl or the Bear, when the checking bot has turned a plan down for the last time. The notes a plan is
+ * made from are usually what is wrong, so the Owl writes them again from the chapters, and the Bear says yes or sends them back.
+ * `book` is everything the bots are told about the book, with the owner's own directions in it.
+ */
+export function planFixQuestion(fix: PlanFix | null, about: { book: string; story: string; notes: string; next: number; problems: unknown }): { who: "owl" | "bear"; system: string; prompt: string } {
+  const last = fix?.bear.at(-1), owl = !fix || (!!last && !last.agree && !fix.notes);
+  const shared = `${about.book}
+
+THE CHAPTERS THAT ARE WRITTEN. They are the truth, and they do not change:
+<story>
+${about.story}
+</story>
+
+THE NOTES THE BOTS PLANNED FROM:
+<notes>
+${about.notes.slice(0, 6000) || "(none)"}
+</notes>
+
+WHY THE PLAN FOR CHAPTER ${about.next} ONWARDS WAS TURNED DOWN:
+<problems>
+${JSON.stringify(about.problems ?? {}).slice(0, 8000)}
+</problems>`;
+  if (owl) return { who: "owl", system: `You are the Owl, the editor who puts a private novel's notes right when the bots cannot plan its next chapters. You are fair and exact. ${JSON_ONLY}`, prompt: `${shared}
+${last ? `\nTHE BEAR SENT YOUR LAST NOTES BACK: ${last.why}\n` : ""}
+Write the notes again so a planner can go on from the last written chapter.
+- Say only what the written chapters show: who is where, what they carry, their injuries, and who knows what.
+- Take out anything the notes or the old outline say has happened that is not in the chapters yet. If it is still to come, say so.
+- Settle every contradiction in the problems, one way only. Where the notes and the chapters disagree, the chapters win. The owner's directions always win for what is still to come.
+- End with where chapter ${about.next} begins. Do not plan the chapters.
+Return: {"notes":"under 400 words","why":"what was wrong, one short sentence"}` };
+  return { who: "bear", system: `You are the Bear, the boss of every writing bot and of the Owl. Notes go to the planner only when you agree. ${JSON_ONLY}`, prompt: `${shared}
+
+THE OWL'S NEW NOTES:
+<new_notes>
+${fix!.notes}
+</new_notes>
+What the Owl says was wrong: ${fix!.why}
+
+Agree when the new notes match the written chapters, claim nothing that has not happened, settle the contradictions and keep to the owner's directions. If not, say what is wrong and write them properly yourself.
+Return: {"agree":true,"why":"one short sentence","notes":"your own version, under 400 words, only if you do not agree"}` };
+}
+
+/** Takes the answer to planFixQuestion. `done` is true when the Bear has agreed, or its own notes are used. */
+export function planFixAnswer(fix: PlanFix | null, who: "owl" | "bear", said: Row): PlanFix {
+  const notes = text(said.notes, 4000), why = text(said.why, 400);
+  if (who === "owl") {
+    if (!notes) throw new Error("The Owl's notes were an empty response.");
+    return { notes, why, bear: fix?.bear || [], done: false };
+  }
+  const agree = said.agree === true, bear = [...fix!.bear, { agree, why }];
+  if (agree) return { ...fix!, bear, done: true };
+  if (bear.length < FIX_ROUNDS) return { ...fix!, notes: "", bear, done: false };
+  if (!notes) throw new Error("The Bear's notes were an empty response.");
+  return { ...fix!, notes, bear, done: true };
+}
+
+/** The plan and context without the old outline and notes, which are what the planner kept following. The new notes take their place. */
+export function withFixedNotes<P extends Row, C extends Row>(plan: P, context: C, notes: string): { plan: P; context: C } {
+  const { chapters: _c, chapterOutline: _o, chapterIdeas: _i, ...rest } = plan;
+  const { chapters: _c2, chapterOutline: _o2, ...told } = context;
+  return { plan: { ...rest, plotPoints: notes, continuity: notes } as unknown as P,
+    context: { ...told, chapterIdeas: "", plotPoints: notes, ...("continuity" in context ? { continuity: notes } : {}) } as unknown as C };
+}
+
 /**
  * One step of the Owl's work on a batch that is finished. Answers "again" when there is another step, "done" when the batch
  * is decided, "stuck" when the book is left to the owner, and "busy" or "gone" when there is nothing to do now.

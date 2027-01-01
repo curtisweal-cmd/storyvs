@@ -2,29 +2,25 @@
 
 **Owner:** Curtis Weal
 **Created:** 30 December 2026
-**Status:** Prices approved by Curtis. The switch itself has not been flipped.
+**Status:** Prices corrected on 31 December 2026: Curtis kept the store prices. Payments are still closed.
 
-Curtis approved these prices and asked for payments to be open. This file records them and what still has to happen.
+This file records the prices and what still has to happen before payments open.
 
 ---
 
 ## 1. Credit packs
 
-| Pack | Credits | Price (CAD) |
-|---|---|---|
-| Starter | 100 | $7.99 |
-| Novelist | 300 | $19.99 |
-| Saga | 750 | $39.99 |
-| Full Series | 2,000 | $89.99 |
-
-Price per credit falls as the pack grows — 8.0c, 6.7c, 5.3c, 4.5c — so the larger packs read as the better buy.
+| Credits | Price (CAD) |
+|---|---|
+| 30 | $2.99 |
+| 100 | $7.99 |
+| 300 | $19.99 |
 
 ## 2. Plus
 
-| Plan | Price | What it gives |
-|---|---|---|
-| Plus Monthly | $9.99 / month | 500 credits a month, the Pro voices, no per-action cost |
-| Plus Yearly | $89.99 / year | The same, two months free |
+$6.99 CAD a month for 100 AI uses. There is no yearly plan.
+
+These are the prices the app already uses (`supabase/functions/_shared/store.ts`). A finished book sells for $4.99 CAD once selling is built.
 
 ## 3. Payments
 
@@ -61,14 +57,12 @@ Only after all three confirmations should it be left open.
 
 ## 6. What is not written yet
 
-- No price list in the app's code. The four packs and both Plus plans need putting where the checkout reads them.
 - No refund flow. The 14-day rule is written here and nowhere else.
 - No seller details for the Stripe receipt.
 
 ## 7. Open decisions
 
 - Tax registration: whether Storyvs is registered for GST/HST yet.
-- Whether Plus Yearly is offered at launch or added later.
 
 ---
 

@@ -1,0 +1,75 @@
+/* Gold on midnight blue, with the castle behind. From Curt's pictures in docs/pictures and the design system in his handover.
+   Loaded after the older looks. It turns their purple into midnight blue; the gold frames, the pictures and the parchment stay. */
+:root{--mid:#0b1324;--mid-box:#131d36;--mid-deep:#0a1020;--mid-head:linear-gradient(180deg,#26355f,#16213f);--gl-night:var(--mid);--gl-box:var(--mid-box);--gl-deep:var(--mid-deep);--n:var(--mid);--cr-panel:var(--mid-box);--cr-head:#1c294d;--cr-line:#8d744a}
+
+/* 1 The castle behind Collaborate. The other pages have the arch: arch.css */
+html body:not(#zz):has(#community.active)::before{background:linear-gradient(180deg,#0b132499,#0b132480 45%,#0b1324cc),url(./ui/home-night-phone.webp) 62% 0/cover no-repeat!important}
+@media(min-width:700px){html body:not(#zz):has(#community.active)::before{background:linear-gradient(180deg,#0b132499,#0b132466 45%,#0b1324cc),url(./ui/home-night.webp) 50% 30%/cover no-repeat!important}}
+
+/* 2 The big picture at the top of a page, and its title plate */
+html body:not(#zz):not(#zz):not(#zz):not(#zz) .page.active :is(.hero2,.ac-hero){background:linear-gradient(180deg,#0b1324d9 0,#0b132466 60px,#0b132400 110px,#0b132400 64%,#0b1324),var(--gl-pic) var(--posx,50%) var(--pos,30%)/var(--fill,cover) no-repeat #0b1324!important}
+html body:not(#zz):not(#zz):not(#zz):not(#zz) .page.active :is(.hero2,.ac-hero)::before{background:#131d36eb}
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) :is(#community,#settings,#art) .pnl-h{background:var(--mid-head)!important}
+html body:not(#zz):not(#zz) #art .back{background:#0b1324e6!important}
+
+/* 3 Buttons: antique gold with dark letters; the second button is midnight blue in a gold line */
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) :is(#stories,#art,#community:not(.night),#settings,#campaign,#templates,#lore) .btn:not(.secondary,.ghost,.back,.vio,#deleteBtn){background:linear-gradient(180deg,#f3d88f,#c99a45)!important;color:#2b1a06!important;border:2px solid #7c5519!important;box-shadow:inset 0 0 0 1.5px #fff1c0aa,0 2px 5px #0006!important;text-shadow:none!important}
+html body:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) :is(#stories,#art,#community:not(.night),#settings,#campaign,#templates,#lore) .btn:is(.secondary,.vio):not(.tabbtn){background:linear-gradient(180deg,#26355f,#16213f)!important;color:#fbe9bd!important;border:2px solid #c99a3f!important;box-shadow:0 2px 5px #0006!important;text-shadow:none!important}
+html body .hd-menu{background:#16213f!important}
+
+/* 4 The bottom bar: seven tabs that fit side by side. "Collaborate" is the longest word, so it gets a little more room. */
+@media(max-width:999px){
+ html body .nav::before,html body .nav::after{display:none!important}
+ html body .nav:has(#navBots[hidden]){grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.3fr) minmax(0,1fr)!important}
+ html body .nav:has(#navBots:not([hidden])){grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.32fr) repeat(2,minmax(0,1fr))!important}
+}
+
+body:has(:is(#campaign,#templates,#admin).active){--bg-dark:#0b1324cc}
+
+/* 5 Writing School and Lore Codex */
+.sc-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 8px}
+html body .night :is(.sc-top h3,.cx-page h3,.cx-form h3){margin:0;font:700 21px/1.2 'SV Merriweather',Merriweather,Gelasio,Georgia,serif;color:#3a2814!important;-webkit-text-fill-color:#3a2814;text-shadow:none!important;background:none;outline:0}
+.sc-n{flex:none;padding:5px 11px;border:1.5px solid #7c5519;border-radius:6px;background:linear-gradient(#8a6a3c,#5e4220);color:#fff3d6;font-size:13px;font-weight:600}
+.sc-bar{height:9px;margin:0 2px 14px;border:1px solid #a3824c;border-radius:99px;background:#c9b083;overflow:hidden}.sc-bar i{display:block;height:100%;background:linear-gradient(#ffd98a,#d08a24)}
+html body .night .sc-card{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:11px;align-items:center;width:100%;min-height:66px;margin:0 0 9px;padding:8px 12px 8px 9px;border:1.5px solid #a3824c;border-radius:8px;background:#f7ebcf;color:#3a2814;text-align:left;box-shadow:0 1px 2px #5a3c1555}
+html body .night .sc-card.now{border-color:#7c5519;box-shadow:0 0 0 2px #d9a03f,0 1px 2px #5a3c1555}
+.sc-card svg{width:42px;height:42px;padding:9px;border:2px solid #c99a45;border-radius:50%;background:#3a2814;fill:#f1c66d}
+.sc-card b{display:block;font:700 17px/1.25 'SV Merriweather',Merriweather,Gelasio,Georgia,serif;color:#3a2814}.sc-card small{display:block;margin-top:2px;font-size:14px;line-height:1.3;color:#5b4120}.sc-card em{font:700 20px/1 sans-serif;color:#2f6b2c}
+html body .night .sc-page{margin-top:4px}html body .night .sc-page button:disabled{opacity:.45}
+html body .night #schoolBody>p{margin:0 2px 11px;font:400 17px/1.55 'SV Merriweather',Merriweather,Gelasio,Georgia,serif;color:#3a2814}
+html body .night .sc-back{min-height:44px;margin:0 0 12px;padding:6px 12px;border-radius:7px;font-size:15px}
+.sc-ex{margin:0 0 9px;padding:10px 12px;border-left:4px solid #a3824c;border-radius:6px;background:#f7ebcf;color:#3a2814}.sc-ex.good{border-left-color:#3f7a3a}.sc-ex b{font-size:13px}html body .night .sc-ex p{margin:3px 0 0;font:400 16px/1.5 'SV Merriweather',Merriweather,Gelasio,Georgia,serif;color:#3a2814}
+.ws-coach{display:grid;grid-template-columns:minmax(0,1fr) 66px;gap:12px;align-items:end;margin:14px 0 6px}
+.ws-say{position:relative;padding:11px 13px;border:1.5px solid #a3824c;border-radius:9px;background:#fffaf0;color:#3a2814;font-size:15px;line-height:1.4}.ws-say b{display:block;margin-bottom:2px}.ws-say::after{content:"";position:absolute;right:-8px;bottom:22px;width:13px;height:13px;border:solid #a3824c;border-width:1.5px 1.5px 0 0;background:#fffaf0;transform:rotate(45deg)}
+/* The Owl sits in its own lesson here, so the round button is not shown twice. */
+body:has(#school.active) .as-bubble:not(.bear){display:none!important}body:has(#school.active) .as-bubble.bear{margin-bottom:0}
+html body .night .ws-owl{padding:0;display:grid;place-items:center;width:64px;height:64px;border:3px solid #d9a03f;border-radius:50%;background:#16213f;box-shadow:0 0 0 2px #6f420f,0 3px 8px #0006;font-size:36px;line-height:1}
+html body #school :is(.nt-btns){margin-bottom:4px}
+
+/* Lore Codex: dark wood on the left, the open page on the right */
+#loreBody{position:relative;margin:-56px 10px 0}
+.cx{display:grid;grid-template-columns:clamp(112px,31%,190px) minmax(0,1fr);border:3px solid #b98a3c;border-radius:8px;box-shadow:0 0 0 2px #2a1908,0 10px 30px #0008;overflow:hidden}
+.cx-side{padding:9px 7px;background:linear-gradient(90deg,#3b2817,#2a1b0f);border-right:2px solid #b98a3c}
+.cx-kinds{display:grid;gap:6px;padding-bottom:9px;border-bottom:1px solid #b98a3c88}
+html body .night .cx-side button{width:100%;min-height:44px;margin:0;padding:6px 9px;text-align:left;border-radius:5px;color:#f6e3b8;box-shadow:none;overflow-wrap:anywhere}
+html body .night .cx-kinds button{border:1.5px solid #8d6a35;background:linear-gradient(#5c4022,#432c16);font-size:16px}html body .night .cx-kinds [aria-pressed=true]{border-color:#f1c66d;background:linear-gradient(#a97830,#74491a);color:#fff6da}
+.cx-names{display:grid;gap:2px;max-height:330px;margin-top:7px;overflow-y:auto}
+html body .night .cx-names button{border:0;background:none;font-size:14px;line-height:1.25}html body .night .cx-names [aria-pressed=true]{background:#f1c66d33;color:#ffe3a1;font-weight:700}
+.cx-page{min-width:0;padding:18px 15px;background:linear-gradient(160deg,#f7ebcf,#e6d3a8);color:#3a2814;overflow-wrap:anywhere}
+.cx-sig{display:grid;place-items:center;width:72px;height:80px;margin:0 auto 12px;background:linear-gradient(#6d4d22,#3a2611);clip-path:polygon(0 0,100% 0,100% 66%,50% 100%,0 66%)}.cx-sig svg{width:38px;height:38px;margin-top:-10px;fill:#f1c66d}
+html body .night .cx-page h3{text-align:center;margin-bottom:12px}
+html body .night .cx-page p{margin:0 0 10px;font:400 16px/1.5 'SV Merriweather',Merriweather,Gelasio,Georgia,serif;color:#3a2814}
+html body .night .cx-page .cx-fact{margin-bottom:5px;font-size:15px}html body .night .cx-page :is(.cx-note,.cx-none){text-align:center;font-size:14px;color:#5b4120}
+html body .night .cx-own{display:grid;gap:2px;margin-top:12px}html body .night .cx-page :is(.nt-pale,.nt-gold){width:100%;min-height:46px;border-radius:7px;font-size:16px}
+.cx-form{display:grid;gap:10px}.cx-form label{display:grid;gap:4px;font-size:14px;font-weight:700;color:#3a2814}
+html body .night .cx-form :is(input,select,textarea){width:100%;min-height:46px;margin:0;padding:9px 10px;border:1.5px solid #a3824c;border-radius:5px;background:#fffaf0!important;color:#2e1f0e!important;-webkit-text-fill-color:#2e1f0e;font-weight:400;font-size:16px;resize:vertical}
+.cx-form ::placeholder{color:#6b5333!important;-webkit-text-fill-color:#6b5333}
+#myLore #lrNew{scroll-margin-top:130px}
+#codexBtns{margin:0 10px}#codexBtns[hidden]{display:none}html body .night #codexBtns .nt-btns button{min-height:52px}
+html body .night .cx-where{margin:10px 0 0;text-align:center;font-size:14px;color:#e9d9b0}
+#lore #myLore{margin:26px 14px 0}
+@media(max-width:374px){.cx{grid-template-columns:104px minmax(0,1fr)}html body .night .cx-kinds button{font-size:14px;padding:6px}}
+
+/* The tabs keep one letter size, whether or not the Bots tab shows */
+@media(max-width:374px){html body .nav:has(#navBots:not([hidden])) button{font-size:8.5px!important;letter-spacing:-.1px}}
+@media(min-width:1000px){html body:not(#zz) .nav button,html body:not(#zz) .nav:has(#navBots:not([hidden])) button{font-size:14.5px!important}html body:not(#zz):not(#zz) header,html body:not(#zz):not(#zz) .nav{background:#0f1830!important}}

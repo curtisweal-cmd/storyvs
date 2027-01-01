@@ -28,7 +28,7 @@ html body .hs-map button{position:absolute;left:var(--x);top:var(--y);display:fl
 .hs-map button:active svg{transform:scale(.95)}
 .hs-new{--x:33%;--y:19%}.hs-dnd{--x:50%;--y:15.5%}.hs-open{--x:67%;--y:19%}.hs-idea{--x:15%;--y:46%}.hs-art{--x:85%;--y:46%}.hs-collab{--x:35%;--y:72%}.hs-account{--x:65%;--y:72%}
 .hs-i path{fill:url(#hsGold)}.hs-i .o{stroke:#241a49;stroke-width:2.5;paint-order:stroke}.hs-i .d{fill:none;stroke:#2a1f55;stroke-width:2;stroke-linecap:round}.hs-i .d.f{fill:#2a1f55;stroke:none}.hs-i .l{fill:none;stroke:#e2c07c;stroke-width:3;stroke-linecap:round}
-/* D&D Mode: a smaller circle between the two on top, as in the picture. It only says it is coming until its page exists. */
+/* The Ninefold Expanse: a smaller circle between the two on top, as in the picture. It only says it is coming until its page exists. */
 html body .hs-map .hs-dnd{transform:translateY(calc(-36*var(--u)))}.hs-map .hs-dnd svg{width:calc(72*var(--u));height:calc(72*var(--u))}.hs-trail .n{display:none}
 /* What a writer had on Home before stays, under the map */
 #home>.hm-hero,#home>.hm-quest,#home>.hm-books{max-width:min(100%,calc(800*var(--u)));margin:0 auto 18px!important}

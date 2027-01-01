@@ -1,0 +1,36 @@
+\set ON_ERROR_STOP on
+-- The Tavern's chat: the owner and beta testers only, and a table is private. Everything here is rolled back.
+begin;
+create function pg_temp.ok(b boolean, t text) returns void language plpgsql as $$ begin if b is not true then raise exception 'FAILED: %', t; end if; raise notice 'ok  %', t; end $$;
+create function pg_temp.no(q text, t text) returns void language plpgsql as $$ begin begin execute q; exception when others then raise notice 'ok  %', t; return; end; raise exception 'FAILED: %', t; end $$;
+insert into auth.users(id,email) values ('00000000-0000-4000-8000-00000000000a','a@x'),('00000000-0000-4000-8000-00000000000b','b@x'),('00000000-0000-4000-8000-00000000000c','owner@x'),('00000000-0000-4000-8000-00000000000d','d@x');
+insert into public.admins(user_id) values ('00000000-0000-4000-8000-00000000000c');
+insert into public.profiles(id,name) values ('00000000-0000-4000-8000-00000000000a','Ana') on conflict (id) do update set name='Ana';
+insert into public.storyverse_subscriptions(user_id,status) values ('00000000-0000-4000-8000-00000000000a','beta'),('00000000-0000-4000-8000-00000000000b','beta');
+set local role authenticated; set local request.jwt.claim.sub='00000000-0000-4000-8000-00000000000a';
+select pg_temp.ok((select count(*) from public.tavern_rooms())=5,'a tester sees four channels and one table');
+insert into public.tavern_messages(room,body) values ('tavern-general','Hello'),('table:00000000-0000-4000-8000-00000000000a','Just for the owner');
+select pg_temp.ok((select bool_and(author='Ana') from public.tavern_messages),'the name comes from the account');
+select pg_temp.no($q$insert into public.tavern_messages(room,body,author) values ('tavern-general','x','Curt')$q$,'a tester cannot speak under another name');
+select pg_temp.no($q$insert into public.tavern_messages(room,body) values ('table:00000000-0000-4000-8000-00000000000b','x')$q$,'a tester cannot write at another table');
+select pg_temp.no($q$insert into public.tavern_messages(room,body) values ('made-up','x')$q$,'a room that does not exist is refused');
+select pg_temp.no($q$insert into public.tavern_messages(room,body) values ('tavern-general','   ')$q$,'an empty message is refused');
+select pg_temp.no($q$update public.tavern_messages set body='x'$q$,'messages cannot be changed afterwards');
+set local request.jwt.claim.sub='00000000-0000-4000-8000-00000000000b';
+select pg_temp.ok((select count(*) from public.tavern_messages)=1,'another tester reads the channel but not the private table');
+delete from public.tavern_messages;
+set local request.jwt.claim.sub='00000000-0000-4000-8000-00000000000d';
+select pg_temp.ok((select count(*) from public.tavern_messages)=0 and (select count(*) from public.tavern_rooms())=0,'a person who is not a tester sees nothing');
+select pg_temp.no($q$insert into public.tavern_messages(room,body) values ('tavern-general','x')$q$,'and cannot write');
+set local request.jwt.claim.sub='00000000-0000-4000-8000-00000000000c';
+select pg_temp.ok((select count(*) from public.tavern_rooms())=6 and (select count(*) from public.tavern_messages)=2,'the owner sees every table, and nobody removed the words of another');
+insert into public.tavern_messages(room,body) select 'tavern-general','m'||g from generate_series(1,15) g;
+select pg_temp.no($q$insert into public.tavern_messages(room,body) values ('tavern-general','one too many')$q$,'more than 15 in a minute is refused');
+delete from public.tavern_messages where body='Hello';
+select pg_temp.ok(not exists(select 1 from public.tavern_messages where body='Hello'),'the owner can remove any message');
+set local role anon;
+select pg_temp.no('select * from public.tavern_messages','a guest cannot read the chat');
+select pg_temp.no('select * from public.tavern_rooms()','a guest cannot list the rooms');
+reset role;delete from auth.users where id='00000000-0000-4000-8000-00000000000a';
+select pg_temp.ok(not exists(select 1 from public.tavern_messages where author='Ana'),'deleting an account removes its tavern messages');
+rollback;

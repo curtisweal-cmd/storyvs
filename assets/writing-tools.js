@@ -43,7 +43,13 @@ async function askAI({ask,about,...body}){
  if(c.manuscript.length>12000)plan['Opening pages of the book']=c.manuscript.slice(0,2900);
  Object.assign(plan,c.plan);delete plan.format;
  const {data,error}=await sb.functions.invoke('story-ai',{body:{title:c.title,genre:c.genre,description:c.description,story:c.manuscript,storyContext:c,instruction:ask,words:350,provider:getAIProvider(),...body,plan}});
- const note=j=>{if(Number.isInteger(j?.credits))setCredits(j.credits);if(j?.plusMember&&Number.isInteger(j?.plusRemaining))setAiStatus('Storyvs Plus: '+j.plusRemaining+' AI generations left this billing period.')};
+ const note=j=>{
+  if(Number.isInteger(j?.credits))setCredits(j.credits);if(!j?.plusMember||!Number.isInteger(j.plusRemaining))return;
+  const own=j.plusRemaining===0&&Number.isInteger(j.credits);
+  setAiStatus('Storyvs Plus: '+(own?'this month’s AI uses are used up, so each request uses one of your own credits.':j.plusRemaining+' AI generations left this billing period.'));
+  // Said once a visit, and after the message about the answer itself, which would cover it.
+  if(own&&j.credits&&!askAI.told){askAI.told=true;setTimeout(()=>showToast('This month’s AI uses are used up. Your credits pay now. You have '+j.credits+' left.'),3400)}
+ };
  if(error){
   let j=null;const status=error.context?.status;try{j=await error.context.json()}catch(_){}note(j);
   const e=new Error(j?.error||(status===402?'You are out of AI credits.':status===401?'Please log in to use AI writing.':'Could not reach the AI. Check your connection and try again.'));
@@ -303,14 +309,33 @@ Rules:
 - One turn in the middle changes what the story is really about, and an early detail sets it up.
 - A low point where they lose something they cannot get back.
 - The ending answers the opening, costs something, and is surprising but fair.
+- Start from what the manuscript has already told. Keep it as it happened, and build the rest out of people, objects and promises already on the page.
+- Every beat could only happen in this book. If a beat would fit another story, change it until it would not.
+- Two people the reader likes want things that cannot both happen, and that breaks something between them.
 - Be concrete. Do not write phrases like "faces challenges", "discovers a dark secret", "must confront their past" or "everything changes".
 - Keep everything that already happens in the manuscript, the genre, the names and the author's notes.`;
+function plotSheet(inside,act){
+ const back=document.createElement('div');back.className='story-menu-backdrop';
+ back.innerHTML='<div class="story-menu" role="dialog" aria-modal="true" aria-label="Write a better plot"><h3>Write a better plot</h3>'+inside+'<button type="button" data-no>Cancel</button></div>';
+ back.addEventListener('click',e=>{const b=e.target.closest('button');if(e.target===back||b?.dataset.no!==undefined){back.remove();return}if(b)act(b.dataset,back)});
+ document.body.append(back);
+}
 function writeBetterPlot(){
  if(!aiReady())return;
- const back=document.createElement('div');back.className='story-menu-backdrop';
- back.innerHTML='<div class="story-menu" role="dialog" aria-modal="true" aria-label="Write a better plot"><h3>Write a better plot</h3><p>The AI reads this story and its boxes, then writes a full plot. You see it before anything changes.</p><textarea class="field" id="plotWish" rows="3" aria-label="What do you want in the plot?" placeholder="What do you want in it? You can leave this blank."></textarea><button type="button" data-ok>Write the plot · 1 credit</button><button type="button" data-no>Cancel</button></div>';
- back.addEventListener('click',e=>{if(e.target===back||e.target.dataset.no!==undefined)back.remove();if(e.target.dataset.ok!==undefined){const wish=$('plotWish').value.trim();back.remove();runPlot(wish)}});
- document.body.append(back);$('plotWish').focus();
+ plotSheet('<p>The AI reads this story and its boxes. You see everything before it changes.</p><textarea class="field" id="plotWish" rows="3" aria-label="What do you want in the plot?" placeholder="What do you want in it? You can leave this blank."></textarea><button type="button" data-ideas>Show me 3 ideas first · 1 credit</button><button type="button" data-ok>Write the whole plot now · 1 credit</button>',(d,back)=>{
+  const wish=$('plotWish').value.trim();back.remove();if(d.ideas!==undefined)plotIdeas(wish);else runPlot(wish)});
+ $('plotWish').focus();
+}
+// Three different ways the story could go. The author picks one, and the whole plot is written from it.
+async function plotIdeas(wish){
+ const open=storyOpens,btn=$('wsPlot'),label=btn.textContent;btn.textContent='Thinking of ideas…';btn.disabled=true;aiBusy('Thinking of three plots…');
+ try{
+  const content='These are three different plots for this same book. Replace each note with one plot in 2 or 3 plain sentences, 60 words at most: what the main character does, who works against them and why, the turn nobody expects, and what the ending costs. Keep everything the manuscript has already told. Each of the three must turn on a different secret or choice and end differently. Name people and places from the story. No stock lines such as "a dark secret" or "faces challenges". Keep each [[number]] marker exactly as it is and write the plot after it.\n\n[[1]] The one that follows most naturally\n[[2]] The one that hurts most\n[[3]] The one nobody would guess'+(wish?'\n\nThe author asks for: '+wish.slice(0,800):'');
+  const found=markedAnswers(await askAI({mode:'assist',action:'suggest three plots',section:'Three plot ideas',words:350,content,ask:'Write three different plot ideas for this book. Return every marker with its plot.'+(wish?' The author asks for: '+wish:'')}));
+  const ideas=[1,2,3].map(n=>found[n]).filter(Boolean);if(!ideas.length)throw new Error('The AI answered in a way that could not be used. Try again.');
+  if(open!==storyOpens)throw new Error('You opened another story, so the ideas were put away.');
+  plotSheet('<p>Tap the one you like. The AI then writes the whole plot from it, for 1 more credit.</p>'+ideas.map((t,i)=>'<button type="button" class="plot-idea" data-pick="'+i+'">'+escapeHtml(t)+'</button>').join(''),(d,back)=>{back.remove();runPlot('Build the plot on this idea: '+ideas[Number(d.pick)]+(wish?' Also: '+wish:''))});
+ }catch(e){aiFailed(e,'Your plot is unchanged.')}finally{aiBusy('');btn.disabled=false;btn.textContent=label}
 }
 async function runPlot(wish){
  const open=storyOpens,old=$('planPlot').value,btn=$('wsPlot'),label=btn.textContent;btn.textContent='Writing your plot…';btn.disabled=true;aiBusy('Writing your plot…');

@@ -26,7 +26,7 @@ THE NINE LANDS (element, god, people):
 - The Longroad, the way between all the others, walked by people carrying fire: Spirit, Animyra, the Lowborn, who are human.
 THE NINTH SEAT: an empty stone seat where the lands meet. Three Ambassadors have tried to sit in it. Nobody tries now.
 THE LAWS: Nothing is only one element. Magic always costs, and the one who asked pays, never the world. The dead return to their element. Some things can be broken past returning, and that forbidden path made the demons.
-POWER: Qi is the energy in every living thing. Capacity is how much a body can hold, measured in public at dawn. Control is separate, and capacity without control burns the holder. Level is how much someone can do, Rank is where they stand, and the two seldom match.
+POWER: Qui is the power in every living thing. Capacity is how much a body can hold, measured in public at dawn. Energy is the control of Qui, and capacity without it burns the holder. Level is how much someone can do, Rank is where they stand, and the two seldom match.
 THE FOUR STAGES with an element: Called (you can hold it), Answered (it responds, at a cost), Known (it comes unasked), Bound (you and it are one decision).
 A GOD SEED is born with no ceiling and nothing mastered. It is very rare and feared. Do not give one to a character unless the author asks.
 DEMON KINGS wear a crown paid for in blood and sit in the dark. No Demon King has ever held Spirit.
