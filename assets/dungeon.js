@@ -140,7 +140,7 @@ function doors(){
   '<h3 class="dg-h">'+(saved?'Or start again':'Come in')+'</h3>'+
   '<button type="button" class="dg-door" data-do="quick"><b>Quick play</b><span>Pick someone ready-made. You’re in the tavern in a moment.</span></button>'+
   '<button type="button" class="dg-door" data-do="own"><b>Play your own</b><span>Pick a land, a class and a name.</span></button>'+
-  (globalThis.Expanse?'<button type="button" class="dg-door" data-do="expanse"><b>Walk the Ashline</b><span>The shared world. Fight, find things and take on the wyrm with whoever else is there. No login.</span></button>':'')+
+  (globalThis.Expanse?'<button type="button" class="dg-door" data-do="expanse"><b>Walk the nine lands</b><span>The shared world. Fight, find things and take on the big ones with whoever else is there. No login.</span></button>':'')+
   (NINE?'<button type="button" class="dg-door" data-do="ninefold"><b>'+esc(NINE.title)+'</b><span>Two heroes, one phone. Take turns choosing. Free, no login.</span></button>':'')+
   '<fieldset class="dg-dial"><legend>How should it go?</legend>'+[['full','Luck counts','Things can go wrong. So can you.'],['story','Pure story','Your choices decide it, never chance.']].map(r=>'<label><input type="radio" name="dgRules" value="'+r[0]+'"'+(rules===r[0]?' checked':'')+'><span><b>'+r[1]+'</b><small>'+r[2]+'</small></span></label>').join('')+'</fieldset>')}
 function people(list,tag){

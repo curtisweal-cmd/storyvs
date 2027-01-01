@@ -778,7 +778,7 @@ The first two testers said: there is no clear direction, the buttons work but do
 - No numbers are shown, by Curtis's rule.
 - **Logged in:** the hero is kept on the account, and the server decides hits, kills, finds and learning. Logged-in players meet only each other. **Guests:** the hero stays on the phone, and guests meet only guests.
 - **Not done:** the server does not check where a player stands, and one player's phone still walks the foes about for the others. Live movement goes through Supabase Realtime, which counts every message to every player, so it suits small groups and not crowds. So it is a first land, not yet a massive game.
-- **Two more lands since, 1 January 2027:** the Deepshelf, and the Ironholds (forge-cities inside a mountain, five new foes, nine jobs, and the Mountain as the boss). The gate takes a player to the land of the job in hand. Six lands are left to build. The new people, foes and places are PROPOSED; Borun Kald is from `world/CANON.md`.
+- **All nine lands are built, 1 January 2027.** Each has its own ground, foes, nine jobs and a boss: 81 jobs, then a board with one job from every land. The gate takes a player to the land of the job in hand. The last six are plain data in `assets/expanse-nine.js`; `scripts/expanse-sql.mjs` writes the database's copy of the numbers. The land names are Curtis's. The new people, foes and places are PROPOSED; Borun Kald is from `world/CANON.md`.
 - "Cinder rat", "ash hound" and "clinker" are working names, **PROPOSED**, until Curtis approves them.
 
 ## The plan
@@ -786,7 +786,7 @@ The first two testers said: there is no clear direction, the buttons work but do
 1. **First land.** Done, above.
 2. **The game server.** First part done 1 January 2027, on the free Supabase plan: saves, hits, kills, loot and learning. Second part, before crowds: a server that runs movement and the foes as well. It needs a choice of host and maybe a monthly cost, which Curtis approves first.
 3. **Parties.** Live 1 January 2027: make a party, invite by link or code, a land of its own, blue arrows to friends. Sharing one job list is still to do.
-4. **All nine lands,** with roads between them, each with its own foes, jobs and boss. The 27 quests, placed in Curtis's own nine lands, are in `handoff/QUESTS-27.md`.
+4. **All nine lands.** Built 1 January 2027, with gates between them, each with its own foes, jobs and boss. The 27 quests, placed in Curtis's own nine lands, are in `handoff/QUESTS-27.md`.
 5. **World events.** Fights the whole land joins, and what happens changes the land for everybody.
 6. **Guilds and trading.** After the server, never before it, because trading without one can be cheated.
 7. **Many more players in one land,** tested with crowds before it is advertised.
