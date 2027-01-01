@@ -2,9 +2,9 @@
    Loaded after the older looks. It turns their purple into midnight blue; the gold frames, the pictures and the parchment stay. */
 :root{--mid:#0b1324;--mid-box:#131d36;--mid-deep:#0a1020;--mid-head:linear-gradient(180deg,#26355f,#16213f);--gl-night:var(--mid);--gl-box:var(--mid-box);--gl-deep:var(--mid-deep);--n:var(--mid);--cr-panel:var(--mid-box);--cr-head:#1c294d;--cr-line:#8d744a}
 
-/* 1 The castle behind Library, Artist, Collaborate and Account */
-html body:not(#zz):has(:is(#stories,#community,#settings,#art).active)::before{background:linear-gradient(180deg,#0b132499,#0b132480 45%,#0b1324cc),url(./ui/home-night-phone.webp) 62% 0/cover no-repeat!important}
-@media(min-width:700px){html body:not(#zz):has(:is(#stories,#community,#settings,#art).active)::before{background:linear-gradient(180deg,#0b132499,#0b132466 45%,#0b1324cc),url(./ui/home-night.webp) 50% 30%/cover no-repeat!important}}
+/* 1 The castle behind Collaborate. The other pages have the arch: arch.css */
+html body:not(#zz):has(#community.active)::before{background:linear-gradient(180deg,#0b132499,#0b132480 45%,#0b1324cc),url(./ui/home-night-phone.webp) 62% 0/cover no-repeat!important}
+@media(min-width:700px){html body:not(#zz):has(#community.active)::before{background:linear-gradient(180deg,#0b132499,#0b132466 45%,#0b1324cc),url(./ui/home-night.webp) 50% 30%/cover no-repeat!important}}
 
 /* 2 The big picture at the top of a page, and its title plate */
 html body:not(#zz):not(#zz):not(#zz):not(#zz) .page.active :is(.hero2,.ac-hero){background:linear-gradient(180deg,#0b1324d9 0,#0b132466 60px,#0b132400 110px,#0b132400 64%,#0b1324),var(--gl-pic) var(--posx,50%) var(--pos,30%)/var(--fill,cover) no-repeat #0b1324!important}
@@ -26,8 +26,7 @@ html body .hd-menu{background:#16213f!important}
 
 body:has(:is(#campaign,#templates,#admin).active){--bg-dark:#0b1324cc}
 
-/* 5 Writing School and Lore Codex have the castle at the top, like the Character Forge */
-html body:not(#zz):not(#zz):has(:is(#school,#lore).active)::before{display:none!important}
+/* 5 Writing School and Lore Codex */
 .sc-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 8px}
 html body .night :is(.sc-top h3,.cx-page h3,.cx-form h3){margin:0;font:700 21px/1.2 'SV Merriweather',Merriweather,Gelasio,Georgia,serif;color:#3a2814!important;-webkit-text-fill-color:#3a2814;text-shadow:none!important;background:none;outline:0}
 .sc-n{flex:none;padding:5px 11px;border:1.5px solid #7c5519;border-radius:6px;background:linear-gradient(#8a6a3c,#5e4220);color:#fff3d6;font-size:13px;font-weight:600}
