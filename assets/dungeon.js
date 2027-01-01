@@ -197,11 +197,12 @@ function show(v,scene){
  if(v==='doors')loadMine()}
 /* The shared world. A party's code is kept on this device until the player leaves the party. */
 const party=()=>globalThis.Expanse?.Party.clean(read('sv_expanse_party',''))||'';
-function walk(code='',enter=0){
+function walk(code='',enter=0,land=read('sv_expanse_land','ashline')){
+ if(!Object.hasOwn(Expanse.LANDS,land)||land==='all')land='ashline';write('sv_expanse_land',land);
  if(code[0]==='A'&&!uid()){toast('Log in first. Then open the game again and you’ll be in the party.');window.go?.('settings');return}
  const c=client(),inside=!!uid()&&!!c&&code[0]!=='E'; // A guest party is played with the hero on the phone, logged in or not.
- Expanse.open({party:code,enter,link:c?Expanse.supabaseLink(c,(inside?'ashline-in':'ashline')+(code?'-party':''),code):null,server:inside?Expanse.supabaseServer(c):null,key:'sv_expanse'+(uid()?'_'+uid():''),leave:()=>show('doors'),
-  move:c?(next,again)=>{write('sv_expanse_party',next);walk(next,again)}:null})}
+ Expanse.open({land,party:code,enter,link:c?Expanse.supabaseLink(c,land+(inside?'-in':'')+(code?'-party':''),code):null,server:inside?Expanse.supabaseServer(c):null,key:'sv_expanse'+(uid()?'_'+uid():''),leave:()=>show('doors'),
+  move:(next,again,to)=>{write('sv_expanse_party',next);walk(next,again,to)}})}
 /** Somebody opened a friend's link: storyvs.ca/?party=CODE. Who is logged in is known only once Supabase has looked. */
 async function invited(){
  const raw=new URLSearchParams(location.search).get('party');if(raw===null||!globalThis.Expanse)return;
