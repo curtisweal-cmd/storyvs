@@ -776,13 +776,14 @@ The first two testers said: there is no clear direction, the buttons work but do
 - Players fight the same foes, and everybody who helped gets the credit. Mend heals everyone near. Curtis and Demi hit harder side by side.
 - Nobody can type to anybody. There are nine ready-made calls, and heroes have ready-made names.
 - No numbers are shown, by Curtis's rule.
-- **Not done:** progress is kept on the phone, not the account. One player's phone runs the foes for the others, so a cheat is possible. There is no server for the game yet. So it is a first land, not yet a massive game.
+- **Logged in:** the hero is kept on the account, and the server decides hits, kills, finds and learning. Logged-in players meet only each other. **Guests:** the hero stays on the phone, and guests meet only guests.
+- **Not done:** the server does not check where a player stands, and one player's phone still walks the foes about for the others. Live movement goes through Supabase Realtime, which counts every message to every player, so it suits small groups and not crowds. So it is a first land, not yet a massive game.
 - "Cinder rat", "ash hound" and "clinker" are working names, **PROPOSED**, until Curtis approves them.
 
 ## The plan
 
 1. **First land.** Done, above.
-2. **A real game server.** The server runs the foes, the hits, the loot and the saves, so nobody can cheat and a hero follows the account to any phone. This is what makes it an MMO rather than a shared room. It needs a choice of host and a monthly cost, which Curtis approves first.
+2. **The game server.** First part done 1 January 2027, on the free Supabase plan: saves, hits, kills, loot and learning. Second part, before crowds: a server that runs movement and the foes as well. It needs a choice of host and maybe a monthly cost, which Curtis approves first.
 3. **Parties.** Make a party, invite by link, see each other on the map, share jobs.
 4. **All nine lands,** with roads between them, each with its own foes, jobs and boss. The 27 proposed quests are in `handoff/QUESTS-27-PROPOSED.md`.
 5. **World events.** Fights the whole land joins, and what happens changes the land for everybody.

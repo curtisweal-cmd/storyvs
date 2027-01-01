@@ -1,7 +1,8 @@
 /* The Ninefold Expanse, the shared world: one land, real players, walking about and fighting in it together.
    expanse-world.js has the land, the foes and the jobs; dungeon-engine.js has the heroes and the ways to grow.
-   PREVIEW. Each phone says where its own player is and one of them (the host) moves the foes, so this must not be trusted for
-   anything worth cheating for: before it opens to strangers, the server has to keep the score.
+   Logged in, the server keeps the hero and decides hits, kills, finds and learning (supabase/migrations/*_expanse_server.sql), and
+   logged-in players meet only each other. A guest's hero stays on the phone. In both, each phone says where its own player is and
+   one of them (the host) walks the foes about, so places are not checked.
    Nobody can type to anybody: players have nine calls and ready-made names, so strangers can't write to a child here. */
 (()=>{
 const W=globalThis.ExpanseWorld,E=globalThis.DungeonEngine,{T,SIZE,N,KINDS,SPOTS,is}=W;
@@ -16,15 +17,18 @@ const num=(v,a,b,d=0)=>Number.isFinite(v)?Math.min(b,Math.max(a,v)):d,dist=(a,b)
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 /* ---------- Other players. A link has: id, send(state), onPeer(fn(id,state)), onLeave(fn(id)), close(). ---------- */
-function supabaseLink(client){ // One channel holds nine. A tenth player opens the next one.
+function supabaseLink(client,land='ashline'){ // One channel holds nine. A tenth player opens the next one.
  const id=Math.random().toString(36).slice(2,12);let room=1,ch,got=()=>{},left=()=>{},shut=false;const at=Date.now();
- const join=()=>{const c=ch=client.channel('expanse:ashline:'+room,{config:{broadcast:{self:false},presence:{key:id}}});
+ const join=()=>{const c=ch=client.channel('expanse:'+land+':'+room,{config:{broadcast:{self:false},presence:{key:id}}});
   c.on('broadcast',{event:'s'},m=>{const p=m.payload;if(c===ch&&p&&typeof p.id==='string'&&p.id.length<20)got(p.id,p.s)});
   c.on('presence',{event:'sync'},()=>{if(c!==ch||shut)return;const all=Object.entries(c.presenceState()).map(([k,v])=>[k,num(v[0]?.at,0,1e15)]).sort((a,b)=>a[1]-b[1]||(a[0]<b[0]?-1:1));link.others=all.length-1;
    if(all.findIndex(x=>x[0]===id)>=FULL&&room<50){client.removeChannel(c);room++;join()}});
   c.on('presence',{event:'leave'},({key})=>{if(c===ch)left(key)});
   c.subscribe(s=>{if(s==='SUBSCRIBED')c.track({at})})};
- const link={id,others:0,send:s=>{if(link.others>0)ch.send({type:'broadcast',event:'s',payload:{id,s}})},onPeer:f=>got=f,onLeave:f=>left=f,close:()=>{shut=true;client.removeChannel(ch)}};join();return link}
+ const link={id,others:0,get room(){return room},send:s=>{if(link.others>0)ch.send({type:'broadcast',event:'s',payload:{id,s}})},onPeer:f=>got=f,onLeave:f=>left=f,close:()=>{shut=true;client.removeChannel(ch)}};join();return link}
+
+/** The server that keeps a logged-in player's hero. */
+const supabaseServer=client=>async(fn,args)=>{const {data,error}=await client.rpc(fn,args);if(error)throw new Error(error.message);return data};
 
 /* ---------- The picture of the land, painted once ---------- */
 function paintLand(){
@@ -47,19 +51,34 @@ const tall=(()=>{const r=W.rng(11),o=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++)
 
 /* ---------- The game ---------- */
 let on=null;
-function open({link,key='sv_expanse',leave}={}){
+function open({link,server,key='sv_expanse',leave}={}){
  if(on)on.close();
  const root=document.createElement('div');root.className='xp';root.innerHTML='<canvas aria-label="The Ashline"></canvas><div class="xp-top"><div class="xp-me"><img alt=""><div><b></b><small></small><div class="xp-bar"><i></i></div><div class="xp-bar l"><i></i></div></div></div><div class="xp-side"><button type="button" class="xp-sq" data-a="call">Call</button><button type="button" class="xp-sq" data-a="bag">Bag</button></div><div class="xp-job" role="status"></div></div><div class="xp-say" role="status" hidden></div><div class="xp-hint">Put your thumb here to walk</div><div class="xp-stick" hidden><i></i></div><div class="xp-acts"><button type="button" class="mend">Mend</button><button type="button" class="roll">Roll</button><button type="button" class="hit">Hit</button></div><div class="xp-page" hidden><div></div></div>';
  document.body.append(root);const q=s=>root.querySelector(s),cv=q('canvas'),g=cv.getContext('2d'),land=paintLand();
  const faces=[0,1,2,3,4].map(n=>(globalThis.EXPANSE_FACES||[])[n]||'./assets/ui/night/p'+n+'.webp');
  let me=null,foes=W.spawn(),peers=new Map(),seq=0,hits=[],downs=[],mend=null,call=null,seen={},hostWas=true,bits=[],texts=[],embers=[],shake=0,cam={x:0,y:0},dead=false,last=0,lastSend=0,saveAt=0,sayTill=0,sayQ=[],page='',swing=0,frame=0;
- const load=()=>{try{const s=JSON.parse(localStorage.getItem(key));return s&&HEROES[s.hero]?s:null}catch(e){return null}},store=()=>{try{localStorage.setItem(key,JSON.stringify({hero:me.hero,stats:me.stats,level:me.level,learn:me.learn,wep:me.wep,coat:me.coat,rock:me.rock,job:me.job,n:me.n,got:me.got}))}catch(e){}};
+ let kept=null,lifes=[],struck={},lost=0; // kept: the hero on the server. lifes: what the server said the foes have left, to tell the others.
+ const load=()=>{if(server)return kept&&HEROES[kept.hero]?kept:null;try{const s=JSON.parse(localStorage.getItem(key));return s&&HEROES[s.hero]?s:null}catch(e){return null}},store=()=>{if(server)return;try{localStorage.setItem(key,JSON.stringify({hero:me.hero,stats:me.stats,level:me.level,learn:me.learn,wep:me.wep,coat:me.coat,rock:me.rock,job:me.job,n:me.n,got:me.got}))}catch(e){}};
  const maxLife=()=>14+me.stats[5]*5+me.stats[0]*1+me.coat*4+me.level*2,force=()=>1.6+me.stats[0]*.8+me.stats[8]*.25+me.wep*.95+me.level*.25,pace=()=>108+me.stats[1]*10,need=()=>7+me.level*8;
- function be(i,s){const h=HEROES[i];me={hero:i,x:W.FIRE[0]*T+(Math.random()-.5)*90,y:(W.FIRE[1]+1.6)*T,dx:0,dy:1,walk:0,hurt:0,cd:0,roll:0,rollCd:0,mendCd:0,safe:0,stats:[...h.stats],level:1,learn:0,wep:0,coat:0,rock:0,job:0,n:0,got:[],moved:false,
+ async function be(i,s){if(server&&!s){try{s=null;kept=await server('expanse_do',{p_what:'start',p_arg:i})}catch(e){lostServer(e);return}if(dead)return}
+  const h=HEROES[i];me={hero:i,x:W.FIRE[0]*T+(Math.random()-.5)*90,y:(W.FIRE[1]+1.6)*T,dx:0,dy:1,walk:0,hurt:0,cd:0,roll:0,rollCd:0,mendCd:0,safe:0,stats:[...h.stats],level:1,learn:0,wep:0,coat:0,rock:0,job:0,n:0,got:[],moved:false,
    ...(s?{stats:h.stats.map((v,k)=>num(s.stats?.[k],1,3,v)),level:num(s.level,1,9,1),learn:num(s.learn,0,999),wep:num(s.wep,0,8)|0,coat:num(s.coat,0,8)|0,rock:num(s.rock,0,99)|0,job:num(s.job,0,1e6)|0,n:num(s.n,0,99)|0,got:Array.isArray(s.got)?s.got.filter(x=>x>=0&&x<9):[]}:{})};
   me.life=maxLife();q('.xp-me img').src=faces[h.face]||faces[0];cam.x=me.x;cam.y=me.y;closePage();hud();store();
   if(!s)say('Cinderwell hasn’t had rain in eleven weeks, and the well is dry. Follow the gold arrow to the Reader.',7);else say('Welcome back, '+h.name+'.',3)}
  const job=()=>W.jobAt(me.job);
+ /* Logged in: ask the server, then show what it says. */
+ const lostServer=e=>{console.warn('The Ashline:',e.message);const t=performance.now();if(t-lost>8000){lost=t;sayQ.unshift(['The server didn’t answer. Check your signal and try again.',4])}};
+ function take(h){if(!h||!me||dead)return;kept=h;const old={job:me.job,wep:me.wep,coat:me.coat,rock:me.rock,level:me.level},was=job();
+  me.stats=h.stats.map((v,k)=>num(v,1,3,me.stats[k]));for(const k of ['level','learn','wep','coat','rock','job','n'])me[k]=num(h[k],0,1e9);me.got=h.got||[];
+  if(me.job>old.job){say(was.done,6);if(old.job===8)say('The town feasts. The board by the ring has more work, and the wyrm never stays down for long.',7)}
+  if(me.wep>old.wep){say((was.do==='forge'||talked==='smith'?'The smith hands you ':'You found ')+W.WEAPONS[me.wep]+'.',4);burst(me.x,me.y-20,'#ffd277',16)}
+  if(me.coat>old.coat){say('You found '+W.COATS[me.coat]+'.',4);burst(me.x,me.y-20,'#ffd277',16)}
+  if(me.rock>old.rock)float(me.x,me.y-46,'warm rock');
+  if(me.level>old.level){me.life=maxLife();burst(me.x,me.y-20,'#ffd277',30);say(E.nameWords({level:me.level})+'.',3)}
+  hud()}
+ const asking={};async function ask(what,arg=0){if(asking[what])return;asking[what]=1;try{take(await server('expanse_do',{p_what:what,p_arg:arg}))}catch(e){lostServer(e)}finally{setTimeout(()=>{asking[what]=0},what==='talk'||what==='go'?1500:150)}}
+ function foeLife(id,life,ms,mine){const f=foes[id];if(!f)return;f.life=life;if(ms>0&&!f.gone){f.gone=performance.now()+ms;f.st=0;burst(f.x,f.y-10,f.kind==='red'?'#c3172c':'#8a7a70',f.kind==='wyrm'?60:18);if(f.kind==='wyrm'&&(mine||struck[id]>performance.now()-60000))say('The wyrm is down!',4);if(!mine&&struck[id]>performance.now()-60000)setTimeout(()=>ask('load'),250);delete struck[id]}}
+ async function swingAt(ids){ids.forEach(i=>{struck[i]=performance.now()});try{const a=await server('expanse_hit',{p_room:link?.room||1,p_foes:ids});if(!a||dead)return;for(const [id,life,ms] of a.foes){foeLife(id,+life,+ms,true);lifes=[...lifes,[++seq,id,+life,+ms]].slice(-8)}take(a.hero);sendSoon()}catch(e){lostServer(e)}}
  function hud(){const h=HEROES[me.hero],j=job();q('.xp-me b').textContent=h.name;q('.xp-me small').textContent=E.nameWords({level:me.level});q('.xp-bar i').style.width=100*Math.max(0,me.life)/maxLife()+'%';q('.xp-bar.l i').style.width=me.level>=9?'100%':100*Math.min(1,me.learn/need())+'%';
   const el=q('.xp-job'),t=j.t+'|'+me.n;if(el.dataset.t!==t){el.dataset.t=t;el.textContent=j.t;if(j.n>1){const s=document.createElement('span');s.textContent='●'.repeat(me.n)+'○'.repeat(j.n-me.n);s.setAttribute('aria-label',me.n+' of '+j.n);el.append(s)}}}
  function say(t,secs=4){sayQ.push([t,secs])}
@@ -67,27 +86,28 @@ function open({link,key='sv_expanse',leave}={}){
  function burst(x,y,c,n=8){for(let i=0;i<n;i++)bits.push({x,y,vx:(Math.random()-.5)*190,vy:(Math.random()-.8)*170,a:.6,c})}
 
  /* Jobs, growing and things */
- function progress(n=1){const j=job();me.n=Math.min(j.n,me.n+n);if(me.n>=j.n){say(j.done,6);me.job++;me.n=0;me.got=[];teach(j.bounty?4:5);if(me.job===9)say('The town feasts. The board by the ring has more work, and the wyrm never stays down for long.',7)}hud();store()}
- function teach(n){if(me.level>=9)return;me.learn+=n;if(me.learn>=need()&&!page)grow();hud()}
+ function progress(n=1){if(server){const j=job();if(j.do==='talk'||j.do==='go')ask(j.do);return}const j=job();me.n=Math.min(j.n,me.n+n);if(me.n>=j.n){say(j.done,6);me.job++;me.n=0;me.got=[];teach(j.bounty?4:5);if(me.job===9)say('The town feasts. The board by the ring has more work, and the wyrm never stays down for long.',7)}hud();store()}
+ function teach(n){if(server)return;if(me.level>=9)return;me.learn+=n;if(me.learn>=need()&&!page)grow();hud()}
  function grow(){const st={hero:{stats:me.stats},level:me.level};const ways=E.growth(st);if(!me.stats.some(v=>v<3)){levelUp();return}
   show('grow','<h2>Something in you has changed</h2><p>What is it?</p><div class="xp-who">'+ways.map(w=>'<button type="button" class="xp-pick w" data-grow="'+w.stat+'"><b>'+esc(w.t)+'</b><small>'+['You hit harder.','You move and strike faster.','You find better things.','You mend yourself sooner.','The smith asks less of you.','You last longer.','You mend others better.','You roll more often.','You hit harder beside friends.'][w.stat]+'</small></button>').join('')+'</div>')}
- function levelUp(stat){me.learn=Math.max(0,me.learn-need());me.level++;if(stat!==undefined)me.stats[stat]=Math.min(3,me.stats[stat]+1);me.life=maxLife();burst(me.x,me.y-20,'#ffd277',30);say(E.nameWords({level:me.level})+'.',3);hud();store()}
- function loot(kind){const k=KINDS[kind],luck=.34+me.stats[2]*.08;if(kind!=='wyrm'&&Math.random()>luck)return;
+ function levelUp(stat){if(server){ask('grow',stat||0);return}me.learn=Math.max(0,me.learn-need());me.level++;if(stat!==undefined)me.stats[stat]=Math.min(3,me.stats[stat]+1);me.life=maxLife();burst(me.x,me.y-20,'#ffd277',30);say(E.nameWords({level:me.level})+'.',3);hud();store()}
+ function loot(kind){if(server)return;const k=KINDS[kind],luck=.34+me.stats[2]*.08;if(kind!=='wyrm'&&Math.random()>luck)return;
   const which=Math.random()<.5?'wep':'coat',list=which==='wep'?W.WEAPONS:W.COATS,top=Math.min(8,k.gear-1+(kind==='wyrm'?1:0)),r=Math.min(top,me[which]+1);
   if(r>me[which]){me[which]=r;if(which==='coat')me.life=Math.min(maxLife(),me.life+4);say('You found '+list[r]+'.',4);burst(me.x,me.y-20,'#ffd277',16)}else{me.rock++;float(me.x,me.y-46,'warm rock')}hud();store()}
  function talk(p){const j=job();
   if(j.do==='talk'&&j.who===p.id){progress();return}
-  if(p.id==='smith'){const ask=Math.max(2,4-me.stats[4]+(me.wep>3?1:0));if(j.do==='forge'){me.wep=Math.min(8,Math.max(1,me.wep+1));me.rock=Math.max(0,me.rock-3);burst(p.at[0]*T,p.at[1]*T,'#ffb04a',20);say('The smith hands you '+W.WEAPONS[me.wep]+'.',4);progress();return}
+  if(p.id==='smith'&&server){if(j.do==='forge'||me.rock>=2&&me.wep<8){const w=me.wep;ask('forge').then(()=>{if(me.wep===w)say(p.say,4)});return}}
+  else if(p.id==='smith'){const ask=Math.max(2,4-me.stats[4]+(me.wep>3?1:0));if(j.do==='forge'){me.wep=Math.min(8,Math.max(1,me.wep+1));me.rock=Math.max(0,me.rock-3);burst(p.at[0]*T,p.at[1]*T,'#ffb04a',20);say('The smith hands you '+W.WEAPONS[me.wep]+'.',4);progress();return}
    if(me.wep<8&&me.rock>=ask){me.rock-=ask;me.wep++;burst(p.at[0]*T,p.at[1]*T,'#ffb04a',20);say('The smith hands you '+W.WEAPONS[me.wep]+'.',4);hud();store();return}}
   say(p.say,4)}
  let talked='';
  function around(dt){
   const near=W.PEOPLE.find(p=>Math.hypot(p.at[0]*T-me.x,p.at[1]*T-me.y)<42);if(near&&talked!==near.id){talked=near.id;talk(near)}if(!near)talked='';
   const j=job();if(j.do==='go'&&Math.hypot((SPOTS[j.spot][0]+.5)*T-me.x,(SPOTS[j.spot][1]+.5)*T-me.y)<110)progress();
-  W.ROCKS.forEach((r,i)=>{if(j.do==='pick'&&!me.got.includes(i)&&Math.hypot(r.x-me.x,r.y-me.y)<26){me.got.push(i);me.rock++;float(r.x,r.y-10,'warm rock');burst(r.x,r.y,'#ff9a2e',8);progress()}});
+  W.ROCKS.forEach((r,i)=>{if(j.do==='pick'&&!me.got.includes(i)&&Math.hypot(r.x-me.x,r.y-me.y)<26){if(server){ask('pick',i);return}me.got.push(i);me.rock++;float(r.x,r.y-10,'warm rock');burst(r.x,r.y,'#ff9a2e',8);progress()}});
   const fire=Math.hypot(W.FIRE[0]*T-me.x,W.FIRE[1]*T-me.y)<105;if(me.life<maxLife()){const was=me.life;me.life=Math.min(maxLife(),me.life+dt*(fire?7:me.safe<-5?.35+me.stats[3]*.35:0));if((was|0)!==(me.life|0))hud()}}
  function wound(n,from){if(me.safe>0||me.roll>0||page)return;me.life-=Math.max(1,n*2.1-me.coat*.25);me.hurt=.3;me.safe=.45;shake=7;burst(me.x,me.y-14,'#d3482f',9);navigator.vibrate?.(40);
-  if(me.life<=0){me.x=W.FIRE[0]*T;me.y=(W.FIRE[1]+1.6)*T;me.life=maxLife()*.6;me.rock=0;me.safe=3;say('You wake by the fire in Cinderwell. Somebody carried you, and your pockets are empty.',5);store()}hud()}
+  if(me.life<=0){me.x=W.FIRE[0]*T;me.y=(W.FIRE[1]+1.6)*T;me.life=maxLife()*.6;me.rock=0;me.safe=3;if(server)ask('fall');say('You wake by the fire in Cinderwell. Somebody carried you, and your pockets are empty.',5);store()}hud()}
 
  /* Doing things */
  const friends=()=>[...peers.values()].filter(p=>p.s&&!p.s.away&&Math.hypot(p.s.x-me.x,p.s.y-me.y)<190);
@@ -96,9 +116,9 @@ function open({link,key='sv_expanse',leave}={}){
   let aim=null,bd=92;for(const f of foes)if(!f.gone&&f.life>0){const d=dist(f,me)-KINDS[f.kind].size;if(d<bd){bd=d;aim=f}}
   if(aim){const d=dist(aim,me)||1;me.dx=(aim.x-me.x)/d;me.dy=(aim.y-me.y)/d}
   const fr=friends(),dmg=force()*(1+(fr.length?.08+me.stats[8]*.05:0)+(fr.some(isPair)?.35:0));
-  for(const f of foes){if(f.gone||f.life<=0)continue;const d=dist(f,me),k=KINDS[f.kind];if(d>46+k.size)continue;if(d>20&&((f.x-me.x)*me.dx+(f.y-me.y)*me.dy)/d<.25)continue;
-   burst(f.x,f.y-k.size*.6,f.kind==='red'?'#c3172c':'#ffb04a',7);f.flash=.12;hits.push([++hitN,f.id,+dmg.toFixed(2)]);if(hosting())hurtFoe(f,dmg,link?.id||'me')}
-  hits=hits.slice(-10);sendSoon()}
+  const ids=[];for(const f of foes){if(f.gone||f.life<=0)continue;const d=dist(f,me),k=KINDS[f.kind];if(d>46+k.size)continue;if(d>20&&((f.x-me.x)*me.dx+(f.y-me.y)*me.dy)/d<.25)continue;
+   burst(f.x,f.y-k.size*.6,f.kind==='red'?'#c3172c':'#ffb04a',7);f.flash=.12;if(server){ids.push(f.id);continue}hits.push([++hitN,f.id,+dmg.toFixed(2)]);if(hosting())hurtFoe(f,dmg,link?.id||'me')}
+  if(ids.length)swingAt(ids.slice(0,6));hits=hits.slice(-10);sendSoon()}
  let hitN=0;
  function roll(){if(!me||page||me.rollCd>0)return;me.roll=.24;me.rollCd=1.5-me.stats[7]*.25;sendSoon()}
  function mendAll(){if(!me||page||me.mendCd>0)return;me.mendCd=14;const n=5+me.stats[6]*4;me.life=Math.min(maxLife(),me.life+n);mend=[++seq,n];burst(me.x,me.y-14,'#8fe0b0',22);float(me.x,me.y-50,'mended','#aef0c6');hud();sendSoon()}
@@ -108,7 +128,7 @@ function open({link,key='sv_expanse',leave}={}){
  /* Together. The player with the lowest id moves the foes for everybody. */
  const hosting=()=>{if(!link)return true;for(const [id,p] of peers)if(p.s&&!p.s.away&&id<link.id)return false;return true};
  const sendSoon=()=>{lastSend=Math.min(lastSend,performance.now()-SEND+40)};
- function state(away){const r=v=>Math.round(v);return {hero:me.hero,x:r(me.x),y:r(me.y),dx:+me.dx.toFixed(2),dy:+me.dy.toFixed(2),life:+(me.life/maxLife()).toFixed(2),wep:me.wep,level:me.level,sw:seq,hits,mend,call,away:!!away,
+ function state(away){const r=v=>Math.round(v);return {hero:me.hero,x:r(me.x),y:r(me.y),dx:+me.dx.toFixed(2),dy:+me.dy.toFixed(2),life:+(me.life/maxLife()).toFixed(2),wep:me.wep,level:me.level,sw:seq,hits,mend,call,...(server?{lifes}:{}),away:!!away,
   ...(hosting()&&!away?{foes:foes.map(f=>f.gone?[f.id]:[f.id,r(f.x),r(f.y),+f.life.toFixed(1),f.st]),downs}:{})}}
  function heard(id,s){if(!s||typeof s!=='object'||!HEROES[s.hero]||peers.size>40&&!peers.has(id))return;
   let p=peers.get(id);const fresh=!p;if(!p){p={x:num(s.x,0,SIZE),y:num(s.y,0,SIZE),walk:0,hit:null,down:null,sw:s.sw,mend:s.mend?.[0]??0,call:s.call?.[0]??0,talk:0,swing:0};peers.set(id,p)}
@@ -117,13 +137,14 @@ function open({link,key='sv_expanse',leave}={}){
   if(s.sw!==p.sw){p.sw=s.sw;p.swing=.22}
   const list=Array.isArray(s.hits)?s.hits.slice(-10):[],top=list.reduce((m,h)=>Math.max(m,num(h?.[0],0,1e9)),0);
   if(p.hit===null)p.hit=top;else{for(const h of list)if(h[0]>p.hit){const f=foes[h[1]];if(f&&!f.gone){f.flash=.12;burst(f.x,f.y-10,'#ffb04a',5);if(hosting())hurtFoe(f,num(h[2],0,30),id)}}p.hit=Math.max(p.hit,top)}
+  if(server&&Array.isArray(s.lifes)){const l=s.lifes.slice(-8),t=l.reduce((m,x)=>Math.max(m,num(x?.[0],0,1e9)),0);if(p.life===undefined)p.life=t;else{for(const x of l)if(x?.[0]>p.life)foeLife(num(x[1],0,23)|0,num(x[2],0,999),num(x[3],0,180000),false);p.life=Math.max(p.life,t)}}
   if(Array.isArray(s.mend)&&s.mend[0]!==p.mend){p.mend=s.mend[0];burst(s.x,s.y-14,'#8fe0b0',16);if(me&&Math.hypot(s.x-me.x,s.y-me.y)<150){me.life=Math.min(maxLife(),me.life+num(s.mend[1],0,20));float(me.x,me.y-50,'mended','#aef0c6');hud()}}
   if(Array.isArray(s.call)&&s.call[0]!==p.call){p.call=s.call[0];p.said=CALLS[s.call[1]]||'';p.talk=4}
   // Only the player who is the host may say where the foes are.
   const lowest=[...peers].filter(([,v])=>v.s&&!v.s.away).map(x=>x[0]).concat(link.id).sort()[0];
   if(id===lowest&&Array.isArray(s.foes)){for(const a of s.foes){const f=foes[a?.[0]];if(!f)continue;if(a.length<4){if(!f.gone)f.gone=performance.now()+(f.kind==='wyrm'?180000:22000);continue}
-    if(f.gone){f.gone=0;f.x=num(a[1],0,SIZE);f.y=num(a[2],0,SIZE)}f.tx=num(a[1],0,SIZE);f.ty=num(a[2],0,SIZE);f.life=num(a[3],0,999);const st=num(a[4],0,2);if(st===2&&f.st!==2)bite(f);f.st=st}
-   const ds=Array.isArray(s.downs)?s.downs.slice(-8):[],t=ds.reduce((m,d)=>Math.max(m,num(d?.n,0,1e9)),0);
+    if(f.gone){f.gone=0;f.x=num(a[1],0,SIZE);f.y=num(a[2],0,SIZE)}f.tx=num(a[1],0,SIZE);f.ty=num(a[2],0,SIZE);if(!server)f.life=num(a[3],0,999);const st=num(a[4],0,2);if(st===2&&f.st!==2)bite(f);f.st=st}
+   const ds=!server&&Array.isArray(s.downs)?s.downs.slice(-8):[],t=ds.reduce((m,d)=>Math.max(m,num(d?.n,0,1e9)),0);
    if(p.down===null)p.down=t;else{for(const d of ds)if(d.n>p.down&&KINDS[d.kind]&&Array.isArray(d.by))fell({...d,x:num(d.x,0,SIZE),y:num(d.y,0,SIZE)});p.down=Math.max(p.down,t)}}}
  const bite=f=>{const k=KINDS[f.kind];if(me&&dist(f,me)<k.reach+8)wound(k.hurt,f)};
  if(link){link.onPeer(heard);link.onLeave(id=>peers.delete(id))}
@@ -192,10 +213,10 @@ function open({link,key='sv_expanse',leave}={}){
   foes.forEach(f=>{if(f.flash>0)f.flash-=dt;if(host&&f.st<1&&me&&dist(f,me)<200)f.fx=me.x});
   peers.forEach((p,id)=>{if(now-p.when>GONE&&!link.keeps){peers.delete(id);return}p.x+=(p.s.x-p.x)*Math.min(1,dt*9);p.y+=(p.s.y-p.y)*Math.min(1,dt*9);if(p.talk>0)p.talk-=dt;if(p.swing>0)p.swing-=dt});
   bits=bits.filter(b=>{b.x+=b.vx*dt;b.y+=b.vy*dt;b.vy+=420*dt;return(b.a-=dt)>0});texts=texts.filter(o=>{o.y-=22*dt;return(o.a-=dt)>0});
-  if(link&&me&&now-lastSend>SEND){const quiet=!me.moved&&!host&&now-lastSend<1000;if(!quiet){lastSend=now;link.send(state())}}
+  if(link&&me&&now-lastSend>SEND+Math.max(0,(link.others||1)-1)*85){const quiet=!me.moved&&!host&&now-lastSend<1000;if(!quiet){lastSend=now;link.send(state())}}
   if(me&&now>saveAt){saveAt=now+4000;store()}
   if(frame%8===0){const el=q('.xp-say');if(t>sayTill){const n=sayQ.shift();if(n){el.textContent=n[0];el.hidden=false;sayTill=t+n[1]}else el.hidden=true}
-   if(me){q('.roll').toggleAttribute('data-wait',me.rollCd>0);q('.mend').toggleAttribute('data-wait',me.mendCd>0);if(me.learn>=need()&&me.level<9&&!page)grow()}}
+   if(me){q('.roll').toggleAttribute('data-wait',me.rollCd>0);q('.mend').toggleAttribute('data-wait',me.mendCd>0);if(me.learn>=need()&&me.level<9&&!page&&!asking.grow)grow()}}
   draw(t)}
  const loop=ms=>{if(dead)return;step(ms);requestAnimationFrame(loop)};requestAnimationFrame(loop);
 
@@ -204,13 +225,13 @@ function open({link,key='sv_expanse',leave}={}){
  function closePage(){page='';q('.xp-page').hidden=true;q('.xp-page>div').textContent='';['.xp-top','.xp-acts'].forEach(s=>q(s).style.visibility='');if(me?.walked)q('.xp-hint').hidden=true;else q('.xp-hint').style.visibility=''}
  const back='<button type="button" class="xp-sq" data-a="back">← Back to the land</button>';
  function pick(){const s=load();show('pick',(leave?'<button type="button" class="xp-sq" data-a="leave">← Leave</button>':'')+'<h2>The Ninefold Expanse</h2><p>The Ashline. Walk it with whoever else is here.</p>'+(s?'<div class="xp-who"><button type="button" class="xp-pick" data-a="on"><img alt="" src="'+faces[HEROES[s.hero].face]+'"><span><b>Go on as '+esc(HEROES[s.hero].name)+'</b><small>'+esc(E.nameWords({level:num(s.level,1,9,1)}))+'</small></span></button></div><h3>Or start again as somebody else</h3>':'<h3>Who are you?</h3>')+'<div class="xp-who">'+HEROES.map((h,i)=>'<button type="button" class="xp-pick" data-hero="'+i+'"><img alt="" src="'+(faces[h.face]||faces[0])+'"><span><b>'+esc(h.name)+'</b><small>'+esc(h.cls+', '+h.land)+'</small><small>'+esc(h.about)+'</small></span></button>').join('')+'</div>')}
- function bag(){const list=[...peers.values()].filter(p=>p.s&&!p.s.away);show('bag',back+'<h2>'+esc(HEROES[me.hero].name)+'</h2><p>'+esc(E.nameWords({level:me.level}))+'</p><h3>In your hand</h3><p>'+esc(W.WEAPONS[me.wep])+'</p><h3>On your back</h3><p>'+esc(W.COATS[me.coat])+'</p><h3>In your pockets</h3><p>'+(me.rock?'Warm rock '+'●'.repeat(Math.min(12,me.rock))+'. The smith will trade you something better for it.':'Nothing but ash.')+'</p><h3>In the land with you</h3><p>'+(list.length?list.map(p=>esc(HEROES[p.s.hero].name)).join(', '):link?'Nobody else just now.':'You’re playing alone.')+'</p><h3>How to play</h3><p>Walk with your left thumb. Hit, and get out of the red circle before it lands. Roll to slip away. Mend helps everyone near you. The fire in town mends you too.</p><button type="button" class="xp-sq" data-a="pick">Change hero or leave</button>')}
+ function bag(){const list=[...peers.values()].filter(p=>p.s&&!p.s.away);show('bag',back+'<h2>'+esc(HEROES[me.hero].name)+'</h2><p>'+esc(E.nameWords({level:me.level}))+'</p><h3>In your hand</h3><p>'+esc(W.WEAPONS[me.wep])+'</p><h3>On your back</h3><p>'+esc(W.COATS[me.coat])+'</p><h3>In your pockets</h3><p>'+(me.rock?'Warm rock '+'●'.repeat(Math.min(12,me.rock))+'. The smith will trade you something better for it.':'Nothing but ash.')+'</p><h3>In the land with you</h3><p>'+(list.length?list.map(p=>esc(HEROES[p.s.hero].name)).join(', '):link?'Nobody else just now.':'You’re playing alone.')+'</p><h3>How to play</h3><p>Walk with your left thumb. Hit, and get out of the red circle before it lands. Roll to slip away. Mend helps everyone near you. The fire in town mends you too.</p><p>'+(server?'Your hero is saved on your account.':'Your hero is saved on this phone. Log in to keep one on your account.')+'</p><button type="button" class="xp-sq" data-a="pick">Change hero or leave</button>')}
  const calls=()=>show('call',back+'<h2>Call out</h2><p>Everybody near can hear you.</p><div class="xp-calls">'+CALLS.map((c,i)=>'<button type="button" data-call="'+i+'">'+c+'</button>').join('')+'</div>');
 
  /* Hands */
  let holding=false,holdId=null;
  root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.hero)be(+d.hero);else if(d.grow){const s=+d.grow;closePage();levelUp(s)}else if(d.call){call=[++seq,+d.call,performance.now()/1000];closePage();sendSoon()}
+  if(d.hero){if(load()&&!b.dataset.sure){b.dataset.sure=1;b.querySelector('b').textContent='Sure? '+HEROES[load().hero].name+' will be gone. Tap again.'}else be(+d.hero)}else if(d.grow){const s=+d.grow;closePage();levelUp(s)}else if(d.call){call=[++seq,+d.call,performance.now()/1000];closePage();sendSoon()}
   else if(d.a==='on'){if(me)closePage();else be(load().hero,load())}else if(d.a==='bag')bag();else if(d.a==='call')calls();else if(d.a==='back')closePage();else if(d.a==='pick'){store();pick()}else if(d.a==='leave'){close();leave()}
   else if(e.detail===0){if(b.matches('.hit'))strike();else if(b.matches('.roll'))roll();else if(b.matches('.mend'))mendAll()}});
  q('.xp-acts').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();if(b.matches('.hit')){holding=true;holdId=e.pointerId;strike()}else if(b.matches('.roll'))roll();else mendAll()});
@@ -222,7 +243,7 @@ function open({link,key='sv_expanse',leave}={}){
  const hide=()=>{keys.clear();holding=false;stick=null;if(me){store();if(link)link.send(state(document.hidden))}};
  addEventListener('keydown',down);addEventListener('keyup',rise);document.addEventListener('visibilitychange',hide);addEventListener('pagehide',hide);
  function close(){if(dead)return;dead=true;if(me)store();link?.close?.();removeEventListener('keydown',down);removeEventListener('keyup',rise);document.removeEventListener('visibilitychange',hide);removeEventListener('pagehide',hide);root.remove();on=null}
- pick();
+ if(server){show('wait','<h2>The Ninefold Expanse</h2><p>Finding your hero…</p>');server('expanse_do',{p_what:'load',p_arg:0}).then(h=>{if(dead)return;kept=h;pick()},e=>{if(dead)return;console.warn(e.message);show('wait',(leave?'<button type="button" class="xp-sq" data-a="leave">← Leave</button>':'')+'<h2>The server didn’t answer</h2><p>Check your signal, then leave and come back in.</p>')})}else pick();
  return on={close,peek:()=>({me,foes,peers,hosting:hosting(),page,job:me&&job()}),step}}
-globalThis.Expanse={open,supabaseLink,HEROES,__on:()=>on};
+globalThis.Expanse={open,supabaseLink,supabaseServer,HEROES,__on:()=>on};
 })();
