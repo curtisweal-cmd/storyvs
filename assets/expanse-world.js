@@ -2,11 +2,11 @@
 // so scripts/check-expanse.mjs can play it. Names marked PROPOSED are working names: only Curt makes them canon.
 (()=>{
 const N=64,T=32,SIZE=N*T;
-// What each square is: 0 ash, 1 road, 2 rock, 3 dead tree, 4 lava, 5 house, 6 town ground, 7 well, 8 ring, 9 sand the tide covers
-const ASH=0,ROAD=1,ROCK=2,TREE=3,LAVA=4,HOUSE=5,TOWN=6,WELL=7,RING=8,TIDE=9;
-const SOLID=new Set([ROCK,TREE,LAVA,HOUSE,WELL]);
+// What each square is: 0 ash, 1 road, 2 rock, 3 dead tree, 4 lava, 5 house, 6 town ground, 7 well, 8 ring, 9 sand the tide covers, 10 the mountain's own rock
+const ASH=0,ROAD=1,ROCK=2,TREE=3,LAVA=4,HOUSE=5,TOWN=6,WELL=7,RING=8,TIDE=9,WALL=10;
+const SOLID=new Set([ROCK,TREE,LAVA,HOUSE,WELL,WALL]);
 const rng=seed=>()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
-const A={key:'ashline',name:'The Ashline',item:'warm rock',next:'deepshelf',first:0};
+const A={key:'ashline',name:'The Ashline',item:'warm rock',next:'deepshelf',first:0,foe0:0};
 A.SPOTS={town:[32,44],gate:[59,45],ring:[32,38],rats:[20,45],rock:[46,46],hounds:[14,29],vent:[52,30],ledger:[33,26],clinkers:[24,14],crater:[38,8]};
 A.FIRE=[32.5,43.5];
 A.PEOPLE=[
@@ -25,7 +25,13 @@ const KINDS={
  eel:{name:'silt eel',life:55,hurt:4,speed:104,reach:34,size:14,worth:5,gear:9},
  ringer:{name:'Bellwright’s ringer',life:80,hurt:4.5,speed:84,reach:42,size:14,worth:6,gear:9},
  claim:{name:'Claim Office man',life:100,hurt:5,speed:78,reach:44,size:14,worth:7,gear:9},
- bellwright:{name:'the Bellwright',life:900,hurt:7,speed:66,reach:84,size:30,worth:40,gear:9,boss:180}};         // from Curt and Demi's tale
+ bellwright:{name:'the Bellwright',life:900,hurt:7,speed:66,reach:84,size:30,worth:40,gear:9,boss:180},
+ // The Ironholds. PROPOSED names. The feud, the blade and the Mountain are from the 27 quests.
+ beetle:{name:'slag beetle',life:95,hurt:5,speed:60,reach:36,size:15,worth:7,gear:9},
+ kiln:{name:'Kilnmaster Roa’s man',life:115,hurt:5,speed:86,reach:44,size:14,worth:8,gear:9},
+ bat:{name:'ember bat',life:90,hurt:4.5,speed:118,reach:34,size:13,worth:8,gear:9},
+ sleeper:{name:'stone sleeper',life:170,hurt:6.5,speed:44,reach:46,size:22,worth:9,gear:9},
+ mountain:{name:'the Mountain',life:1400,hurt:8,speed:48,reach:94,size:46,worth:50,gear:9,boss:180}};
 A.CAMPS=[['rat','rats',7,5.5],['hound','hounds',6,5.5],['red','ledger',5,5],['clinker','clinkers',5,5],['wyrm','crater',1,0]];
 const WEAPONS=['a stick','a wood axe','a sharpened wood axe','an iron axe','a collector’s rod','an ash-iron axe','a warm blade','a clinker maul','the wyrm’s tooth'];
 const COATS=['a thin shirt','a patched coat','a hide coat','a hound-hide coat','a red coat, turned inside out','an iron-stitched coat','an ash-iron coat','a clinker-plate coat','a coat of wyrm scale'];
@@ -41,7 +47,7 @@ A.JOBS=[
  {t:'Break the clinkers guarding the crater road',do:'fell',kind:'clinker',spot:'clinkers',n:5,done:'Under the broken stone, the ground is breathing.'},
  {t:'Bring down the wyrm in the crater. Bring friends.',do:'fell',kind:'wyrm',spot:'crater',n:1,done:'Water comes up through the crack. By dusk the well is full. Everyone in Cinderwell knows your name.'}];
 // The Deepshelf: Kurtwell's Coin, the Quiet Bell and the Silt Claim, from handoff/QUESTS-27.md. PROPOSED until Curt says yes.
-const D={key:'deepshelf',name:'The Deepshelf',item:'kelp-iron',next:'ashline',first:9};
+const D={key:'deepshelf',name:'The Deepshelf',item:'kelp-iron',next:'ironholds',first:9,foe0:24};
 D.SPOTS={town:[24,34],gate:[5,34],low:[38,44],iron:[36,27],bell:[45,12],ringers:[39,17],silt:[22,53],claim:[14,15],head:[49,33]};
 D.FIRE=[24.5,33.5];
 D.PEOPLE=[
@@ -59,29 +65,54 @@ D.JOBS=[
  {t:'Clear the silt eels out of the south channel',do:'fell',kind:'eel',spot:'silt',n:6,done:'With the eels gone you can see the bottom. It’s much too close. The Deepshelf is silting up.'},
  {t:'Take the silt papers from the Claim Office, north-west',do:'fell',kind:'claim',spot:'claim',n:6,done:'It’s all written down, with the day the harbour dies. The Bellwright’s name is on every page.'},
  {t:'Bring down the Bellwright on the east head. Bring friends.',do:'fell',kind:'bellwright',spot:'head',n:1,done:'The great bell falls in the sea, and rings once. The whole coast hears it. By dusk they are digging the channel out.'}];
-const LANDS={ashline:A,deepshelf:D},JOBS=[...A.JOBS.map(j=>({...j,land:'ashline'})),...D.JOBS.map(j=>({...j,land:'deepshelf'}))];
+// The Ironholds: Two Fires, the Uncooled Blade and Feed the Mountain, from handoff/QUESTS-27.md. PROPOSED until Curt says yes. Borun Kald is from world/CANON.md.
+const I={key:'ironholds',name:'The Ironholds',item:'oath-iron',next:'ashline',first:18,foe0:52};
+I.SPOTS={town:[32,48],gate:[32,59],slag:[51,51],kilns:[13,43],iron:[49,34],stair:[54,20],bats:[39,25],sleepers:[16,24],forge:[30,10]};
+I.FIRE=[32.5,47.5];
+I.PEOPLE=[
+ {id:'borun',name:'Borun Kald',at:[32.5,43.6],coat:'#5c6470',say:'“A promise is a door,” says Borun Kald. “Break it and you’ve stolen the house.”'},
+ {id:'smith',name:'The old smith',at:[38.5,46],coat:'#7a4a2a',say:'“Oath-iron. Bring me some and I’ll make you something better than that.”'},
+ {id:'warden',name:'The door-warden',at:[26.5,46],coat:'#4f5b46',say:'“Every door here has an oath on it. Go on, read one. They like it.”'}];
+I.CAMPS=[['beetle','slag',7,5.5],['kiln','kilns',7,5.5],['bat','bats',6,5.5],['sleeper','sleepers',6,5.5],['mountain','forge',1,0]];
+I.JOBS=[
+ {t:'Talk to Borun Kald, the Deep Warden',do:'talk',who:'borun',n:1,done:'“I have a contract,” he says. “Two forges, one chimney, one promise. Somebody broke it. And there are beetles in the slag yard, which is not in the contract at all.”'},
+ {t:'Clear the slag beetles out of the yard, in the east',do:'fell',kind:'beetle',spot:'slag',n:6,done:'They’ve been eating the slag from both forges. So both forges are still burning, all night. Why?'},
+ {t:'Chase Kilnmaster Roa’s men off the shared chimney, in the west',do:'fell',kind:'kiln',spot:'kilns',n:6,done:'The two forges shake hands on it. Borun writes it down. “Now it’s true,” he says.'},
+ {t:'Pick up oath-iron from the broken doors, north-east',do:'pick',spot:'iron',n:5,done:'Every piece has half a promise stamped on it. You can’t find one other half.'},
+ {t:'Take the oath-iron to the old smith',do:'forge',who:'smith',n:1,done:'“I made a blade once and never let it cool,” she says. “Last night it went down the hot stair. I don’t think anybody carried it.”'},
+ {t:'Follow the hot stair down',do:'go',spot:'stair',n:1,done:'The blade is stuck in the floor, still glowing. You put your hand on the stone beside it. The stone breathes in.'},
+ {t:'Clear the ember bats out of the long gallery',do:'fell',kind:'bat',spot:'bats',n:6,done:'With the bats gone it’s quiet enough to hear. Something under the great forge is asleep, and not very.'},
+ {t:'Break the stone sleepers in the north-west',do:'fell',kind:'sleeper',spot:'sleepers',n:6,done:'They were all walking the same way, to the great forge. It isn’t making anything. It’s feeding something.'},
+ {t:'Put the Mountain back to sleep. Bring friends.',do:'fell',kind:'mountain',spot:'forge',n:1,done:'The great forge goes out, and the Mountain lies down. Borun crosses out the last line of his contract. He almost smiles.'}];
+const ALL=[A,D,I],LANDS={ashline:A,deepshelf:D,ironholds:I},JOBS=ALL.flatMap(L=>L.JOBS.map(j=>({...j,land:L.key})));
 /** After those, the board never runs out. It sends people back and forth between the lands. */
-const BOARD=[['hound','ash hounds near the herds'],['crab','crabs on the low sand'],['red','collectors on the north road'],['eel','eels in the south channel'],['wyrm','The wyrm is back. Bring it down again.'],['clinker','clinkers on the crater road'],['claim','Claim Office men in the north-west'],['ringer','ringers on the rocks'],['bellwright','The Bellwright has a new bell. Bring him down again.']];
-function bounty(n){const [k,t]=BOARD[n%9],L=A.CAMPS.some(c=>c[0]===k)?A:D,boss=KINDS[k].boss;
+const BOARD=[['beetle','slag beetles in the yard'],['eel','eels in the south channel'],['wyrm','The wyrm is back. Bring it down again.'],['kiln','Roa’s men at the chimney again'],['clinker','clinkers on the crater road'],['bellwright','The Bellwright has a new bell. Bring him down again.'],['bat','ember bats in the long gallery'],['claim','Claim Office men in the north-west'],['mountain','The Mountain turned over in its sleep. Settle it down again.']];
+function bounty(n){const [k,t]=BOARD[n%9],L=ALL.find(L=>L.CAMPS.some(c=>c[0]===k)),boss=KINDS[k].boss;
  return {t:boss?t:'On the board: '+t,land:L.key,do:'fell',kind:k,spot:L.CAMPS.find(c=>c[0]===k)[1],n:boss?1:k==='clinker'?5:7,done:'The job is crossed off the board. There’s another under it.',bounty:true}}
 const jobAt=i=>i<JOBS.length?JOBS[i]:bounty(i-JOBS.length);
 // The Deepshelf moves twice a day. Here a day is short: the sand is under water for 40 seconds in every 100, for everybody at once.
 const tide=ms=>{const t=(ms/1000)%100;return t<50?0:t<55?(t-50)/5:t<95?1:(100-t)/5};
 function build(L){const {SPOTS}=L;
- const r=rng(L===A?99:412),g=new Uint8Array(N*N),at=(x,y)=>y*N+x,set=(x,y,v)=>{if(x>=0&&y>=0&&x<N&&y<N)g[at(x,y)]=v},near=(x,y,[a,b])=>Math.hypot(x-a,y-b);
- const clear=(x,y)=>Object.entries(SPOTS).some(([k,s])=>near(x,y,s)<({town:10,ring:5,crater:8,gate:4,head:8}[k]||7));
+ const r=rng(L===A?99:L===D?412:731),g=new Uint8Array(N*N),at=(x,y)=>y*N+x,set=(x,y,v)=>{if(x>=0&&y>=0&&x<N&&y<N)g[at(x,y)]=v},near=(x,y,[a,b])=>Math.hypot(x-a,y-b);
+ const clear=(x,y)=>Object.entries(SPOTS).some(([k,s])=>near(x,y,s)<({town:10,ring:5,crater:8,gate:4,head:8,forge:8}[k]||7));
  const sea=(x,y)=>L===D&&x>54+Math.sin(y*.35)*3+Math.sin(y*.13+1)*3;
+ // The Ironholds are halls cut into a mountain: start with noise, then let each square copy its neighbours a few times.
+ let cave=null;if(L===I){cave=Uint8Array.from({length:N*N},()=>r()<.47?1:0);for(let k=0;k<4;k++)cave=cave.map((_,i)=>{const x=i%N,y=i/N|0;let n=0;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const X=x+a,Y=y+b;n+=X<0||Y<0||X>=N||Y>=N?1:cave[Y*N+X]}return n>4?1:0})}
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+  if(cave&&(x<2||y<2||x>N-3||y>N-3||cave[at(x,y)]&&!clear(x,y))){set(x,y,WALL);continue}
   if(x<2||y<2||x>N-3||y>N-3){set(x,y,ROCK);continue}
   if(sea(x,y)){set(x,y,LAVA);continue}
   if(L===A&&near(x,y,SPOTS.crater)>=8&&near(x,y,SPOTS.crater)<9.6){set(x,y,ROCK);continue}
   if(clear(x,y)){if(r()<.018&&near(x,y,SPOTS.town)>10)set(x,y,TREE);continue}
-  const q=r();set(x,y,q<.05?ROCK:q<.115?TREE:ASH)}
+  const q=r();set(x,y,cave?q<.025?ROCK:q<.05?TREE:ASH:q<.05?ROCK:q<.115?TREE:ASH)}
  // Ridges and cracks of lava.
  for(let i=0;i<15;i++){let x=4+r()*56,y=4+r()*56,a=r()*6.3;for(let k=0;k<12;k++){const X=x|0,Y=y|0;if(!clear(X,Y)&&X>2&&Y>2&&X<N-3&&Y<N-3){if(L===A||i%3===0){set(X,Y,i%3?ROCK:LAVA);if(i%3)set(X+1,Y,ROCK)}}a+=(r()-.5)*.9;x+=Math.cos(a);y+=Math.sin(a)}}
  // Roads last, so every spot can be walked to.
  const road=(a,b)=>{let [x,y]=a,[X,Y]=b,k=0;while((x!==X||y!==Y)&&k++<200){for(let i=0;i<2;i++)for(let j=0;j<2;j++)set(x+i,y+j,ROAD);if(Math.abs(X-x)>Math.abs(Y-y)?r()<.8:r()<.2)x+=Math.sign(X-x);else y+=Math.sign(Y-y)}for(let i=0;i<2;i++)for(let j=0;j<2;j++)set(X+i,Y+j,ROAD)};
- const S=SPOTS;if(L===D){[[S.town,S.gate],[S.town,S.low],[S.town,S.iron],[S.iron,S.ringers],[S.ringers,S.bell],[S.town,S.silt],[S.town,S.claim],[S.iron,S.head],[S.silt,S.low]].forEach(([a,b])=>road(a,b));
+ const S=SPOTS;if(L===I){[[S.town,S.gate],[S.town,S.slag],[S.town,S.kilns],[S.town,S.iron],[S.iron,S.stair],[S.stair,S.bats],[S.town,S.bats],[S.bats,S.sleepers],[S.bats,S.forge],[S.sleepers,S.forge],[S.sleepers,S.kilns]].forEach(([a,b])=>road(a,b));
+  for(let y=42;y<54;y++)for(let x=24;x<42;x++)set(x,y,TOWN);for(let y=2;y<5;y++)for(let x=27;x<34;x++)set(x,y,WALL);
+  [[24,42],[38,42],[24,51],[38,51]].forEach(([x,y])=>{for(let i=0;i<3;i++)for(let j=0;j<2;j++)set(x+i,y+j,HOUSE)});set(36,50,WELL);return g}
+ if(L===D){[[S.town,S.gate],[S.town,S.low],[S.town,S.iron],[S.iron,S.ringers],[S.ringers,S.bell],[S.town,S.silt],[S.town,S.claim],[S.iron,S.head],[S.silt,S.low]].forEach(([a,b])=>road(a,b));
   for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(g[at(x,y)]===ASH&&x>30+Math.sin(y*.3)*3)set(x,y,TIDE);
   for(let y=29;y<40;y++)for(let x=17;x<32;x++)set(x,y,TOWN);
   [[18,28],[25,28],[18,37],[25,38]].forEach(([x,y])=>{for(let i=0;i<3;i++)for(let j=0;j<2;j++)set(x+i,y+j,HOUSE)});set(21,35,WELL);return g}
@@ -120,7 +151,7 @@ function stepFoes({walk},foes,players,dt,now){
   else if(f.life<k.life){f.life=Math.min(k.life,f.life+dt*4);if(f.life===k.life)f.by={}}
  }
  return downs}
-const IS={ASH,ROAD,ROCK,TREE,LAVA,HOUSE,TOWN,WELL,RING,TIDE};
-globalThis.ExpanseLands={ashline:finish(A),deepshelf:finish(D),all:JOBS};
+const IS={ASH,ROAD,ROCK,TREE,LAVA,HOUSE,TOWN,WELL,RING,TIDE,WALL};
+globalThis.ExpanseLands={ashline:finish(A),deepshelf:finish(D),ironholds:finish(I),all:JOBS};
 globalThis.ExpanseWorld=A;
 })();

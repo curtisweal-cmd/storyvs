@@ -778,6 +778,7 @@ The first two testers said: there is no clear direction, the buttons work but do
 - No numbers are shown, by Curtis's rule.
 - **Logged in:** the hero is kept on the account, and the server decides hits, kills, finds and learning. Logged-in players meet only each other. **Guests:** the hero stays on the phone, and guests meet only guests.
 - **Not done:** the server does not check where a player stands, and one player's phone still walks the foes about for the others. Live movement goes through Supabase Realtime, which counts every message to every player, so it suits small groups and not crowds. So it is a first land, not yet a massive game.
+- **Two more lands since, 1 January 2027:** the Deepshelf, and the Ironholds (forge-cities inside a mountain, five new foes, nine jobs, and the Mountain as the boss). The gate takes a player to the land of the job in hand. Six lands are left to build. The new people, foes and places are PROPOSED; Borun Kald is from `world/CANON.md`.
 - "Cinder rat", "ash hound" and "clinker" are working names, **PROPOSED**, until Curtis approves them.
 
 ## The plan
