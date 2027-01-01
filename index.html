@@ -1820,7 +1820,7 @@ async function loadMembership(){
   const beta=data?.status==='beta'&&(!data.current_period_end||new Date(data.current_period_end)>new Date());
   const status=$('membershipStatus'),manage=$('membershipManage');
   if(!status)return;
-  if(beta){status.textContent='Free beta Plus is on. You get 100 AI generations each calendar month.';manage.style.display='none';return}
+  if(beta){status.textContent='Free beta Plus is on. You get 100 AI generations each calendar month. After that, your own credits are used.';manage.style.display='none';return}
   if(membershipActive){
    const end=data.current_period_end?new Date(data.current_period_end).toLocaleDateString():'';
    status.textContent='Plus is active'+(end?' until '+end:'')+(data.cancel_at_period_end?' · set to end after this period':'')+'.';
@@ -2927,7 +2927,7 @@ function addSimpleAutosaveStatus(){
 </script>
 
 <script src="./assets/screens.js?v=19"></script>
-<script src="./assets/writing-tools.js?v=25"></script>
+<script src="./assets/writing-tools.js?v=26"></script>
 <script src="./assets/chapters.js?v=7"></script>
 <script src="./assets/look.js?v=12"></script>
 <script src="./assets/recovery.js?v=4"></script>

@@ -38,7 +38,8 @@ const THINKING_TOKENS = 1500;
 /** Groq refuses a request when the prompt plus the room for the reply is over this many tokens a minute. */
 const GROQ_TOKENS_PER_MINUTE = Number(env("GROQ_TPM")) || 8000;
 class BusyError extends Error {
-  constructor(message: string, readonly retryAt: number) { super(message); }
+  retryAt: number;
+  constructor(message: string, retryAt: number) { super(message); this.retryAt = retryAt; }
 }
 
 type Provider = { id: string; key?: string; run: (prompt: string, maxTokens: number, systemPrompt?: string) => Promise<string> };
@@ -88,6 +89,80 @@ function providers(): Provider[] {
   ].filter((p) => p.key);
 }
 
+/** member: paid from the month's Plus uses. spent: a Plus member whose month is used up, so their own credits pay. As in dungeon-master. */
+type Money = { member: boolean; left: number; spent?: boolean };
+const wallet = (m: Money) => ({ credits: m.member ? null : m.left, plusMember: m.member || !!m.spent, plusRemaining: m.member ? m.left : m.spent ? 0 : null });
+/** Takes one credit: Plus members from their month first and then, when the month is used up, from their wallet. Everyone else from their wallet. */
+async function spend(user: string): Promise<Money | Response> {
+  const { data: plus, error: plusErr } = await admin.rpc("sv_spend_plus_credit", { p_user: user });
+  if (plusErr) return json({ error: "Could not check your membership allowance. Try again." }, 500);
+  if (plus?.member && plus.allowed) return { member: true, left: Number(plus.remaining) };
+  const spent = !!plus?.member;
+  const { data, error } = await admin.rpc("sv_spend_credit", { p_user: user });
+  if (error) return json({ error: "Could not check your credits. Try again." }, 500);
+  if (data === null) return json({
+    error: spent ? "This month's Plus AI uses and your credits are both used up. AI writing works again when your month starts again, or when you have credits."
+      : "You're out of credits. AI writing works again when you have more.", ...wallet({ member: false, left: 0, spent }) }, 402);
+  return { member: false, left: Number(data), spent };
+}
+/** Gives the credit back to where it came from. It says so only when it did. */
+async function refund(user: string, m: Money): Promise<{ money: Money; said: string }> {
+  const { data, error } = await admin.rpc(m.member ? "sv_refund_plus_credit" : "sv_refund_credit", { p_user: user });
+  if (error) {
+    console.error("story-ai could not give a credit back to", user, error.message);
+    return { money: m, said: "Your credit could not be given back just now. Tell us and we will put it right." };
+  }
+  const n = Number(data ?? 0);
+  return { money: { ...m, left: m.member ? Math.max(0, 100 - n) : n }, said: "Your credit was given back." };
+}
+
+/** Asks the AI. Throws when nobody gave an answer. */
+async function write(user: string, b: Record<string, unknown>, list: Provider[], built: { prompt: string; editing: boolean; words: number }): Promise<{ text: string; by: string }> {
+  const { prompt, editing, words } = built;
+  const maxTokens = Math.ceil(words * 2.2) + (editing ? 250 : 200);
+  const systemPrompt = editing ? "You are a supportive story editor. Return only the requested section text, preserving the writer intent and voice." : SYSTEM;
+  const errors: string[] = [];
+  const small = buildAssistantPrompt(b, GROQ_TOKENS_PER_MINUTE - maxTokens - THINKING_TOKENS - estimateTokens(systemPrompt) - 100);
+  const started = Date.now();
+  // DeepSeek reads the whole story, where the free AI only has room for part of it. It stays inside the same daily and
+  // monthly limits as the bots. When the money is used up or it is down, the free AI answers as before.
+  if (await isOwner(user)) {
+    try {
+      const whole = buildAssistantPrompt(b, Infinity, LONG_MANUSCRIPT_LIMIT);
+      // Boss Bear is GLM and the Owl is DeepSeek (_shared/owl.ts). The owner can ask either one.
+      const lead = b.writer === "bear" ? "glm" : "deepseek";
+      const result = await generate({
+        system: systemPrompt, prompt: whole.ok ? whole.prompt : prompt, maxTokens, temperature: 0.7, paid: "first", paidLead: lead,
+        avoid: [lead === "glm" ? "deepseek" : "glm", ...WRITERS.map((writer) => writer.id)], budgetMs: 60000, attemptMs: 55000,
+      }, "story-ai", 1);
+      console.log("story-ai ok via", result.bot);
+      if (result.text.trim()) return { text: result.text, by: result.bot };
+    } catch (e) {
+      console.warn("story-ai: the paid AI did not answer:", (e as Error).message);
+    }
+  }
+  // The free AI is often only busy for a few seconds. Go back to it twice, when it said to, before giving up.
+  const queue = list.map((p) => ({ p, startAt: 0, again: 0 }));
+  for (let job = queue.shift(); job; job = queue.shift()) {
+    const { p, startAt, again } = job;
+    try {
+      if (startAt > Date.now()) await new Promise((r) => setTimeout(r, startAt - Date.now()));
+      const text = clean(await p.run(p.id === "groq" && small.ok ? small.prompt : prompt, maxTokens, systemPrompt));
+      if (!text) throw new Error(`${p.id}: empty reply`);
+      console.log("story-ai ok via", p.id);
+      return { text, by: p.id };
+    } catch (e) {
+      const msg = (e as Error).message;
+      errors.push(msg);
+      console.error("story-ai provider failed:", msg);
+      // The whole answer has to be back within 150 seconds, and one try can take 45.
+      if (e instanceof BusyError && again < 2 && e.retryAt - Date.now() < 35000 && e.retryAt - started < 95000) queue.push({ p, startAt: e.retryAt + 500, again: again + 1 });
+    }
+  }
+
+  throw new Error("all providers failed: " + errors.join(" | "));
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Use POST." }, 405);
@@ -106,69 +181,17 @@ Deno.serve(async (req) => {
   // Built before any credit is spent, so a request that cannot work costs nothing.
   const built = buildAssistantPrompt(b);
   if (!built.ok) return json({ error: built.error }, 413);
-  const { prompt, editing, words } = built;
 
-  // StoryVerse Plus members use their monthly allowance first; everyone else spends a wallet credit.
-  let memberUse = false;
-  let bal: number | null = null;
-  const { data: plus, error: plusErr } = await admin.rpc("sv_spend_plus_credit", { p_user: user.id });
-  if (plusErr) return json({ error: "Could not check your membership allowance. Try again." }, 500);
-  if (plus?.member) {
-    memberUse = true;
-    if (!plus.allowed) return json({ error: "You've used your 100 Plus AI generations for this billing month. Your allowance resets with your next renewal.", credits: null, plusMember: true, plusRemaining: 0 }, 402);
-    bal = Number(plus.remaining);
-  } else {
-    const { data, error: spendErr } = await admin.rpc("sv_spend_credit", { p_user: user.id });
-    if (spendErr) return json({ error: "Could not check your credits. Try again." }, 500);
-    bal = data;
-    if (bal === null) return json({ error: "You're out of credits. Grab a pack in Profile to keep going.", credits: 0 }, 402);
+  const paid = await spend(user.id);
+  if (paid instanceof Response) return paid;
+  // Whatever goes wrong from here on, no answer means the credit goes back.
+  let text = "", by = "";
+  try {
+    ({ text, by } = await write(user.id, b, list, built));
+  } catch (e) {
+    console.error("story-ai failed:", (e as Error).message);
   }
-
-  const maxTokens = Math.ceil(words * 2.2) + (editing ? 250 : 200);
-  const systemPrompt = editing ? "You are a supportive story editor. Return only the requested section text, preserving the writer intent and voice." : SYSTEM;
-  const errors: string[] = [];
-  const small = buildAssistantPrompt(b, GROQ_TOKENS_PER_MINUTE - maxTokens - THINKING_TOKENS - estimateTokens(systemPrompt) - 100);
-  const started = Date.now();
-  // DeepSeek reads the whole story, where the free AI only has room for part of it. It stays inside the same daily and
-  // monthly limits as the bots. When the money is used up or it is down, the free AI answers as before.
-  if (await isOwner(user.id)) {
-    try {
-      const whole = buildAssistantPrompt(b, Infinity, LONG_MANUSCRIPT_LIMIT);
-      // Boss Bear is GLM and the Owl is DeepSeek (_shared/owl.ts). The owner can ask either one.
-      const lead = b.writer === "bear" ? "glm" : "deepseek";
-      const result = await generate({
-        system: systemPrompt, prompt: whole.ok ? whole.prompt : prompt, maxTokens, temperature: 0.7, paid: "first", paidLead: lead,
-        avoid: [lead === "glm" ? "deepseek" : "glm", ...WRITERS.map((writer) => writer.id)], budgetMs: 60000, attemptMs: 55000,
-      }, "story-ai", 1);
-      console.log("story-ai ok via", result.bot);
-      return json({ text: result.text, credits: memberUse ? null : bal, plusMember: memberUse, plusRemaining: memberUse ? bal : null, provider: result.bot });
-    } catch (e) {
-      console.warn("story-ai: the paid AI did not answer:", (e as Error).message);
-    }
-  }
-  // The free AI is often only busy for a few seconds. Go back to it twice, when it said to, before giving up.
-  const queue = list.map((p) => ({ p, startAt: 0, again: 0 }));
-  for (let job = queue.shift(); job; job = queue.shift()) {
-    const { p, startAt, again } = job;
-    try {
-      if (startAt > Date.now()) await new Promise((r) => setTimeout(r, startAt - Date.now()));
-      const text = clean(await p.run(p.id === "groq" && small.ok ? small.prompt : prompt, maxTokens, systemPrompt));
-      if (!text) throw new Error(`${p.id}: empty reply`);
-      console.log("story-ai ok via", p.id);
-      return json({ text, credits: memberUse ? null : bal, plusMember: memberUse, plusRemaining: memberUse ? bal : null, provider: p.id });
-    } catch (e) {
-      const msg = (e as Error).message;
-      errors.push(msg);
-      console.error("story-ai provider failed:", msg);
-      // The whole answer has to be back within 150 seconds, and one try can take 45.
-      if (e instanceof BusyError && again < 2 && e.retryAt - Date.now() < 35000 && e.retryAt - started < 95000) queue.push({ p, startAt: e.retryAt + 500, again: again + 1 });
-    }
-  }
-
-  console.error("story-ai all providers failed:", errors.join(" | "));
-  const { data: back } = memberUse
-    ? await admin.rpc("sv_refund_plus_credit", { p_user: user.id })
-    : await admin.rpc("sv_refund_credit", { p_user: user.id });
-  return json({ error: "AI writing failed, so your credit was given back. Try again in a minute.", credits: memberUse ? null : back, plusMember: memberUse, plusRemaining: memberUse ? Math.max(0, 100 - Number(back ?? 0)) : null }, 502);
+  if (text) return json({ text, ...wallet(paid), provider: by });
+  const back = await refund(user.id, paid);
+  return json({ error: `AI writing failed. ${back.said} Try again in a minute.`, ...wallet(back.money) }, 502);
 });
-
