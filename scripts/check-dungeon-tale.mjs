@@ -1,4 +1,4 @@
-// Checks the built-in Emberquest adventure (assets/dungeon-tale.js) against the real rules (assets/dungeon-engine.js):
+// Checks the built-in adventure of The Ninefold Expanse (assets/dungeon-tale.js) against the real rules (assets/dungeon-engine.js):
 // the words, the shape of the story, and thousands of random games from the first scene to an ending.
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
@@ -20,7 +20,7 @@ const seen=(where,t)=>{bad(typeof t==='string'&&t.trim()===t&&t,where+': empty o
  // "might" is also an ordinary word; only the capital one is a rule.
  const m=String(t).match(RULES);bad(!m||m[0]==='might',where+': rules word "'+m?.[0]+'"');bad(!/['"]/.test(t),where+': straight quote');
  for(const x of String(t).match(/\{[^}]*\}/g)||[])bad(x==='{name}'||(x==='{foe}'&&where.includes('round')),where+': unknown '+x)};
-seen('title',T.title);seen('lost',T.lost);
+seen('title',T.title);
 bad(ids.length>=26&&ids.length<=34,'there are '+ids.length+' nodes');
 bad(N[T.start],'no start node');
 for(const id of ids){const n=N[id],fx=n.fx||{},c=n.choices||[],w=n.text.split(/\s+/).length;
@@ -35,7 +35,7 @@ for(const id of ids){const n=N[id],fx=n.fx||{},c=n.choices||[],w=n.text.split(/\
   targets(x).forEach(t=>bad(N[t],at+': no node '+t));
   if(typeof x.to==='object')bad(x.to.good&&Object.keys(x.to).every(g=>E.GRADES.includes(g)),at+': needs a good target');
   Object.entries(x.say||{}).forEach(([g,t])=>{bad(E.GRADES.includes(g),at+': unknown grade '+g);seen(at+' say '+g,t)});
-  if(x.risk){bad(Number.isInteger(x.stat)&&x.stat>=0&&x.stat<=4,at+': risk without a stat');bad(n.fell,at+': risk without fell');
+  if(x.risk){bad(Number.isInteger(x.stat)&&x.stat>=0&&x.stat<E.STATS.length,at+': risk without a stat');bad(n.fell,at+': risk without fell');
    if(x.act!=='strike')E.GRADES.forEach(g=>bad(x.say?.[g],at+': no '+g+' line'))}
   if(x.act==='strike'||x.act==='flee')bad(fx.foes&&x.risk,at+': '+x.act+' outside a fight, or without risk');
   else bad(!fx.foes,at+': a plain choice in a fight would leave the foes standing')});
@@ -50,8 +50,8 @@ assert.deepEqual(ids.filter(x=>!reached.has(x)),[],'nodes nobody can reach');
 // ---- Play. Seeded, so a failure comes back the same.
 let seed=20261230;const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const any=n=>Math.floor(rnd()*n),visited=new Set();
-function play(rules,hero,luck=20,falls=0){
- let s={...E.newGame(hero,rules),falls},id,marks=0,grew=0,steps=0,fights=0;const path=[];
+function play(rules,hero,luck=9){
+ let s=E.newGame(hero,rules),id,marks=0,grew=0,steps=0,fights=0;const path=[];
  const enter=to=>{id=to;visited.add(id);path.push(id);const r=E.apply(s,N[id].fx);s=r.state;if(N[id].fx?.mark)marks++;if(r.events.includes('fight'))fights++;
   assert(!r.events.includes('fell'),id+': the hero went down just by arriving');
   // Things the words rely on.
@@ -63,27 +63,45 @@ function play(rules,hero,luck=20,falls=0){
  for(;;){
   if(s.over||N[id].last)break;
   assert(++steps<=80,'over 80 turns: '+path);
-  if(E.growing(s)){const g=E.growth(s);assert(g.length,'nothing to grow');s=E.act(s,g[any(g.length)],1).state;grew++;assert(!E.growing(s));continue}
-  const n=N[id],c=n.choices[any(n.choices.length)],r=E.act(s,c,1+any(luck));s=r.state;
+  if(E.growing(s)){const g=E.growth(s);assert(g.length,'nothing to grow');s=E.act(s,g[any(g.length)],[1,1,1]).state;grew++;assert(!E.growing(s));continue}
+  const n=N[id],c=n.choices[any(n.choices.length)],r=E.act(s,c,[0,0,0].map(()=>1+any(luck)));s=r.state;
   if(s.over)break;
   if(r.events.includes('fell')){enter(n.fell);continue}
   if(c.act==='strike'){assert(pick(n.round,r.grade));if(r.events.includes('cleared'))enter(pick(c.to,r.grade));continue}
   if(c.act==='flee'&&!r.events.includes('away'))continue;
   enter(pick(c.to,r.grade))}
- if(!s.over){assert(marks>=3,id+' with only '+marks+' marks: '+path);assert(grew||E.growing(s),id+' without growing: '+path)}
- else assert.equal(s.over,'lost');
- return {end:s.over||id,steps,fights,falls:s.falls}}
+ assert(marks>=3,id+' with only '+marks+' marks: '+path);assert(grew||E.growing(s),id+' without growing: '+path);
+  assert(!s.over,'nobody loses a hero for good');
+ return {end:id,steps,fights,falls:s.falls}}
 const ends=ids.filter(x=>N[x].last);
 console.log(`The Salted Hart: ${ids.length} nodes, ${ids.reduce((a,x)=>a+(N[x].choices||[]).length,0)} choices, ${ends.length} endings, all reachable, words clean.`);
 for(const rules of ['full','story']){const count={},len=[];let fights=0,none=0;
- for(let i=0;i<GAMES;i++){const h=i%5<4?E.HEROES[i%5]:{name:'Test hero',stats:E.STATS.map(()=>8+any(9))},r=play(rules,h);
+ for(let i=0;i<GAMES;i++){const h=E.HEROES[i%9],r=play(rules,h);
   count[r.end]=(count[r.end]||0)+1;len.push(r.steps);fights+=r.fights;none+=!r.fights}
  for(const e of ends)assert(count[e],e+' never reached in '+rules);
  len.sort((a,b)=>a-b);const at=p=>len[Math.floor((GAMES-1)*p)];
  console.log(`${rules}: ${GAMES} games. ${Object.entries(count).sort().map(([k,v])=>k+' '+v).join(', ')}. Turns: shortest ${len[0]}, usual ${at(.1)} to ${at(.9)}, middle ${at(.5)}, longest ${len.at(-1)}. Games with no fight: ${none}.`)}
-// Terrible luck, to walk the ways down. Half of these heroes have already gone down twice, so the next fall loses the game.
-{const count={};let fell=0;for(let i=0;i<GAMES;i++){const r=play('full',E.HEROES[i%4],4,i%2*2);fell+=!(i%2)&&r.falls>0;count[r.end]=(count[r.end]||0)+1}
- assert(count.lost&&fell&&ends.every(e=>count[e]),'terrible luck should reach a fall, a loss and every ending');
+// Terrible luck, to walk the ways down. Nobody is lost for good, so every game still ends.
+{const count={};let fell=0;for(let i=0;i<GAMES;i++){const r=play('full',E.HEROES[i%9],5);fell+=r.falls>0;count[r.end]=(count[r.end]||0)+1}
+ assert(fell&&ends.every(e=>count[e]),'terrible luck should reach a fall and every ending');
  console.log(`terrible luck: ${GAMES} games. ${Object.entries(count).sort().map(([k,v])=>k+' '+v).join(', ')}. Went down and played on: ${fell}.`)}
+// ---- The System of Nine
+assert([E.STATS,E.LANDS,E.CLASSES,E.HEROES].every(l=>l.length===9),'nine of everything');
+assert(new Set(E.HEROES.map(h=>h.land)).size===9&&new Set(E.HEROES.map(h=>h.cls)).size===9&&new Set(E.CLASSES.map(c=>c.best)).size===9,'a hero for each land and class, a strength for each class');
+for(const h of E.HEROES)assert.deepEqual([...h.stats].sort().join(''),'111111223',h.name+': one best, two good');
+{ // The odds in the plan Curt approved: every throw of the dice, counted.
+ const odds=(stat,risk)=>{const n={};for(let a=1;a<10;a++)for(let b=1;b<10;b++)for(let c=1;c<10;c++){const g=E.act(E.newGame({stats:[3,2,1]},'full'),{t:'x',stat,risk},[a,b,c]).grade;n[g]=(n[g]||0)+1}return ['bad','cost','good','great'].map(g=>Math.round((n[g]||0)/7.29)).join()};
+ assert.equal(odds(2,1),'33,33,22,11');assert.equal(odds(1,1),'11,33,35,21');assert.equal(odds(0,1),'4,26,41,30');
+ assert.equal(odds(0,2),odds(1,1));assert.equal(odds(1,2),odds(2,1));assert.equal(odds(2,2),'56,33,10,1')}
+{ // Nine levels, and then no more. Nobody masters everything.
+ let s=E.newGame(E.HEROES[0],'full'),names=new Set([E.nameWords(s)]);while(E.growing(s={...s,marks:3})){const g=E.growth(s);assert(new Set(g.map(x=>x.stat)).size===3);s=E.act(s,g[any(3)],[1,1,1]).state;names.add(E.nameWords(s))}
+ assert.equal(s.level,9);assert.equal(names.size,9)}
+{ // Nine harm, then up again. With the Game Master, only what was picked up since the last finished quest is lost.
+ let s=E.apply(E.newGame(E.HEROES[0],'full'),{gain:['a rope'],mark:true}).state;s=E.apply(s,{gain:['a crown']}).state;s=E.clean({...s,hurt:8});
+ const r=E.act(s,{t:'x',stat:0,risk:1},[1,1,1]);assert(r.events.includes('fell')&&!r.state.over&&r.state.hurt===5);assert.deepEqual(E.wake(r.state).items,['a rope']);
+ // A game saved before the System of Nine: same hero, same things, nothing to lose twice, and stable once brought over.
+ const old=E.clean({v:1,hero:{name:'Anvil',kind:'Dwarf',cls:'Fighter',stats:[18,8,10,14,13]},rules:'full',level:12,hurt:16,falls:2,items:['an axe'],foes:[{name:'a wolf',hp:6,might:2}],marks:2});
+ assert.deepEqual([old.hero.stats.join(''),old.level,old.hurt,old.items,old.safe,old.hero.cls,old.foes[0].hp],['311221111',9,5,['an axe'],['an axe'],'Fighter',6]);
+ assert.deepEqual(E.clean(old),old)}
 assert.deepEqual(ids.filter(x=>!visited.has(x)),[],'nodes no game visited');
 console.log('ok');

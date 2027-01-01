@@ -1,4 +1,4 @@
-/* Emberquest: parchment pages in the Night look (night.css). */
+/* The Ninefold Expanse: parchment pages in the Night look (night.css). */
 .night .dg-h{margin:14px 0 8px;text-align:center;font:700 20px/1.25 'SV Merriweather',Merriweather,Gelasio,Georgia,serif;color:#3a2814}
 #dungeon .nt-in>.dg-h:first-child{margin-top:4px}
 #dungeon h2:focus,#dungeon .dg-scene:focus{outline:0}
@@ -53,3 +53,13 @@ html body .night .dg-wait{margin:14px 0;text-align:center;font:italic 18px/1.4 '
 html body .night .dg-trouble p{margin:0;font-size:16px;line-height:1.45;color:#5a1f10}html body .night .dg-trouble .nt-pale{min-height:44px;margin:10px 0 0;padding:6px 16px;border-radius:7px;font-size:15px}
 /* The owl helps with writing. In a scene it sat on top of the words and the choices. */
 body:has(#dungeon.active[data-dg="play"]) #asBubble{display:none!important}
+
+/* Making a hero: a name, a face, one of nine lands and one of nine classes. */
+.night .dg-nine{margin-top:18px}.night .dg-nine legend,.night .dg-faces legend{padding:0;margin:0 0 6px;font:700 19px/1.3 'SV Merriweather',Merriweather,Gelasio,Georgia,serif;color:#3a2814}
+html body .night .dg-nine small{font-weight:400}@media(max-width:699px){.night .dg-nine label:last-child{grid-column:1/-1}}
+@media(min-width:700px){.night .dg-nine{grid-template-columns:repeat(3,1fr)}}
+.night .dg-faces{margin:16px 0 0;padding:0;border:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;max-width:460px}
+html body .night .dg-faces label{display:block;position:relative;margin:0}html body .night .dg-faces input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}
+.night .dg-faces .nt-por{display:block;margin:0;width:100%;border-radius:50%;opacity:.72}.night .dg-faces input:checked+.nt-por{opacity:1;box-shadow:0 0 0 4px #7a4fc0}.night .dg-faces input:focus-visible+.nt-por{outline:3px solid #7a4fc0;outline-offset:5px}
+.night .dg-bring{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}html body .night .dg-bring button{min-height:44px;margin:0;padding:6px 16px;border-radius:7px;font-size:16px}
+html body .night #dgMake .dg-wide{margin-top:18px}
