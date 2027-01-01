@@ -1,0 +1,31 @@
+/* The Tavern, from Curt's picture 10: a midnight panel in a gold frame, the d20 on top, channels left, tables right. */
+.tv-panel{position:relative;margin:34px 10px 0;padding:46px 10px 14px;border:2px solid #b98a3c;border-radius:10px;background:linear-gradient(#15142e,#100f24);box-shadow:inset 0 0 0 3px #0c0b1c,inset 0 0 0 4px #b98a3c88,0 12px 34px #0009}
+.tv-panel>img{position:absolute;left:50%;top:-38px;width:80px;height:80px;transform:translateX(-50%);filter:drop-shadow(0 0 12px #f0a53a99)}
+html body .night .tv-none{margin:10px 6px;text-align:center;color:#e6cb94;font-size:15px;line-height:1.45}
+#tvBoard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:10px}#tvBoard[hidden],#tvNote[hidden]{display:none}
+.tv-side{display:grid;gap:4px;align-content:start;padding-right:8px;border-right:1px solid #b98a3c66}.tv-side+div{display:grid;gap:9px;align-content:start}
+html body .night #tvBoard button{position:relative;display:flex;align-items:center;gap:8px;width:100%;min-height:48px;margin:0;padding:8px;border:0;border-radius:6px;background:none;box-shadow:none;color:#f1e6cd;text-align:left;font:400 16px/1.25 'SV Serif',Georgia,serif}
+html body .night #tvBoard .tv-side button:is(:hover,:focus-visible,.new){background:linear-gradient(90deg,#d9a03f40,#d9a03f0d);box-shadow:inset 3px 0 #e8b95c}
+.tv-side span{flex:none;color:#a99ccf;font-size:19px}.tv-side b{font-weight:400;min-width:0}.tv-side .new b{font-weight:700}
+html body .night #tvTables button{min-height:74px;padding:10px;border:1.5px solid #b98a3c;border-radius:8px;background:linear-gradient(#2c2358,#1f1942);box-shadow:inset 0 0 0 3px #17122f}
+#tvTables svg{flex:none;width:34px;height:34px;fill:none;stroke:#e5b95c;stroke-width:1;stroke-linejoin:round}#tvTables span{min-width:0;overflow-wrap:anywhere}
+#tvTables b{display:block;font-weight:700;font-size:17px;color:#fbeed3}#tvTables small{display:block;margin-top:2px;font-size:13.5px;color:#d9c9a4}
+.tv-dot{position:absolute;right:7px;top:7px;width:10px;height:10px;border-radius:50%;background:#ffc94d;box-shadow:0 0 7px #ffb52c}
+.tv-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 10px 24px}html body .night .tv-acts button{min-height:56px;margin:0;border-radius:8px;font:700 17px/1.2 'SV Serif',Georgia,serif}
+/* One room, open. The messages scroll inside it, and the writing line stays in sight. */
+#community .tv-room{display:flex;flex-direction:column;margin:0 10px;padding:12px;height:calc(100dvh - 170px);min-height:330px}#community .tv-room[hidden]{display:none}
+.tv-head{display:flex;gap:11px;align-items:center;padding-bottom:10px;border-bottom:1px solid #b98a3c88}.tv-head .nt-back{flex:none}
+html body:not(#zz):not(#zz):not(#zz):not(#zz) #community .tv-head h3{margin:0;font:700 21px/1.15 'SV Serif',Georgia,serif;color:#fbeed3!important;-webkit-text-fill-color:#fbeed3!important;overflow-wrap:anywhere}html body #community .tv-head p{margin:2px 0 0;font-size:14px;line-height:1.3;color:#d9c9a4}
+#tvSaid{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 2px}
+html body .night .tv-day{margin:12px 0 8px;text-align:center;font-size:13px;color:#c8b686}
+.tv-msg{width:fit-content;max-width:86%;margin:0 0 9px;padding:8px 12px 10px;border:1px solid #8d744a;border-radius:4px 12px 12px;background:#26214a}.tv-msg.own{margin-left:auto;border-color:#c99a45;border-radius:12px 4px 12px 12px;background:#3d2768}
+.tv-msg>div{display:flex;align-items:center;gap:9px}.tv-msg b{color:#f3d58a;font-size:14px}.tv-msg time{color:#c9bfdc;font-size:12.5px}
+html body .night .tv-msg button{min-width:36px;min-height:30px;margin:-5px -9px -5px auto;padding:0;border:0;background:none;box-shadow:none;color:#c9bfdc;font-size:14px}
+html body .night .tv-msg p{margin:3px 0 0;color:#fff6e0;font-size:16.5px;line-height:1.4;overflow-wrap:anywhere}
+#tvForm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;padding-top:10px;border-top:1px solid #b98a3c88}
+html body:not(#zz):not(#zz) .night #tvText{width:100%;min-height:48px;max-height:140px;margin:0;padding:11px 12px;border:1.5px solid #b98a3c;border-radius:8px;background:#0c0b1c!important;color:#fff6e0!important;-webkit-text-fill-color:#fff6e0;font-size:16px;line-height:1.4;resize:none}
+html body .night #tvSend{min-height:48px;margin:0;padding:0 18px;border-radius:8px;font-size:16px}#tvSend:disabled{opacity:.5}
+/* The round helper buttons sat on Send */
+body:has(#community[data-view=chat].active) .as-bubble{display:none!important}
+@media(min-width:760px){.tv-panel{padding:52px 22px 20px}#tvBoard{gap:20px}.tv-side{padding-right:16px}#tvTables b{font-size:19px}}
+@media(max-width:359px){html body .night #tvBoard button{font-size:14.5px;padding:8px 5px;gap:5px}#tvTables svg{display:none}}

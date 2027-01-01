@@ -308,7 +308,8 @@ h1,h2,h3,h4{font-weight:600}
 <link rel="stylesheet" href="./assets/backgrounds.css?v=1">
 <link rel="stylesheet" href="./assets/midnight.css?v=1">
 <link rel="stylesheet" href="./assets/phone-fixes.css?v=1">
-<link rel="stylesheet" href="./assets/arch.css?v=1">
+<link rel="stylesheet" href="./assets/tavern.css?v=1">
+<link rel="stylesheet" href="./assets/arch.css?v=2">
 </head>
 <body>
 <div class="app">
@@ -389,8 +390,10 @@ h1,h2,h3,h4{font-weight:600}
 </div>
 </div>
 <div class="tavern-view" data-v="tavern" hidden>
- <div class="nt-hero tavern-hero"><button type="button" class="nt-back" onclick="showView('community','home')">← Campaign</button><h2>The Tavern</h2><p class="nt-tag">Gather at the table. Begin an epic tale.</p></div>
- <div class="nt-card tavern-card"><div class="nt-in"><h3>Choose your table</h3><p class="nt-help">Forge heroes, chart strange realms, and find companions for the next great adventure. Each room uses Storyvs’ community discussions and comments.</p><div class="tavern-rooms" id="tavernRoomList"><div class="empty">Loading tavern rooms…</div></div></div></div>
+ <div class="nt-hero tavern-hero"><button type="button" class="nt-back" onclick="showView('community','home')" aria-label="Back to Campaign">← Back</button><h2>The Tavern</h2><p class="nt-tag">Find a table. Roll in. Play tonight.</p></div>
+ <div class="tv-panel"><img src="./assets/ui/night/die.webp" alt=""><div id="tvBoard" hidden><div class="tv-side" id="tvChannels" role="group" aria-label="Channels"></div><div id="tvTables" role="group" aria-label="Tables"></div></div><p class="tv-none" id="tvNote">Opening the doors…</p></div>
+ <div class="tv-acts"><button type="button" class="nt-gold" onclick="go('forge')">Create a character</button><button type="button" class="nt-gold" onclick="go('party')">Create a party</button></div>
+ <div class="nt-card tavern-card"><div class="nt-in"><h3>Story rooms</h3><p class="nt-help">Longer posts about stories, characters, worlds and art. Everyone can read them.</p><div class="tavern-rooms" id="tavernRoomList"><div class="empty">Loading tavern rooms…</div></div></div></div>
 </div>
 <button type="button" class="btn ghost back" data-v="ideas" hidden onclick="showView('community','home')">← Campaign</button>
 <div class="pnl" id="suggestions" data-v="ideas" hidden>
@@ -407,6 +410,11 @@ h1,h2,h3,h4{font-weight:600}
 <div class="pnl" id="hubActivity"><div class="pnl-h"><i data-ic="bolt" data-icc="g"></i><h3>Live Activity</h3></div><div id="activityList"><p class="hint">Loading…</p></div></div>
 <div class="pnl" id="hubSuggest"><div class="pnl-h"><i data-ic="bulb" data-icc="g"></i><h3>Suggestions</h3></div><div class="sug" data-ic="sprout"><div><p>Share your ideas to help improve Storyvs.</p><button type="button" class="btn" onclick="openSuggestion()">Add suggestion</button></div></div></div>
 </div></div>
+<div class="tv-panel tv-room" data-v="chat" hidden>
+ <div class="tv-head"><button type="button" class="nt-back" onclick="showView('community','tavern')" aria-label="Back to the Tavern">←</button><div><h3 id="tvName"></h3><p id="tvAbout"></p></div></div>
+ <div id="tvSaid" role="log" aria-live="polite" aria-label="Messages" tabindex="0"></div>
+ <form id="tvForm"><textarea id="tvText" rows="1" maxlength="1000" aria-label="Your message" placeholder="Say something…"></textarea><button type="submit" class="nt-gold" id="tvSend">Send</button></form>
+</div>
 <div class="pnl" id="collaborationForums" data-v="forum" hidden>
  <div class="tavern-room-head"><button type="button" class="nt-back" onclick="showView('community','tavern')">← All rooms</button><span class="tavern-room-label">THE TAVERN · STORYVS</span></div>
  <div class="pnl-h"><i data-ic="chat" data-icc="n"></i><h3 id="forumTitle"></h3></div>
@@ -2945,6 +2953,7 @@ function addSimpleAutosaveStatus(){
 <script src="./assets/desktop.js?v=1"></script>
 <script src="./assets/writer-desk.js?v=2"></script>
 <script src="./assets/live-writing.js?v=2"></script>
+<script src="./assets/tavern.js?v=1"></script>
 <script src="./assets/school.js?v=1"></script>
 <script src="./assets/codex.js?v=1"></script>
 <script src="./assets/handover.js?v=7"></script>
