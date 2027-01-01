@@ -3,7 +3,7 @@
 **Owner:** Curtis Weal
 **Consolidated:** 28 December 2026
 **Updated:** 30 December 2026 — Part 12 (bot and assistant rules), Part 13 (decisions needed), Part 14 (the screen gallery)
-**Purpose:** one document holding the design system, every screen, the build specification, the access rules, the bot and assistant rules, the D&D mode spec, the lore and the rendered screen gallery. This replaces the scattered set of handover files, READMEs and Drive documents previously spread across the project.
+**Purpose:** one document holding the design system, every screen, the build specification, the access rules, the bot and assistant rules, the Mythic Storyvs Adventures spec, the lore and the rendered screen gallery. This replaces the scattered set of handover files, READMEs and Drive documents previously spread across the project.
 
 **Sources consolidated here:** `Storyvs-Developer-Handover.md` (27 Dec 2026), `README-DND-MODE.md`, `Storyvs-Lore-Two-Worlds.md`, the project's locked specification records, and the ten rendered screens supplied 30 December 2026.
 
@@ -13,7 +13,7 @@
 
 **Screens are concept art, not screenshots.** Each was drawn from a written description, so the chrome varies slightly between them. Build the chrome once, from Part 4, and let every screen inherit it. Do not trace it from any single image. The ten renders are catalogued in Part 14.
 
-**What is built and what is not.** The browser build at `curtisweal-cmd.github.io/storyvs/` exists and runs. Source at `curtisweal-cmd/storyvs`. The owl and the bear exist nowhere in any built file — they are specification only. The D&D mode has no code written. The screens in this pack are specification, not shipped UI.
+**What is built and what is not.** The browser build at `curtisweal-cmd.github.io/storyvs/` exists and runs. Source at `curtisweal-cmd/storyvs`. The owl and the bear exist nowhere in any built file — they are specification only. The Mythic Storyvs Adventures has no code written. The screens in this pack are specification, not shipped UI.
 
 **Sections marked LOCKED are decisions, not suggestions.**
 
@@ -28,7 +28,7 @@ A platform for reading, writing and sharing stories and art, with AI-assisted wr
 Two modes:
 
 - **Write mode** (existing): you write, the AI continues.
-- **D&D mode** (Part 8): the AI narrates a world, you play one character and make choices.
+- **Mythic Storyvs Adventures** (Part 8): the AI narrates a world, you play one character and make choices.
 
 Same engine underneath — a history, a choice, a response. Different shell on top.
 
@@ -48,7 +48,7 @@ Fifteen screens.
 | 6 | Writing School | Lesson list, progress, coach. |
 | 7 | Artist's Corner | Gallery grid, upload panel. |
 | 8 | Collaboration | Route-line board, four actions, bio panel. |
-| 9 | The Tavern | Discord-style D&D grouping page. |
+| 9 | The Tavern | Discord-style Mythic Storyvs Adventures grouping page. |
 | 10 | Character Forge | Create a character. |
 | 11 | The Party | Campaign roster. |
 | 12 | Campaign board | Chapter strip, task columns, progress. |
@@ -115,7 +115,7 @@ Both toggles are user-controlled. Switched off, the character is absent and offe
 | `--cream` | `#f3ead8` | body text, headings on parchment |
 | `--parchment` | `#efe0bd` | page surface |
 | `--parchment-2` | `#e3d0a5` | parchment shading, page curl |
-| `--teal` | `#1d4a47` | D&D wash, collaboration screens |
+| `--teal` | `#1d4a47` | Mythic Storyvs Adventures wash, collaboration screens |
 | `--purple` | `#6b4fa8` | active tab disc, primary button |
 
 Warm, high-contrast, gold on midnight blue. Teal is a wash **inside parchment shadows only**.
@@ -154,7 +154,7 @@ Where a layout below and a rendered screen in Part 14 disagree, **the screen win
 
 **Title.** Full-bleed castle. Ornate tome centred. One primary button, one outlined secondary.
 
-**Home.** Wordmark, headline, gold italic subline, two buttons. Parchment constellation panel: seven gold-framed emblems joined by dotted gold lines — `D&D Mode` at the top, six in a ring beneath. **Centre of the panel, two larger buttons: `Create a character` and `Create a party`.** No Account emblem — Account is a tab.
+**Home.** Wordmark, headline, gold italic subline, two buttons. Parchment constellation panel: seven gold-framed emblems joined by dotted gold lines — `Mythic Storyvs Adventures` at the top, six in a ring beneath. **Centre of the panel, two larger buttons: `Create a character` and `Create a party`.** No Account emblem — Account is a tab.
 
 **Library.** Search, four chips (`All · Mine · Others · Classics`), `MY STORIES` with empty-shelf state, `CLASSIC TALES` with a horizontal cover row.
 
@@ -302,7 +302,7 @@ That last line matters. Beta testers are testers, not admins. The template picke
 
 ---
 
-# Part 8 — D&D mode
+# Part 8 — Mythic Storyvs Adventures
 
 **Status: design and voice settled. No code written. Not yet wired into the app.**
 
@@ -357,7 +357,7 @@ Supabase inspection found: `stories`, `story_chapters`, `story_sections`, `story
 
 ## Protections
 
-- Separate D&D tables from novel tables.
+- Separate adventure tables from novel tables.
 - Do not touch the existing writing system.
 - Develop on a new branch.
 - No deleting existing files or data.
@@ -365,7 +365,7 @@ Supabase inspection found: `stories`, `story_chapters`, `story_sections`, `story
 - Preview before implementing.
 - No merging or deploying without approval.
 
-## Still open — D&D
+## Still open — Mythic Storyvs Adventures
 
 - Which rules edition does v1 target?
 - Is solo play identical to a one-player campaign?
@@ -515,7 +515,7 @@ A surveyor's apprentice finds the Predrawn Page. Now a party holds a map that is
 
 The Reach is about water and decline — time running out, and a debt coming due. The Unsurveyed is about knowledge and cost — a map that is a live object, and discovery that has a price.
 
-One is elegiac; the other is a mystery box. A reader who likes one will not find the other redundant, and the D&D side sits more naturally in the Unsurveyed, where exploration is the mechanic a tabletop party already plays.
+One is elegiac; the other is a mystery box. A reader who likes one will not find the other redundant, and the Mythic Storyvs Adventures side sits more naturally in the Unsurveyed, where exploration is the mechanic a tabletop party already plays.
 
 ## Codex entries, ready to paste
 
@@ -720,7 +720,7 @@ Ten rendered screens, supplied by the owner and read on 30 December 2026. Files 
 
 | File | Screen | What it establishes |
 |---|---|---|
-| 2809, 2808 | Home | Constellation panel, seven emblems joined by dotted gold lines: D&D Mode at the top, then New story, Open story, Story ideas, Account, Collaboration, Artist's Corner. Two larger centre buttons, Create a character and Create a party. Two variants — with (2808) and without (2809) the rune-carved side pillars. |
+| 2809, 2808 | Home | Constellation panel, seven emblems joined by dotted gold lines: Mythic Storyvs Adventures at the top, then New story, Open story, Story ideas, Account, Collaboration, Artist's Corner. Two larger centre buttons, Create a character and Create a party. Two variants — with (2808) and without (2809) the rune-carved side pillars. |
 | 2806 | Writing School | Progress chip reading Lesson 3 of 12, four lesson cards (Show don't tell / Where a scene begins / Dialogue that carries weight / The shape of a chapter), and the **owl** on its gold-framed disc with the toggle on. Bubble reads "Try it now — Draft your scene with these techniques!" and the label reads Writing Coach. |
 | 2805 | Character Forge | Portrait medallion with Roll a portrait, fields Name / Race / Class / Background, the d20 with five stat pips beside Roll the dice, and four chips reading Strengths, Flaws, Secret, Goal. |
 | 2804 | The Party | Four portrait medallions named Mira, Aldric, Vess, Thorn, and three stat rows — Vigour, Wits, Charm — each with five pips. |

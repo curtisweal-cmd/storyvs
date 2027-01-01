@@ -1,4 +1,4 @@
-/* D&D Mode (Talebound): the doors, the heroes, the play screen and the saved games. dungeon-engine.js has the rules and
+/* Mythic Storyvs Adventures (Talebound): the doors, the heroes, the play screen and the saved games. dungeon-engine.js has the rules and
    dungeon-tale.js the opening adventure, which needs no login. After it the Dungeon Master (an AI, on the server) takes over. */
 (()=>{
 const E=DungeonEngine,TALE=DungeonTale,$=id=>document.getElementById(id);
@@ -129,7 +129,7 @@ const card=inner=>'<div class="nt-card"><div class="nt-in">'+inner+'</div></div>
 function doors(){
  const all=[...here(),...mine].sort((a,b)=>b.when-a.when);
  const saved=all.map(g=>'<div class="dg-save"><button type="button" class="dg-open" data-open="'+esc(g.id)+'">'+portrait(g.state.hero.face)+'<span><b>'+esc(g.state.hero.name)+'</b><small>'+esc(g.title)+(g.state.place?' · '+esc(g.state.place):'')+'</small><small>'+(g.state.over?'The tale is told':E.healthWords(g.state))+' · '+(g.cloud?'on your account':'on this device')+'</small></span></button><button type="button" class="nt-rm" data-forget="'+esc(g.id)+'" aria-label="'+(sure===g.id?'Tap again to remove ':'Remove ')+esc(g.state.hero.name)+'’s game">'+(sure===g.id?'Sure?':'Remove')+'</button></div>').join('');
- return head('D&amp;D Mode','A story that waits for your answer.',['home','Home'])+card(
+ return head('Mythic Storyvs Adventures','A story that waits for your answer.',['home','Home'])+card(
   (saved?'<h3 class="dg-h">Carry on</h3>'+saved+'<div class="nt-rule"></div>':'')+(mineState==='error'?'<p class="nt-help">The games on your account couldn’t be opened just now.</p>':'')+
   '<h3 class="dg-h">'+(saved?'Or start again':'Come in')+'</h3>'+
   '<button type="button" class="dg-door" data-do="quick"><b>Quick play</b><span>Pick someone ready-made. You’re in the tavern in a moment.</span></button>'+

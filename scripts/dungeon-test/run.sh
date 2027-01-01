@@ -1,5 +1,5 @@
 #!/bin/sh
-# Plays D&D Mode's server code against a throwaway PostgreSQL and a stand-in AI. No key, no cost, nothing real is touched.
+# Plays Mythic Storyvs Adventures's server code against a throwaway PostgreSQL and a stand-in AI. No key, no cost, nothing real is touched.
 #   sh scripts/dungeon-test/run.sh
 # It starts a PostgreSQL of its own in a new folder, reached only through that folder, and stops and removes that one at the end.
 # PostgreSQL will not run as root, so root hands that part to the user "postgres" (or PG_USER). PG_MODULE can name a node_modules that has "pg".

@@ -3,7 +3,7 @@ import { admin, env, generate, workerTimeLeftMs } from "../_shared/ai.ts";
 import { estimateTokens } from "../_shared/assistant-prompt.ts";
 import { WRITERS } from "../_shared/writers.ts";
 
-// D&D Mode (Talebound): the Dungeon Master. The rules are in dungeon-engine.js. This file rolls the die, looks after the
+// Mythic Storyvs Adventures (Talebound): the Dungeon Master. The rules are in dungeon-engine.js. This file rolls the die, looks after the
 // credit, asks the AI for the next scene and saves it. The app sends what the player picked, never how it went.
 // One scene is one credit, and every scene that does not reach the player gives it back.
 

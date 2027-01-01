@@ -1,4 +1,4 @@
-// The dungeon engine for D&D Mode (Talebound): who the hero is, what a choice does, and what the Dungeon Master may change.
+// The dungeon engine for Mythic Storyvs Adventures (Talebound): who the hero is, what a choice does, and what the Dungeon Master may change.
 // It holds rules only: no screen, no saving, no network. The app and the server run this same file, so a game means the same
 // thing in both. supabase/functions/_shared/dungeon-engine.js is an exact copy; scripts/check-dungeon-tale.mjs fails when they differ.
 // Players never see a number (Curt's rule), so everything shown goes through the word functions below.

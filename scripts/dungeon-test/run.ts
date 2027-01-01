@@ -1,4 +1,4 @@
-// Whole D&D Mode games: the real server code and the real database functions, with a stand-in AI.
+// Whole Mythic Storyvs Adventures games: the real server code and the real database functions, with a stand-in AI.
 //   sh scripts/dungeon-test/run.sh
 import pg from "pg";
 import { DB, pool } from "./supabase-stand-in.mjs";

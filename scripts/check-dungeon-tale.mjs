@@ -1,4 +1,4 @@
-// Checks the built-in D&D Mode adventure (assets/dungeon-tale.js) against the real rules (assets/dungeon-engine.js):
+// Checks the built-in Mythic Storyvs Adventures adventure (assets/dungeon-tale.js) against the real rules (assets/dungeon-engine.js):
 // the words, the shape of the story, and thousands of random games from the first scene to an ending.
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';

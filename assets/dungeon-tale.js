@@ -1,4 +1,4 @@
-// The built-in opening adventure for D&D Mode (Talebound). Written by hand, so anyone can play with no AI and no login.
+// The built-in opening adventure for Mythic Storyvs Adventures (Talebound). Written by hand, so anyone can play with no AI and no login.
 // Words only: every rule lives in assets/dungeon-engine.js. The opening scene and its four choices are Curt's own (plan, section 19).
 // scripts/check-dungeon-tale.mjs walks every path. stat is an index into DungeonEngine.STATS: Might, Agility, Wits, Will, Charm.
 (()=>{

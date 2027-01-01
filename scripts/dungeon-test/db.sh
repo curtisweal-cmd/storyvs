@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds the throwaway database from the saved copy of the live one, runs the D&D Mode update twice, then its own tests.
+# Builds the throwaway database from the saved copy of the live one, runs the Mythic Storyvs Adventures update twice, then its own tests.
 # run.sh starts the PostgreSQL it uses. It only ever touches a database called storyvs_test.
 set -e; export PGOPTIONS="-c client_min_messages=warning"
 cd "$(dirname "$0")/../.."
