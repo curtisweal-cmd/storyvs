@@ -12,12 +12,36 @@
 
 ## 2. Your writing and who owns it
 
-1. **Your own writing is yours.**
+1. **Your own writing is yours.** You keep the copyright. Section 2A says what you let Storyvs do with it.
 2. **Publishing.** A writer may choose to publish a story. Stories stay private until the writer turns on Publish for that story.
 3. **Revenue split.** When a published story earns money, the revenue is split **50% to the writer and 50% to the owner.** The split is of what is left after payment fees and sales tax. Nothing is owed until a story makes a sale. Writers are paid once a month, once their unpaid share reaches $25 CAD. Below that, it carries over to the next month. Writers agree to these terms before they publish.
 4. **Sales to third parties.** The owner may license or sell a published story to another company (for example an audio platform) only if its writer agrees to that deal first. The money is shared on the same 50/50 split. No such deal exists today.
 5. **Writing with the AI assistant.** What you write with the AI assistant's help is yours, the same as the rest of your story. Stories that Storyvs itself creates belong to the owner.
 6. **Deleted stories.** A deleted story stays in your recovery bin for 30 days in case you change your mind, then it is removed for good. The owner never claims or sells a story you deleted.
+
+## 2A. What you let Storyvs do with your writing
+
+**[BEFORE LAUNCH: a lawyer checks this whole section. Written January 1, 2027, for that check. It is not in force.]**
+
+1. **Private stories.** You let Storyvs store your story, back it up, show it to you, and send the parts you choose to the AI or read-aloud service you ask for. Nothing else.
+2. **Published stories.** When you turn on Publish, you also let Storyvs show the story to readers, read it aloud to them, and show its title, cover and a short part of it to tell people about it. This is free, covers the world, and is not exclusive: you can publish the same story anywhere else.
+3. **Selling.** Storyvs sells your story only if you turn on selling for that story. You are shown the price and your share first. The split is in section 2.
+4. **Other companies.** Storyvs never passes your story to another company to sell or record unless you agree to that one deal, in writing and signed.
+5. **Your name.** Your story carries the name you choose. Storyvs does not change your words without asking you.
+6. **AI training.** Storyvs does not train an AI on your writing, and does not sell it for that.
+7. **Stopping.** You can unpublish or delete at any time. The permission for new readers and new sales then ends. People who already bought a copy keep it. Backups clear in the normal way.
+8. **Under 18.** People aged 13 to 17 can write and publish for free. They cannot sell, and Storyvs never asks them to sign away rights. A parent or guardian can have a young writer's story taken down by writing to storyvssd@gmail.com.
+9. **Buying somebody's rights.** If Storyvs ever wants to own a story outright, that is a separate contract with a price, in writing and signed by the writer, who must be 18 or older. Ticking a box never does it.
+10. **Storyvs's own stories.** Stories made by Storyvs's own bots belong to the owner, as far as the law allows.
+
+### Questions for the lawyer
+
+- Is the permission in points 1 to 3 wide enough to run the app and no wider than it needs to be?
+- Does a tick box online count as written and signed under section 13(4) of the Copyright Act, or is a signature needed for sales?
+- Do we need the writer to waive any moral rights, for example so stories can be read aloud or shortened for a preview?
+- In Alberta, what can someone aged 13 to 17 agree to, and does a parent have to agree?
+- Who owns a story written partly or wholly with AI, and what may we promise about it?
+- Point 6: do our AI and voice suppliers' terms let us promise this? **Not checked yet.**
 
 ## 3. Credits, Plus and payments
 
