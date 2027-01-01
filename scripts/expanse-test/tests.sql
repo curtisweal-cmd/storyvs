@@ -26,6 +26,7 @@ select pg_sleep(0.4); select pg_temp.ok((public.expanse_hit(1, array[0])->'foes'
 select pg_temp.be('aaaaaaaa-0000-0000-0000-000000000001');
 select pg_temp.ok((public.expanse_do('load')->>'n')::int = 1, 'Curtis gets the kill too');
 do $$ begin perform public.expanse_hit(99, array[0]); raise exception 'FAILED a land that is not there'; exception when invalid_parameter_value then raise notice 'ok  a land that is not there is refused'; end $$;
+select pg_sleep(0.4); select pg_temp.ok((public.expanse_hit(64000999, array[1])->'foes'->0->>1)::numeric > 0, 'a party has a land of its own');
 do $$ begin perform public.expanse_hit(1, array(select generate_series(0, 23))); raise exception 'FAILED hit everything'; exception when invalid_parameter_value then raise notice 'ok  nobody hits the whole land at once'; end $$;
 reset role;
 -- All nine jobs and the board after them, from start to end.

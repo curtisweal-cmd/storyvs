@@ -784,7 +784,7 @@ The first two testers said: there is no clear direction, the buttons work but do
 
 1. **First land.** Done, above.
 2. **The game server.** First part done 1 January 2027, on the free Supabase plan: saves, hits, kills, loot and learning. Second part, before crowds: a server that runs movement and the foes as well. It needs a choice of host and maybe a monthly cost, which Curtis approves first.
-3. **Parties.** Make a party, invite by link, see each other on the map, share jobs.
+3. **Parties.** Live 1 January 2027: make a party, invite by link or code, a land of its own, blue arrows to friends. Sharing one job list is still to do.
 4. **All nine lands,** with roads between them, each with its own foes, jobs and boss. The 27 quests, placed in Curtis's own nine lands, are in `handoff/QUESTS-27.md`.
 5. **World events.** Fights the whole land joins, and what happens changes the land for everybody.
 6. **Guilds and trading.** After the server, never before it, because trading without one can be cheated.

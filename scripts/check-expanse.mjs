@@ -20,3 +20,7 @@ assert.deepEqual(lists,[W.JOBS.map(j=>j.do),W.JOBS.map(j=>j.n),W.JOBS.map(j=>j.k
 vm.runInThisContext(readFileSync(new URL('../assets/dungeon-engine.js',import.meta.url),'utf8'));vm.runInThisContext(readFileSync(new URL('../assets/expanse.js',import.meta.url),'utf8'));
 assert.deepEqual(JSON.parse(sql.match(/:= array(\[[\s\S]*?\]\])::smallint/)[1]),JSON.parse(JSON.stringify(globalThis.Expanse.HEROES.map(h=>h.stats))),'the heroes differ');
 console.log('The server and the app agree.');
+const P=globalThis.Expanse.Party;
+for(let i=0;i<500;i++){const c=P.make(i%2);assert(P.clean(P.show(c).toLowerCase())===c&&P.land(c)>=1000&&P.land(c)<=64000999,c)}
+assert.equal(P.land('ABBBBBB'),1000);assert.equal(P.land('AZZZZZZ'),64000999);for(const bad of ['','A','BBBBBBB','ABBBBBA','<script>',null])assert.equal(P.clean(bad),'');
+console.log('Party codes: ok');
