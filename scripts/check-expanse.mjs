@@ -25,4 +25,5 @@ console.log('The server and the app agree.');
 const P=globalThis.Expanse.Party;
 for(let i=0;i<500;i++){const c=P.make(i%2);assert(P.clean(P.show(c).toLowerCase())===c&&P.land(c)>=1000&&P.land(c)<=64000999,c)}
 assert.equal(P.land('ABBBBBB'),1000);assert.equal(P.land('AZZZZZZ'),64000999);for(const bad of ['','A','BBBBBBB','ABBBBBA','<script>',null])assert.equal(P.clean(bad),'');
+assert.equal(P.link('ABBBBBB','ashline'),'https://storyvs.ca/?party=ABBBBBB');assert.equal(new URL(P.link('ABBBBBB','ironholds')).searchParams.get('land'),'ironholds');
 console.log('Party codes: ok');

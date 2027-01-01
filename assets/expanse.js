@@ -23,7 +23,7 @@ const Party={
  clean:v=>{const c=String(v||'').toUpperCase().replace(/[^A-Z]/g,'');return new RegExp('^[AE]['+ABC+']{6}$').test(c)?c:''},
  show:c=>c.slice(0,1)+'-'+c.slice(1,4)+'-'+c.slice(4),
  land:c=>1000+[...c.slice(1)].reduce((n,x)=>n*20+ABC.indexOf(x),0),
- link:c=>'https://storyvs.ca/?party='+c};
+ link:(c,land)=>'https://storyvs.ca/?party='+c+(land&&land!=='ashline'?'&land='+land:'')};
 
 /* ---------- Other players. A link has: id, send(state), onPeer(fn(id,state)), onLeave(fn(id)), close(). ---------- */
 function supabaseLink(client,land='ashline',party=''){ // One channel holds nine. A tenth player opens the next one.
@@ -82,7 +82,7 @@ function open({link,server,key='sv_expanse',leave,party='',move,enter,land='ashl
   me.life=maxLife();q('.xp-me img').src=faces[h.face]||faces[0];cam.x=me.x;cam.y=me.y;closePage();hud();store();
   if(party)say('You’re in party '+Party.show(party)+'. Blue arrows point to your friends.',5);
   if(enter===2)say(iron?'The Ironholds. Forge-cities cut into the root of a mountain. It’s warm in here, and it hums.':sea?'The Deepshelf. The ground smells of salt, and some of it is only ground until the tide comes in.':'The Ashline. Warm underfoot, and dry again.',6);
-  if(!s)say('Cinderwell hasn’t had rain in eleven weeks, and the well is dry. Follow the gold arrow to the Reader.',7);else if(enter!==2)say('Welcome back, '+h.name+'.',3)}
+  if(!s&&W.key!=='ashline')say('This is a hard land to start in. Stay close to your friends, or take the gate to the Ashline.',7);else if(!s)say('Cinderwell hasn’t had rain in eleven weeks, and the well is dry. Follow the gold arrow to the Reader.',7);else if(enter!==2)say('Welcome back, '+h.name+'.',3)}
  const job=()=>jobAt(me.job),here=()=>job().land===W.key;
  // Where the gate goes: to the land of the job in hand, or round to the next land that is open.
  const other=()=>{if(!me)return LANDS[W.next];if(!here())return LANDS[job().land];for(let L=LANDS[W.next];L!==W;L=LANDS[L.next])if(me.job>=L.first)return L;return LANDS[W.next]};
@@ -273,7 +273,7 @@ function open({link,server,key='sv_expanse',leave,party='',move,enter,land='ashl
  function partyPage(note=''){const list=[...peers.values()].filter(p=>p.s&&!p.s.away);show('party',(me?back:'<button type="button" class="xp-sq" data-a="pick">← Back</button>')+'<h2>'+(party?'Your party':'Play with friends')+'</h2>'+(note?'<p class="xp-note" role="alert">'+esc(note)+'</p>':'')+(party?
   '<p>Send this link. Whoever opens it lands beside you. Up to nine can play.</p><p class="xp-code">'+Party.show(party)+'</p><div class="xp-two"><button type="button" class="xp-go" data-a="send">Send the link</button><button type="button" class="xp-sq" data-a="unparty">Leave the party</button></div>'+(party[0]==='A'?'<p>Everyone needs to be logged in.</p>':'<p>This is a guest party. Heroes stay on each phone.</p>')+(me?'<h3>Here now</h3><p>'+(list.length?list.map(p=>esc(HEROES[p.s.hero].name)).join(', '):'Just you so far.')+'</p>':'')
   :'<p>A party gets a land of its own. Nobody else can walk in without the link or the code.</p><button type="button" class="xp-go" data-a="mkparty">Make a party</button><form class="xp-join"><label for="xpCode">Or type a friend’s code</label><div class="xp-two"><input id="xpCode" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="A-BCD-FGH"><button type="submit" class="xp-sq">Join</button></div></form>'))}
- async function sendLink(){const url=Party.link(party);try{if(navigator.share){await navigator.share({title:'The Ninefold Expanse',text:'Come and play with me in the Ninefold Expanse.',url});return}await navigator.clipboard.writeText(url);partyPage('The link is copied. Paste it to your friend.')}catch(e){if(e?.name!=='AbortError')partyPage('Copy this: '+url)}}
+ async function sendLink(){const url=Party.link(party,W.key);try{if(navigator.share){await navigator.share({title:'The Ninefold Expanse',text:'Come and play with me in the Ninefold Expanse.',url});return}await navigator.clipboard.writeText(url);partyPage('The link is copied. Paste it to your friend.')}catch(e){if(e?.name!=='AbortError')partyPage('Copy this: '+url)}}
  function goParty(c){if(!move){partyPage('Parties need the live app.');return}store();const hero=me?1:0;close();move(c,hero)}
  const calls=()=>show('call',back+'<h2>Call out</h2><p>Everybody near can hear you.</p><div class="xp-calls">'+CALLS.map((c,i)=>'<button type="button" data-call="'+i+'">'+c+'</button>').join('')+'</div>');
 

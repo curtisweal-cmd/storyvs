@@ -203,13 +203,13 @@ function walk(code='',enter=0,land=read('sv_expanse_land','ashline')){
  const c=client(),inside=!!uid()&&!!c&&code[0]!=='E'; // A guest party is played with the hero on the phone, logged in or not.
  Expanse.open({land,party:code,enter,link:c?Expanse.supabaseLink(c,land+(inside?'-in':'')+(code?'-party':''),code):null,server:inside?Expanse.supabaseServer(c):null,key:'sv_expanse'+(uid()?'_'+uid():''),leave:()=>show('doors'),
   move:(next,again,to)=>{write('sv_expanse_party',next);walk(next,again,to)}})}
-/** Somebody opened a friend's link: storyvs.ca/?party=CODE. Who is logged in is known only once Supabase has looked. */
+/** Somebody opened a friend's link: storyvs.ca/?party=CODE, with &land= when the friend is further on. Who is logged in is known only once Supabase has looked. */
 async function invited(){
- const raw=new URLSearchParams(location.search).get('party');if(raw===null||!globalThis.Expanse)return;
- const u=new URL(location.href);u.searchParams.delete('party');history.replaceState(history.state,'',u);
+ const raw=new URLSearchParams(location.search).get('party'),land=new URLSearchParams(location.search).get('land')||'ashline';if(raw===null||!globalThis.Expanse)return;
+ const u=new URL(location.href);u.searchParams.delete('party');u.searchParams.delete('land');history.replaceState(history.state,'',u);
  const code=Expanse.Party.clean(raw);if(!code){toast('That invitation doesn’t work. Ask for a new one.');return}
  write('sv_expanse_party',code);try{await client()?.auth.getSession()}catch(e){}
- setTimeout(()=>{window.go?.('dungeon');walk(code)},400)}
+ setTimeout(()=>{window.go?.('dungeon');walk(code,0,land)},400)}
 const DO={home:()=>window.go?.('home'),expanse:()=>walk(party()),doors:()=>show('doors'),quick:()=>show('quick'),own:()=>show('own'),tale:()=>begin(hero),ninefold:()=>NINE&&begin({...NINE.hero,stats:[...NINE.hero.stats]},NINE),fresh:()=>freshTale(hero),carry:carryOn,listen,credits:()=>window.go?.('settings')};
 function click(e){
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
