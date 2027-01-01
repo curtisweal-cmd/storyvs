@@ -11,3 +11,12 @@ for(let i=0;i<60;i++){const j=W.jobAt(i);assert(j.t&&j.done&&j.n>0);if(j.kind)as
 const foes=W.spawn(),f=foes[0],p=[{id:'a',x:f.x+60,y:f.y}];let states=new Set();for(let t=0;t<400;t++){W.stepFoes(foes,p,.05,t*50);states.add(f.st)}
 assert.deepEqual([...states].sort(),[0,1,2]);f.life=0;f.by={a:1,b:1};assert.deepEqual(W.stepFoes(foes,p,.05,0)[0].by,['a','b']);assert(f.gone);W.stepFoes(foes,[],.05,1e9);assert(!f.gone&&f.life===W.KINDS.rat.life);
 console.log(`The Ashline: ${seen.size} squares to walk, ${foes.length} foes, 9 jobs and then the board. ok`);
+// The server has its own copy of the numbers. They must be the same ones.
+const sql=readFileSync(new URL('../supabase/migrations/20270101132051_expanse_server.sql',import.meta.url),'utf8'),F=W.spawn();
+for(const [k,life,worth,gear,lo,hi] of [...sql.matchAll(/\('(\w+)', (\d+), (\d+), (\d+), (\d+), (\d+)\)/g)].map(m=>[m[1],...m.slice(2).map(Number)])){const K=W.KINDS[k];
+ assert.deepEqual([K.life,K.worth,K.gear],[life,worth,gear],k);assert.deepEqual(F.filter(f=>f.kind===k).map(f=>f.id),Array.from({length:hi-lo+1},(_,i)=>lo+i),k+' numbers')}
+const lists=[...sql.matchAll(/\(array(\[[^\]]*\])\)\[/g)].map(m=>JSON.parse(m[1].replaceAll("'",'"')));
+assert.deepEqual(lists,[W.JOBS.map(j=>j.do),W.JOBS.map(j=>j.n),W.JOBS.map(j=>j.kind??null),Array.from({length:9},(_,i)=>W.jobAt(9+i).kind)],'the jobs differ');
+vm.runInThisContext(readFileSync(new URL('../assets/dungeon-engine.js',import.meta.url),'utf8'));vm.runInThisContext(readFileSync(new URL('../assets/expanse.js',import.meta.url),'utf8'));
+assert.deepEqual(JSON.parse(sql.match(/:= array(\[[\s\S]*?\]\])::smallint/)[1]),JSON.parse(JSON.stringify(globalThis.Expanse.HEROES.map(h=>h.stats))),'the heroes differ');
+console.log('The server and the app agree.');
