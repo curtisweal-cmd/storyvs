@@ -73,6 +73,13 @@ async function googleNarration(userId:string,raw:unknown){
  const fresh=await files.createSignedUrl(path,3600);if(!fresh.data?.signedUrl)throw fresh.error||new Error("Could not create private audio link.");
  return json({audioUrl:fresh.data.signedUrl,provider:"google",saved:false});
 }
+// ElevenLabs is paid, so only the owner and the accounts named in the ELEVENLABS_USER_IDS secret may use it.
+// The secret holds account ids with commas between them. With no secret, only the owner can.
+async function mayUseElevenLabs(userId:string){
+ if((Deno.env.get("ELEVENLABS_USER_IDS")||"").split(/[\s,]+/).includes(userId))return true;
+ const {data}=await supabase.from("admins").select("user_id").eq("user_id",userId).maybeSingle();
+ return !!data;
+}
 Deno.serve(async(req)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
  if(req.method!=="POST")return json({error:"Use POST."},405);
@@ -80,11 +87,12 @@ Deno.serve(async(req)=>{
  const {data:authData}=await supabase.auth.getUser(token);
  const user=authData?.user;if(!user)return json({error:"Log in to use optional narration."},401);
  let body:Record<string,unknown>;try{body=await req.json()}catch{return json({error:"Invalid request body."},400)}
- if(body.action==="google_status")return json({ready:!!Deno.env.get("GOOGLE_TTS_API_KEY")});
+ if(body.action==="google_status")return json({ready:!!Deno.env.get("GOOGLE_TTS_API_KEY"),elevenlabs:!!Deno.env.get("ELEVENLABS_API_KEY")&&await mayUseElevenLabs(user.id)});
  if(body.parts!==undefined){
   try{return await googleNarration(user.id,body.parts)}
   catch(error){console.error("story-narration:",(error as Error).message);return json({error:"The Google voice is not available right now."},502)}
  }
+ if(!await mayUseElevenLabs(user.id))return json({error:"ElevenLabs voices are not open on this account.",code:"ELEVENLABS_NOT_ALLOWED"},403);
  const key=Deno.env.get("ELEVENLABS_API_KEY");
  if(!key)return json({error:"Add your ElevenLabs API key in Supabase Secrets. Free phone Read Aloud remains available.",code:"ELEVENLABS_NOT_CONFIGURED"},503);
  try{
