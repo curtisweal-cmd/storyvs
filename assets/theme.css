@@ -1,0 +1,12 @@
+/* The Theme button's colours. Midnight is how the app comes; each other theme swaps its blues. The parchment, gold and pictures stay. */
+html[data-theme-sv=ember]{--mid:#1d100c;--mid-box:#321b14;--mid-deep:#160b08;--mid-head:linear-gradient(180deg,#63301f,#3b1c13);--cr-head:#4a241a;--th-wash:#3a120699;--th-bar:#24120d;--th-on:#a33a1c}
+html[data-theme-sv=forest]{--mid:#0c1a14;--mid-box:#152c22;--mid-deep:#08130e;--mid-head:linear-gradient(180deg,#285540,#163426);--cr-head:#1d4030;--th-wash:#06291a99;--th-bar:#0e2019;--th-on:#2f7350}
+html[data-theme-sv=plum]{--mid:#190f22;--mid-box:#2a1a39;--mid-deep:#120a19;--mid-head:linear-gradient(180deg,#54326f,#321d45);--cr-head:#3d2452;--th-wash:#2b0a3c99;--th-bar:#1f122b;--th-on:#7c3fb0}
+html[data-theme-sv]:not([data-theme-sv=midnight]) body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--th-wash)}
+html[data-theme-sv]:not([data-theme-sv=midnight]) body:not(#zz):not(#zz):not(#zz) :is(.nav,header,#sideMenu){background:var(--th-bar)!important}
+html[data-theme-sv]:not([data-theme-sv=midnight]) body:not(#zz):not(#zz):not(#zz) .hd-menu{background:var(--mid-box)!important}
+.th-pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+html body .th-pick button{display:flex;align-items:center;gap:7px;width:100%;min-width:0;min-height:48px;margin:0;padding:6px 7px;border:1.5px solid #8d744a;border-radius:9px;background:#0003;color:inherit;font-size:15px;text-align:left}
+html body .th-pick button::before{content:none}
+.th-pick i{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid #d9b05a}
+html body .th-pick [aria-pressed=true]{border-color:#f1c66d;box-shadow:0 0 0 2px #f1c66d;font-weight:700}

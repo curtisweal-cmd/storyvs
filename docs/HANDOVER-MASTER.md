@@ -2,7 +2,7 @@
 
 **Owner:** Curtis Weal
 **Consolidated:** 28 December 2026
-**Updated:** 30 December 2026 — Part 12 (bot and assistant rules), Part 13 (decisions needed), Part 14 (the screen gallery)
+**Updated:** 1 January 2027 — Part 15 (the game is an MMO: the plan, and what is built). 30 December 2026 — Part 12 (bot and assistant rules), Part 13 (decisions needed), Part 14 (the screen gallery)
 **Purpose:** one document holding the design system, every screen, the build specification, the access rules, the bot and assistant rules, the D&D mode spec, the lore and the rendered screen gallery. This replaces the scattered set of handover files, READMEs and Drive documents previously spread across the project.
 
 **Sources consolidated here:** `Storyvs-Developer-Handover.md` (27 Dec 2026), `README-DND-MODE.md`, `Storyvs-Lore-Two-Worlds.md`, the project's locked specification records, and the ten rendered screens supplied 30 December 2026.
@@ -13,7 +13,7 @@
 
 **Screens are concept art, not screenshots.** Each was drawn from a written description, so the chrome varies slightly between them. Build the chrome once, from Part 4, and let every screen inherit it. Do not trace it from any single image. The ten renders are catalogued in Part 14.
 
-**What is built and what is not.** The browser build at `curtisweal-cmd.github.io/storyvs/` exists and runs. Source at `curtisweal-cmd/storyvs`. The owl and the bear exist nowhere in any built file — they are specification only. The D&D mode has no code written. The screens in this pack are specification, not shipped UI.
+**What is built and what is not.** The browser build at `curtisweal-cmd.github.io/storyvs/` exists and runs. Source at `curtisweal-cmd/storyvs`. **As of 1 January 2027 this paragraph's older wording is out of date:** the owl, the bear, the seven tabs, Writing School, Character Forge, The Party, the Campaign board, the Lore Codex, the Tavern (on trial) and the game are all in the code. **Part 15 is the current word on the game.** Where an older part disagrees with Part 15, Part 15 wins.
 
 **Sections marked LOCKED are decisions, not suggestions.**
 
@@ -304,7 +304,7 @@ That last line matters. Beta testers are testers, not admins. The template picke
 
 # Part 8 — D&D mode
 
-**Status: design and voice settled. No code written. Not yet wired into the app.**
+**Status: built, and now called the Ninefold Expanse. Curtis's decision of 1 January 2027: it is an MMO. See Part 15.** The text below is the older plan for the story side.
 
 A second mode inside Storyvs: the same story engine, played instead of written.
 
@@ -746,6 +746,60 @@ Ten rendered screens, supplied by the owner and read on 30 December 2026. Files 
 ## Files
 
 The ten renders are `2803.png` through `2812.png`. Two pairs are near-duplicates — 2809/2808 (Home, with and without pillars) and 2812/2810 (Artist's Corner, two runs of the same layout). Keep both; they are the record of the treated and untreated variants.
+
+---
+
+# Part 15 — The Ninefold Expanse is an MMO
+
+**Decided by Curtis, 1 January 2027.** The game is an MMO: a big, massive one, running on servers, with many players in the same world at the same time. It is not a story you read to the end. This has been his plan from the start.
+
+## Why it changed
+
+The first two testers said: there is no clear direction, the buttons work but do not do much, the game is a story, and at the end there is nothing there. Every step below has to answer that: always somewhere to go, always something to do, and no last page.
+
+## What is built (facts, 1 January 2027)
+
+| Piece | State |
+|---|---|
+| Emberquest: the Salted Hart, and the AI Game Master | In the app |
+| Curtis and Demi in the Ninefold Expanse (change #237) | In the app since 1 January 2027. Two heroes, one phone, four endings |
+| **Walk the Ashline**, the first shared land | Built 1 January 2027. In Emberquest, top of the adventures |
+| The Theme button | Built 1 January 2027. Midnight, Ember, Forest, Plum |
+| Mail records for storyvs.ca | Corrected in Cloudflare 1 January 2027. Google Workspace was opened as stryvs.ca by mistake; only Google can put that right |
+
+**Walk the Ashline, exactly as it is:**
+
+- One land, walked with the thumb. Up to nine players share it live; the tenth opens another copy of it.
+- Five kinds of foe, nine weapons, nine coats, nine levels, and nine jobs in a row with an arrow that always points the way. After the nine, the board keeps giving jobs and the wyrm keeps coming back.
+- Players fight the same foes, and everybody who helped gets the credit. Mend heals everyone near. Curtis and Demi hit harder side by side.
+- Nobody can type to anybody. There are nine ready-made calls, and heroes have ready-made names.
+- No numbers are shown, by Curtis's rule.
+- **Not done:** progress is kept on the phone, not the account. One player's phone runs the foes for the others, so a cheat is possible. There is no server for the game yet. So it is a first land, not yet a massive game.
+- "Cinder rat", "ash hound" and "clinker" are working names, **PROPOSED**, until Curtis approves them.
+
+## The plan
+
+1. **First land.** Done, above.
+2. **A real game server.** The server runs the foes, the hits, the loot and the saves, so nobody can cheat and a hero follows the account to any phone. This is what makes it an MMO rather than a shared room. It needs a choice of host and a monthly cost, which Curtis approves first.
+3. **Parties.** Make a party, invite by link, see each other on the map, share jobs.
+4. **All nine lands,** with roads between them, each with its own foes, jobs and boss. The 27 proposed quests are in `handoff/QUESTS-27-PROPOSED.md`.
+5. **World events.** Fights the whole land joins, and what happens changes the land for everybody.
+6. **Guilds and trading.** After the server, never before it, because trading without one can be cheated.
+7. **Many more players in one land,** tested with crowds before it is advertised.
+8. **Safety, alongside every step.** Blocking, reporting and rules for children come before any free typing between players. Children already play.
+
+Payments stay closed (`docs/MONEY.md`). Nothing in the game is for sale.
+
+## Before the server step
+
+- The database check on GitHub ("Supabase Preview") fails, and failed before this work: most of the early migrations have different version numbers in the live database and in `supabase/migrations`. It does not stop the app publishing. It should be put right before the game gets tables of its own.
+
+## Decisions owed by Curtis
+
+- **G1. Names of the lands.** Keep the nine in the app, or take the nine in the proposed quests?
+- **G2. The world's name.** Keep the Ninefold Expanse, or rename it?
+- **G3. Nine classes or twelve?** The game uses nine.
+- **G4. The server's monthly cost.** To be priced, then approved.
 
 ---
 

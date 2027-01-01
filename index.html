@@ -305,11 +305,13 @@ h1,h2,h3,h4{font-weight:600}
 <link rel="stylesheet" href="./assets/night.css?v=2">
 <link rel="stylesheet" href="./assets/campaign.css?v=1">
 <link rel="stylesheet" href="./assets/dungeon.css?v=5">
+<link rel="stylesheet" href="./assets/expanse.css?v=1">
 <link rel="stylesheet" href="./assets/backgrounds.css?v=1">
 <link rel="stylesheet" href="./assets/midnight.css?v=1">
 <link rel="stylesheet" href="./assets/phone-fixes.css?v=1">
 <link rel="stylesheet" href="./assets/tavern.css?v=1">
 <link rel="stylesheet" href="./assets/arch.css?v=2">
+<link rel="stylesheet" href="./assets/theme.css?v=1">
 </head>
 <body>
 <div class="app">
@@ -570,7 +572,9 @@ h1,h2,h3,h4{font-weight:600}
 <div class="side-box" id="setBox_helpers" hidden><label class="helper-sw"><span>🦉 The Owl</span><input type="checkbox" role="switch" id="owlSwitch" checked></label><label class="helper-sw" id="bearSwitchRow" hidden><span>🐻 Boss Bear</span><input type="checkbox" role="switch" id="bearSwitch" checked></label><p class="hint">Switched off, a helper is gone from every page. Turn it back on here. This is kept on this device.</p></div>
 <div class="set"><button type="button" data-ic="lock" id="setRow_privacy" aria-expanded="false" aria-controls="setBox_privacy" onclick="sideSetting('privacy')">Privacy &amp; security</button></div>
 <div class="side-box" id="setBox_privacy" hidden><p class="hint">Your stories are private until you turn on Publish to everyone for that story. Your writing streak stays on this phone.</p><button type="button" class="btn secondary" style="width:100%;margin-top:14px" onclick="openCredits()">Back up my stories</button><p class="small" style="margin-top:12px"><a href="./privacy.html">Read the privacy policy</a></p></div>
-<div class="set"><button type="button" data-ic="palette" onclick="soon('Changing the theme')">Theme<span class="soon">Soon</span></button>
+<div class="set"><button type="button" data-ic="palette" id="setRow_theme" aria-expanded="false" aria-controls="setBox_theme" onclick="sideSetting('theme')">Theme</button></div>
+<div class="side-box" id="setBox_theme" hidden></div>
+<div class="set">
 <button type="button" data-ic="gear" id="rowBots" onclick="openBots()">Bot Writing<span class="live" id="rowBotsCount" hidden></span></button>
 <button type="button" data-ic="feather" id="rowLive" onclick="sideMenu(false);go('live')" hidden>Live writing</button>
 <button type="button" data-ic="help" onclick="sideMenu(false);openSuggestion()">Help &amp; suggestions</button></div>
@@ -2959,12 +2963,15 @@ function addSimpleAutosaveStatus(){
 <script src="./assets/handover.js?v=7"></script>
 <script src="./assets/bear.js?v=1"></script>
 <script src="./assets/helpers.js?v=1"></script>
+<script src="./assets/theme.js?v=1"></script>
 <script src="./assets/control-matrix.js?v=3"></script>
 <script src="./assets/alerts.js?v=1"></script>
 <script src="./assets/dungeon-engine.js?v=4"></script>
 <script src="./assets/dungeon-tale.js?v=3"></script>
 <script src="./assets/ninefold-tale.js?v=2"></script>
-<script src="./assets/dungeon.js?v=5"></script>
+<script src="./assets/expanse-world.js?v=1"></script>
+<script src="./assets/expanse.js?v=1"></script>
+<script src="./assets/dungeon.js?v=6"></script>
 <script src="./assets/keep-place.js?v=2"></script>
 <script>
 // A phone can keep this page open for days, or open a saved older copy. When a newer version is live,
