@@ -25,3 +25,16 @@ html body .nav{box-shadow:0 -10px 28px #000000cc!important}
 
 /* Keep content above the vignette */
 html body:not(:has(#write.active)) main{position:relative;z-index:1}
+
+/* Polish: screens fade in like a scene change, the Owl and Bear glow, art fades into the page, gold titles catch the light */
+@media (prefers-reduced-motion:no-preference){
+html body:not(:has(#write.active)) .page.active{animation:cn-scene .45s ease-out}
+@keyframes cn-scene{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+html body:not(:has(#write.active)) .as-bubble{animation:cn-glow 3.2s ease-in-out infinite}
+@keyframes cn-glow{0%,100%{box-shadow:0 6px 18px #000a,0 0 10px #ffd06055}50%{box-shadow:0 6px 18px #000a,0 0 24px #ffd060bb}}
+}
+html body:not(:has(#write.active)) :is(.hero2,.ac-hero,.hm-hero){position:relative;overflow:hidden}
+html body:not(:has(#write.active)) :is(.hero2,.hm-hero)::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,#ffffff10 0,transparent 30%,#06031a99 100%)}
+html body:not(:has(#write.active)) :is(.hero2,.hm-hero)>*{position:relative;z-index:1}
+html body:not(:has(#write.active)) :is(.hero2,.hm-hero) h2{color:#ffe7a8;text-shadow:0 2px 0 #3a2000,0 4px 14px #000000cc,0 0 22px #f0c06055}
+html body:not(:has(#write.active)) .pnl-h{text-shadow:0 2px 6px #000000aa}
