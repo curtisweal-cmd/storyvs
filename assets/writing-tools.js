@@ -43,7 +43,13 @@ async function askAI({ask,about,...body}){
  if(c.manuscript.length>12000)plan['Opening pages of the book']=c.manuscript.slice(0,2900);
  Object.assign(plan,c.plan);delete plan.format;
  const {data,error}=await sb.functions.invoke('story-ai',{body:{title:c.title,genre:c.genre,description:c.description,story:c.manuscript,storyContext:c,instruction:ask,words:350,provider:getAIProvider(),...body,plan}});
- const note=j=>{if(Number.isInteger(j?.credits))setCredits(j.credits);if(j?.plusMember&&Number.isInteger(j?.plusRemaining))setAiStatus('Storyvs Plus: '+j.plusRemaining+' AI generations left this billing period.')};
+ const note=j=>{
+  if(Number.isInteger(j?.credits))setCredits(j.credits);if(!j?.plusMember||!Number.isInteger(j.plusRemaining))return;
+  const own=j.plusRemaining===0&&Number.isInteger(j.credits);
+  setAiStatus('Storyvs Plus: '+(own?'this month’s AI uses are used up, so each request uses one of your own credits.':j.plusRemaining+' AI generations left this billing period.'));
+  // Said once a visit, and after the message about the answer itself, which would cover it.
+  if(own&&j.credits&&!askAI.told){askAI.told=true;setTimeout(()=>showToast('This month’s AI uses are used up. Your credits pay now. You have '+j.credits+' left.'),3400)}
+ };
  if(error){
   let j=null;const status=error.context?.status;try{j=await error.context.json()}catch(_){}note(j);
   const e=new Error(j?.error||(status===402?'You are out of AI credits.':status===401?'Please log in to use AI writing.':'Could not reach the AI. Check your connection and try again.'));
