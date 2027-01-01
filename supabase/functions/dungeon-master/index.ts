@@ -3,7 +3,7 @@ import { admin, env, generate, workerTimeLeftMs } from "../_shared/ai.ts";
 import { estimateTokens } from "../_shared/assistant-prompt.ts";
 import { WRITERS } from "../_shared/writers.ts";
 
-// Emberquest: the Game Master. The rules are in dungeon-engine.js. This file rolls the die, looks after the
+// The Ninefold Expanse: the Game Master. The rules are in dungeon-engine.js. This file rolls the die, looks after the
 // credit, asks the AI for the next scene and saves it. The app sends what the player picked, never how it went.
 // One scene is one credit, and every scene that does not reach the player gives it back.
 
@@ -26,8 +26,8 @@ type Result = { grade: string; events: string[] };
 type Money = { member: boolean; left: number; spent?: boolean };
 // deno-lint-ignore no-explicit-any
 const E = (globalThis as any).DungeonEngine as {
-  clean(s: unknown): State; act(s: State, c: unknown, d20: number): Result & { state: State };
-  growing(s: State): boolean; growth(s: State): Choice[]; SYSTEM: string;
+  clean(s: unknown): State; act(s: State, c: unknown, dice: number[]): Result & { state: State };
+  wake(s: State): State; growing(s: State): boolean; growth(s: State): Choice[]; SYSTEM: string;
   prompt(s: State, past: Past[], did: string, result?: Result): string;
   parse(raw: string, s: State): { state: State; events: string[]; scene: Scene };
 };
@@ -60,11 +60,11 @@ const line = (v: unknown, max: number) => typeof v === "string" ? plain(v).repla
 const story = (v: unknown, max: number) => typeof v === "string" ? plain(v).replace(/\r/g, "").replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").trim().slice(0, max) : "";
 const whole = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0;
 
-/** 1 to 20, each as likely as the next. */
-function d20(): number {
-  const b = new Uint8Array(1);
-  do crypto.getRandomValues(b); while (b[0] >= 240);
-  return b[0] % 20 + 1;
+/** Three nine-sided dice, each side as likely as the next. The rules decide how many of them count. */
+function dice(): number[] {
+  const out: number[] = [], b = new Uint8Array(1);
+  while (out.length < 3) { crypto.getRandomValues(b); if (b[0] < 252) out.push(b[0] % 9 + 1); }
+  return out;
 }
 
 const ATTACK = /\b(attack|strike|hit|punch|kick|stab|slash|shoot|swing at|cut down|kill|fight|smash|bash|lunge at|headbutt|behead)\b/i;
@@ -235,7 +235,7 @@ async function takeTurn(user: string, b: Record<string, unknown>): Promise<Respo
         // Two taps on the same way to grow: the first one did it.
         return E.growing(state) ? json({ error: "That isn’t one of the ways to grow." }, 400) : json({ error: "Your hero has already grown.", game: shown(held) }, 409);
       }
-      const r = E.act(state, pick, 20), saved = await letGo(savable(r.state));
+      const r = E.act(state, pick, [9, 9, 9]), saved = await letGo(savable(r.state));
       if (!saved) throw new Error("the growth was not saved");
       return json({ game: shown(saved), events: r.events, grade: r.grade });
     }
@@ -245,8 +245,8 @@ async function takeTurn(user: string, b: Record<string, unknown>): Promise<Respo
       return json({ error: state.over ? "This tale has ended." : "That choice isn’t in this scene." }, 400);
     }
     did = (choice as Choice).t;
-    const r = E.act(state, choice, d20());
-    state = r.state; played = { grade: r.grade, events: r.events };
+    const r = E.act(state, choice, dice());
+    state = r.events.includes("fell") ? E.wake(r.state) : r.state; played = { grade: r.grade, events: r.events };
     past = await lastScenes(held.id);
   } catch (e) {
     await letGo().catch(() => {});

@@ -1,8 +1,8 @@
-// The built-in opening adventure for Emberquest. Written by hand, so anyone can play with no AI and no login.
+// The built-in opening adventure for The Ninefold Expanse. Written by hand, so anyone can play with no AI and no login.
 // Words only: every rule lives in assets/dungeon-engine.js. The opening scene and its four choices are Curt's own (plan, section 19).
-// scripts/check-dungeon-tale.mjs walks every path. stat is an index into DungeonEngine.STATS: Might, Agility, Wits, Will, Charm.
+// scripts/check-dungeon-tale.mjs walks every path. stat is an index into DungeonEngine.STATS: Might, Agility, Wits, Will, Charm, Toughness, Care, Senses, Courage.
 (()=>{
-const MIGHT=0,AGILITY=1,WITS=2,WILL=3,CHARM=4;
+const MIGHT=0,AGILITY=1,WITS=2,WILL=3,CHARM=4,TOUGHNESS=5,CARE=6,SENSES=7,COURAGE=8;
 const nodes={
 
 // ---- The Salted Hart
@@ -30,7 +30,7 @@ A serving boy puts a plate down where her hand was. She’s already moved it. He
 “I wasn’t staring at you,” she says. “I was staring at everyone. You’re the one who stared back.”`,
 choices:[
  {t:'Ask what she’s waiting for.',to:'wenna'},
- {t:'Watch her hands while she talks. Decide if she’s lying.',stat:WITS,risk:1,to:'wenna',say:{
+ {t:'Watch her hands while she talks. Decide if she’s lying.',stat:SENSES,risk:1,to:'wenna',say:{
   great:'She isn’t lying. She’s ashamed of something, and it isn’t something she did to you.',good:'She isn’t lying. She’s leaving something out, and it bothers her.',
   cost:'She isn’t lying. She also sees you checking, and sits back a little.',bad:'You watch her hands so closely that you put your elbow in the candle.'}},
  {t:'Call the keeper over. See what he does.',to:'keeper'}]},
@@ -64,7 +64,7 @@ He isn’t being clever. He squints at the corner, and his eyes slide off it lik
 Behind him, the fire drops a little lower.`,
 choices:[
  {t:'Take a cup over to the table he can’t see.',to:'wenna'},
- {t:'Ask him gently what else he’s forgotten this year.',stat:CHARM,risk:1,to:'wenna',say:{
+ {t:'Ask him gently what else he’s forgotten this year.',stat:CARE,risk:1,to:'wenna',say:{
   great:'“There were two of them,” he says slowly. “A brother.” Then it’s gone again, and he looks sorry.',good:'“A name,” he says. “It’s on the tip of my tongue. It’s been there since last winter.” You go to the corner to ask.',
   cost:'He goes quiet, then charges you for a drink you haven’t had. You go and ask her yourself.',bad:'He bangs down a mug to end the talk. Your fingers were under it.'}},
  {t:'Take a stool at the end of the bar. Watch the room.',to:'watch'},
@@ -83,7 +83,7 @@ choices:[
  {t:'Get behind the woodpile and listen.',stat:AGILITY,risk:1,to:{good:'overheard',bad:'bailiffs'},say:{
   great:'You could be a log. You’re a better log than some of the logs.',good:'You’re out of sight before they reach the gate.',
   cost:'You make it, along with most of the woodpile’s spiders.',bad:'The woodpile comes down on you. The bailiffs stop to look at it. You limp indoors while they’re deciding what it was.'}},
- {t:'Stand in the road and ask their business.',stat:WILL,risk:1,to:{good:'overheard',bad:'fight1'},say:{
+ {t:'Stand in the road and ask their business.',stat:COURAGE,risk:1,to:{good:'overheard',bad:'fight1'},say:{
   great:'You don’t move. In the end they stop, a little embarrassed, and talk to each other instead.',good:'They stop. They seem unsure what to do about someone who’s simply there.',
   cost:'They stop, but so close that the cold comes off them and into you.',bad:'They don’t stop. They walk you backwards across the yard and in through the door of the Hart.'}}]},
 
@@ -163,7 +163,7 @@ round:{
 choices:[
  {t:'Hit him like you mean it.',act:'strike',stat:MIGHT,risk:1,to:'won'},
  {t:'Get round behind him, where the seams are.',act:'strike',stat:AGILITY,risk:1,to:'won'},
- {t:'Stand where you are. Let him find out you don’t move.',act:'strike',stat:WILL,risk:1,to:'won'},
+ {t:'Stand where you are. Let him find out you don’t move.',act:'strike',stat:TOUGHNESS,risk:1,to:'won'},
  {t:'Grab the woman in grey and get her into the pantry.',act:'flee',stat:WITS,risk:1,to:'slipped',say:{
   great:'You leave them a chair with a tablecloth over it. They’re still reading it their paper when you shut the pantry door.',good:'You pull the pantry door shut and hold it. They knock, wait, and in the end go back outside.',
   cost:'You get her in and the door shut. The last thing through the gap is a cold fist, and it finds you.',bad:'Wrong door. It’s a cupboard. It’s full of brooms, and now so are you.'}}]},
@@ -245,7 +245,7 @@ Down there, behind the barrels, is a white door. It’s cold to stand near. No h
 Alderman sits down in front of it. From what Pask said, this may be the first time he’s sat for anyone.`,
 choices:[
  {t:'Put the tally in the slot.',to:'gallerydog',say:{good:'The door thinks about it, opens, and hands the stick back.'}},
- {t:'Listen at the door first.',stat:WITS,risk:1,to:'gallerydog',say:{
+ {t:'Listen at the door first.',stat:SENSES,risk:1,to:'gallerydog',say:{
   great:'Snoring. Something very large, a little to the left. You use the tally, quietly, and keep right.',good:'Snoring, and a pen scratching. You use the tally. The door opens and hands it back.',
   cost:'Snoring. Also, your ear is stuck to the door. You get most of it back, and the tally does the rest.',bad:'You lean on the door just as Alderman noses the tally into the slot. You go in face first.'}},
  {t:'Ask Alderman what he thinks.',to:'gallerydog',say:{good:'He thinks you’re the one with the stick. You use it. The door opens, and hands it back.'}}]},
@@ -306,7 +306,7 @@ Under the name somebody has made a neat tick for every payment. The ticks fill t
 
 You have a stick in your hand with one notch in it.`,
 choices:[
- {t:'Follow the ticks. See where they come from.',stat:WITS,risk:1,to:{good:'ivo',bad:'gate'},say:{
+ {t:'Follow the ticks. See where they come from.',stat:SENSES,risk:1,to:{good:'ivo',bad:'gate'},say:{
   great:'They lead round three corners and straight to the desk of the person making them. You never even meet the footsteps.',good:'The ticks lead you along the back wall, behind the footsteps, towards the scratch of a pen.',
   cost:'It takes you two wrong turnings and an age you haven’t got, but the ticks lead to a pen, still scratching.',bad:'You follow the ticks with your nose to the wall until the wall stops, and you drop into the next gallery.'}},
  {t:'Put all your strength into that jar.',stat:MIGHT,risk:1,to:'gate',say:{
@@ -326,7 +326,7 @@ choices:[
  {t:'Show it the tally. Say you have an appointment.',stat:CHARM,risk:1,to:{good:'ivo',bad:'porter'},say:{
   great:'“At last,” it says. “Nobody ever has an appointment.” It holds up the lamp so you can see your way.',good:'It bends down, looks at the stick, and stands aside. You feel a bit bad about it.',
   cost:'It lets you by, but makes you wait first, for no reason except that it’s allowed to.',bad:'“There are no appointments,” it says. “I’d know.” It shuts the passage with one arm. You were in the passage.'}},
- {t:'Tell it, kindly, that its shift is over.',stat:WILL,risk:1,to:{good:'porterdown',bad:'porter'},say:{
+ {t:'Tell it, kindly, that its shift is over.',stat:CARE,risk:1,to:{good:'porterdown',bad:'porter'},say:{
   great:'The lamp comes up. “Say that again,” it says. You do.',good:'You hold its gaze, or its lamp. You don’t blink. Something in it creaks.',
   cost:'It takes you three tries, each harder than the last. Then something in it creaks.',bad:'“Don’t,” it says. “They used to joke like that.” The arm comes round before you can say you weren’t joking.'}},
  {t:'Dive past when it lifts the lamp.',stat:AGILITY,risk:1,to:{good:'ivo',bad:'porter'},say:{
@@ -350,7 +350,7 @@ round:{
 choices:[
  {t:'Kick out the props it’s standing on.',act:'strike',stat:MIGHT,risk:1,to:'porterdown'},
  {t:'Find the one plank that’s holding it all up.',act:'strike',stat:WITS,risk:1,to:'porterdown'},
- {t:'Walk straight at it. Make it be the one to step back.',act:'strike',stat:WILL,risk:1,to:'porterdown'},
+ {t:'Walk straight at it. Make it be the one to step back.',act:'strike',stat:COURAGE,risk:1,to:'porterdown'},
  {t:'Run for the light behind it.',act:'flee',stat:AGILITY,risk:1,to:'ivo',say:{
   great:'You run up its arm, along its shoulder and off the other side. It says “Oi,” rather admiringly.',good:'You’re past. It starts to turn round. That will take it a while.',
   cost:'You’re past, helped along by a swipe that lands you most of the way there.',bad:'The gap you were aiming for turns out to be its other arm.'}}]},
@@ -516,10 +516,10 @@ choices:[
  {t:'Get hold of Ivo and run.',stat:AGILITY,risk:1,to:'endfree',say:{
   great:'You run like the water owes you money. It never even gets your feet wet.',good:'Up the gallery, jars bursting on both sides, and somebody’s singing voice going by overhead.',
   cost:'You run, and the water runs faster. You take the last stairs swimming.',bad:'A shelf comes down across your back. Ivo gets you up. He’s stronger than he looks. It’s all that copying.'}},
- {t:'Hold up the roof while he gets out.',stat:MIGHT,risk:1,to:'endfree',say:{
+ {t:'Hold up the roof while he gets out.',stat:TOUGHNESS,risk:1,to:'endfree',say:{
   great:'You hold it. You hold it long enough for Ivo to go, come back, and say “Are you coming?”',good:'You hold it until he’s on the stairs. Then you let go, and don’t stay to see.',
   cost:'You hold it. Your shoulders will be telling you about it for years.',bad:'The roof has been waiting a long time to come down, and it isn’t going to be told. Ivo drags you out by both arms.'}},
- {t:'Go back for the Assessor.',stat:WILL,risk:1,to:'endfree',say:{
+ {t:'Go back for the Assessor.',stat:COURAGE,risk:1,to:'endfree',say:{
   great:'You hold out a hand. It looks at it for some time. “I haven’t anything to give you for it,” it says. You wait. It takes the hand.',good:'“I’m not in the book,” it says. “There’s no book,” says Ivo. It thinks that over, and gets up.',
   cost:'It’s heavier than any living thing should be. You get it as far as the stairs, and it’s ashamed enough to climb.',bad:'You reach for it, and the ceiling reaches for you. The last thing you feel is a large cold arm, picking you up with great care.'}}]},
 
@@ -559,13 +559,5 @@ You ask for a drink. The keeper’s eyes slide off you, only for a moment, and c
 
 Alderman gets up and sits on your foot. He’s seen this before.`},
 };
-globalThis.DungeonTale={id:'salted-hart',title:'The Salted Hart',start:'hart',nodes,
- // Shown when the engine says 'lost'.
- lost:`You sit down for a moment. The salt is cold, and then it isn’t.
-
-Up in the Salted Hart, the fire goes out. The keeper looks at an empty chair in the corner, and then at another one, and can’t think why there are two.
-
-The dog can. It lies down between them and won’t be moved.
-
-Someone will come in, one of these nights, and look at the corner, and stay looking.`};
+globalThis.DungeonTale={id:'salted-hart',title:'The Salted Hart',start:'hart',nodes};
 })();
