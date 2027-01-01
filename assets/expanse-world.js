@@ -66,7 +66,7 @@ D.JOBS=[
  {t:'Take the silt papers from the Claim Office, north-west',do:'fell',kind:'claim',spot:'claim',n:6,done:'It’s all written down, with the day the harbour dies. The Bellwright’s name is on every page.'},
  {t:'Bring down the Bellwright on the east head. Bring friends.',do:'fell',kind:'bellwright',spot:'head',n:1,done:'The great bell falls in the sea, and rings once. The whole coast hears it. By dusk they are digging the channel out.'}];
 // The Ironholds: Two Fires, the Uncooled Blade and Feed the Mountain, from handoff/QUESTS-27.md. PROPOSED until Curt says yes. Borun Kald is from world/CANON.md.
-const I={key:'ironholds',name:'The Ironholds',item:'oath-iron',next:'ashline',first:18,foe0:52};
+const I={key:'ironholds',name:'The Ironholds',item:'oath-iron',next:'highreach',first:18,foe0:52};
 I.SPOTS={town:[32,48],gate:[32,59],slag:[51,51],kilns:[13,43],iron:[49,34],stair:[54,20],bats:[39,25],sleepers:[16,24],forge:[30,10]};
 I.FIRE=[32.5,47.5];
 I.PEOPLE=[
@@ -84,32 +84,40 @@ I.JOBS=[
  {t:'Clear the ember bats out of the long gallery',do:'fell',kind:'bat',spot:'bats',n:6,done:'With the bats gone it’s quiet enough to hear. Something under the great forge is asleep, and not very.'},
  {t:'Break the stone sleepers in the north-west',do:'fell',kind:'sleeper',spot:'sleepers',n:6,done:'They were all walking the same way, to the great forge. It isn’t making anything. It’s feeding something.'},
  {t:'Put the Mountain back to sleep. Bring friends.',do:'fell',kind:'mountain',spot:'forge',n:1,done:'The great forge goes out, and the Mountain lies down. Borun crosses out the last line of his contract. He almost smiles.'}];
-const ALL=[A,D,I],LANDS={ashline:A,deepshelf:D,ironholds:I},JOBS=ALL.flatMap(L=>L.JOBS.map(j=>({...j,land:L.key})));
-/** After those, the board never runs out. It sends people back and forth between the lands. */
-const BOARD=[['beetle','slag beetles in the yard'],['eel','eels in the south channel'],['wyrm','The wyrm is back. Bring it down again.'],['kiln','Roa’s men at the chimney again'],['clinker','clinkers on the crater road'],['bellwright','The Bellwright has a new bell. Bring him down again.'],['bat','ember bats in the long gallery'],['claim','Claim Office men in the north-west'],['mountain','The Mountain turned over in its sleep. Settle it down again.']];
+// The other six are data in expanse-nine.js. The people, the houses and the well stand the same way round every town's fire.
+const ALL=[A,D,I,...(globalThis.ExpanseNine||[]).map((L,i,all)=>{const [x,y]=L.SPOTS.town,foe0=79+i*27,at=[[x+.5,y-4.4],[x+6.5,y-2],[x-5.5,y-2]];
+ for(const [k,name,life,hurt,speed,reach,size,worth,as,c,extra] of L.kinds)KINDS[k]={name,life,hurt,speed,reach,size,worth,gear:9,as,c,extra,...(worth===50?{boss:180}:{})};
+ return Object.assign(L,{next:all[i+1]?.key||'ashline',first:27+i*9,foe0,FIRE:[x+.5,y-.5],PEOPLE:L.people.map(([id,name,coat,say],n)=>({id,name,coat,say,at:at[n]})),
+  CAMPS:L.JOBS.filter(j=>j.do==='fell').sort((a,b)=>a.spot==='boss'?1:b.spot==='boss'?-1:a.spot<b.spot?-1:1).map((j,n)=>[j.kind,j.spot,[7,7,6,6,1][n],n<4?5.5:0]),
+  HOUSES:[[x-8,y-6],[x+6,y-6],[x-8,y+3],[x+6,y+3]],WELLAT:[x+4,y+2]})})],LANDS=Object.fromEntries(ALL.map(L=>[L.key,L])),JOBS=ALL.flatMap(L=>L.JOBS.map(j=>({...j,land:L.key})));
+/** After those, the board never runs out. One job from each of the nine lands, round and round. */
+const BOARD=[['clinker','clinkers on the crater road'],['eel','eels in the south channel'],['mountain','The Mountain turned over in its sleep. Settle it down again.'],['gull','storm gulls over the east ledge'],['glasshound','glass hounds in the south'],['lieutenant','The Ninth Lieutenant is back at the Door. Bring him down again.'],['inkhound','ink hounds near the registry'],['borer','stone borers in the north quarry'],['render','The Render is at the barns again. Bring it down.']];
 function bounty(n){const [k,t]=BOARD[n%9],L=ALL.find(L=>L.CAMPS.some(c=>c[0]===k)),boss=KINDS[k].boss;
  return {t:boss?t:'On the board: '+t,land:L.key,do:'fell',kind:k,spot:L.CAMPS.find(c=>c[0]===k)[1],n:boss?1:k==='clinker'?5:7,done:'The job is crossed off the board. There’s another under it.',bounty:true}}
 const jobAt=i=>i<JOBS.length?JOBS[i]:bounty(i-JOBS.length);
 // The Deepshelf moves twice a day. Here a day is short: the sand is under water for 40 seconds in every 100, for everybody at once.
 const tide=ms=>{const t=(ms/1000)%100;return t<50?0:t<55?(t-50)/5:t<95?1:(100-t)/5};
 function build(L){const {SPOTS}=L;
- const r=rng(L===A?99:L===D?412:731),g=new Uint8Array(N*N),at=(x,y)=>y*N+x,set=(x,y,v)=>{if(x>=0&&y>=0&&x<N&&y<N)g[at(x,y)]=v},near=(x,y,[a,b])=>Math.hypot(x-a,y-b);
- const clear=(x,y)=>Object.entries(SPOTS).some(([k,s])=>near(x,y,s)<({town:10,ring:5,crater:8,gate:4,head:8,forge:8}[k]||7));
+ const r=rng(L===A?99:L===D?412:L===I?731:L.terrain.seed),g=new Uint8Array(N*N),at=(x,y)=>y*N+x,set=(x,y,v)=>{if(x>=0&&y>=0&&x<N&&y<N)g[at(x,y)]=v},near=(x,y,[a,b])=>Math.hypot(x-a,y-b);
+ const clear=(x,y)=>Object.entries(SPOTS).some(([k,s])=>near(x,y,s)<({town:10,ring:5,crater:8,gate:4,head:8,forge:8,boss:8}[k]||7));
  const sea=(x,y)=>L===D&&x>54+Math.sin(y*.35)*3+Math.sin(y*.13+1)*3;
  // The Ironholds are halls cut into a mountain: start with noise, then let each square copy its neighbours a few times.
- let cave=null;if(L===I){cave=Uint8Array.from({length:N*N},()=>r()<.47?1:0);for(let k=0;k<4;k++)cave=cave.map((_,i)=>{const x=i%N,y=i/N|0;let n=0;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const X=x+a,Y=y+b;n+=X<0||Y<0||X>=N||Y>=N?1:cave[Y*N+X]}return n>4?1:0})}
+ const G=L.terrain;let cave=null;if(L===I||G?.cave){cave=Uint8Array.from({length:N*N},()=>r()<(G?.cave||.47)?1:0);for(let k=0;k<4;k++)cave=cave.map((_,i)=>{const x=i%N,y=i/N|0;let n=0;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const X=x+a,Y=y+b;n+=X<0||Y<0||X>=N||Y>=N?1:cave[Y*N+X]}return n>4?1:0})}
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
   if(cave&&(x<2||y<2||x>N-3||y>N-3||cave[at(x,y)]&&!clear(x,y))){set(x,y,WALL);continue}
   if(x<2||y<2||x>N-3||y>N-3){set(x,y,ROCK);continue}
   if(sea(x,y)){set(x,y,LAVA);continue}
   if(L===A&&near(x,y,SPOTS.crater)>=8&&near(x,y,SPOTS.crater)<9.6){set(x,y,ROCK);continue}
   if(clear(x,y)){if(r()<.018&&near(x,y,SPOTS.town)>10)set(x,y,TREE);continue}
-  const q=r();set(x,y,cave?q<.025?ROCK:q<.05?TREE:ASH:q<.05?ROCK:q<.115?TREE:ASH)}
- // Ridges and cracks of lava.
- for(let i=0;i<15;i++){let x=4+r()*56,y=4+r()*56,a=r()*6.3;for(let k=0;k<12;k++){const X=x|0,Y=y|0;if(!clear(X,Y)&&X>2&&Y>2&&X<N-3&&Y<N-3){if(L===A||i%3===0){set(X,Y,i%3?ROCK:LAVA);if(i%3)set(X+1,Y,ROCK)}}a+=(r()-.5)*.9;x+=Math.cos(a);y+=Math.sin(a)}}
+  const q=r();set(x,y,G?q<G.rock?ROCK:q<G.rock+G.tree?TREE:ASH:cave?q<.025?ROCK:q<.05?TREE:ASH:q<.05?ROCK:q<.115?TREE:ASH)}
+ // Ridges and cracks of lava. In the six data lands: pools.
+ if(G)for(let i=0;i<G.pool;i++){const X=5+r()*54,Y=5+r()*54,w=1.5+r()*2.5;for(let y=Y-4|0;y<Y+4;y++)for(let x=X-4|0;x<X+4;x++)if(x>2&&y>2&&x<N-3&&y<N-3&&!clear(x,y)&&Math.hypot(x-X,(y-Y)*1.3)<w)set(x,y,LAVA)}
+ else for(let i=0;i<15;i++){let x=4+r()*56,y=4+r()*56,a=r()*6.3;for(let k=0;k<12;k++){const X=x|0,Y=y|0;if(!clear(X,Y)&&X>2&&Y>2&&X<N-3&&Y<N-3){if(L===A||i%3===0){set(X,Y,i%3?ROCK:LAVA);if(i%3)set(X+1,Y,ROCK)}}a+=(r()-.5)*.9;x+=Math.cos(a);y+=Math.sin(a)}}
  // Roads last, so every spot can be walked to.
  const road=(a,b)=>{let [x,y]=a,[X,Y]=b,k=0;while((x!==X||y!==Y)&&k++<200){for(let i=0;i<2;i++)for(let j=0;j<2;j++)set(x+i,y+j,ROAD);if(Math.abs(X-x)>Math.abs(Y-y)?r()<.8:r()<.2)x+=Math.sign(X-x);else y+=Math.sign(Y-y)}for(let i=0;i<2;i++)for(let j=0;j<2;j++)set(X+i,Y+j,ROAD)};
- const S=SPOTS;if(L===I){[[S.town,S.gate],[S.town,S.slag],[S.town,S.kilns],[S.town,S.iron],[S.iron,S.stair],[S.stair,S.bats],[S.town,S.bats],[S.bats,S.sleepers],[S.bats,S.forge],[S.sleepers,S.forge],[S.sleepers,S.kilns]].forEach(([a,b])=>road(a,b));
+ const S=SPOTS;if(G){const [X,Y]=S.town;[[S.town,S.gate],[S.town,S.a],[S.town,S.b],[S.town,S.iron],[S.iron,S.go],[S.iron,S.c],[S.b,S.c],[S.a,S.d],[S.c,S.d],[S.d,S.boss],[S.c,S.boss]].forEach(([a,b])=>road(a,b));
+  for(let y=Y-6;y<Y+6;y++)for(let x=X-8;x<X+10;x++)set(x,y,TOWN);L.HOUSES.forEach(([x,y])=>{for(let i=0;i<3;i++)for(let j=0;j<2;j++)set(x+i,y+j,HOUSE)});set(...L.WELLAT,WELL);return g}
+ if(L===I){[[S.town,S.gate],[S.town,S.slag],[S.town,S.kilns],[S.town,S.iron],[S.iron,S.stair],[S.stair,S.bats],[S.town,S.bats],[S.bats,S.sleepers],[S.bats,S.forge],[S.sleepers,S.forge],[S.sleepers,S.kilns]].forEach(([a,b])=>road(a,b));
   for(let y=42;y<54;y++)for(let x=24;x<42;x++)set(x,y,TOWN);for(let y=2;y<5;y++)for(let x=27;x<34;x++)set(x,y,WALL);
   [[24,42],[38,42],[24,51],[38,51]].forEach(([x,y])=>{for(let i=0;i<3;i++)for(let j=0;j<2;j++)set(x+i,y+j,HOUSE)});set(36,50,WELL);return g}
  if(L===D){[[S.town,S.gate],[S.town,S.low],[S.town,S.iron],[S.iron,S.ringers],[S.ringers,S.bell],[S.town,S.silt],[S.town,S.claim],[S.iron,S.head],[S.silt,S.low]].forEach(([a,b])=>road(a,b));
@@ -152,6 +160,6 @@ function stepFoes({walk},foes,players,dt,now){
  }
  return downs}
 const IS={ASH,ROAD,ROCK,TREE,LAVA,HOUSE,TOWN,WELL,RING,TIDE,WALL};
-globalThis.ExpanseLands={ashline:finish(A),deepshelf:finish(D),ironholds:finish(I),all:JOBS};
+globalThis.ExpanseLands={...LANDS,all:JOBS};ALL.forEach(finish);
 globalThis.ExpanseWorld=A;
 })();
