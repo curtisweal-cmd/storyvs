@@ -1,0 +1,27 @@
+/* Cinematic fantasy look. Loaded last.
+   Deep colour grading, soft layered shadows, a vignette and sharper art, like a high-definition fantasy film.
+   Writing, Bot Writing and the reader stay parchment, so nothing here touches them. */
+:root{--cn-gold:#f0c060;--cn-ember:#ff9a3c;--cn-teal:#2fb8b0;--cn-void:#06031a}
+
+/* Night sky with a warm glow low down and a dark vignette at the edges */
+html body:not(:has(#write.active)){background:radial-gradient(120% 60% at 50% 0,#2a1469 0,transparent 60%),radial-gradient(90% 40% at 50% 100%,#3a1a2a66 0,transparent 70%),linear-gradient(180deg,#0a0526,#170b45 480px,#0d0630 1200px)!important;background-attachment:fixed!important}
+html body:not(:has(#write.active))::after{content:"";display:block!important;position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,#000000aa 100%)}
+
+/* Panels float: a deep shadow below, a soft glow of light on the gold edge */
+html body:not(:has(#write.active)) :is(.pnl,.sts div,.profilebox,.card,.collab-post,.balance,.tile,.pack,details.pnl){background:linear-gradient(180deg,#241466,#150a3d)!important;box-shadow:inset 0 0 0 2px #0d0730,inset 0 1px 0 2px #ffffff14,0 10px 24px #000000aa,0 0 18px #e2ae3c26!important}
+html body:not(:has(#write.active)) .pnl-h{background:linear-gradient(180deg,#4325a3,#2c1678)!important}
+
+/* Art: sharp, rich and a little more contrast, with depth under it */
+html body:not(:has(#write.active)) :is(img[src*="/art/"],.hero2,.ac-hero,.book,.hm-hero){image-rendering:auto;filter:contrast(1.08) saturate(1.2) brightness(1.02)}
+html body:not(:has(#write.active)) :is(.hero2,.ac-hero,.hm-hero){box-shadow:0 14px 34px #000000bb,0 0 26px #7a2df044!important}
+html body:not(:has(#write.active)) .book{box-shadow:0 0 0 1px #2b1500,0 10px 18px #000000bb!important}
+
+/* Gold buttons glow like firelight; violet ones like magic */
+html body:not(:has(#write.active)) .btn:not(.ghost,.danger,.secondary,.vio,:disabled){box-shadow:0 0 0 1px #5c3200,0 4px 0 1px #7a4200,0 8px 22px #ff9a3c55!important}
+html body:not(:has(#write.active)) .btn:is(.secondary,.vio):not(:disabled){box-shadow:0 0 0 1px #1c0550,0 4px 0 1px #240863,0 8px 22px #7a2df077!important}
+
+/* Bottom menu sits on a dark gradient so the art behind it reads as depth */
+html body .nav{box-shadow:0 -10px 28px #000000cc!important}
+
+/* Keep content above the vignette */
+html body:not(:has(#write.active)) main{position:relative;z-index:1}
