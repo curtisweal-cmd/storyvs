@@ -1,13 +1,18 @@
-// Checks the built-in adventure of The Ninefold Expanse (assets/dungeon-tale.js) against the real rules (assets/dungeon-engine.js):
-// the words, the shape of the story, and thousands of random games from the first scene to an ending.
+// Checks the built-in Emberquest adventures (assets/dungeon-tale.js and assets/ninefold-tale.js) against the real rules
+// (assets/dungeon-engine.js): the words, the shape of each story, and thousands of random games from the first scene to an ending.
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 
-for(const f of ['dungeon-engine','dungeon-tale'])vm.runInThisContext(readFileSync(new URL(`../assets/${f}.js`,import.meta.url),'utf8'),{filename:f+'.js'});
+for(const f of ['dungeon-engine','dungeon-tale','ninefold-tale'])vm.runInThisContext(readFileSync(new URL(`../assets/${f}.js`,import.meta.url),'utf8'),{filename:f+'.js'});
 assert.equal(readFileSync(new URL('../supabase/functions/_shared/dungeon-engine.js',import.meta.url),'utf8'),readFileSync(new URL('../assets/dungeon-engine.js',import.meta.url),'utf8'),
  'the server\'s dungeon-engine.js is not the app\'s. Copy assets/dungeon-engine.js over it');
-const E=globalThis.DungeonEngine,T=globalThis.DungeonTale,N=T.nodes,ids=Object.keys(N),GAMES=3000,errors=[];
+let seed;
+const E=globalThis.DungeonEngine,GAMES=3000;
+assert.deepEqual(E.newGame(globalThis.NinefoldTale.hero,'full').hero.stats,
+ E.clean({v:1,hero:{stats:[14,13,13,15,14]}}).hero.stats,'Curtis and Demi keep their strengths under the System of Nine');
+for(const T of [globalThis.DungeonTale,globalThis.NinefoldTale]){
+const N=T.nodes,ids=Object.keys(N),errors=[],HART=T.id==='salted-hart';
 const bad=(ok,m)=>{if(!ok)errors.push(m)};
 const TALLY='half a tally stick',DOG='Alderman the dog';
 const FALL={great:['great','good'],good:['good'],cost:['cost','good'],bad:['bad','cost','good']};
@@ -42,22 +47,22 @@ for(const id of ids){const n=N[id],fx=n.fx||{},c=n.choices||[],w=n.text.split(/\
  if(fx.foes){fx.foes.forEach(f=>{seen(id+' foe',f.name);bad(f.name.length<=60&&[1,2,3].includes(f.strength),id+': bad foe')});
   const hit=c.filter(x=>x.act==='strike');bad(new Set(hit.map(x=>x.stat)).size>=2,id+': strikes need different stats');bad(c.some(x=>x.act==='flee'),id+': no way to flee');bad(n.fell,id+': no fell');
   E.GRADES.forEach(g=>{bad(n.round?.[g]?.length>=3,id+': round '+g+' needs three lines');(n.round?.[g]||[]).forEach(t=>{seen(id+' round '+g,t);bad(!/(^|[.!?] ){foe}/.test(t),id+': {foe} starts a sentence')})})}}
-if(errors.length){console.error(errors.join('\n'));process.exit(1)}
+if(errors.length){console.error(T.title+'\n'+errors.join('\n'));process.exit(1)}
 const reached=new Set(),todo=[T.start];
 while(todo.length){const id=todo.pop();if(reached.has(id))continue;reached.add(id);const n=N[id];todo.push(...(n.choices||[]).flatMap(targets),...(n.fell?[n.fell]:[]))}
 assert.deepEqual(ids.filter(x=>!reached.has(x)),[],'nodes nobody can reach');
 
 // ---- Play. Seeded, so a failure comes back the same.
-let seed=20261230;const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+seed=20261230;const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const any=n=>Math.floor(rnd()*n),visited=new Set();
 function play(rules,hero,luck=9){
  let s=E.newGame(hero,rules),id,marks=0,grew=0,steps=0,fights=0;const path=[];
  const enter=to=>{id=to;visited.add(id);path.push(id);const r=E.apply(s,N[id].fx);s=r.state;if(N[id].fx?.mark)marks++;if(r.events.includes('fight'))fights++;
   assert(!r.events.includes('fell'),id+': the hero went down just by arriving');
   // Things the words rely on.
-  if(['dog','cellar','court','proof','sign'].includes(id))assert(s.items.includes(TALLY),id+' without the tally: '+path);
-  if(id==='gallerydog')assert(s.friends.includes(DOG),'the dog is missing: '+path);
-  if(['gallery','gate','porter','wokesalt','ivo','court'].includes(id))assert(!s.friends.includes(DOG),id+' forgets the dog: '+path);
+  if(HART&&['dog','cellar','court','proof','sign'].includes(id))assert(s.items.includes(TALLY),id+' without the tally: '+path);
+  if(HART&&id==='gallerydog')assert(s.friends.includes(DOG),'the dog is missing: '+path);
+  if(HART&&['gallery','gate','porter','wokesalt','ivo','court'].includes(id))assert(!s.friends.includes(DOG),id+' forgets the dog: '+path);
   if(N[id].fx?.foes)assert(s.foes.length===N[id].fx.foes.length,id+': the fight did not start fresh');else assert(!s.foes.length,id+': foes still standing')};
  enter(T.start);
  for(;;){
@@ -74,15 +79,15 @@ function play(rules,hero,luck=9){
   assert(!s.over,'nobody loses a hero for good');
  return {end:id,steps,fights,falls:s.falls}}
 const ends=ids.filter(x=>N[x].last);
-console.log(`The Salted Hart: ${ids.length} nodes, ${ids.reduce((a,x)=>a+(N[x].choices||[]).length,0)} choices, ${ends.length} endings, all reachable, words clean.`);
+console.log(`${T.title}: ${ids.length} nodes, ${ids.reduce((a,x)=>a+(N[x].choices||[]).length,0)} choices, ${ends.length} endings, all reachable, words clean.`);
 for(const rules of ['full','story']){const count={},len=[];let fights=0,none=0;
- for(let i=0;i<GAMES;i++){const h=E.HEROES[i%9],r=play(rules,h);
+ for(let i=0;i<GAMES;i++){const h=HART?E.HEROES[i%9]:T.hero,r=play(rules,h);
   count[r.end]=(count[r.end]||0)+1;len.push(r.steps);fights+=r.fights;none+=!r.fights}
  for(const e of ends)assert(count[e],e+' never reached in '+rules);
  len.sort((a,b)=>a-b);const at=p=>len[Math.floor((GAMES-1)*p)];
  console.log(`${rules}: ${GAMES} games. ${Object.entries(count).sort().map(([k,v])=>k+' '+v).join(', ')}. Turns: shortest ${len[0]}, usual ${at(.1)} to ${at(.9)}, middle ${at(.5)}, longest ${len.at(-1)}. Games with no fight: ${none}.`)}
 // Terrible luck, to walk the ways down. Nobody is lost for good, so every game still ends.
-{const count={};let fell=0;for(let i=0;i<GAMES;i++){const r=play('full',E.HEROES[i%9],5);fell+=r.falls>0;count[r.end]=(count[r.end]||0)+1}
+{const count={};let fell=0;for(let i=0;i<GAMES;i++){const r=play('full',HART?E.HEROES[i%9]:T.hero,5);fell+=r.falls>0;count[r.end]=(count[r.end]||0)+1}
  assert(fell&&ends.every(e=>count[e]),'terrible luck should reach a fall and every ending');
  console.log(`terrible luck: ${GAMES} games. ${Object.entries(count).sort().map(([k,v])=>k+' '+v).join(', ')}. Went down and played on: ${fell}.`)}
 // ---- The System of Nine
@@ -104,4 +109,5 @@ for(const h of E.HEROES)assert.deepEqual([...h.stats].sort().join(''),'111111223
  assert.deepEqual([old.hero.stats.join(''),old.level,old.hurt,old.items,old.safe,old.hero.cls,old.foes[0].hp],['311221111',9,5,['an axe'],['an axe'],'Fighter',6]);
  assert.deepEqual(E.clean(old),old)}
 assert.deepEqual(ids.filter(x=>!visited.has(x)),[],'nodes no game visited');
+}
 console.log('ok');
