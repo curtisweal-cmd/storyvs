@@ -23,6 +23,10 @@ verify_jwt = false
 [functions.dungeon-master]
 verify_jwt = true
 
+# The AI that runs the shared world: events, and what the townspeople say.
+[functions.expanse-world]
+verify_jwt = true
+
 # Deletes the account of the person who asks. The function checks their password as well.
 [functions.delete-account]
 verify_jwt = true

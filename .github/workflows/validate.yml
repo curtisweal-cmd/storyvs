@@ -36,6 +36,8 @@ jobs:
         run: node scripts/check-dungeon-tale.mjs
       - name: Check the shared world
         run: node scripts/check-expanse.mjs
+      - name: Check the words of the shared world's events
+        run: node --experimental-strip-types scripts/check-expanse-world.mjs
       - name: Play the shared world's server side against a local database
         run: sh scripts/expanse-test/run.sh
       - name: Check that the store is closed until it is opened, and gives the right credits

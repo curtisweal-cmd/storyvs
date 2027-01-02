@@ -43,4 +43,48 @@ do $$ declare j record; h jsonb; i int := 0; lo int; hi int; x int; begin
   elsif j.what = 'pick' then h := public.expanse_do('pick', (h->>'n')::int); else h := public.expanse_do(j.what); end if; end loop;
  if (h->>'job')::int < 92 then raise exception 'FAILED stuck at %', h; end if;
  raise notice 'ok  every job can be done, and the board goes on: %', h; end $$;
+-- World events.
+set role authenticated; select pg_temp.be('');
+do $$ begin perform public.expanse_news(); raise exception 'FAILED a guest got the news'; exception when insufficient_privilege then raise notice 'ok  a guest gets no news'; end $$;
+select pg_temp.be('aaaaaaaa-0000-0000-0000-000000000001');
+do $$ begin perform public.expanse_event_claim(); raise exception 'FAILED a player made an event'; exception when insufficient_privilege then raise notice 'ok  a player cannot make an event'; end $$;
+do $$ begin perform 1 from public.expanse_events; raise exception 'FAILED events can be read'; exception when insufficient_privilege then raise notice 'ok  the events table is closed'; end $$;
+select pg_temp.ok((public.expanse_news()->>'quiet')::boolean, 'a quiet world asks for news');
+reset role; select pg_temp.be('');
+update public.expanse_heroes set job = 0, updated_at = now();
+create temp table ev as select public.expanse_event_claim() e;
+select pg_temp.ok((select e->>'land' = 'ashline' from ev), 'new players get an event in the first land');
+select pg_temp.ok(public.expanse_event_claim() is null, 'two at once make one event');
+select pg_temp.ok(public.expanse_event_open((select (e->>'id')::bigint from ev), '{"title":"A test"}', false), 'it opens');
+select pg_temp.ok(public.expanse_event_claim() is null, 'no second event while one is going');
+update public.expanse_events set goal = 3, kind = 'rat', land = 'ashline'; delete from public.expanse_foes;
+update public.expanse_heroes set rock = 0, job = 0, n = 0, wep = 8, coat = 8;
+create function pg_temp.hit(u text, room int, foe int) returns void language plpgsql as $$ begin
+ update public.expanse_heroes set swung_at = '-infinity'; update public.expanse_foes set down_until = '-infinity' where down_until is not null;
+ perform set_config('request.jwt.claim.sub', u, false); perform public.expanse_hit(room, array[foe]); end $$;
+select pg_temp.hit('aaaaaaaa-0000-0000-0000-000000000001', 1, 1), pg_temp.hit('aaaaaaaa-0000-0000-0000-000000000001', 1, 8);
+select pg_temp.ok((select count(*) from public.expanse_marks) = 1, 'the right foe counts and another does not');
+select pg_temp.ok((public.expanse_news()->'now'->>'lamps')::int = 3, 'three lamps of nine');
+select pg_temp.hit('bbbbbbbb-0000-0000-0000-000000000002', 2000, 2), pg_temp.hit('bbbbbbbb-0000-0000-0000-000000000002', 2000, 3);
+update public.expanse_heroes set rock = 0;
+select pg_temp.ok((n->'now') = 'null'::jsonb and (n->'last'->>'won')::boolean and (n->>'thanks')::boolean and not (n->>'quiet')::boolean, 'a party helps the whole world win') from (select public.expanse_news() n) x;
+select pg_temp.ok((select rock from public.expanse_heroes where user_id = 'bbbbbbbb-0000-0000-0000-000000000002') = 3, 'the winner is thanked');
+select pg_temp.ok(not (public.expanse_news()->>'thanks')::boolean and (select rock from public.expanse_heroes where user_id = 'bbbbbbbb-0000-0000-0000-000000000002') = 3, 'and only once');
+select pg_temp.ok(public.expanse_event_claim() is null, 'half an hour of quiet after an event');
+update public.expanse_events set ended_at = now() - interval '1 hour'; truncate ev; insert into ev select public.expanse_event_claim();
+select pg_temp.ok((select e->>'kind' <> 'rat' and jsonb_array_length(e->'past') = 1 from ev), 'the next one is different and knows the last');
+select public.expanse_event_open((select (e->>'id')::bigint from ev), '{"title":"B"}', true);
+update public.expanse_events set ends_at = now() - interval '1 minute' where state = 'on';
+select pg_temp.ok((public.expanse_news()->'last'->>'won')::boolean is false, 'time runs out and it is lost');
+insert into public.expanse_events (land, kind, goal, state, ended_at) select 'ashline', 'rat', 1, 'lost', now() - interval '2 hours' from generate_series(1, 4); update public.expanse_events set ended_at = now() - interval '2 hours';
+select pg_temp.ok(public.expanse_event_claim() is null, 'six in a day is the most');
+-- With every land open, events turn up in all nine, and every foe in them is real.
+do $$ declare seen text[] := '{}'; c jsonb; i int; begin update public.expanse_heroes set job = 90, updated_at = now();
+ for i in 1..400 loop update public.expanse_events set made_at = now() - interval '2 days', state = 'lost', ended_at = now() - interval '2 days'; c := public.expanse_event_claim();
+  if c is null then raise exception 'FAILED no event'; end if; if not (c->>'land') = any (seen) then seen := seen || (c->>'land'); end if; end loop;
+ if cardinality(seen) <> 9 then raise exception 'FAILED only %', seen; end if; raise notice 'ok  events turn up in all nine lands'; end $$;
+select pg_temp.ok(not exists (select 1 from public.expanse_lands() l, unnest(l.kinds) k where not exists (select 1 from generate_series(0, 240) u where (public.expanse_kind(u)).kind = k)), 'every foe in an event is in the game');
+insert into public.expanse_marks (event_id, user_id, fell) select max(id), 'aaaaaaaa-0000-0000-0000-000000000001', true from public.expanse_events;
+select pg_temp.be('');
 delete from auth.users; select pg_temp.ok((select count(*) from public.expanse_heroes) = 0, 'deleting an account takes its hero with it');
+select pg_temp.ok(exists (select 1 from public.expanse_marks) and not exists (select 1 from public.expanse_marks where user_id is not null), 'and nothing says who helped');
